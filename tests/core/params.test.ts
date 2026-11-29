@@ -1,0 +1,42 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { ELEMENT_TYPES } from "../../src/core/element";
+import { paramSpecs } from "../../src/core/params";
+
+describe("paramSpecs", () => {
+  it("ends every type with a step slider", () => {
+    for (const type of ELEMENT_TYPES) {
+      const specs = paramSpecs({ type, mod: "" }, false);
+      expect(specs[specs.length - 1]?.key).toBe("step");
+      expect(specs[specs.length - 1]?.signed).toBe(true);
+    }
+  });
+
+  it("reads the innermost step as a depth below the face", () => {
+    const step = paramSpecs({ type: "fillet", mod: "" }, true)[1];
+    expect(step?.label).toBe("Below board face");
+    expect(step?.invert).toBe(true);
+  });
+
+  it("uses the documented JSON keys", () => {
+    const keys = (type: (typeof ELEMENT_TYPES)[number]): ReadonlyArray<string> =>
+      paramSpecs({ type, mod: "" }, false).map((s) => s.json);
+    expect(keys("quirk")).toEqual(["depth", "bottomWidth", "step"]);
+    expect(keys("scotia")).toEqual(["width", "depth", "innerRise", "step"]);
+    expect(keys("astragal")).toEqual(["diameter", "filletWidth", "step"]);
+    expect(keys("flute")).toEqual(["width", "depth", "step"]);
+    expect(keys("beak")).toEqual(["width", "height", "step"]);
+    expect(keys("bevel")).toEqual(["width", "rise", "step"]);
+    expect(keys("cove")).toEqual(["width", "rise", "step"]);
+  });
+
+  it("labels a lying ogee's height crest to trough", () => {
+    expect(paramSpecs({ type: "ogee", mod: "lying" }, false)[1]?.label).toBe("Crest to trough");
+    expect(paramSpecs({ type: "ogee", mod: "" }, false)[1]?.label).toBe("Rise");
+  });
+
+  it("steps a quirk's bottom width in thirty-seconds", () => {
+    expect(paramSpecs({ type: "quirk", mod: "" }, false)[1]?.step).toBe(1 / 32);
+  });
+});

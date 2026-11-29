@@ -1,0 +1,263 @@
+{
+  "description": "Regression cases for the Whelan naming engine. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward.",
+  "options": {
+    "connectives": "last",
+    "grecian": true,
+    "stepMods": true,
+    "left": false,
+    "edge": false
+  },
+  "cases": [
+    {
+      "expectedCode": "FRF",
+      "expectedName": "FILLET, REVERSE OGEE with FILLET",
+      "source": "Whelan, The Wooden Plane (1993), p. 239",
+      "elements": [
+        {
+          "type": "fillet",
+          "w": 0.1875,
+          "step": -0.0625
+        },
+        {
+          "type": "reverseOgee",
+          "w": 0.75,
+          "h": 0.5,
+          "step": -0.0625
+        },
+        {
+          "type": "fillet",
+          "w": 0.1875,
+          "step": -0.0625
+        }
+      ]
+    },
+    {
+      "expectedCode": "FlRF",
+      "expectedName": "FILLET, lying REVERSE OGEE with FILLET",
+      "source": "Whelan, The Wooden Plane (1993), p. 239",
+      "elements": [
+        {
+          "type": "fillet",
+          "w": 0.1875,
+          "step": -0.0625
+        },
+        {
+          "type": "reverseOgee",
+          "mod": "lying",
+          "w": 0.75,
+          "h": 0.25
+        },
+        {
+          "type": "fillet",
+          "w": 0.25
+        }
+      ]
+    },
+    {
+      "expectedCode": "AC",
+      "expectedName": "ASTRAGAL and COVE",
+      "source": "Whelan, The Wooden Plane (1993), p. 222",
+      "elements": [
+        {
+          "type": "astragal",
+          "w": 0.3125,
+          "h": 0.0625,
+          "fi": true
+        },
+        {
+          "type": "cove",
+          "w": 0.4375,
+          "h": 0.4375
+        }
+      ]
+    },
+    {
+      "expectedCode": "AdA",
+      "expectedName": "ASTRAGAL and dropped ASTRAGAL",
+      "source": "Whelan, The Wooden Plane (1993), p. 222",
+      "elements": [
+        {
+          "type": "astragal",
+          "w": 0.25,
+          "h": 0.0625,
+          "fi": true
+        },
+        {
+          "type": "astragal",
+          "w": 0.25,
+          "h": 0.0625,
+          "fi": true,
+          "step": -0.125
+        }
+      ]
+    },
+    {
+      "expectedCode": "ArAdAdA",
+      "expectedName": "ASTRAGAL, raised ASTRAGAL, dropped ASTRAGAL with dropped ASTRAGAL",
+      "source": "Whelan, The Wooden Plane (1993), p. 222",
+      "elements": [
+        {
+          "type": "astragal",
+          "w": 0.25,
+          "h": 0.0625,
+          "fi": true
+        },
+        {
+          "type": "astragal",
+          "w": 0.25,
+          "h": 0.0625,
+          "fi": true,
+          "step": 0.0625
+        },
+        {
+          "type": "astragal",
+          "w": 0.25,
+          "h": 0.0625,
+          "fi": true,
+          "step": -0.125
+        },
+        {
+          "type": "astragal",
+          "w": 0.1875,
+          "h": 0.0625,
+          "fi": true,
+          "step": -0.0625
+        }
+      ]
+    },
+    {
+      "expectedCode": "FBSLB",
+      "expectedName": "FILLET, BEAD, SCOTIA, BEVEL and BEAD",
+      "source": "Whelan, The Wooden Plane (1993), p. 236",
+      "elements": [
+        {
+          "type": "fillet",
+          "w": 0.1875
+        },
+        {
+          "type": "bead",
+          "w": 0.375,
+          "h": 0.125
+        },
+        {
+          "type": "scotia",
+          "w": 0.625,
+          "h": 0.1875,
+          "r": 0.25
+        },
+        {
+          "type": "bevel",
+          "w": 0.25,
+          "h": 0.125
+        },
+        {
+          "type": "bead",
+          "w": 0.375,
+          "h": 0.125
+        }
+      ]
+    },
+    {
+      "expectedCode": "QOB",
+      "expectedName": "QUIRK OGEE with BEAD",
+      "source": "Whelan, The Wooden Plane (1993), p. 252",
+      "elements": [
+        {
+          "type": "quirk",
+          "w": 0.03125,
+          "h": 0.125
+        },
+        {
+          "type": "ogee",
+          "w": 0.5,
+          "h": 0.5
+        },
+        {
+          "type": "bead",
+          "w": 0.25,
+          "h": 0.125,
+          "step": 0.0625
+        }
+      ]
+    },
+    {
+      "expectedCode": "QOA",
+      "expectedName": "QUIRK OGEE with ASTRAGAL",
+      "source": "Whelan, The Wooden Plane (1993), p. 252",
+      "elements": [
+        {
+          "type": "quirk",
+          "w": 0.03125,
+          "h": 0.125
+        },
+        {
+          "type": "ogee",
+          "w": 0.5,
+          "h": 0.5
+        },
+        {
+          "type": "astragal",
+          "w": 0.1875,
+          "h": 0.0625,
+          "fi": true
+        }
+      ]
+    },
+    {
+      "expectedCode": "QV",
+      "expectedName": "GRECIAN OVOLO",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 397",
+      "elements": [
+        {
+          "type": "quirk",
+          "w": 0.03125,
+          "h": 0.125
+        },
+        {
+          "type": "ovolo",
+          "w": 0.625,
+          "h": 0.3125
+        }
+      ]
+    },
+    {
+      "expectedCode": "VC",
+      "expectedName": "OVOLO and COVE",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 400",
+      "elements": [
+        {
+          "type": "ovolo",
+          "w": 0.375,
+          "h": 0.375
+        },
+        {
+          "type": "fillet",
+          "w": 0.0625
+        },
+        {
+          "type": "cove",
+          "w": 0.375,
+          "h": 0.375
+        }
+      ]
+    },
+    {
+      "expectedCode": "CV",
+      "expectedName": "COVE and OVOLO",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 400",
+      "elements": [
+        {
+          "type": "cove",
+          "w": 0.375,
+          "h": 0.375
+        },
+        {
+          "type": "ovolo",
+          "w": 0.375,
+          "h": 0.375,
+          "step": 0.125
+        }
+      ]
+    }
+  ]
+}
