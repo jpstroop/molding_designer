@@ -205,10 +205,6 @@ summary {
 .profile-summary .credit {
   font-size: 11px;
 }
-.profile-summary .global {
-  font-size: 11px;
-  color: var(--info);
-}
 
 /* Palette */
 
@@ -351,20 +347,6 @@ summary {
   font: 500 12px var(--mono);
   color: var(--muted);
 }
-.controls {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 12px;
-}
-.controls label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.controls select,
 .card select {
   font-size: 12px;
   font-weight: 500;
@@ -909,41 +891,6 @@ summary {
 .file:focus-within {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
-}
-.menu {
-  position: relative;
-}
-.menu > summary {
-  display: inline-flex;
-  align-items: center;
-  list-style: none;
-}
-.menu > summary::-webkit-details-marker {
-  display: none;
-}
-.menu > summary::after {
-  content: "▾";
-  margin-left: 6px;
-  font-size: 10px;
-}
-.menu-panel {
-  position: absolute;
-  z-index: 10;
-  top: calc(100% + 6px);
-  left: 0;
-  width: min(420px, 90vw);
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  box-shadow: 0 6px 24px var(--shadow);
-}
-.menu-panel.controls {
-  margin-top: 0;
-}
-.menu-panel .aside {
-  margin: 0;
-  color: var(--muted);
 }
 
 /* Printable template: hidden on screen, the only thing printed */

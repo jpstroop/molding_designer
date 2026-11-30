@@ -9,19 +9,17 @@ import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
 import type { NamingOptions } from "../naming/whelan";
-import { DEFAULT_NAMING_OPTIONS } from "../naming/whelan";
 import type { CodeVariants } from "../naming/codes";
 import { codeVariants } from "../naming/codes";
 import { paramSpecs } from "../params";
 import type { V1Quirk } from "./migrate-v1";
 import { migrateV1 } from "./migrate-v1";
 
-/** The profile's name and codes in Whelan's systematic naming, with the options that shape them. */
+/** The profile's name and codes in Whelan's systematic naming. */
 export interface WhelanNaming {
   readonly name: string;
   /** The code with and without the raised and dropped letters, the one option that changes it. */
   readonly codes: CodeVariants;
-  readonly options: NamingOptions;
 }
 
 /** One element as written: its type, modifier, settings and flags, each only when it applies. */
@@ -39,10 +37,9 @@ export interface ProfileDocument {
   readonly elements: ReadonlyArray<ExportedElement>;
 }
 
-/** What an import yields: the elements and options; everything else is recomputed. */
+/** What an import yields: the elements; everything else is recomputed. */
 export interface ImportedProfile {
   readonly elements: ReadonlyArray<ElementInput>;
-  readonly options: NamingOptions;
   readonly fromVersion: 1 | 2;
 }
 
@@ -61,9 +58,9 @@ function exportElement(e: Element, k: number): ExportedElement {
 }
 
 /**
- * The version 2 document for a profile and its naming options, named by its analysis. Both codes
- * are written: naming steps as raised or dropped (Whelan p. 395) is the only option that changes
- * the code.
+ * The version 2 document for a profile, named by its analysis with `opts`. Both codes are
+ * written: naming steps as raised or dropped (Whelan p. 395) is the only option that changes the
+ * code.
  */
 export function exportDocument(
   els: ReadonlyArray<Element>,
@@ -77,7 +74,6 @@ export function exportDocument(
     whelan: {
       name: a.naming.name,
       codes: codeVariants(els, opts, a),
-      options: opts,
     },
     elements: els.map(exportElement),
   };
@@ -124,27 +120,8 @@ function readElement(item: JSONValue, i: number): ElementInput {
   return out;
 }
 
-function readOptions(doc: JSONObject): NamingOptions {
-  const whelan = doc["whelan"];
-  const raw = isJSONObject(whelan) ? whelan["options"] : undefined;
-  if (!isJSONObject(raw)) return DEFAULT_NAMING_OPTIONS;
-  const connectives = raw["connectives"] ?? DEFAULT_NAMING_OPTIONS.connectives;
-  if (connectives !== "last" && connectives !== "every") {
-    throw new DocumentError('Naming options: "connectives" should be "last" or "every".');
-  }
-  const flag = (key: "grecian" | "stepMods" | "left" | "edge"): boolean =>
-    readBoolean(raw, key, "Naming options") ?? DEFAULT_NAMING_OPTIONS[key];
-  return {
-    connectives,
-    grecian: flag("grecian"),
-    stepMods: flag("stepMods"),
-    left: flag("left"),
-    edge: flag("edge"),
-  };
-}
-
 /**
- * Reads a profile document of version 1 or 2. Only `elements` and `whelan.options` are read
+ * Reads a profile document of version 1 or 2. Only `elements` is read
  *. Throws a {@link DocumentError} with a message for the user when the
  * document can't be read.
  */
@@ -162,8 +139,7 @@ export function parseDocument(text: string): ImportedProfile {
   const v1 = !(typeof version === "number" && version >= 2);
   const items = list as ReadonlyArray<JSONValue>;
   const elements = items.map(readElement);
-  const options = readOptions(doc);
-  if (!v1) return { elements, options, fromVersion: 2 };
+  if (!v1) return { elements, fromVersion: 2 };
   const quirks = items.map((item, i): V1Quirk | undefined => {
     const o = item as JSONObject;
     const where = `Element ${i + 1}`;
@@ -171,7 +147,7 @@ export function parseDocument(text: string): ImportedProfile {
       ? { depth: readNumber(o, "depth", where), width: readNumber(o, "width", where) }
       : undefined;
   });
-  return { elements: migrateV1(elements, quirks), options, fromVersion: 1 };
+  return { elements: migrateV1(elements, quirks), fromVersion: 1 };
 }
 
 /**

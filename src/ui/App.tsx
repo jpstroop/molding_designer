@@ -5,6 +5,7 @@ import { useReducer } from "react";
 import { useRef } from "react";
 import { analyze } from "../core/analysis";
 import { CATALOGUE } from "../core/cutcheck/kit";
+import { DEFAULT_NAMING_OPTIONS } from "../core/naming/whelan";
 import { exportDocument } from "../core/schema/v2";
 import { serializeDocument } from "../core/schema/v2";
 import type { DragSource } from "./drag";
@@ -32,12 +33,12 @@ export function App(): JSX.Element {
     initialState(loadProfile(storage)),
   );
   const drag = useRef<DragSource | undefined>(undefined);
-  const { els, opts, selected, message } = state;
+  const { els, selected, message } = state;
 
-  const analysis = useMemo(() => analyze(els, opts, CATALOGUE), [els, opts]);
+  const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS, CATALOGUE), [els]);
   const json = useMemo(
-    () => serializeDocument(exportDocument(els, opts, analysis)),
-    [els, opts, analysis],
+    () => serializeDocument(exportDocument(els, DEFAULT_NAMING_OPTIONS, analysis)),
+    [els, analysis],
   );
   useEffect(() => {
     saveProfile(window.localStorage, json);
@@ -116,20 +117,11 @@ export function App(): JSX.Element {
             els={els}
             analysis={analysis}
             selected={selected}
-            opts={opts}
             ppi={state.ppi}
             dispatch={dispatch}
             drag={drag}
             actions={
-              <ExportButtons
-                opts={opts}
-                onOptions={(patch) => {
-                  dispatch({ type: "options", patch });
-                }}
-                json={json}
-                code={analysis.naming.code}
-                empty={els.length === 0}
-              />
+              <ExportButtons json={json} code={analysis.naming.code} empty={els.length === 0} />
             }
           />
           <SourcesPanel />
@@ -144,7 +136,7 @@ export function App(): JSX.Element {
           />
         </aside>
       </div>
-      <PrintTemplate els={els} analysis={analysis} opts={opts} />
+      <PrintTemplate els={els} analysis={analysis} />
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
         {message?.text}
       </p>

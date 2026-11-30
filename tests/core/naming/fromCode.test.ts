@@ -11,29 +11,21 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
 
 function codeOf(code: string): string {
-  const seed = profileFromCode(code);
-  const opts = { ...DEFAULT_NAMING_OPTIONS, left: seed.left, edge: seed.edge };
-  return analyze(createElements(seed.elements), opts, PROTOTYPE_KIT).naming.code;
+  return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS, PROTOTYPE_KIT)
+    .naming.code;
 }
 
 describe("profileFromCode", () => {
   it("reads elements innermost first at their default sizes", () => {
-    expect(profileFromCode("QOB")).toEqual({
-      elements: [
-        { type: "quirk", mod: "", step: 0 },
-        { type: "ogee", mod: "", step: 0 },
-        { type: "bead", mod: "", step: 0 },
-      ],
-      left: false,
-      edge: false,
-    });
+    expect(profileFromCode("QOB")).toEqual([
+      { type: "quirk", mod: "", step: 0 },
+      { type: "ogee", mod: "", step: 0 },
+      { type: "bead", mod: "", step: 0 },
+    ]);
   });
 
-  it("reads modifiers, raised and dropped steps, left, edge and spaces", () => {
-    const seed = profileFromCode("  left e F rbV dlO sA ");
-    expect(seed.left).toBe(true);
-    expect(seed.edge).toBe(true);
-    expect(seed.elements).toEqual([
+  it("reads modifiers, raised and dropped steps and spaces, skipping the plane's left and e", () => {
+    expect(profileFromCode("  left e F rbV dlO sA ")).toEqual([
       { type: "fillet", mod: "", step: 0 },
       { type: "ovolo", mod: "back", step: 0.0625 },
       { type: "ogee", mod: "lying", step: -0.0625 },

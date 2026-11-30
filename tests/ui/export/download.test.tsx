@@ -14,7 +14,7 @@ afterEach(() => {
 describe("downloadName", () => {
   it("names the file after the code without spaces", () => {
     expect(downloadName("QOB", "json")).toBe("QOB.json");
-    expect(downloadName("left F R F", "json")).toBe("leftFRF.json");
+    expect(downloadName("Q O B", "json")).toBe("QOB.json");
   });
 
   it("falls back to molding when nothing is cited", () => {
@@ -26,7 +26,7 @@ describe("downloadName", () => {
 describe("printTitle", () => {
   it("names a saved PDF after the code", () => {
     expect(printTitle("FRCdF")).toBe("FRCdF_profile");
-    expect(printTitle("left eQOB")).toBe("lefteQOB_profile");
+    expect(printTitle("Q O B")).toBe("QOB_profile");
     expect(printTitle("none")).toBe("molding_profile");
   });
 });

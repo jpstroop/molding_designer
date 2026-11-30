@@ -69,13 +69,6 @@ describe("nameProfile", () => {
     );
   });
 
-  it("prefixes left and marks the edge", () => {
-    const r = nameOf([{ type: "ovolo" }], { left: true, edge: true });
-    expect(r.name).toBe("left OVOLO (edge)");
-    expect(r.code).toBe("left eV");
-    expect(r.global).toHaveLength(1);
-  });
-
   it("leaves raised and dropped out when the option is off", () => {
     const els: ReadonlyArray<ElementInput> = [
       { type: "astragal" },
@@ -96,8 +89,8 @@ describe("nameProfile", () => {
       { type: "quirk" },
       { type: "ovolo", w: 0.625, h: 0.3125 },
     ];
-    expect(nameOf(ell, { grecian: false }).name).toBe("QUIRK OVOLO");
-    const r = nameOf(ell);
+    expect(nameOf(ell).name).toBe("QUIRK OVOLO");
+    const r = nameOf(ell, { grecian: true });
     expect(r.name).toBe("GRECIAN OVOLO");
     expect(r.code).toBe("QV");
     expect(r.listing).toBe("QUIRK › OVOLO");
@@ -114,7 +107,9 @@ describe("nameProfile", () => {
   });
 
   it("doesn't pair a quirk across a step", () => {
-    const r = nameOf([{ type: "quirk" }, { type: "ovolo", step: 0.25 }, { type: "fillet" }]);
+    const r = nameOf([{ type: "quirk" }, { type: "ovolo", step: 0.25 }, { type: "fillet" }], {
+      connectives: "last",
+    });
     expect(r.name).toBe("QUIRK, OVOLO with FILLET");
     expect(r.code).toBe("QVF");
   });

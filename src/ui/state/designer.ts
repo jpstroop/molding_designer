@@ -8,8 +8,6 @@ import { createElements } from "../../core/element";
 import { buildProfile } from "../../core/geometry/build";
 import { codeErrorMessage } from "../../core/naming/fromCode";
 import { profileFromCode } from "../../core/naming/fromCode";
-import type { NamingOptions } from "../../core/naming/whelan";
-import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import { importErrorMessage } from "../../core/schema/v2";
 import { parseDocument } from "../../core/schema/v2";
 import type { SequenceEdit } from "../../core/sequence";
@@ -40,7 +38,6 @@ export interface StatusMessage {
 export interface DesignerState {
   readonly els: ReadonlyArray<Element>;
   readonly selected: number | undefined;
-  readonly opts: NamingOptions;
   readonly ppi: number;
   readonly message: StatusMessage | undefined;
   readonly history: History;
@@ -57,7 +54,6 @@ export type DesignerAction =
   | { readonly type: "select"; readonly id: number }
   | { readonly type: "deselect" }
   | { readonly type: "clear" }
-  | { readonly type: "options"; readonly patch: Partial<NamingOptions> }
   | { readonly type: "zoom"; readonly ppi: number }
   | { readonly type: "snapAll" }
   | { readonly type: "load"; readonly text: string }
@@ -80,7 +76,6 @@ export function initialState(saved: SavedProfile | undefined): DesignerState {
   return {
     els,
     selected: saved === undefined ? START[1]?.id : undefined,
-    opts: saved?.opts ?? DEFAULT_NAMING_OPTIONS,
     ppi: 192,
     message: undefined,
     history: EMPTY_HISTORY,
@@ -117,7 +112,6 @@ function load(state: DesignerState, text: string): DesignerState {
       ...state,
       els,
       selected: els[0]?.id,
-      opts: doc.options,
       message: ok(`Loaded ${plural(els.length, "element")}${converted}`),
     };
   } catch (err) {
@@ -126,7 +120,7 @@ function load(state: DesignerState, text: string): DesignerState {
 }
 
 function snapshotOf(state: DesignerState): Snapshot {
-  return { els: state.els, opts: state.opts, selected: state.selected };
+  return { els: state.els, selected: state.selected };
 }
 
 function restore(state: DesignerState, travel: Travel | undefined): DesignerState {
@@ -136,13 +130,11 @@ function restore(state: DesignerState, travel: Travel | undefined): DesignerStat
 
 function seed(state: DesignerState, code: string): DesignerState {
   try {
-    const s = profileFromCode(code);
-    const els = createElements(s.elements);
+    const els = createElements(profileFromCode(code));
     return {
       ...state,
       els,
       selected: els[0]?.id,
-      opts: { ...state.opts, left: s.left, edge: s.edge },
       message: ok(
         `Started from ${code.trim()}: ${plural(els.length, "element")} at default sizes. Undo brings back the last profile.`,
       ),
@@ -160,8 +152,7 @@ function groupOf(action: DesignerAction): string | undefined {
 }
 
 /**
- * Applies an action to the designer's state. Changes to the profile or its naming options are
- * recorded for undo; the view and the selection are not.
+ * Applies an action to the designer's state. Changes to the profile are recorded for undo; the view and the selection are not.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "undo") return restore(state, undo(state.history, snapshotOf(state)));
@@ -178,7 +169,7 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
     return { ...state, selected: action.id, history };
   }
   const next = apply(state, action);
-  if (next.els === state.els && next.opts === state.opts) return next;
+  if (next.els === state.els) return next;
   return { ...next, history: record(state.history, snapshotOf(state), groupOf(action)) };
 }
 
@@ -204,8 +195,6 @@ function apply(
       return { ...state, els: updateElement(state.els, action.id, action.patch) };
     case "clear":
       return { ...state, els: [], selected: undefined };
-    case "options":
-      return { ...state, opts: { ...state.opts, ...action.patch } };
     case "zoom":
       return { ...state, ppi: action.ppi };
     case "snapAll":

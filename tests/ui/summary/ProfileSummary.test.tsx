@@ -14,17 +14,9 @@ describe("ProfileSummary", () => {
     render(
       <ProfileSummary analysis={analyze(START, DEFAULT_NAMING_OPTIONS, CATALOGUE)} count={3} />,
     );
-    expect(screen.getByText("FILLET, REVERSE OGEE with FILLET")).toBeTruthy();
+    expect(screen.getByText("FILLET and REVERSE OGEE with FILLET")).toBeTruthy();
     expect(screen.getByText("(FRF)")).toBeTruthy();
     expect(screen.getByText(/^Cuts .* · 3 elements$/)).toBeTruthy();
     expect(screen.getByText(/^Name and code after John Whelan’s systematic naming/)).toBeTruthy();
-  });
-
-  it("shows the profile-wide naming notes", () => {
-    const opts = { ...DEFAULT_NAMING_OPTIONS, edge: true };
-    const { container } = render(
-      <ProfileSummary analysis={analyze(START, opts, CATALOGUE)} count={3} />,
-    );
-    expect(container.querySelectorAll(".global")).toHaveLength(1);
   });
 });

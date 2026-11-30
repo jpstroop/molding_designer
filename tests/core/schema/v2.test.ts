@@ -23,17 +23,16 @@ function exported(
 }
 
 describe("exportDocument", () => {
-  it("writes the name, code and options, and each element's settings", () => {
-    const opts = { ...DEFAULT_NAMING_OPTIONS, left: true };
+  it("writes the name, both codes and each element's settings", () => {
+    const opts = { ...DEFAULT_NAMING_OPTIONS, grecian: false };
     const doc = exported([{ type: "quirk" }, { type: "ogee", mod: "back", step: 0.0625 }], opts);
     expect(doc).toEqual({
       format: "molding-profile",
       version: 2,
       units: "in",
       whelan: {
-        name: "left QUIRK and back OGEE",
-        codes: { withSteps: "left QbO", withoutSteps: "left QbO" },
-        options: opts,
+        name: "QUIRK and back OGEE",
+        codes: { withSteps: "QbO", withoutSteps: "QbO" },
       },
       elements: [
         { type: "quirk", depth: 0.125, bottomWidth: 0.03125, step: 0 },
@@ -76,28 +75,23 @@ describe("parseDocument", () => {
       { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, fi: false, step: 0.0625 },
       { type: "fillet", w: 0.125, cite: false },
     ];
-    const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", left: true };
+    const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", grecian: false };
     const doc = exported(inputs, opts);
     const back = parseDocument(serializeDocument(doc));
     expect(back.fromVersion).toBe(2);
-    expect(back.options).toEqual(opts);
     expect(createElements(back.elements)).toEqual(createElements(inputs));
-    expect(exported(back.elements, back.options).whelan.name).toBe(doc.whelan.name);
+    expect(exported(back.elements, opts).whelan.name).toBe(doc.whelan.name);
   });
 
-  it("defaults missing options and modifiers it can't use", () => {
+  it("drops modifiers it can't use and ignores naming options", () => {
     const r = parseDocument('{"version": 2, "elements": [{"type": "bead", "modifier": "raised"}]}');
-    expect(r.options).toEqual(DEFAULT_NAMING_OPTIONS);
     expect(r.elements).toEqual([{ type: "bead", mod: "" }]);
     const astragal = parseDocument('{"version": 2, "elements": [{"type": "astragal"}]}');
     expect(astragal.elements).toEqual([{ type: "astragal", mod: "", fi: true }]);
-    const partial = parseDocument(
-      '{"version": 2, "elements": [], "whelan": {"options": {"edge": true}}}',
+    const old = parseDocument(
+      '{"version": 2, "elements": [], "whelan": {"options": {"connectives": "x", "edge": 1}}}',
     );
-    expect(partial.options).toEqual({ ...DEFAULT_NAMING_OPTIONS, edge: true });
-    expect(parseDocument('{"version": 2, "elements": [], "whelan": 1}').options).toEqual(
-      DEFAULT_NAMING_OPTIONS,
-    );
+    expect(old).toEqual({ elements: [], fromVersion: 2 });
   });
 
   it("rejects what it can't read", () => {
@@ -115,11 +109,6 @@ describe("parseDocument", () => {
     expect(() =>
       parseDocument('{"version": 2, "elements": [{"type": "bead", "cite": 1}]}'),
     ).toThrow(/"cite" should be true or false/);
-    expect(() =>
-      parseDocument(
-        '{"version": 2, "elements": [], "whelan": {"options": {"connectives": "some"}}}',
-      ),
-    ).toThrow(/"connectives"/);
     expect(() => parseDocument('{"elements": [{"type": "quirk", "width": "x"}]}')).toThrow(
       /"width"/,
     );

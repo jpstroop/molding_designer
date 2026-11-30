@@ -31,14 +31,14 @@ const blocked: Pick<Storage, "getItem" | "setItem"> = {
 };
 
 describe("profile storage", () => {
-  it("round-trips a profile and its options", () => {
+  it("round-trips a profile", () => {
     const els = createElements([{ type: "quirk" }, { type: "ogee", w: 0.75 }]);
-    const opts = { ...DEFAULT_NAMING_OPTIONS, edge: true };
+    const opts = DEFAULT_NAMING_OPTIONS;
     const text = serializeDocument(exportDocument(els, opts, analyze(els, opts, CATALOGUE)));
     const s = memory();
     expect(saveProfile(s, text)).toBe(true);
     expect(s.getItem(PROFILE_STORAGE_KEY)).toBe(text);
-    expect(loadProfile(s)).toEqual({ els, opts });
+    expect(loadProfile(s)).toEqual({ els });
   });
 
   it("gives nothing when no profile is saved, storage is blocked or the document is bad", () => {

@@ -17,22 +17,22 @@ import { SIXTEENTH } from "../units";
 /** How items are joined: a connective only at the last join, or at every join. */
 export type Connectives = "last" | "every";
 
-/** Plane-level naming options. */
+/** Naming options: choices the naming system leaves open for the moulding. */
 export interface NamingOptions {
   readonly connectives: Connectives;
   readonly grecian: boolean;
   readonly stepMods: boolean;
-  readonly left: boolean;
-  readonly edge: boolean;
 }
 
-/** The options a new profile starts with. */
+/**
+ * The options the designer names every profile with: "with" or "and" at every join,
+ * no GRECIAN, and steps named as raised or dropped. The others stay for the comparison with the
+ * prototype.
+ */
 export const DEFAULT_NAMING_OPTIONS: NamingOptions = {
-  connectives: "last",
-  grecian: true,
+  connectives: "every",
+  grecian: false,
   stepMods: true,
-  left: false,
-  edge: false,
 };
 
 /** A one-click fix offered with a note. */
@@ -55,7 +55,6 @@ export interface NamingResult {
   /** Where the profile falls in Whelan's chapter 11 list. */
   readonly listing: string;
   readonly notes: ReadonlyArray<ReadonlyArray<NamingNote>>;
-  readonly global: ReadonlyArray<NamingNote>;
   /** Each element's name with its derived modifiers. */
   readonly labels: ReadonlyArray<string>;
   /** Each element's code; "(F)" for an implied fillet. */
@@ -264,7 +263,6 @@ export function nameProfile(
       code: "none",
       listing: "",
       notes: [],
-      global: [],
       labels: [],
       codes: [],
       implied: [],
@@ -427,27 +425,11 @@ export function nameProfile(
     name = "(nothing cited)";
     code = "none";
   }
-  const global: Array<NamingNote> = [];
-  if (opts.edge) {
-    // Whelan p. 399: a plane that works the edge; p. 405 lists e without placing it.
-    name += " (edge)";
-    code = "e" + code;
-    global.push({
-      level: "info",
-      text: "Whelan lists e (edge) among the code modifiers but doesn’t say where it goes; here it leads the code.",
-    });
-  }
-  if (opts.left) {
-    // Whelan p. 401: left-handed planes.
-    name = "left " + name;
-    code = "left " + code;
-  }
   return {
     name,
     code,
     listing: items.map((it) => it.keys.join(" › ")).join(" › "),
     notes,
-    global,
     labels: els.map((_, k) => words(mods(k)) + TYPE_INFO[typeOf(k)].name),
     codes: els.map((_, k) =>
       implied[k] === true ? "(F)" : letters(mods(k)) + TYPE_INFO[typeOf(k)].code,

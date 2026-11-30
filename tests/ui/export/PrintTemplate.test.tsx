@@ -13,20 +13,14 @@ import { START } from "../../../src/ui/state/designer";
 
 function template(inputs: ReadonlyArray<ElementInput> | undefined): HTMLElement {
   const els = inputs === undefined ? START : createElements(inputs);
-  render(
-    <PrintTemplate
-      els={els}
-      analysis={analyze(els, DEFAULT_NAMING_OPTIONS, CATALOGUE)}
-      opts={DEFAULT_NAMING_OPTIONS}
-    />,
-  );
+  render(<PrintTemplate els={els} analysis={analyze(els, DEFAULT_NAMING_OPTIONS, CATALOGUE)} />);
   return screen.getByRole("region", { name: "Printable template" });
 }
 
 describe("PrintTemplate", () => {
   it("shows the name, code, measures, calibration bar and element table", () => {
     const t = template(undefined);
-    expect(t.querySelector("h1")?.textContent).toBe("FILLET, REVERSE OGEE with FILLET");
+    expect(t.querySelector("h1")?.textContent).toBe("FILLET and REVERSE OGEE with FILLET");
     expect(t.querySelector(".codes")?.textContent).toBe("Code FRF");
     expect(t.textContent).toContain("Cuts 1 1⁄8″ on");
     expect(

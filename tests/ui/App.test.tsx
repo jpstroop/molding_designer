@@ -30,7 +30,7 @@ function titles(): ReadonlyArray<string> {
 describe("App", () => {
   it("starts with the starting profile and saves it", () => {
     render(<App />);
-    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toContain('"withSteps": "FRF"');
   });
 
@@ -56,11 +56,11 @@ describe("App", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(name()).toBe("(empty profile) (none)");
     fireEvent.keyDown(window, { key: "z", metaKey: true });
-    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
     fireEvent.keyDown(window, { key: "z", metaKey: true, shiftKey: true });
     expect(name()).toBe("(empty profile) (none)");
     fireEvent.keyDown(window, { key: "a", metaKey: true });
@@ -74,7 +74,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect(name()).toBe("QUIRK OGEE with BEAD (QOB)");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
   });
 
   it("deselects with Escape, except while typing", () => {
@@ -102,12 +102,6 @@ describe("App", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(name()).toBe("(empty profile) (none)");
-  });
-
-  it("changes naming options", () => {
-    render(<App />);
-    fireEvent.click(screen.getByLabelText(/Plane works the edge/));
-    expect(name()).toContain("(edge)");
   });
 
   it("opens a JSON file", async () => {

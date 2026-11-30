@@ -1,6 +1,5 @@
 import type { Element } from "../../core/element";
 import { createElements } from "../../core/element";
-import type { NamingOptions } from "../../core/naming/whelan";
 import { importErrorMessage } from "../../core/schema/v2";
 import { parseDocument } from "../../core/schema/v2";
 
@@ -10,7 +9,6 @@ export const PROFILE_STORAGE_KEY = "molding-designer-profile-v2";
 /** A profile restored from this browser. */
 export interface SavedProfile {
   readonly els: ReadonlyArray<Element>;
-  readonly opts: NamingOptions;
 }
 
 /**
@@ -27,7 +25,7 @@ export function loadProfile(storage: Pick<Storage, "getItem">): SavedProfile | u
   if (text === null) return undefined;
   try {
     const doc = parseDocument(text);
-    return { els: createElements(doc.elements), opts: doc.options };
+    return { els: createElements(doc.elements) };
   } catch (err) {
     importErrorMessage(err);
     return undefined;

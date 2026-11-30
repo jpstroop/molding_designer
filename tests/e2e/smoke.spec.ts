@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
   await page.goto("/");
-  await expect(name(page)).toHaveText("FILLET, REVERSE OGEE with FILLET (FRF)");
+  await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with FILLET (FRF)");
   expect(errors).toEqual([]);
 });
 
@@ -97,14 +97,6 @@ test("opens a JSON file and reports a bad document", async ({ page }) => {
   await expect(cardTitles(page)).toHaveText(["QUIRK Q", "OGEE O"]);
 });
 
-test("sets naming options from the menu", async ({ page }) => {
-  await page.getByText("Naming options").click();
-  await page.getByLabel(/Plane works the edge/).check();
-  await expect(name(page)).toContainText("(edge)");
-  await page.locator(".header").click();
-  await expect(page.getByLabel(/Plane works the edge/)).toBeHidden();
-});
-
 test("keeps the profile in this browser", async ({ page }) => {
   await page.getByRole("button", { name: "Bead B" }).click();
   await page.reload();
@@ -169,7 +161,7 @@ test("sets a step by dragging an element up on the profile", async ({ page }) =>
   await page.mouse.move(x, y - 20, { steps: 4 });
   await page.mouse.move(x, y - 36, { steps: 4 });
   await page.mouse.up();
-  await expect(name(page)).toHaveText("FILLET, REVERSE OGEE with raised FILLET (FRrF)");
+  await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with raised FILLET (FRrF)");
 });
 
 test("resizes the selected element with its width handle", async ({ page }) => {

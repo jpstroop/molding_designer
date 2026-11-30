@@ -3,9 +3,7 @@
   "options": {
     "connectives": "last",
     "grecian": true,
-    "stepMods": true,
-    "left": false,
-    "edge": false
+    "stepMods": true
   },
   "cases": [
     {

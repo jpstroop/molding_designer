@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { Snapshot } from "../../../src/ui/state/history";
 import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import { HISTORY_LIMIT } from "../../../src/ui/state/history";
@@ -14,7 +13,6 @@ import { undo } from "../../../src/ui/state/history";
 function snap(n: number): Snapshot {
   return {
     els: createElements(Array.from({ length: n }, () => ({ type: "fillet" as const }))),
-    opts: DEFAULT_NAMING_OPTIONS,
     selected: undefined,
   };
 }

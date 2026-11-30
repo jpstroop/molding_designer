@@ -6,13 +6,6 @@ import { TYPE_INFO } from "../element";
 import { allowedModifiers } from "../element";
 import { SIXTEENTH } from "../units";
 
-/** A profile seeded from a code: elements at their default sizes, and the plane-level options. */
-export interface SeededProfile {
-  readonly elements: ReadonlyArray<ElementInput>;
-  readonly left: boolean;
-  readonly edge: boolean;
-}
-
 /** A code that can't be read, with the position (1-based) and the reason. */
 export class CodeError extends Error {
   override readonly name = "CodeError";
@@ -69,23 +62,24 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
 /**
  * Reads a code such as `QOB` or `left eFrRF` into elements at their default sizes.
  * Capitals are elements, innermost first; lower-case letters before a capital are its modifiers;
- * `r` and `d` set a raised or dropped step of 1⁄16″. A leading `left` and `e` set the left-handed
- * and edge options. Spaces are ignored. Throws a {@link CodeError} for anything it can't read.
+ * `r` and `d` set a raised or dropped step of 1⁄16″. A leading `left` or `e` describes the plane,
+ * not the moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything
+ * it can't read.
  */
-export function profileFromCode(code: string): SeededProfile {
+export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   let text = code.trim();
   const left = /^left\b/i.test(text);
   if (left) text = text.slice(4);
   const offset = code.length - code.trimStart().length + (left ? 4 : 0);
   const elements: Array<ElementInput> = [];
-  let edge = false;
+  let skippedE = false;
   let pending: Pending = { letters: "", at: 0 };
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     const at = offset + i + 1;
     if (c === " ") continue;
-    if (c === "e" && elements.length === 0 && pending.letters === "" && !edge) {
-      edge = true;
+    if (c === "e" && elements.length === 0 && pending.letters === "" && !skippedE) {
+      skippedE = true;
       continue;
     }
     const type = BY_LETTER.get(c);
@@ -103,7 +97,7 @@ export function profileFromCode(code: string): SeededProfile {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);
   }
   if (elements.length === 0) throw new CodeError("The code has no element letters.");
-  return { elements, left, edge };
+  return elements;
 }
 
 /** The message to show for a code that can't be read; rethrows anything else, since that's a bug. */

@@ -3,8 +3,8 @@ import type { Analysis } from "../../core/analysis";
 import { dimensionsText } from "./dimensions";
 
 /**
- * The profile's name and code, credited to Whelan's systematic naming, its measures and any
- * profile-wide naming notes, shown with the drawing.
+ * The profile's name and code, credited to Whelan's systematic naming, and its measures, shown
+ * with the drawing.
  */
 export function ProfileSummary({
   analysis,
@@ -24,11 +24,6 @@ export function ProfileSummary({
         appendix 2)
       </p>
       <p>{dimensionsText(profile, count)}</p>
-      {naming.global.map((n) => (
-        <p key={n.text} className="global">
-          i {n.text}
-        </p>
-      ))}
     </div>
   );
 }

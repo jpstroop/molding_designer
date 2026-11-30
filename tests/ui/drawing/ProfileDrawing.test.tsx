@@ -39,7 +39,6 @@ function props(o: Options = {}): Props {
   return {
     els,
     analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS, CATALOGUE),
-    opts: DEFAULT_NAMING_OPTIONS,
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: PPI,
     dispatch: vi.fn<(action: DesignerAction) => void>(),
@@ -78,7 +77,7 @@ describe("ProfileDrawing", () => {
   it("draws the board and every element, the selected one boxed", () => {
     const { svg } = setup();
     expect(svg.getAttribute("aria-label")).toBe(
-      "Molding profile: FILLET, REVERSE OGEE with FILLET",
+      "Molding profile: FILLET and REVERSE OGEE with FILLET",
     );
     expect(svg.querySelector(".wood")).not.toBeNull();
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);

@@ -7,7 +7,7 @@ import { lineTo } from "../../core/geometry/svgPath";
 import { pathCommands } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
-import type { NamingOptions } from "../../core/naming/whelan";
+import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import { codeVariants } from "../../core/naming/codes";
 import { frac } from "../../core/units";
 import { dimensionsText } from "../summary/dimensions";
@@ -159,14 +159,12 @@ function ProfileFigure({
 export function PrintTemplate({
   els,
   analysis,
-  opts,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
-  opts: NamingOptions;
 }): JSX.Element {
   const { profile, naming } = analysis;
-  const codes = codeVariants(els, opts, analysis);
+  const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
   const tooWide = PAD.left + profile.endX + PAST_FACE - profile.start[0] + PAD.right > PAGE_WIDTH;
 
   return (

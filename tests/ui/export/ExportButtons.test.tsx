@@ -6,34 +6,17 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { ExportButtons } from "../../../src/ui/export/ExportButtons";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(empty = false): { onOptions: ReturnType<typeof vi.fn> } {
-  const onOptions = vi.fn();
-  render(
-    <ExportButtons
-      opts={DEFAULT_NAMING_OPTIONS}
-      onOptions={onOptions}
-      json='{"code": "QOB"}'
-      code="Q O B"
-      empty={empty}
-    />,
-  );
-  return { onOptions };
+function setup(empty = false): void {
+  render(<ExportButtons json='{"code": "QOB"}' code="Q O B" empty={empty} />);
 }
 
 describe("ExportButtons", () => {
-  it("passes naming option changes on", () => {
-    const { onOptions } = setup();
-    fireEvent.click(screen.getByLabelText(/Left-handed plane/));
-    expect(onOptions).toHaveBeenCalledWith({ left: true });
-  });
-
   it("prints the template", () => {
     setup();
     const print = vi.fn();

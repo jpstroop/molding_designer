@@ -1,10 +1,8 @@
 import type { Element } from "../../core/element";
-import type { NamingOptions } from "../../core/naming/whelan";
 
-/** What undo restores: the profile, its naming options and the selection. */
+/** What undo restores: the profile and the selection. */
 export interface Snapshot {
   readonly els: ReadonlyArray<Element>;
-  readonly opts: NamingOptions;
   readonly selected: number | undefined;
 }
 

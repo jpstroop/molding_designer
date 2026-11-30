@@ -13,7 +13,7 @@ import { CATALOGUE } from "../../core/cutcheck/kit";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
-import type { NamingOptions } from "../../core/naming/whelan";
+import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import type { SequenceEdit } from "../../core/sequence";
 import { insertElement } from "../../core/sequence";
 import { placeElement } from "../../core/sequence";
@@ -90,7 +90,6 @@ function startOf(e: Element): DragStart {
 export function ProfileDrawing({
   els,
   analysis,
-  opts,
   selected,
   ppi,
   dispatch,
@@ -99,7 +98,6 @@ export function ProfileDrawing({
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
-  opts: NamingOptions;
   selected: number | undefined;
   ppi: number;
   dispatch: Dispatch<DesignerAction>;
@@ -114,8 +112,8 @@ export function ProfileDrawing({
     [els, draft],
   );
   const shown = useMemo(
-    () => (edit === undefined ? analysis : analyze(edit.els, opts, CATALOGUE)),
-    [edit, analysis, opts],
+    () => (edit === undefined ? analysis : analyze(edit.els, DEFAULT_NAMING_OPTIONS, CATALOGUE)),
+    [edit, analysis],
   );
   const shownEls = edit?.els ?? els;
   const shownSelected = edit?.selected ?? selected;

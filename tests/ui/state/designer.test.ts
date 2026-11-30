@@ -27,18 +27,15 @@ describe("initialState", () => {
   it("starts with FILLET, REVERSE OGEE and FILLET, the ogee selected", () => {
     expect(types(S0)).toEqual(["fillet", "reverseOgee", "fillet"]);
     expect(S0.selected).toBe(START[1]?.id);
-    expect(S0.opts).toBe(DEFAULT_NAMING_OPTIONS);
     expect(S0).toMatchObject({ ppi: 192, message: undefined });
   });
 });
 
 describe("initialState with a saved profile", () => {
-  it("restores the saved elements and options with nothing selected", () => {
+  it("restores the saved elements with nothing selected", () => {
     const els = createElements([{ type: "bead" }]);
-    const opts = { ...DEFAULT_NAMING_OPTIONS, left: true };
-    expect(initialState({ els, opts })).toMatchObject({
+    expect(initialState({ els })).toMatchObject({
       els,
-      opts,
       selected: undefined,
     });
   });
@@ -85,11 +82,7 @@ describe("sequence actions", () => {
 });
 
 describe("settings", () => {
-  it("patches options and sets the zoom", () => {
-    expect(run({ type: "options", patch: { left: true } }).opts).toEqual({
-      ...DEFAULT_NAMING_OPTIONS,
-      left: true,
-    });
+  it("sets the zoom", () => {
     expect(run({ type: "zoom", ppi: 64 }).ppi).toBe(64);
   });
 
@@ -121,14 +114,13 @@ describe("snapAll", () => {
 });
 
 describe("load", () => {
-  it("loads a version 2 document with its options", () => {
+  it("loads a version 2 document", () => {
     const els = createElements([{ type: "quirk" }, { type: "ogee" }]);
-    const opts = { ...DEFAULT_NAMING_OPTIONS, connectives: "every" as const };
+    const opts = DEFAULT_NAMING_OPTIONS;
     const text = serializeDocument(exportDocument(els, opts, analyze(els, opts, CATALOGUE)));
     const s = run({ type: "load", text });
     expect(types(s)).toEqual(["quirk", "ogee"]);
     expect(s.selected).toBe(1);
-    expect(s.opts).toEqual(opts);
     expect(s.message).toEqual({ text: "Loaded 2 elements.", error: false });
   });
 
@@ -186,18 +178,16 @@ describe("undo and redo", () => {
     expect(s.history.past).toHaveLength(2);
   });
 
-  it("records naming options but not the view or a change that changes nothing", () => {
-    expect(run({ type: "options", patch: { left: true } }).history.past).toHaveLength(1);
+  it("doesn't record the view or a change that changes nothing", () => {
     expect(run({ type: "zoom", ppi: 64 }).history.past).toHaveLength(0);
     expect(run({ type: "move", from: 9, to: 0 }).history.past).toHaveLength(0);
   });
 });
 
 describe("seed", () => {
-  it("replaces the profile from a code, setting left and edge, and can be undone", () => {
+  it("replaces the profile from a code and can be undone", () => {
     const s = run({ type: "seed", code: " left eQOB " });
     expect(types(s)).toEqual(["quirk", "ogee", "bead"]);
-    expect(s.opts).toEqual({ ...DEFAULT_NAMING_OPTIONS, left: true, edge: true });
     expect(s.selected).toBe(1);
     expect(s.message?.text).toBe(
       "Started from left eQOB: 3 elements at default sizes. Undo brings back the last profile.",
