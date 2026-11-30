@@ -1,15 +1,11 @@
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
-import { hasModifier } from "../../core/element";
 import type { ParamKey } from "../../core/params";
 import type { ParamSpec } from "../../core/params";
 import { paramSpecs } from "../../core/params";
 import { sliderValue } from "../sequence/sliderValue";
 import { storedValue } from "../sequence/sliderValue";
-
-/** Which way the height handle moves to make `h` larger. */
-export type HeightDirection = "up" | "down";
 
 /** The values a drag on the drawing starts from. */
 export interface DragStart {
@@ -18,27 +14,27 @@ export interface DragStart {
   readonly step: number;
 }
 
-const RISES: ReadonlySet<ElementType> = new Set<ElementType>([
+const HEIGHTS: ReadonlySet<ElementType> = new Set<ElementType>([
   "bevel",
+  "quirk",
   "ovolo",
+  "bead",
   "cove",
+  "flute",
+  "scotia",
   "ogee",
   "reverseOgee",
-  "bead",
   "beak",
   "gothicBead",
 ]);
-const DEPTHS: ReadonlySet<ElementType> = new Set<ElementType>(["quirk", "flute", "scotia"]);
 
 /**
- * The direction that makes an element's `h` larger on the drawing, or undefined when `h` isn't a
- * height (a fillet has none; an astragal's `h` is its fillet width). A back element is mirrored,
- * so its direction flips.
+ * True when an element's `h` is a height on the drawing (a fillet has none; an astragal's `h` is
+ * its fillet width). With the board face fixed, a larger `h` always moves the element's lower edge
+ * down, whatever the type or modifier.
  */
-export function heightDirection(e: Element): HeightDirection | undefined {
-  const up = RISES.has(e.type) ? true : DEPTHS.has(e.type) ? false : undefined;
-  if (up === undefined) return undefined;
-  return up !== hasModifier(e, "back") ? "up" : "down";
+export function hasHeight(e: Element): boolean {
+  return HEIGHTS.has(e.type);
 }
 
 function specFor(e: Element, innermost: boolean, key: ParamKey): ParamSpec | undefined {
@@ -72,7 +68,7 @@ export function stepPatch(
 
 /**
  * The width after dragging the width handle right by `dx` inches, or the height after dragging
- * the height handle by `dy` inches in its direction. With `keepRatio`, the other dimension scales
+ * the height handle down by `dy` inches. With `keepRatio`, the other dimension scales
  * by the same factor, when the element has both and neither starts at zero.
  */
 export function resizePatch(

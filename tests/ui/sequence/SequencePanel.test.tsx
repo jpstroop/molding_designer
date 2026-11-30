@@ -6,7 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import type { Element } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
@@ -15,7 +15,6 @@ import { START } from "../../../src/ui/state/designer";
 
 function setup(
   els: ReadonlyArray<Element> = START,
-  checkOn = true,
   analysed: ReadonlyArray<Element> = els,
 ): {
   dispatch: ReturnType<typeof vi.fn>;
@@ -27,9 +26,8 @@ function setup(
   render(
     <SequencePanel
       els={els}
-      analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS, DEFAULT_KIT)}
+      analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS, CATALOGUE)}
       selected={START[1]?.id}
-      checkOn={checkOn}
       dispatch={dispatch}
       drag={drag}
     />,
@@ -54,13 +52,8 @@ describe("SequencePanel", () => {
     expect(screen.queryByRole("button", { name: "Collapse all" })).toBeNull();
   });
 
-  it("leaves cut notes off the cards when the check is off", () => {
-    const { cards } = setup(START, false);
-    expect(cards()[0]?.textContent).not.toContain("Flat fillet");
-  });
-
   it("copes with an analysis that is behind the list", () => {
-    const { cards } = setup(START, true, []);
+    const { cards } = setup(START, []);
     expect(cards()[0]?.getAttribute("aria-label")).toBe("01  ");
   });
 

@@ -24,21 +24,22 @@ function handles(input: ElementInput): {
 }
 
 describe("Handles", () => {
-  it("puts the width handle on the right side and the height handle on top for a rise", () => {
+  it("puts the width handle on the right side and the height handle at the bottom", () => {
     const { svg, onStart } = handles({ type: "ovolo" });
     const w = svg.querySelector("rect.handle-w") as SVGRectElement;
     const h = svg.querySelector("rect.handle-h") as SVGRectElement;
     expect([w.getAttribute("x"), w.getAttribute("y")]).toEqual(["105", "40"]);
-    expect([h.getAttribute("x"), h.getAttribute("y")]).toEqual(["55", "15"]);
+    expect([h.getAttribute("x"), h.getAttribute("y")]).toEqual(["55", "65"]);
     fireEvent.pointerDown(w);
     expect(onStart).toHaveBeenLastCalledWith({ axis: "w" }, expect.anything());
     fireEvent.pointerDown(h);
-    expect(onStart).toHaveBeenLastCalledWith({ axis: "h", dir: "up" }, expect.anything());
+    expect(onStart).toHaveBeenLastCalledWith({ axis: "h" }, expect.anything());
   });
 
-  it("puts the height handle at the bottom for a depth", () => {
-    const { svg } = handles({ type: "flute" });
-    expect(svg.querySelector("rect.handle-h")?.getAttribute("y")).toBe("65");
+  it("puts the height handle at the bottom for a depth too", () => {
+    expect(handles({ type: "flute" }).svg.querySelector("rect.handle-h")?.getAttribute("y")).toBe(
+      "65",
+    );
   });
 
   it("has only a width handle for a fillet", () => {

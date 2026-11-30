@@ -15,14 +15,12 @@ export function SequencePanel({
   els,
   analysis,
   selected,
-  checkOn,
   dispatch,
   drag,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
   selected: number | undefined;
-  checkOn: boolean;
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;
 }): JSX.Element {
@@ -78,7 +76,7 @@ export function SequencePanel({
           label={naming.labels[k] ?? ""}
           code={naming.codes[k] ?? ""}
           naming={naming.notes[k] ?? []}
-          cut={checkOn ? cut.elements[k] : undefined}
+          cut={cut.elements[k]}
           selected={e.id === selected}
           collapsed={collapsed.has(e.id)}
           onToggle={() => {

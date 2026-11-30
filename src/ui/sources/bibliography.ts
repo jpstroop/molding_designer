@@ -4,17 +4,13 @@ export type CitationPart =
   | { readonly kind: "em"; readonly text: string }
   | { readonly kind: "link"; readonly text: string };
 
-/** One bibliography entry and what the tool uses it for. */
-export interface BibliographyEntry {
-  readonly citation: ReadonlyArray<CitationPart>;
-  readonly use: string;
-}
+/** One bibliography entry's citation, as runs of text, titles and links. */
+export type Citation = ReadonlyArray<CitationPart>;
 
 const INLINE = /\*([^*]+)\*|(https?:\/\/\S+?)(?=\.?(?:\s|$))/g;
-const USE = /^ {2}- (.*)$/;
 const ENTRY = /^- (.*)$/;
 
-function parts(text: string): ReadonlyArray<CitationPart> {
+function parts(text: string): Citation {
   const out: Array<CitationPart> = [];
   let at = 0;
   for (const m of text.matchAll(INLINE)) {
@@ -28,20 +24,12 @@ function parts(text: string): ReadonlyArray<CitationPart> {
 }
 
 /**
- * Reads the entries of BIBLIOGRAPHY.md: each top-level list item is a citation, and the nested
- * item under it says what it is used for.
+ * Reads the citations of BIBLIOGRAPHY.md: each top-level list item. The nested notes on what each
+ * source is used for are for the project, not the site, so they are skipped.
  */
-export function parseBibliography(markdown: string): ReadonlyArray<BibliographyEntry> {
-  const out: Array<BibliographyEntry> = [];
-  let citation: string | undefined;
-  for (const line of markdown.split("\n")) {
-    const use = USE.exec(line)?.[1];
-    if (use !== undefined && citation !== undefined) {
-      out.push({ citation: parts(citation), use });
-      citation = undefined;
-      continue;
-    }
-    citation = ENTRY.exec(line)?.[1];
-  }
-  return out;
+export function parseBibliography(markdown: string): ReadonlyArray<Citation> {
+  return markdown.split("\n").flatMap((line) => {
+    const citation = ENTRY.exec(line)?.[1];
+    return citation === undefined ? [] : [parts(citation)];
+  });
 }

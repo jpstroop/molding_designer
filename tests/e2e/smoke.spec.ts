@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 
 function name(page: Page): Locator {
-  return page.locator(".header .name");
+  return page.locator(".profile-summary .name");
 }
 
 function cardTitles(page: Page): Locator {
@@ -22,13 +22,10 @@ test.beforeEach(async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("shows the starting profile with its cards, drawing and cut check", async ({ page }) => {
+test("shows the starting profile with its cards and drawing", async ({ page }) => {
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
   await expect(page.locator(".card.selected .title")).toHaveText("REVERSE OGEE R");
   await expect(page.locator("svg[role=img] path.seg")).toHaveCount(3);
-  await expect(page.locator(".cutcheck .summary")).toHaveText(
-    "Every element can be cut with these planes.",
-  );
 });
 
 test("adds a palette element after the selection", async ({ page }) => {
@@ -81,32 +78,36 @@ test("moves an element by dragging it along the profile", async ({ page }) => {
   await expect(cardTitles(page).nth(2)).toHaveText("REVERSE OGEE R");
 });
 
-test("imports pasted JSON and reports a bad document", async ({ page }) => {
-  await page.getByText("JSON · export and import").click();
-  const input = page.getByLabel("Paste JSON to re-create a profile (version 1 or 2)");
-  await input.fill("{ not json");
-  await page.getByRole("button", { name: "Load pasted JSON" }).click();
+test("opens a JSON file and reports a bad document", async ({ page }) => {
+  const picker = page.getByLabel("Open JSON");
+  await picker.setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{ not json"),
+  });
   await expect(page.locator("p.status")).toHaveText(/^That is not valid JSON/);
-  await input.fill(
-    '{"format": "molding-profile", "version": 2, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
-  );
-  await page.getByRole("button", { name: "Load pasted JSON" }).click();
+  await picker.setInputFiles({
+    name: "QO.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      '{"format": "molding-profile", "version": 2, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
+    ),
+  });
   await expect(page.locator("p.status")).toHaveText("Loaded 2 elements.");
   await expect(cardTitles(page)).toHaveText(["QUIRK Q", "OGEE O"]);
-  await expect(page.locator("#json-out")).toHaveValue(/"withSteps": "QO"/);
 });
 
-test("keeps the kit and the profile in this browser", async ({ page }) => {
-  const one = page.getByRole("button", { name: "#1 R1⁄16″" });
-  await expect(one).toHaveAttribute("aria-pressed", "false");
-  await one.click();
-  await expect(one).toHaveAttribute("aria-pressed", "true");
+test("sets naming options from the menu", async ({ page }) => {
+  await page.getByText("Naming options").click();
+  await page.getByLabel(/Plane works the edge/).check();
+  await expect(name(page)).toContainText("(edge)");
+  await page.locator(".header").click();
+  await expect(page.getByLabel(/Plane works the edge/)).toBeHidden();
+});
+
+test("keeps the profile in this browser", async ({ page }) => {
   await page.getByRole("button", { name: "Bead B" }).click();
   await page.reload();
-  await expect(page.getByRole("button", { name: "#1 R1⁄16″" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "BEAD B", "FILLET F"]);
 });
 
@@ -184,15 +185,10 @@ test("resizes the selected element with its width handle", async ({ page }) => {
   await expect(page.locator(".card").nth(1).locator("output").first()).toHaveText("1″");
 });
 
-test("downloads the outline as SVG and DXF", async ({ page }) => {
-  for (const [button, file] of [
-    ["SVG", "FRF.svg"],
-    ["DXF", "FRF.dxf"],
-  ] as const) {
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: button, exact: true }).click();
-    expect((await download).suggestedFilename()).toBe(file);
-  }
+test("saves the profile as JSON named after its code", async ({ page }) => {
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save JSON" }).click();
+  expect((await download).suggestedFilename()).toBe("FRF.json");
 });
 
 test("prints only the full-size template", async ({ page }) => {

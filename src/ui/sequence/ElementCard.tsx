@@ -16,6 +16,7 @@ import { MODIFIER_LABELS } from "./modifierLabels";
 import { sliderText } from "./sliderValue";
 import { sliderValue } from "./sliderValue";
 import { storedValue } from "./sliderValue";
+import { GripIcon } from "../GripIcon";
 
 type NoteLevel = "ok" | "warn" | "err" | "info";
 
@@ -188,15 +189,7 @@ export function ElementCard({
             onDragStart();
           }}
         >
-          <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden="true">
-            <path
-              d="M4 4h.01M10 4h.01M4 10h.01M10 10h.01M4 16h.01M10 16h.01"
-              fill="none"
-              stroke="#7A8596"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-          </svg>
+          <GripIcon />
         </span>
         <span className="num">{num}</span>
         <h3 className="title">

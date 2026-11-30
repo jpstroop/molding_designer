@@ -9,8 +9,7 @@ import { useRef } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
-import type { CutLevel } from "../../core/cutcheck/assess";
-import type { Kit } from "../../core/cutcheck/kit";
+import { CATALOGUE } from "../../core/cutcheck/kit";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
@@ -22,6 +21,8 @@ import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
 import { Board } from "./Board";
 import { DrawingBar } from "./DrawingBar";
+import { elementEnds } from "./elementEnds";
+import { ProfileSummary } from "../summary/ProfileSummary";
 import { ElementPath } from "./ElementPath";
 import type { HandleAxis } from "./Handles";
 import { Handles } from "./Handles";
@@ -90,8 +91,6 @@ export function ProfileDrawing({
   els,
   analysis,
   opts,
-  kit,
-  checkOn,
   selected,
   ppi,
   dispatch,
@@ -101,8 +100,6 @@ export function ProfileDrawing({
   els: ReadonlyArray<Element>;
   analysis: Analysis;
   opts: NamingOptions;
-  kit: Kit;
-  checkOn: boolean;
   selected: number | undefined;
   ppi: number;
   dispatch: Dispatch<DesignerAction>;
@@ -117,8 +114,8 @@ export function ProfileDrawing({
     [els, draft],
   );
   const shown = useMemo(
-    () => (edit === undefined ? analysis : analyze(edit.els, opts, kit)),
-    [edit, analysis, opts, kit],
+    () => (edit === undefined ? analysis : analyze(edit.els, opts, CATALOGUE)),
+    [edit, analysis, opts],
   );
   const shownEls = edit?.els ?? els;
   const shownSelected = edit?.selected ?? selected;
@@ -129,6 +126,7 @@ export function ProfileDrawing({
   const slots = useMemo(() => elementSpans(analysis.profile), [analysis]);
   const spans = useMemo(() => elementSpans(profile), [profile]);
   const paths = useMemo(() => profile.segments.map((p) => runData(v.frame, p)), [profile, v]);
+  const ends = useMemo(() => elementEnds(profile).map((p) => toScreen(v.frame, p)), [profile, v]);
   const f = v.frame;
 
   const slotAt = (ev: PointerEvent<SVGSVGElement> | DragEvent<SVGSVGElement>, exclude: number) => {
@@ -155,7 +153,7 @@ export function ProfileDrawing({
     const e = els[pd.k];
     if (e === undefined) return;
     if (pd.kind === "handle") {
-      const delta = pd.handle.axis === "w" ? dx / ppi : (pd.handle.dir === "up" ? -dy : dy) / ppi;
+      const delta = (pd.handle.axis === "w" ? dx : dy) / ppi;
       const keepRatio = ev.shiftKey || ev.metaKey;
       update(e, resizePatch(e, pd.k === 0, pd.start, pd.handle.axis, delta, keepRatio));
       return;
@@ -206,7 +204,6 @@ export function ProfileDrawing({
     if (pointer.current === undefined) setDraft(undefined);
   };
 
-  const levels: ReadonlyArray<CutLevel> = checkOn ? shown.cut.elements.map((c) => c.level) : [];
   const selIndex = shownEls.findIndex((e) => e.id === shownSelected);
   const selEl = shownEls[selIndex];
   const selSpan = spans[selIndex];
@@ -228,6 +225,7 @@ export function ProfileDrawing({
           dispatch({ type: "zoom", ppi: next });
         }}
       />
+      <ProfileSummary analysis={analysis} count={els.length} />
       <div className="canvas">
         <svg
           width={v.width}
@@ -255,7 +253,8 @@ export function ProfileDrawing({
           {shownEls.map((e, k) => {
             const d = paths[k];
             const span = spans[k];
-            if (d === undefined || span === undefined) return null;
+            const check = shown.cut.elements[k];
+            if (d === undefined || span === undefined || check === undefined) return null;
             return (
               <ElementPath
                 key={e.id}
@@ -265,7 +264,7 @@ export function ProfileDrawing({
                 index={k}
                 code={naming.codes[k]}
                 selected={e.id === shownSelected}
-                level={levels[k] ?? "ok"}
+                level={check.level}
                 onPress={(ev) => {
                   if (ev.button !== 0) return;
                   pointer.current = {
@@ -282,6 +281,9 @@ export function ProfileDrawing({
               />
             );
           })}
+          {ends.map(([x, y]) => (
+            <circle key={`${x},${y}`} className="element-end" cx={x} cy={y} r={3} />
+          ))}
           {selSpan !== undefined && (
             <rect
               className="select-box"
@@ -312,12 +314,14 @@ export function ProfileDrawing({
         </svg>
       </div>
       <p className="legend">
-        Drag an element sideways to move it along the profile; the drawing shows where it will land,
-        and nothing changes until you let go. Drag it up or down to raise or drop it. The selected
-        element has handles for its width and height; hold Shift or ⌘ to keep its proportions. Drop
-        palette elements onto the profile to insert them. Amber: cuttable with a compromise. Red:
-        can’t be cut with your planes. Purple dashed: the chord from the board edge to the face.
-        Dashed black: the board face.
+        Viewed from the rear of the plane, board edge on the left. Drag an element sideways to move
+        it along the profile; the drawing shows where it will land, and nothing changes until you
+        let go. Drag it up or down to raise or drop it. The selected element has handles for its
+        width and height; hold Shift or ⌘ to keep its proportions. Drop palette elements onto the
+        profile to insert them. Amber: cuttable with a compromise. Red: can’t be cut with standard
+        planes. Dots: where one element ends and the next begins, so an astragal’s fillets show as
+        part of it. Purple dashed: the chord from the board edge to the face. Dashed black: the
+        board face.
       </p>
     </section>
   );

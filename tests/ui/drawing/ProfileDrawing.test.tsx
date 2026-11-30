@@ -7,8 +7,7 @@ import { it } from "vitest";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import type { Kit } from "../../../src/core/cutcheck/kit";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import type { Element } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -27,8 +26,6 @@ function px(x: number): number {
 interface Options {
   readonly els?: ReadonlyArray<Element>;
   readonly analysed?: ReadonlyArray<Element>;
-  readonly kit?: Kit;
-  readonly checkOn?: boolean;
   readonly selected?: number | undefined;
 }
 
@@ -39,13 +36,10 @@ type Props = Parameters<typeof ProfileDrawing>[0] & {
 
 function props(o: Options = {}): Props {
   const els = o.els ?? START;
-  const kit = o.kit ?? DEFAULT_KIT;
   return {
     els,
-    analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS, kit),
+    analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS, CATALOGUE),
     opts: DEFAULT_NAMING_OPTIONS,
-    kit,
-    checkOn: o.checkOn ?? true,
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: PPI,
     dispatch: vi.fn<(action: DesignerAction) => void>(),
@@ -92,15 +86,10 @@ describe("ProfileDrawing", () => {
     expect(svg.querySelectorAll("rect.select-box")).toHaveLength(1);
   });
 
-  it("colors elements by the cut check", () => {
-    const none = { ...DEFAULT_KIT, hr: [] };
-    expect(segClasses(setup({ kit: none, selected: undefined }).svg)).toContain("seg err");
-  });
-
-  it("leaves the colors off when the check is off, and boxes nothing without a selection", () => {
-    const none = { ...DEFAULT_KIT, hr: [] };
-    const { svg } = setup({ kit: none, selected: undefined, checkOn: false });
-    expect(segClasses(svg)).toEqual(["seg", "seg", "seg"]);
+  it("colors elements by the cut check, and boxes nothing without a selection", () => {
+    const undercut = createElements([{ type: "fillet" }, { type: "bead", w: 0.25, h: 0.25 }]);
+    const { svg } = setup({ els: undercut, selected: undefined });
+    expect(segClasses(svg)).toContain("seg err");
     expect(svg.querySelector("rect.select-box")).toBeNull();
   });
 
@@ -268,14 +257,14 @@ describe("ProfileDrawing steps and handles", () => {
     expect(dispatch).toHaveBeenLastCalledWith(both);
   });
 
-  it("resizes with the height handle in the direction its height grows", () => {
+  it("grows a rise when its height handle is dragged down", () => {
     const { dispatch, svg } = setup();
     fireEvent.pointerDown(svg.querySelector("rect.handle-h") as SVGRectElement, {
       button: 0,
       clientX: 0,
       clientY: 0,
     });
-    fireEvent.pointerMove(svg, { clientX: 0, clientY: -25 });
+    fireEvent.pointerMove(svg, { clientX: 0, clientY: 25 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { h: 0.75 } });
   });
 

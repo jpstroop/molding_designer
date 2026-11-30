@@ -7,7 +7,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { KIT_STORAGE_KEY } from "../../src/core/cutcheck/kit";
 import { App } from "../../src/ui/App";
 import { PROFILE_STORAGE_KEY } from "../../src/ui/state/profileStorage";
 
@@ -16,7 +15,12 @@ afterEach(() => {
 });
 
 function name(): string | null {
-  return document.querySelector(".header .name")?.textContent ?? null;
+  return document.querySelector(".profile-summary .name")?.textContent ?? null;
+}
+
+function open(text: string): void {
+  const file = new File([text], "p.json", { type: "application/json" });
+  fireEvent.change(screen.getByLabelText("Open JSON"), { target: { files: [file] } });
 }
 
 function titles(): ReadonlyArray<string> {
@@ -28,7 +32,6 @@ describe("App", () => {
     render(<App />);
     expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toContain('"withSteps": "FRF"');
-    expect(window.localStorage.getItem(KIT_STORAGE_KEY)).toBeNull();
   });
 
   it("restores a saved profile", () => {
@@ -61,8 +64,7 @@ describe("App", () => {
     fireEvent.keyDown(window, { key: "z", metaKey: true, shiftKey: true });
     expect(name()).toBe("(empty profile) (none)");
     fireEvent.keyDown(window, { key: "a", metaKey: true });
-    const paste = screen.getByLabelText("Paste JSON to re-create a profile (version 1 or 2)");
-    fireEvent.keyDown(paste, { key: "z", metaKey: true });
+    fireEvent.keyDown(screen.getByLabelText("Start from a code"), { key: "z", metaKey: true });
     expect(name()).toBe("(empty profile) (none)");
   });
 
@@ -77,8 +79,7 @@ describe("App", () => {
 
   it("deselects with Escape, except while typing", () => {
     render(<App />);
-    const paste = screen.getByLabelText("Paste JSON to re-create a profile (version 1 or 2)");
-    fireEvent.keyDown(paste, { key: "Escape" });
+    fireEvent.keyDown(screen.getByLabelText("Start from a code"), { key: "Escape" });
     expect(document.querySelector(".card.selected")).not.toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(document.querySelector(".card.selected")).toBeNull();
@@ -103,57 +104,44 @@ describe("App", () => {
     expect(name()).toBe("(empty profile) (none)");
   });
 
-  it("changes naming options and saves the kit", () => {
+  it("changes naming options", () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText(/Plane works the edge/));
     expect(name()).toContain("(edge)");
-    fireEvent.click(screen.getByRole("button", { name: "None" }));
-    expect(window.localStorage.getItem(KIT_STORAGE_KEY)).toContain('"hr":[]');
   });
 
-  it("drops the cut colors when the check is off", () => {
+  it("opens a JSON file", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "None" }));
-    expect(document.querySelector(".card.err, .card.warn")).not.toBeNull();
-    fireEvent.click(screen.getByLabelText("Check against my planes"));
-    expect(document.querySelector(".card.err, .card.warn")).toBeNull();
+    open('{"version": 2, "elements": [{"type": "cove"}]}');
+    expect(await screen.findByText("Loaded 1 element.")).toBeTruthy();
+    expect(name()).toBe("COVE (C)");
   });
 
-  it("loads pasted JSON and clears the status line after a while", () => {
+  it("clears the status line after a while", () => {
     vi.useFakeTimers();
-    const { unmount } = render(<App />);
-    fireEvent.change(screen.getByLabelText("Paste JSON to re-create a profile (version 1 or 2)"), {
-      target: { value: '{"version": 2, "elements": [{"type": "cove"}]}' },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Load pasted JSON" }));
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Start from a code"), { target: { value: "QOB" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
     const status = screen.getAllByRole("status").at(-1);
-    expect(status?.textContent).toBe("Loaded 1 element.");
+    expect(status?.textContent).toMatch(/^Started from QOB/);
     act(() => {
       vi.advanceTimersByTime(6000);
     });
     expect(status?.textContent).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Load pasted JSON" }));
-    unmount();
   });
 
-  it("shows an import error in red", () => {
+  it("shows an import error in red", async () => {
     render(<App />);
-    fireEvent.change(screen.getByLabelText("Paste JSON to re-create a profile (version 1 or 2)"), {
-      target: { value: "{" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Load pasted JSON" }));
-    const status = screen.getAllByRole("status").at(-1);
-    expect(status?.className).toBe("status level-err");
-    expect(status?.textContent).toMatch(/^That is not valid JSON/);
+    open("{");
+    const status = await screen.findByText(/^That is not valid JSON/);
+    expect(status.className).toBe("status level-err");
   });
 
-  it("shows messages from the JSON panel", async () => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: () => Promise.resolve() },
-      configurable: true,
-    });
+  it("shows a file that can't be read as an error", async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    expect(await screen.findByText("Copied to clipboard.")).toBeTruthy();
+    const file = new File([""], "p.json");
+    vi.spyOn(file, "text").mockRejectedValue(new Error("unreadable"));
+    fireEvent.change(screen.getByLabelText("Open JSON"), { target: { files: [file] } });
+    expect(await screen.findByText("Could not read that file.")).toBeTruthy();
   });
 });

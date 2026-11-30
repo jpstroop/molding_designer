@@ -119,7 +119,7 @@ class Sheet {
   }
 
   use(tool: string): void {
-    this.tools.push(tool);
+    if (!this.tools.includes(tool)) this.tools.push(tool);
   }
 }
 
@@ -145,7 +145,7 @@ function checkConcave(pc: CurvePiece, planes: Planes, sheet: Sheet): void {
       sheet.add(
         "warn",
         label +
-          `${radiusLabel(pc.radius)} has no matching round. #${b.n} (${radiusLabel(b.r)}) fits but leaves a different curve.`,
+          `${radiusLabel(pc.radius)} isn't a standard round. Round #${b.n} (${radiusLabel(b.r)}) fits inside it and can be worked across it, but leaves a different curve.`,
         snap,
       );
       sheet.use(planeName("concave", b));
@@ -153,7 +153,7 @@ function checkConcave(pc: CurvePiece, planes: Planes, sheet: Sheet): void {
       sheet.add(
         "err",
         label +
-          `${radiusLabel(pc.radius)} is tighter than your smallest round (#${smallest.n}, ${radiusLabel(smallest.r)}).`,
+          `${radiusLabel(pc.radius)} is tighter than the smallest round (#${smallest.n}, ${radiusLabel(smallest.r)}).`,
         snap,
       );
     }
@@ -168,7 +168,7 @@ function checkConcave(pc: CurvePiece, planes: Planes, sheet: Sheet): void {
       "err",
       label +
         arcs +
-        `. The tight end is smaller than your smallest round (#${smallest.n}, ${radiusLabel(smallest.r)}).`,
+        `. The tight end is smaller than the smallest round (#${smallest.n}, ${radiusLabel(smallest.r)}).`,
     );
     return;
   }
@@ -200,7 +200,7 @@ function checkConvex(pc: CurvePiece, planes: Planes, sheet: Sheet): void {
       sheet.add(
         "warn",
         label +
-          `${radiusLabel(pc.radius)} has no matching hollow. #${a.n} (${radiusLabel(a.r)}) can round it over, but not as a true ${radiusLabel(pc.radius)} arc.`,
+          `${radiusLabel(pc.radius)} isn't a standard hollow. Hollow #${a.n} (${radiusLabel(a.r)}) can round it over, but not as a true ${radiusLabel(pc.radius)} arc.`,
         snap,
       );
       sheet.use(planeName("convex", a));
@@ -208,7 +208,7 @@ function checkConvex(pc: CurvePiece, planes: Planes, sheet: Sheet): void {
       sheet.add(
         "warn",
         label +
-          `${radiusLabel(pc.radius)} is flatter than your largest hollow; fair it with a bench or block plane.`,
+          `${radiusLabel(pc.radius)} is flatter than the largest hollow; fair it with a bench or block plane.`,
         snap,
       );
       sheet.use(BENCH);
@@ -236,7 +236,7 @@ function checkConvex(pc: CurvePiece, planes: Planes, sheet: Sheet): void {
     "warn",
     label +
       arcs +
-      ". The flat end is flatter than your largest hollow; fair it with a bench or block plane.",
+      ". The flat end is flatter than the largest hollow; fair it with a bench or block plane.",
   );
   if (at !== undefined) sheet.use(planeName("convex", at));
   sheet.use(BENCH);
@@ -253,22 +253,25 @@ function checkBead(
   const snipes = kit.snipes !== "none";
   const main = curvePieces(e)[0] as CurvePiece;
   const diameter = 2 * (main.radius as number);
-  let plane: number | undefined;
-  for (const bd of kit.beads) if (Math.abs(bd - diameter) <= CONFIG.tol) plane = bd;
   const atEdge = k === els.length - 1;
+  // A side-bead plane cuts a bead at the edge with its quirk inside it (Hack 1999; Pavlak 2025).
+  // An astragal's fillets stand on either side of its bead, so it needs an astragal plane.
+  let plane: number | undefined;
+  if (e.type === "bead")
+    for (const bd of kit.beads) if (Math.abs(bd - diameter) <= CONFIG.tol) plane = bd;
   let usedPlane = false;
   if (plane !== undefined && atEdge) {
     // Rule 5: Anderson 2015; reasoned (the fence rides the board edge).
     usedPlane = true;
     sheet.add(
       "ok",
-      `Side-bead plane ${frac(plane)}: cuts the bead and its quirk in one run, fence on the board edge.`,
+      `Side-bead plane ${frac(plane)}: cuts the bead and its quirk in one run, fence on the board edge. Without one, a snipes bill and hollows.`,
     );
     sheet.use(`Beading plane ${frac(plane)}`);
   } else if (plane !== undefined) {
     sheet.add(
       "warn",
-      `Your ${frac(plane)} side-bead plane rides its fence on the board edge, so it can only cut a bead at the edge. Here it is snipes bill and hollow.`,
+      `A ${frac(plane)} side-bead plane rides its fence on the board edge, so it can only cut a bead at the edge. Here it is snipes bill and hollow.`,
     );
   }
   if (!usedPlane) {
@@ -277,16 +280,18 @@ function checkBead(
       sheet.add(
         "warn",
         `About ${Math.round(main.deg)}° of arc. A snipes bill and hollows reach roughly 150° of a bead, so expect it a little flattened. ` +
-          (atEdge
-            ? `A full one needs a ${frac(diameter)} side-bead plane.`
-            : "A full one away from the edge needs a dedicated plane (center bead or astragal)."),
+          (e.type === "astragal"
+            ? "A full one needs an astragal plane."
+            : atEdge
+              ? `A full one needs a ${frac(diameter)} side-bead plane.`
+              : "A full one away from the edge needs a dedicated plane (center bead or astragal)."),
       );
     }
     if (snipes) sheet.use(SNIPES);
     else {
       sheet.add(
         "err",
-        "A bead away from the edge, or one without a matching beading plane, is set in with a snipes bill first. None in the kit.",
+        "A bead away from the edge, or one without a matching beading plane, is set in with a snipes bill first, and there isn't one.",
       );
     }
   }
@@ -313,7 +318,7 @@ function checkElement(
     // Rule 10. Reasoned; Whelan p. 399: planes working the face can't undercut.
     sheet.add(
       "err",
-      "Undercut: the surface curls back under itself. Hollows, rounds, snipes bills and side-bead planes all cut from above, so nothing in this kit can reach it.",
+      "Undercut: the surface curls back under itself. Hollows, rounds, snipes bills and side-bead planes all cut from above, so no plane can reach it.",
     );
   } else if (t === "fillet" || t === "bevel") {
     // Rule 8 (Bickford 2010; the 1/8″ threshold is reasoned).
@@ -352,16 +357,21 @@ function checkElement(
       else checkConvex(pc, planes, sheet);
     });
   }
-  const here = walls.filter((w) => w.k === k);
-  if (here.length > 0) {
+  for (const w of walls) {
+    if (w.k !== k) continue;
+    const tall = frac(Math.abs(w.y2 - w.y1));
     // Rule 9 (Bickford 2010, 2011).
-    if (snipes) sheet.use(SNIPES);
-    else if (kit.rabbets) sheet.use(RABBETS);
-    else {
-      const tall = here.reduce((m, w) => Math.max(m, Math.abs(w.y2 - w.y1)), 0);
+    // INTERPRETATION: a rabbet plane sets in walls wherever the kit has one; snipes bills only without it.
+    if (kit.rabbets) {
+      sheet.add("ok", `Vertical wall ${tall}: set in with a rabbet plane.`);
+      sheet.use(RABBETS);
+    } else if (snipes) {
+      sheet.add("ok", `Vertical wall ${tall}: set in with a snipes bill.`);
+      sheet.use(SNIPES);
+    } else {
       sheet.add(
         "err",
-        `The ${frac(tall)} vertical wall here needs a snipes bill or a rabbet to set it in.`,
+        `The ${tall} vertical wall here needs a rabbet plane or a snipes bill to set it in.`,
       );
     }
   }
@@ -418,7 +428,7 @@ export function assess(
   const global: Array<CutNote> = [];
   const up = walls.some((w) => w.y2 > w.y1 + CONFIG.eps);
   const down = walls.some((w) => w.y2 < w.y1 - CONFIG.eps);
-  if (up && down && kit.snipes === "one") {
+  if (up && down && !kit.rabbets && kit.snipes === "one") {
     // Rule 9: snipes bills come in pairs for work facing both ways (Bickford 2011).
     global.push({
       level: "warn",

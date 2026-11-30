@@ -21,7 +21,7 @@ function xy(f: Frame, x: number, y: number): string {
 function arcTo(f: Frame, p: Primitive & { readonly kind: "arc" }, t0: number, t1: number): string {
   const rx = (p.rx * f.scale).toFixed(2);
   const ry = (p.ry * f.scale).toFixed(2);
-  const sweep = t1 > t0 ? 1 : 0;
+  const sweep = t1 > t0 ? 0 : 1;
   return `A${rx} ${ry} 0 0 ${sweep} ${xy(f, p.cx + p.rx * Math.cos(t1), p.cy + p.ry * Math.sin(t1))}`;
 }
 
@@ -39,7 +39,8 @@ function command(f: Frame, p: Primitive): string {
 
 /**
  * SVG path data for a run of primitives starting at `start`, drawn exactly with elliptical arc
- * commands. The y flip turns the core's counterclockwise (increasing t) into SVG's sweep flag 1.
+ * commands. The y flip turns the core's counterclockwise (increasing t) into a counterclockwise
+ * turn on screen, which is SVG's sweep flag 0.
  */
 export function pathData(f: Frame, prims: ReadonlyArray<Primitive>, start: Point): string {
   return `M${xy(f, start[0], start[1])} ${pathCommands(f, prims)}`;

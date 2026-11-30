@@ -4,7 +4,7 @@ export function fileStem(code: string): string {
   return compact === "" || code === "none" ? "molding" : compact;
 }
 
-/** A download's file name, such as `FRF.svg`. */
+/** A download's file name, such as `FRF.json`. */
 export function downloadName(code: string, extension: string): string {
   return `${fileStem(code)}.${extension}`;
 }

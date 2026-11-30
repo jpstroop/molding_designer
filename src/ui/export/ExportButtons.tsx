@@ -1,24 +1,29 @@
 import type { JSX } from "react";
-import { profileDxf } from "../../core/export/dxf";
-import { profileSvg } from "../../core/export/svg";
-import type { Profile } from "../../core/geometry/build";
+import type { NamingOptions } from "../../core/naming/whelan";
+import { NamingOptionsMenu } from "../options/NamingOptionsMenu";
 import { downloadName } from "./download";
 import { downloadText } from "./download";
 
-/** Print the full-size template, or download the outline as SVG or DXF. */
+/**
+ * The naming options that shape what is exported, then printing the template and saving the
+ * profile as JSON.
+ */
 export function ExportButtons({
-  profile,
-  name,
+  opts,
+  onOptions,
+  json,
   code,
   empty,
 }: {
-  profile: Profile;
-  name: string;
+  opts: NamingOptions;
+  onOptions: (patch: Partial<NamingOptions>) => void;
+  json: string;
   code: string;
   empty: boolean;
 }): JSX.Element {
   return (
     <div className="export-buttons" role="group" aria-label="Export">
+      <NamingOptionsMenu opts={opts} onChange={onOptions} />
       <button
         type="button"
         className="button"
@@ -33,23 +38,12 @@ export function ExportButtons({
         type="button"
         className="button"
         disabled={empty}
-        title="Full-size outline for drawing programs and cutters"
+        title="Save the profile as a file you can open again later"
         onClick={() => {
-          downloadText(profileSvg(profile, name), downloadName(code, "svg"), "image/svg+xml");
+          downloadText(json, downloadName(code, "json"), "application/json");
         }}
       >
-        SVG
-      </button>
-      <button
-        type="button"
-        className="button"
-        disabled={empty}
-        title="Full-size outline for CAD programs, in inches"
-        onClick={() => {
-          downloadText(profileDxf(profile), downloadName(code, "dxf"), "application/dxf");
-        }}
-      >
-        DXF
+        Save JSON
       </button>
     </div>
   );

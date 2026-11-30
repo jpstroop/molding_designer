@@ -14,11 +14,11 @@ afterEach(() => {
 describe("downloadName", () => {
   it("names the file after the code without spaces", () => {
     expect(downloadName("QOB", "json")).toBe("QOB.json");
-    expect(downloadName("left F R F", "svg")).toBe("leftFRF.svg");
+    expect(downloadName("left F R F", "json")).toBe("leftFRF.json");
   });
 
   it("falls back to molding when nothing is cited", () => {
-    expect(downloadName("none", "dxf")).toBe("molding.dxf");
+    expect(downloadName("none", "json")).toBe("molding.json");
     expect(downloadName("", "json")).toBe("molding.json");
   });
 });
@@ -41,13 +41,13 @@ describe("downloadText", () => {
       this: HTMLAnchorElement,
     ) {
       expect(this.href).toBe("blob:test");
-      expect(this.download).toBe("QOB.svg");
+      expect(this.download).toBe("QOB.json");
     });
-    downloadText("<svg/>", "QOB.svg", "image/svg+xml");
+    downloadText("{}", "QOB.json", "application/json");
     expect(click).toHaveBeenCalled();
     expect(revoke).toHaveBeenCalledWith("blob:test");
     const blob = create.mock.calls[0]?.[0];
-    expect(blob?.type).toBe("image/svg+xml");
-    expect(await blob?.text()).toBe("<svg/>");
+    expect(blob?.type).toBe("application/json");
+    expect(await blob?.text()).toBe("{}");
   });
 });

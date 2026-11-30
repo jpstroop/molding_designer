@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { analyze } from "../core/analysis";
+import { CATALOGUE } from "../core/cutcheck/kit";
 import { exportDocument } from "../core/schema/v2";
 import { serializeDocument } from "../core/schema/v2";
 import type { DragSource } from "./drag";
@@ -11,16 +12,10 @@ import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ExportButtons } from "./export/ExportButtons";
 import { printTitle } from "./export/download";
 import { PrintTemplate } from "./export/PrintTemplate";
-import { Header } from "./header/Header";
-import { JsonPanel } from "./json/JsonPanel";
-import { CutCheckBox } from "./kit/CutCheckBox";
-import { KitPanel } from "./kit/KitPanel";
-import { loadKit } from "./kit/kitStorage";
-import { saveKit } from "./kit/kitStorage";
-import { NamingOptionsPanel } from "./options/NamingOptionsPanel";
 import { Palette } from "./palette/Palette";
 import { SequencePanel } from "./sequence/SequencePanel";
 import { SourcesPanel } from "./sources/SourcesPanel";
+import { ProfileTools } from "./tools/ProfileTools";
 import { designerReducer } from "./state/designer";
 import { initialState } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
@@ -33,23 +28,16 @@ const MESSAGE_MS = 6000;
 /** The molding profile designer: every view derives from the state through the core. */
 export function App(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, window.localStorage, (storage) =>
-    initialState(loadKit(storage), loadProfile(storage)),
+    initialState(loadProfile(storage)),
   );
   const drag = useRef<DragSource | undefined>(undefined);
-  const savedKit = useRef(state.kit);
-  const { els, opts, kit, checkOn, selected, message } = state;
+  const { els, opts, selected, message } = state;
 
-  const analysis = useMemo(() => analyze(els, opts, kit), [els, opts, kit]);
+  const analysis = useMemo(() => analyze(els, opts, CATALOGUE), [els, opts]);
   const json = useMemo(
     () => serializeDocument(exportDocument(els, opts, analysis)),
     [els, opts, analysis],
   );
-  useEffect(() => {
-    if (kit === savedKit.current) return;
-    savedKit.current = kit;
-    saveKit(window.localStorage, kit);
-  }, [kit]);
-
   useEffect(() => {
     saveProfile(window.localStorage, json);
   }, [json]);
@@ -102,7 +90,14 @@ export function App(): JSX.Element {
 
   return (
     <div className="app">
-      <Header analysis={analysis} count={els.length} />
+      <header className="header">
+        <h1>Molding Profile Designer</h1>
+      </header>
+      <ProfileTools
+        canUndo={state.history.past.length > 0}
+        canRedo={state.history.future.length > 0}
+        dispatch={dispatch}
+      />
       <Palette
         drag={drag}
         onAdd={(type) => {
@@ -112,20 +107,6 @@ export function App(): JSX.Element {
             index: index < 0 ? els.length : index + 1,
           });
         }}
-        onSeed={(code) => {
-          dispatch({ type: "seed", code });
-        }}
-        onClear={() => {
-          dispatch({ type: "clear" });
-        }}
-        onUndo={() => {
-          dispatch({ type: "undo" });
-        }}
-        onRedo={() => {
-          dispatch({ type: "redo" });
-        }}
-        canUndo={state.history.past.length > 0}
-        canRedo={state.history.future.length > 0}
       />
       <div className="row">
         <main className="main">
@@ -134,64 +115,33 @@ export function App(): JSX.Element {
             analysis={analysis}
             selected={selected}
             opts={opts}
-            kit={kit}
-            checkOn={checkOn}
             ppi={state.ppi}
             dispatch={dispatch}
             drag={drag}
             actions={
               <ExportButtons
-                profile={analysis.profile}
-                name={analysis.naming.name}
+                opts={opts}
+                onOptions={(patch) => {
+                  dispatch({ type: "options", patch });
+                }}
+                json={json}
                 code={analysis.naming.code}
                 empty={els.length === 0}
               />
             }
           />
+          <SourcesPanel />
         </main>
         <aside className="side">
           <SequencePanel
             els={els}
             analysis={analysis}
             selected={selected}
-            checkOn={checkOn}
             dispatch={dispatch}
             drag={drag}
           />
         </aside>
       </div>
-      <div className="row">
-        <NamingOptionsPanel
-          opts={opts}
-          onChange={(patch) => {
-            dispatch({ type: "options", patch });
-          }}
-        />
-        <KitPanel
-          kit={kit}
-          onChange={(patch) => {
-            dispatch({ type: "kit", patch });
-          }}
-        >
-          <CutCheckBox
-            cut={analysis.cut}
-            count={els.length}
-            checkOn={checkOn}
-            dispatch={dispatch}
-          />
-        </KitPanel>
-      </div>
-      <JsonPanel
-        json={json}
-        code={analysis.naming.code}
-        onLoad={(text) => {
-          dispatch({ type: "load", text });
-        }}
-        onMessage={(m) => {
-          dispatch({ type: "message", message: m });
-        }}
-      />
-      <SourcesPanel />
       <PrintTemplate els={els} analysis={analysis} opts={opts} />
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
         {message?.text}

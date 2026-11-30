@@ -4,7 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -16,7 +16,7 @@ function template(inputs: ReadonlyArray<ElementInput> | undefined): HTMLElement 
   render(
     <PrintTemplate
       els={els}
-      analysis={analyze(els, DEFAULT_NAMING_OPTIONS, DEFAULT_KIT)}
+      analysis={analyze(els, DEFAULT_NAMING_OPTIONS, CATALOGUE)}
       opts={DEFAULT_NAMING_OPTIONS}
     />,
   );

@@ -10,7 +10,7 @@ import { runData } from "../../core/geometry/svgPath";
 import type { NamingOptions } from "../../core/naming/whelan";
 import { codeVariants } from "../../core/naming/codes";
 import { frac } from "../../core/units";
-import { dimensionsText } from "../header/dimensions";
+import { dimensionsText } from "../summary/dimensions";
 import { cardBrief } from "../sequence/cardBrief";
 
 /** Room around the drawing, in inches, for the dimension lines and labels. */

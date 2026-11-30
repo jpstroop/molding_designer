@@ -5,17 +5,17 @@ import type { CutCheck } from "../../../src/core/cutcheck/assess";
 import type { ElementCheck } from "../../../src/core/cutcheck/assess";
 import { assess } from "../../../src/core/cutcheck/assess";
 import type { Kit } from "../../../src/core/cutcheck/kit";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { PROTOTYPE_KIT } from "../fixtures";
 import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 
-const NO_SNIPES: Kit = { ...DEFAULT_KIT, snipes: "none" };
+const NO_SNIPES: Kit = { ...PROTOTYPE_KIT, snipes: "none" };
 const BARE: Kit = { hr: [], beads: [], snipes: "none", rabbets: false };
 
 function check(inputs: ReadonlyArray<ElementInput>, kit: Partial<Kit> = {}): CutCheck {
   const els = createElements(inputs);
-  return assess(els, { ...DEFAULT_KIT, ...kit }, buildProfile(els).walls);
+  return assess(els, { ...PROTOTYPE_KIT, ...kit }, buildProfile(els).walls);
 }
 
 function first(r: CutCheck): ElementCheck {
@@ -81,6 +81,17 @@ describe("beads (rules 5 and 6)", () => {
     expect(texts(c)).toContain("set in with a snipes bill first");
   });
 
+  it("never gives an astragal a side-bead plane, even at the edge in a matching size", () => {
+    const edge = check([{ type: "fillet" }, { type: "astragal", w: 0.25, h: 0.0625 }]);
+    const c = edge.elements[1] as ElementCheck;
+    expect(c.tools.some((t) => t.startsWith("Beading plane"))).toBe(false);
+    expect(texts(c)).toContain("A full one needs an astragal plane.");
+    expect(texts(c)).not.toContain("side-bead");
+    const quirk = check([{ type: "quirk" }, { type: "astragal", w: 0.25, h: 0.0625 }]);
+    expect(quirk.elements[0]?.tools).toContain("Snipes bill");
+    expect(texts(quirk.elements[0] as ElementCheck)).not.toContain("cut by the beading plane");
+  });
+
   it("finds tools for an astragal's fillets", () => {
     expect(first(check([{ type: "astragal" }], { beads: [] })).tools).toContain(
       "Rabbets & chamfers",
@@ -111,7 +122,7 @@ describe("curves (rules 1 to 3)", () => {
     expect(warn.notes[0]?.snap).toEqual({ r: 0.25, label: "Snap to #4" });
     const err = first(check([{ type: "cove", w: 0.0625, h: 0.0625 }]));
     expect(err.level).toBe("err");
-    expect(texts(err)).toContain("tighter than your smallest round");
+    expect(texts(err)).toContain("tighter than the smallest round");
   });
 
   it("doesn't offer to snap a soft astragal's blend", () => {
@@ -158,7 +169,7 @@ describe("undercuts (rule 10)", () => {
   it("can't cut a bead taller than a half circle", () => {
     const c = first(check([{ type: "bead", w: 0.25, h: 0.25 }]));
     expect(c.level).toBe("err");
-    expect(c.notes).toHaveLength(1);
+    expect(c.notes.filter((n) => n.level === "err")).toHaveLength(1);
   });
 });
 
@@ -169,23 +180,26 @@ describe("walls (rule 9)", () => {
     { type: "fillet", step: -0.25 },
   ];
 
-  it("sets walls in with a snipes bill or a rabbet", () => {
-    expect(check(stepped).elements[1]?.tools).toContain("Snipes bill");
-    expect(check(stepped, { snipes: "none" }).elements[1]?.tools).toEqual([
-      "Rabbets & chamfers",
-      "Rabbets & chamfers",
-    ]);
+  it("sets walls in with a rabbet plane, and a snipes bill only without one", () => {
+    const rabbet = check(stepped).elements[1] as ElementCheck;
+    expect(rabbet.tools).toEqual(["Rabbets & chamfers"]);
+    expect(texts(rabbet)).toContain("Vertical wall 1⁄8″: set in with a rabbet plane.");
+    const snipes = check(stepped, { rabbets: false }).elements[1] as ElementCheck;
+    expect(snipes.tools).toContain("Snipes bill");
+    expect(texts(snipes)).toContain("Vertical wall 1⁄8″: set in with a snipes bill.");
     const bare = check(stepped, BARE);
     expect(texts(bare.elements[1] as ElementCheck)).toContain("1⁄8″ vertical wall");
   });
 
-  it("warns when walls face both ways and there is one snipes bill", () => {
-    expect(check(stepped, { snipes: "one" }).global).toHaveLength(1);
-    expect(check(stepped).global).toHaveLength(0);
+  it("warns when walls face both ways and one snipes bill sets them in", () => {
+    expect(check(stepped, { rabbets: false, snipes: "one" }).global).toHaveLength(1);
+    expect(check(stepped, { snipes: "one" }).global).toHaveLength(0);
+    expect(check(stepped, { rabbets: false }).global).toHaveLength(0);
   });
 
   it("sorts the tools: hollows, rounds, beading planes, then the rest", () => {
     const r = check([
+      { type: "quirk" },
       { type: "cove", w: 0.25, h: 0.25 },
       { type: "ovolo", w: 0.5, h: 0.5 },
       { type: "fillet", step: 0.125 },

@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
-import { dimensionsText } from "../../../src/ui/header/dimensions";
+import { dimensionsText } from "../../../src/ui/summary/dimensions";
 
 describe("dimensionsText", () => {
   it("gives width, depth, chord and the element count", () => {

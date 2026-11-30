@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { assess } from "../../../src/core/cutcheck/assess";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { PROTOTYPE_KIT } from "../fixtures";
 import { snapAll } from "../../../src/core/cutcheck/snap";
 import { snapPatch } from "../../../src/core/cutcheck/snap";
 import type { Element } from "../../../src/core/element";
@@ -51,10 +51,10 @@ describe("snapPatch", () => {
       { type: "ovolo", w: 0.3, h: 0.3 },
     ] as const) {
       const e = el(input);
-      const snap = assess([e], DEFAULT_KIT, []).elements[0]?.notes.find((n) => n.snap)?.snap;
+      const snap = assess([e], PROTOTYPE_KIT, []).elements[0]?.notes.find((n) => n.snap)?.snap;
       const patch = snapPatch(e, snap?.r ?? NaN);
       expect(patch).toBeDefined();
-      const after = assess([patchElement(e, patch ?? {})], DEFAULT_KIT, []).elements[0];
+      const after = assess([patchElement(e, patch ?? {})], PROTOTYPE_KIT, []).elements[0];
       expect(after?.level).toBe("ok");
     }
   });
@@ -67,7 +67,7 @@ describe("snapAll", () => {
       { type: "fillet" },
       { type: "ovolo", w: 0.25, h: 0.25 },
     ]);
-    const cut = assess(els, DEFAULT_KIT, buildProfile(els).walls);
+    const cut = assess(els, PROTOTYPE_KIT, buildProfile(els).walls);
     const out = snapAll(els, cut);
     expect(out.count).toBe(1);
     expect(out.els[0]?.w).toBeCloseTo(cut.elements[0]?.notes.find((n) => n.snap)?.snap?.r ?? 0);

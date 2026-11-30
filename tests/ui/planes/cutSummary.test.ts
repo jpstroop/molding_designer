@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { CutCheck } from "../../../src/core/cutcheck/assess";
 import type { CutLevel } from "../../../src/core/cutcheck/assess";
-import { cutSummary } from "../../../src/ui/kit/cutSummary";
+import { cutSummary } from "../../../src/ui/planes/cutSummary";
 
 function check(levels: ReadonlyArray<CutLevel>, globals = 0): CutCheck {
   return {
@@ -20,11 +20,11 @@ describe("cutSummary", () => {
 
   it("reports errors first, with the warnings left over", () => {
     expect(cutSummary(check(["err", "ok"]), 2).text).toBe(
-      "1 element can’t be cut with these planes.",
+      "1 element can’t be cut with standard planes.",
     );
     expect(cutSummary(check(["err", "err", "warn"], 1), 3)).toEqual({
       level: "err",
-      text: "2 elements can’t be cut with these planes; 2 more need attention.",
+      text: "2 elements can’t be cut with standard planes; 2 more need attention.",
     });
   });
 
@@ -39,7 +39,7 @@ describe("cutSummary", () => {
   it("is green when every element can be cut", () => {
     expect(cutSummary(check(["ok"]), 1)).toEqual({
       level: "ok",
-      text: "Every element can be cut with these planes.",
+      text: "Every element can be cut with standard planes.",
     });
   });
 });

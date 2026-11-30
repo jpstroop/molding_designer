@@ -4,7 +4,7 @@ import { it } from "vitest";
 import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import type { DragStart } from "../../../src/ui/drawing/resize";
-import { heightDirection } from "../../../src/ui/drawing/resize";
+import { hasHeight } from "../../../src/ui/drawing/resize";
 import { resizePatch } from "../../../src/ui/drawing/resize";
 import { stepPatch } from "../../../src/ui/drawing/resize";
 
@@ -16,19 +16,16 @@ function start(e: ReturnType<typeof createElement>): DragStart {
   return { w: e.w, h: e.h, step: e.step };
 }
 
-describe("heightDirection", () => {
-  it("grows rises and heights upward and depths downward", () => {
-    expect(heightDirection(el({ type: "ovolo" }))).toBe("up");
-    expect(heightDirection(el({ type: "bead" }))).toBe("up");
-    expect(heightDirection(el({ type: "flute" }))).toBe("down");
-    expect(heightDirection(el({ type: "quirk" }))).toBe("down");
+describe("hasHeight", () => {
+  it("is true for rises and depths, back elements included", () => {
+    expect(hasHeight(el({ type: "ovolo" }))).toBe(true);
+    expect(hasHeight(el({ type: "flute" }))).toBe(true);
+    expect(hasHeight(el({ type: "scotia", mod: "back" }))).toBe(true);
   });
 
-  it("flips for a back element and has none for fillets and astragals", () => {
-    expect(heightDirection(el({ type: "ovolo", mod: "back" }))).toBe("down");
-    expect(heightDirection(el({ type: "scotia", mod: "back" }))).toBe("up");
-    expect(heightDirection(el({ type: "fillet" }))).toBeUndefined();
-    expect(heightDirection(el({ type: "astragal" }))).toBeUndefined();
+  it("is false for fillets and astragals", () => {
+    expect(hasHeight(el({ type: "fillet" }))).toBe(false);
+    expect(hasHeight(el({ type: "astragal" }))).toBe(false);
   });
 });
 

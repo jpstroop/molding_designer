@@ -1,9 +1,10 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { BEAD_SIZES } from "../../../src/core/cutcheck/kit";
+import { CATALOGUE } from "../../../src/core/cutcheck/kit";
+import { HR_NUMBERS } from "../../../src/core/cutcheck/kit";
 import { hrRadius } from "../../../src/core/cutcheck/kit";
-import { parseStoredKit } from "../../../src/core/cutcheck/kit";
 
 describe("hrRadius", () => {
   it("is n/16″ to No. 12, then 1/8″ per number", () => {
@@ -15,27 +16,11 @@ describe("hrRadius", () => {
   });
 });
 
-describe("parseStoredKit", () => {
-  it("falls back to the default kit", () => {
-    expect(parseStoredKit(null)).toBe(DEFAULT_KIT);
-    expect(parseStoredKit("not json")).toBe(DEFAULT_KIT);
-    expect(parseStoredKit("[1, 2]")).toBe(DEFAULT_KIT);
-    expect(parseStoredKit('{"hr": "all"}')).toBe(DEFAULT_KIT);
-    expect(parseStoredKit('{"hr": [2, "x"]}')).toBe(DEFAULT_KIT);
-  });
-
-  it("reads a saved kit, defaulting malformed fields", () => {
-    expect(
-      parseStoredKit('{"hr": [4, 2], "beads": [0.25], "snipes": "one", "rabbets": false}'),
-    ).toEqual({
-      hr: [4, 2],
-      beads: [0.25],
-      snipes: "one",
-      rabbets: false,
-    });
-    expect(parseStoredKit('{"hr": [], "beads": "x", "snipes": "three", "rabbets": 1}')).toEqual({
-      ...DEFAULT_KIT,
-      hr: [],
-    });
+describe("CATALOGUE", () => {
+  it("has every hollow, round and side-bead size, a pair of snipes bills and rabbets", () => {
+    expect(CATALOGUE).toEqual({ hr: HR_NUMBERS, beads: BEAD_SIZES, snipes: "pair", rabbets: true });
+    expect(HR_NUMBERS).toHaveLength(18);
+    expect(BEAD_SIZES[0]).toBe(0.125);
+    expect(BEAD_SIZES.at(-1)).toBe(1);
   });
 });

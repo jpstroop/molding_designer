@@ -1,4 +1,6 @@
 import type { JSX } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import type { Connectives } from "../../core/naming/whelan";
 import type { NamingOptions } from "../../core/naming/whelan";
 
@@ -16,20 +18,35 @@ function isConnectives(v: string): v is Connectives {
   return v === "last" || v === "every";
 }
 
-/** The plane-level choices the naming system leaves open. Collapsed by default. */
-export function NamingOptionsPanel({
+/**
+ * The plane-level choices the naming system leaves open, in a drop-down beside the
+ * exports. A click outside closes it.
+ */
+export function NamingOptionsMenu({
   opts,
   onChange,
 }: {
   opts: NamingOptions;
   onChange: (patch: Partial<NamingOptions>) => void;
 }): JSX.Element {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (ev: PointerEvent): void => {
+      const el = menu.current;
+      if (el?.open === true && !(ev.target instanceof Node && el.contains(ev.target))) {
+        el.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+    };
+  }, []);
   return (
-    <details className="panel options">
-      <summary className="heading">
-        Naming options <span className="aside">· choices the naming system leaves open</span>
-      </summary>
-      <div className="controls">
+    <details className="menu" ref={menu}>
+      <summary className="button">Naming options</summary>
+      <div className="menu-panel controls" role="group" aria-label="Naming options">
+        <p className="aside">Choices the naming system leaves open.</p>
         <label>
           “with” / “and” (with = the next element is smaller, p. 401)
           <select

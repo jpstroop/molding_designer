@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { exportDocument } from "../../../src/core/schema/v2";
@@ -13,7 +13,7 @@ import { START } from "../../../src/ui/state/designer";
 import { designerReducer } from "../../../src/ui/state/designer";
 import { initialState } from "../../../src/ui/state/designer";
 
-const S0 = initialState(DEFAULT_KIT, undefined);
+const S0 = initialState(undefined);
 
 function run(...actions: ReadonlyArray<DesignerAction>): DesignerState {
   return actions.reduce(designerReducer, S0);
@@ -28,7 +28,7 @@ describe("initialState", () => {
     expect(types(S0)).toEqual(["fillet", "reverseOgee", "fillet"]);
     expect(S0.selected).toBe(START[1]?.id);
     expect(S0.opts).toBe(DEFAULT_NAMING_OPTIONS);
-    expect(S0).toMatchObject({ kit: DEFAULT_KIT, checkOn: true, ppi: 192, message: undefined });
+    expect(S0).toMatchObject({ ppi: 192, message: undefined });
   });
 });
 
@@ -36,7 +36,7 @@ describe("initialState with a saved profile", () => {
   it("restores the saved elements and options with nothing selected", () => {
     const els = createElements([{ type: "bead" }]);
     const opts = { ...DEFAULT_NAMING_OPTIONS, left: true };
-    expect(initialState(DEFAULT_KIT, { els, opts })).toMatchObject({
+    expect(initialState({ els, opts })).toMatchObject({
       els,
       opts,
       selected: undefined,
@@ -85,13 +85,11 @@ describe("sequence actions", () => {
 });
 
 describe("settings", () => {
-  it("patches options and kit, and sets the check and zoom", () => {
+  it("patches options and sets the zoom", () => {
     expect(run({ type: "options", patch: { left: true } }).opts).toEqual({
       ...DEFAULT_NAMING_OPTIONS,
       left: true,
     });
-    expect(run({ type: "kit", patch: { hr: [] } }).kit).toEqual({ ...DEFAULT_KIT, hr: [] });
-    expect(run({ type: "check", on: false }).checkOn).toBe(false);
     expect(run({ type: "zoom", ppi: 64 }).ppi).toBe(64);
   });
 
@@ -108,16 +106,16 @@ describe("snapAll", () => {
     const s = run(
       { type: "clear" },
       { type: "insert", elementType: "ovolo", index: 0 },
-      { type: "update", id: 1, patch: { w: 0.3, h: 0.3 } },
+      { type: "update", id: 1, patch: { w: 0.28, h: 0.28 } },
       { type: "snapAll" },
     );
-    expect(s.els[0]?.w).not.toBe(0.3);
-    expect(s.message).toEqual({ text: "Snapped 1 curve to your planes.", error: false });
+    expect(s.els[0]?.w).not.toBe(0.28);
+    expect(s.message).toEqual({ text: "Snapped 1 curve to standard planes.", error: false });
   });
 
   it("says when there is nothing to snap", () => {
     expect(run({ type: "snapAll" }).message?.text).toBe(
-      "Nothing to snap: every true-circle curve already matches a plane.",
+      "Nothing to snap: every true-circle curve already matches a standard plane.",
     );
   });
 });
@@ -126,7 +124,7 @@ describe("load", () => {
   it("loads a version 2 document with its options", () => {
     const els = createElements([{ type: "quirk" }, { type: "ogee" }]);
     const opts = { ...DEFAULT_NAMING_OPTIONS, connectives: "every" as const };
-    const text = serializeDocument(exportDocument(els, opts, analyze(els, opts, DEFAULT_KIT)));
+    const text = serializeDocument(exportDocument(els, opts, analyze(els, opts, CATALOGUE)));
     const s = run({ type: "load", text });
     expect(types(s)).toEqual(["quirk", "ogee"]);
     expect(s.selected).toBe(1);
@@ -188,9 +186,8 @@ describe("undo and redo", () => {
     expect(s.history.past).toHaveLength(2);
   });
 
-  it("records naming options but not the kit, view or a change that changes nothing", () => {
+  it("records naming options but not the view or a change that changes nothing", () => {
     expect(run({ type: "options", patch: { left: true } }).history.past).toHaveLength(1);
-    expect(run({ type: "kit", patch: { hr: [] } }).history.past).toHaveLength(0);
     expect(run({ type: "zoom", ppi: 64 }).history.past).toHaveLength(0);
     expect(run({ type: "move", from: 9, to: 0 }).history.past).toHaveLength(0);
   });

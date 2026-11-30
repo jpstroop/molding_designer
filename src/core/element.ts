@@ -171,12 +171,18 @@ export function createElements(inputs: ReadonlyArray<ElementInput>): ReadonlyArr
   return inputs.map((input, i) => createElement(input, i + 1));
 }
 
-/** Applies a patch, keeping the modifier valid for the (possibly new) type. */
+/**
+ * Applies a patch, keeping the modifier valid for the (possibly new) type and keeping a bead or
+ * flute no deeper than a half circle.
+ */
 export function patchElement(e: Element, patch: ElementPatch): Element {
   const next = { ...e, ...patch };
-  return next.mod !== "" && !allowedModifiers(next.type).includes(next.mod)
-    ? { ...next, mod: "" }
-    : next;
+  const mod = next.mod !== "" && !allowedModifiers(next.type).includes(next.mod) ? "" : next.mod;
+  // Whelan p. 403: a bead taller than a half circle isn't a bead. A flute is the same arc
+  // mirrored, and past a half circle either one curls back under itself, which no plane can cut.
+  const h =
+    (next.type === "bead" || next.type === "flute") && next.h > next.w / 2 ? next.w / 2 : next.h;
+  return mod === next.mod && h === next.h ? next : { ...next, mod, h };
 }
 
 /** True for fillets and bevels, the only elements that may be left out of the name by choice. */

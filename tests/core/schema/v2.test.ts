@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { PROTOTYPE_KIT } from "../fixtures";
 import { createElements } from "../../../src/core/element";
 import type { ElementInput } from "../../../src/core/element";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
@@ -19,7 +19,7 @@ function exported(
   opts: NamingOptions = DEFAULT_NAMING_OPTIONS,
 ): ProfileDocument {
   const els = createElements(inputs);
-  return exportDocument(els, opts, analyze(els, opts, DEFAULT_KIT));
+  return exportDocument(els, opts, analyze(els, opts, PROTOTYPE_KIT));
 }
 
 describe("exportDocument", () => {

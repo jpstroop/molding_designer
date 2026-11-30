@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { PROTOTYPE_KIT } from "../fixtures";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { codeErrorMessage } from "../../../src/core/naming/fromCode";
@@ -13,7 +13,7 @@ import { NAMING_CASES } from "../fixtures";
 function codeOf(code: string): string {
   const seed = profileFromCode(code);
   const opts = { ...DEFAULT_NAMING_OPTIONS, left: seed.left, edge: seed.edge };
-  return analyze(createElements(seed.elements), opts, DEFAULT_KIT).naming.code;
+  return analyze(createElements(seed.elements), opts, PROTOTYPE_KIT).naming.code;
 }
 
 describe("profileFromCode", () => {

@@ -16,10 +16,18 @@ Annotated bibliography, Chicago style (bibliography form). Page numbers in the c
   - Used for: why a sprung bead plane loses its cut at the steep side of the bead (discussing Whelan's 1993 illustration).
 - Bickford, Matthew. "How to Create Custom Moldings with Handplanes." *Fine Woodworking*, no. 272 (Tools & Shops 2019). Posted October 29, 2018. https://www.finewoodworking.com/2018/10/29/create-custom-moldings-handplanes.
   - Used for: rabbets guide rounds and chamfers guide hollows, with contact points about two-thirds of the sole apart. Groundwork for milestone M4.
-- Bickford, Matthew Sheldon. *Mouldings in Practice*. Edited by Christopher Schwarz. Fort Mitchell, KY: Lost Art Press, 2012.
-  - Used for: the hollows-and-rounds method, combining radii for elliptical shapes, and how few pairs it needs. Consulted only through the publisher's excerpts of chapters 3 and 4; chapters 5–7 and 10 are needed for M4.
+- Bickford, Matthew Sheldon. *Mouldings in Practice*. Edited by Christopher Schwarz. Fort Mitchell, KY: Lost Art Press, 2012. Excerpt: "The Case for Hollows and Rounds." *Lost Art Press* (blog), August 15, 2025. https://blog.lostartpress.com/2025/08/15/the-case-for-hollows-and-rounds/.
+  - Used for: the hollows-and-rounds method, combining radii for elliptical shapes, and how few pairs it needs.
 - Cherubini, Adam. "Re: Moulding Plane Sizes." WoodCentral forums, n.d. https://www.woodcentral.com/forums/topic/3035003/Moulding%20Plane%20Sizes.
   - Used for: a hollow or round is sized by the straight line across its one-sixth-circle arc; other molding planes usually by the width of cut from the fence.
+- Hack, Garrett. "Soften Hard Edges with a Side Bead." *Fine Woodworking*, no. 134 (January/February 1999). https://finewoodworking.com/1999/02/01/soften-hard-edges-with-a-side-bead.
+  - Used for: a side bead is a bead at the board edge set off by a quirk, a flat-bottomed groove on its inner side; beading planes cut it quickly on straight runs.
+- Heathcott. *Plane* (centre bead). Sheffield, England, circa 1829–1849. Artifact no. 2004.1639. Ingenium, Canada's Museums of Science and Innovation, Ottawa. https://collection.ingenium.ca/item/2004.1639.001.
+  - Used for: a centre-bead plane cuts a bead with a quirk on each side and has no fence of its own; this one had a fence added so it could cut a side bead.
+- Houghton, Bill, et al. "Some Wood Plane Questions." WoodCentral forums, September 24, 2007. https://www.woodcentral.com/forums/topic/3114727/some-wood-plane-questions.
+  - Used for: bead-and-quirk planes with a central fence and a bead on each side, so a bead can be cut with the grain whichever way it runs.
+- Pavlak, Bill. "Four Hand-Tool Approaches to Side Beads." *Fine Woodworking*, no. 316 (March/April 2025). Posted November 15, 2023; updated February 20, 2025. https://www.finewoodworking.com/2025/02/20/cutting-side-beads.
+  - Used for: a side-bead plane has an integral fence and depth stop and cuts one size of bead at the board edge; a combination plane's adjustable fence can place a bead elsewhere.
 - Underhill, Roy, host. "Hollows & Rounds." *The Woodwright's Shop*, season 35, episode 9. Aired November 14, 2015, on PBS. https://www.pbs.org/video/woodwrights-shop-hollows-rounds.
   - Used for: the number on a hollow or round is the width across its arc in sixteenths, which equals its radius.
 - Whelan, John M. *The Wooden Plane: Its History, Form, and Function*. Mendham, NJ: Astragal Press, 1993.

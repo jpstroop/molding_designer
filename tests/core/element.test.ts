@@ -74,4 +74,13 @@ describe("patchElement", () => {
     expect(patchElement(scotia, { w: 1 }).mod).toBe("back");
     expect(patchElement(createElement({ type: "bead" }, 1), { h: 0.1 }).h).toBe(0.1);
   });
+
+  it("keeps a bead or flute no deeper than a half circle", () => {
+    const bead = createElement({ type: "bead", w: 0.25, h: 0.125 }, 1);
+    expect(patchElement(bead, { h: 0.5 }).h).toBe(0.125);
+    expect(patchElement(bead, { w: 0.125 }).h).toBe(0.0625);
+    const flute = createElement({ type: "flute", w: 0.5, h: 0.125 }, 2);
+    expect(patchElement(flute, { h: 1 }).h).toBe(0.25);
+    expect(patchElement(createElement({ type: "gothicBead" }, 3), { h: 1 }).h).toBe(1);
+  });
 });
