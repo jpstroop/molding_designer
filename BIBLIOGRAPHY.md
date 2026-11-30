@@ -15,9 +15,9 @@ Annotated bibliography, Chicago style (bibliography form). Page numbers in the c
 - Bickford, Matt. "Spring Angles: An Addendum." *Musings from Big Pink* (blog), March 22, 2015. http://musingsfrombigpink.blogspot.com/2015/03/.
   - Used for: why a sprung bead plane loses its cut at the steep side of the bead (discussing Whelan's 1993 illustration).
 - Bickford, Matthew. "How to Create Custom Moldings with Handplanes." *Fine Woodworking*, no. 272 (Tools & Shops 2019). Posted October 29, 2018. https://www.finewoodworking.com/2018/10/29/create-custom-moldings-handplanes.
-  - Used for: rabbets guide rounds and chamfers guide hollows, with contact points about two-thirds of the sole apart. Groundwork for milestone M3.
+  - Used for: rabbets guide rounds and chamfers guide hollows, with contact points about two-thirds of the sole apart. Groundwork for milestone M4.
 - Bickford, Matthew Sheldon. *Mouldings in Practice*. Edited by Christopher Schwarz. Fort Mitchell, KY: Lost Art Press, 2012.
-  - Used for: the hollows-and-rounds method, combining radii for elliptical shapes, and how few pairs it needs. Consulted only through the publisher's excerpts of chapters 3 and 4; chapters 5–7 and 10 are needed for M3.
+  - Used for: the hollows-and-rounds method, combining radii for elliptical shapes, and how few pairs it needs. Consulted only through the publisher's excerpts of chapters 3 and 4; chapters 5–7 and 10 are needed for M4.
 - Cherubini, Adam. "Re: Moulding Plane Sizes." WoodCentral forums, n.d. https://www.woodcentral.com/forums/topic/3035003/Moulding%20Plane%20Sizes.
   - Used for: a hollow or round is sized by the straight line across its one-sixth-circle arc; other molding planes usually by the width of cut from the fence.
 - Underhill, Roy, host. "Hollows & Rounds." *The Woodwright's Shop*, season 35, episode 9. Aired November 14, 2015, on PBS. https://www.pbs.org/video/woodwrights-shop-hollows-rounds.
