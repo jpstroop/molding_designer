@@ -16,6 +16,7 @@ import { Palette } from "./palette/Palette";
 import { SequencePanel } from "./sequence/SequencePanel";
 import { SourcesPanel } from "./sources/SourcesPanel";
 import { ProfileTools } from "./tools/ProfileTools";
+import { ThemeToggle } from "./theme/ThemeToggle";
 import { designerReducer } from "./state/designer";
 import { initialState } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
@@ -92,6 +93,7 @@ export function App(): JSX.Element {
     <div className="app">
       <header className="header">
         <h1>Molding Profile Designer</h1>
+        <ThemeToggle />
       </header>
       <ProfileTools
         canUndo={state.history.past.length > 0}

@@ -320,7 +320,7 @@ export function ProfileDrawing({
         width and height; hold Shift or ⌘ to keep its proportions. Drop palette elements onto the
         profile to insert them. Amber: cuttable with a compromise. Red: can’t be cut with standard
         planes. Dots: where one element ends and the next begins, so an astragal’s fillets show as
-        part of it. Purple dashed: the chord from the board edge to the face. Dashed black: the
+        part of it. Purple dashed: the chord from the board edge to the face. Plain dashed: the
         board face.
       </p>
     </section>

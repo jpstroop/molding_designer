@@ -7,7 +7,7 @@ export function GripIcon(): JSX.Element {
       <path
         d="M4 4h.01M10 4h.01M4 10h.01M10 10h.01M4 16h.01M10 16h.01"
         fill="none"
-        stroke="#7A8596"
+        stroke="currentColor"
         strokeWidth="3"
         strokeLinecap="round"
       />

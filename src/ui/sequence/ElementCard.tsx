@@ -95,7 +95,7 @@ function IconButton({
 
 const STROKE = {
   fill: "none",
-  stroke: "#16202A",
+  stroke: "currentColor",
   strokeWidth: 1.75,
   strokeLinecap: "round",
 } as const;
