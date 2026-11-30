@@ -3,13 +3,13 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { arc } from "../../../src/core/geometry/primitives";
 import { line } from "../../../src/core/geometry/primitives";
-import type { Frame } from "../../../src/ui/drawing/svgPath";
-import { lineTo } from "../../../src/ui/drawing/svgPath";
-import { pathCommands } from "../../../src/ui/drawing/svgPath";
-import { pathData } from "../../../src/ui/drawing/svgPath";
-import { polylineData } from "../../../src/ui/drawing/svgPath";
-import { runData } from "../../../src/ui/drawing/svgPath";
-import { toScreen } from "../../../src/ui/drawing/svgPath";
+import type { Frame } from "../../../src/core/geometry/svgPath";
+import { lineTo } from "../../../src/core/geometry/svgPath";
+import { pathCommands } from "../../../src/core/geometry/svgPath";
+import { pathData } from "../../../src/core/geometry/svgPath";
+import { polylineData } from "../../../src/core/geometry/svgPath";
+import { runData } from "../../../src/core/geometry/svgPath";
+import { toScreen } from "../../../src/core/geometry/svgPath";
 
 const F: Frame = { scale: 100, ox: 10, oy: 200 };
 

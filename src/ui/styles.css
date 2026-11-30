@@ -32,14 +32,6 @@ body {
   font-family: var(--sans);
 }
 
-.measure,
-.param output,
-.chip,
-.glab,
-.chord-label {
-  font-variant-numeric: diagonal-fractions;
-}
-
 a {
   color: var(--blue);
 }
@@ -130,6 +122,10 @@ summary {
   font-size: 12px;
   font-weight: 600;
 }
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .button.large {
   min-height: 44px;
   font-size: 13px;
@@ -200,6 +196,26 @@ summary {
 }
 .palette .spacer {
   flex: 1 1 auto;
+}
+.seed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seed label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.seed input {
+  width: 8em;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font: 500 13px var(--mono);
 }
 .palette-item {
   display: inline-flex;
@@ -846,5 +862,130 @@ summary {
   }
   .param {
     grid-template-columns: 88px minmax(0, 1fr) 64px;
+  }
+}
+
+/* Export */
+
+.export-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+/* Printable template: hidden on screen, the only thing printed */
+
+.print-template {
+  display: none;
+}
+
+@page {
+  size: letter;
+  margin: 0.5in;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+  .app {
+    padding: 0;
+    min-height: 0;
+  }
+  .app > :not(.print-template) {
+    display: none !important;
+  }
+  .print-template {
+    display: block;
+    color: #000000;
+    font-family: var(--sans);
+  }
+  .print-template h1 {
+    margin: 0 0 4pt;
+    font-size: 16pt;
+  }
+  .print-template p {
+    margin: 0 0 6pt;
+    font-size: 10pt;
+  }
+  .print-template .codes {
+    font-family: var(--mono);
+  }
+  .calibration-row {
+    display: flex;
+    align-items: center;
+    gap: 12pt;
+    margin: 8pt 0;
+  }
+  .calibration-row p {
+    max-width: 3.5in;
+  }
+  .cal-bar {
+    fill: #000000;
+  }
+  .cal-tick {
+    stroke: #000000;
+    stroke-width: 0.01;
+  }
+  .cal-label,
+  .t-label {
+    font-size: 0.11px;
+    font-family: var(--sans);
+    fill: #000000;
+  }
+  .figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24pt;
+  }
+  .figures figure {
+    margin: 6pt 0 10pt;
+    break-inside: avoid;
+  }
+  .figures figcaption {
+    font-size: 8pt;
+    color: #444444;
+  }
+  .template-profile {
+    display: block;
+  }
+  .t-wood {
+    fill: #eeeeee;
+    stroke: none;
+  }
+  .t-profile {
+    fill: none;
+    stroke: #000000;
+    stroke-width: 0.015;
+    stroke-linejoin: round;
+  }
+  .t-edge {
+    fill: none;
+    stroke: #000000;
+    stroke-width: 0.01;
+  }
+  .t-face {
+    fill: none;
+    stroke: #000000;
+    stroke-width: 0.01;
+    stroke-dasharray: 0.05 0.04;
+  }
+  .t-dim {
+    stroke: #555555;
+    stroke-width: 0.008;
+  }
+  .template-elements {
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .template-elements th,
+  .template-elements td {
+    text-align: left;
+    padding: 2pt 10pt 2pt 0;
+    border-bottom: 0.5pt solid #cccccc;
+  }
+  .print-template .foot {
+    margin-top: 10pt;
+    font-size: 8pt;
+    color: #444444;
   }
 }

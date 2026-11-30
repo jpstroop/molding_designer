@@ -50,6 +50,7 @@ function props(o: Options = {}): Props {
     ppi: PPI,
     dispatch: vi.fn<(action: DesignerAction) => void>(),
     drag: { current: undefined },
+    actions: null,
   };
 }
 
@@ -144,12 +145,18 @@ describe("ProfileDrawing moving along the profile", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores other buttons, presses off the profile and moves without a press", () => {
+  it("ignores other buttons and moves without a press", () => {
     const { dispatch, svg, hits } = setup();
     fireEvent.pointerDown(hits()[0] as SVGPathElement, { button: 2 });
-    fireEvent.pointerDown(svg, { button: 0 });
+    fireEvent.pointerDown(svg, { button: 2 });
     fireEvent.pointerMove(svg, { clientX: px(2), clientY: 180 });
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("deselects when an empty spot is clicked", () => {
+    const { dispatch, svg } = setup();
+    fireEvent.pointerDown(svg.querySelector("path.wood") as SVGPathElement, { button: 0 });
+    expect(dispatch).toHaveBeenCalledWith({ type: "deselect" });
   });
 
   it("puts everything back when the drag is cancelled", () => {
@@ -231,6 +238,12 @@ describe("ProfileDrawing steps and handles", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.25 } });
     fireEvent.pointerUp(svg);
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "place" }));
+  });
+
+  it("starts a new undo step when a handle is pressed", () => {
+    const { dispatch, svg } = setup();
+    fireEvent.pointerDown(svg.querySelector("rect.handle-w") as SVGRectElement, { button: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
   });
 
   it("gives the selected element width and height handles", () => {

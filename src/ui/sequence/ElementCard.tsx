@@ -311,6 +311,9 @@ export function ElementCard({
                   max={s.max}
                   step={s.step}
                   value={value}
+                  onPointerDown={() => {
+                    dispatch({ type: "checkpoint" });
+                  }}
                   onChange={(ev) => {
                     update({ [s.key]: storedValue(s, Number(ev.target.value)) });
                   }}

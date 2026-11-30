@@ -7,7 +7,7 @@ import { vi } from "vitest";
 import type { CutLevel } from "../../../src/core/cutcheck/assess";
 import { line } from "../../../src/core/geometry/primitives";
 import { ElementPath } from "../../../src/ui/drawing/ElementPath";
-import { runData } from "../../../src/ui/drawing/svgPath";
+import { runData } from "../../../src/core/geometry/svgPath";
 
 const PRIMS = [line([0, 0], [1, 0])];
 

@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { toScreen } from "../../../src/ui/drawing/svgPath";
+import { toScreen } from "../../../src/core/geometry/svgPath";
 import { grid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";

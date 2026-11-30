@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import type { DragEvent } from "react";
 import type { JSX } from "react";
+import type { ReactNode } from "react";
 import type { PointerEvent } from "react";
 import type { RefObject } from "react";
 import { useMemo } from "react";
@@ -31,8 +32,8 @@ import { insertionAt } from "./insertion";
 import type { DragStart } from "./resize";
 import { resizePatch } from "./resize";
 import { stepPatch } from "./resize";
-import { runData } from "./svgPath";
-import { toScreen } from "./svgPath";
+import { runData } from "../../core/geometry/svgPath";
+import { toScreen } from "../../core/geometry/svgPath";
 import { grid } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
@@ -95,6 +96,7 @@ export function ProfileDrawing({
   ppi,
   dispatch,
   drag,
+  actions,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
@@ -105,6 +107,7 @@ export function ProfileDrawing({
   ppi: number;
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;
+  actions: ReactNode;
 }): JSX.Element {
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
@@ -219,6 +222,7 @@ export function ProfileDrawing({
   return (
     <section className="panel drawing" aria-label="Profile">
       <DrawingBar
+        actions={actions}
         ppi={ppi}
         onZoom={(next) => {
           dispatch({ type: "zoom", ppi: next });
@@ -232,6 +236,7 @@ export function ProfileDrawing({
           aria-label={`Molding profile: ${naming.name}`}
           onPointerDown={(ev) => {
             if (pointer.current !== undefined) ev.currentTarget.setPointerCapture(ev.pointerId);
+            else if (ev.button === 0) dispatch({ type: "deselect" });
           }}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -300,6 +305,7 @@ export function ProfileDrawing({
                   start: startOf(selEl),
                   handle,
                 };
+                dispatch({ type: "checkpoint" });
               }}
             />
           )}

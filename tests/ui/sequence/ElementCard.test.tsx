@@ -162,6 +162,12 @@ describe("ElementCard notes", () => {
 });
 
 describe("ElementCard controls", () => {
+  it("starts a new undo step when a slider is pressed", () => {
+    const { dispatch } = card();
+    fireEvent.pointerDown(screen.getByLabelText("Width"));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
+  });
+
   it("sets a parameter from its slider", () => {
     const { dispatch } = card();
     fireEvent.change(screen.getByLabelText("Width"), { target: { value: "0.5" } });

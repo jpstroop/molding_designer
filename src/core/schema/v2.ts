@@ -10,7 +10,8 @@ import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
 import type { NamingOptions } from "../naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../naming/whelan";
-import { nameProfile } from "../naming/whelan";
+import type { CodeVariants } from "../naming/codes";
+import { codeVariants } from "../naming/codes";
 import { paramSpecs } from "../params";
 import type { V1Quirk } from "./migrate-v1";
 import { migrateV1 } from "./migrate-v1";
@@ -19,7 +20,7 @@ import { migrateV1 } from "./migrate-v1";
 export interface WhelanNaming {
   readonly name: string;
   /** The code with and without the raised and dropped letters, the one option that changes it. */
-  readonly codes: { readonly withSteps: string; readonly withoutSteps: string };
+  readonly codes: CodeVariants;
   readonly options: NamingOptions;
 }
 
@@ -69,16 +70,13 @@ export function exportDocument(
   opts: NamingOptions,
   a: Analysis,
 ): ProfileDocument {
-  const other = nameProfile(els, a.profile, { ...opts, stepMods: !opts.stepMods }).code;
   return {
     format: "molding-profile",
     version: 2,
     units: "in",
     whelan: {
       name: a.naming.name,
-      codes: opts.stepMods
-        ? { withSteps: a.naming.code, withoutSteps: other }
-        : { withSteps: other, withoutSteps: a.naming.code },
+      codes: codeVariants(els, opts, a),
       options: opts,
     },
     elements: els.map(exportElement),

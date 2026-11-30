@@ -1,6 +1,6 @@
 import type { Profile } from "../../core/geometry/build";
 import { frac } from "../../core/units";
-import type { Frame } from "./svgPath";
+import type { Frame } from "../../core/geometry/svgPath";
 
 /** Room for the y labels on the left, and below the drawing for the x labels. */
 const GUTTER = 30;

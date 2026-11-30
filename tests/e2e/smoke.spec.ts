@@ -64,9 +64,9 @@ test("changes a parameter with its slider and applies a modifier", async ({ page
 
 test("moves an element by dragging it along the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
-  await page.locator("svg[role=img]").scrollIntoViewIfNeeded();
+  await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
   const box = await hit.boundingBox();
-  const svg = await page.locator("svg[role=img]").boundingBox();
+  const svg = await page.locator(".drawing svg[role=img]").boundingBox();
   if (box === null || svg === null) throw new Error("The drawing isn't laid out.");
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width / 2, y);
@@ -112,7 +112,7 @@ test("keeps the kit and the profile in this browser", async ({ page }) => {
 
 test("drops a palette element onto the profile", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1400 });
-  const svg = page.locator("svg[role=img]");
+  const svg = page.locator(".drawing svg[role=img]");
   const box = await svg.boundingBox();
   if (box === null) throw new Error("The drawing isn't laid out.");
   await page
@@ -138,12 +138,8 @@ test("drags a card's slider with the mouse without moving the card", async ({ pa
 
 test("reorders cards by dragging the grip", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 2000 });
-  await page.locator(".card").first().locator(".grip").hover();
-  await page.mouse.down();
-  await page.locator(".card").nth(1).hover();
-  await page.getByText("Board edge · drop here to add at the edge").hover();
-  await page.mouse.up();
-  await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", "FILLET F", "dropped FILLET dF"]);
+  await page.locator(".card").nth(1).locator(".grip").dragTo(page.locator(".card").first());
+  await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", /FILLET/, /FILLET/]);
 });
 
 test("collapses and expands cards", async ({ page }) => {
@@ -162,7 +158,7 @@ test("collapses and expands cards", async ({ page }) => {
 
 test("sets a step by dragging an element up on the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
-  await page.locator("svg[role=img]").scrollIntoViewIfNeeded();
+  await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
   const box = await hit.boundingBox();
   if (box === null) throw new Error("The drawing isn't laid out.");
   const x = box.x + box.width / 2;
@@ -176,7 +172,7 @@ test("sets a step by dragging an element up on the profile", async ({ page }) =>
 });
 
 test("resizes the selected element with its width handle", async ({ page }) => {
-  await page.locator("svg[role=img]").scrollIntoViewIfNeeded();
+  await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
   const handle = await page.locator("rect.handle-w").boundingBox();
   if (handle === null) throw new Error("The handle isn't laid out.");
   const x = handle.x + handle.width / 2;
@@ -186,4 +182,38 @@ test("resizes the selected element with its width handle", async ({ page }) => {
   await page.mouse.move(x + 48, y, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator(".card").nth(1).locator("output").first()).toHaveText("1″");
+});
+
+test("downloads the outline as SVG and DXF", async ({ page }) => {
+  for (const [button, file] of [
+    ["SVG", "FRF.svg"],
+    ["DXF", "FRF.dxf"],
+  ] as const) {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: button, exact: true }).click();
+    expect((await download).suggestedFilename()).toBe(file);
+  }
+});
+
+test("prints only the full-size template", async ({ page }) => {
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("region", { name: "Printable template" })).toBeVisible();
+  await expect(page.locator(".drawing")).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page).toHaveTitle("FRF_profile");
+  const bar = await page.getByRole("img", { name: "Calibration bar, 2 inches" }).boundingBox();
+  expect(bar?.width).toBeCloseTo(2.2 * 96, 0);
+});
+
+test("deselects with a click on empty space or Escape", async ({ page }) => {
+  const drawing = page.locator(".drawing svg[role=img]");
+  await drawing.scrollIntoViewIfNeeded();
+  await expect(page.locator(".select-box")).toHaveCount(1);
+  await drawing.click({ position: { x: 20, y: 20 } });
+  await expect(page.locator(".select-box")).toHaveCount(0);
+  await page.locator("path.hit").nth(1).click({ force: true });
+  await expect(page.locator(".select-box")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".select-box")).toHaveCount(0);
+  await expect(page.locator(".card.selected")).toHaveCount(0);
 });

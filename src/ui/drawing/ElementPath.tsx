@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { CutLevel } from "../../core/cutcheck/assess";
 import type { Span } from "./insertion";
-import type { Frame } from "./svgPath";
-import { toScreen } from "./svgPath";
+import type { Frame } from "../../core/geometry/svgPath";
+import { toScreen } from "../../core/geometry/svgPath";
 
 function segmentClass(selected: boolean, level: CutLevel): string {
   if (selected) return "seg selected";

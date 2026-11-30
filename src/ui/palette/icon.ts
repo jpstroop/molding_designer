@@ -2,7 +2,7 @@ import type { ElementType } from "../../core/element";
 import { createElement } from "../../core/element";
 import { elementShape } from "../../core/geometry/elements";
 import { bounds } from "../../core/geometry/primitives";
-import { pathData } from "../drawing/svgPath";
+import { pathData } from "../../core/geometry/svgPath";
 
 /** The icon box, in viewBox units. */
 export const ICON_WIDTH = 56;

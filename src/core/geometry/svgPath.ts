@@ -1,6 +1,6 @@
-import type { Point } from "../../core/geometry/primitives";
-import type { Primitive } from "../../core/geometry/primitives";
-import { startPoint } from "../../core/geometry/primitives";
+import type { Point } from "./primitives";
+import type { Primitive } from "./primitives";
+import { startPoint } from "./primitives";
 
 /** A uniform map from inches to screen pixels, with y flipped: X = ox + x·s, Y = oy − y·s. */
 export interface Frame {

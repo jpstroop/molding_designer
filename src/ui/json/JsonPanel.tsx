@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { StatusMessage } from "../state/designer";
-import { downloadJson } from "./download";
-import { downloadName } from "./download";
+import { downloadName } from "../export/download";
+import { downloadText } from "../export/download";
 
 /** JSON export and import. Collapsed by default. */
 export function JsonPanel({
@@ -43,7 +43,7 @@ export function JsonPanel({
             type="button"
             className="button large primary"
             onClick={() => {
-              downloadJson(json, downloadName(code));
+              downloadText(json, downloadName(code, "json"), "application/json");
             }}
           >
             Download .json

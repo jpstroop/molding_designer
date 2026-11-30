@@ -8,6 +8,9 @@ import { exportDocument } from "../core/schema/v2";
 import { serializeDocument } from "../core/schema/v2";
 import type { DragSource } from "./drag";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
+import { ExportButtons } from "./export/ExportButtons";
+import { printTitle } from "./export/download";
+import { PrintTemplate } from "./export/PrintTemplate";
 import { Header } from "./header/Header";
 import { JsonPanel } from "./json/JsonPanel";
 import { CutCheckBox } from "./kit/CutCheckBox";
@@ -20,6 +23,8 @@ import { SequencePanel } from "./sequence/SequencePanel";
 import { SourcesPanel } from "./sources/SourcesPanel";
 import { designerReducer } from "./state/designer";
 import { initialState } from "./state/designer";
+import { historyKey } from "./state/historyKeys";
+import { typingIn } from "./state/historyKeys";
 import { loadProfile } from "./state/profileStorage";
 import { saveProfile } from "./state/profileStorage";
 
@@ -49,6 +54,40 @@ export function App(): JSX.Element {
     saveProfile(window.localStorage, json);
   }, [json]);
 
+  const code = analysis.naming.code;
+  useEffect(() => {
+    const title = document.title;
+    const before = (): void => {
+      document.title = printTitle(code);
+    };
+    const after = (): void => {
+      document.title = title;
+    };
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, [code]);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape" && !typingIn(ev.target)) {
+        dispatch({ type: "deselect" });
+        return;
+      }
+      const action = historyKey(ev);
+      if (action === undefined || typingIn(ev.target)) return;
+      ev.preventDefault();
+      dispatch(action);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
   useEffect(() => {
     if (message === undefined) return;
     const t = window.setTimeout(() => {
@@ -73,9 +112,20 @@ export function App(): JSX.Element {
             index: index < 0 ? els.length : index + 1,
           });
         }}
+        onSeed={(code) => {
+          dispatch({ type: "seed", code });
+        }}
         onClear={() => {
           dispatch({ type: "clear" });
         }}
+        onUndo={() => {
+          dispatch({ type: "undo" });
+        }}
+        onRedo={() => {
+          dispatch({ type: "redo" });
+        }}
+        canUndo={state.history.past.length > 0}
+        canRedo={state.history.future.length > 0}
       />
       <div className="row">
         <main className="main">
@@ -89,6 +139,14 @@ export function App(): JSX.Element {
             ppi={state.ppi}
             dispatch={dispatch}
             drag={drag}
+            actions={
+              <ExportButtons
+                profile={analysis.profile}
+                name={analysis.naming.name}
+                code={analysis.naming.code}
+                empty={els.length === 0}
+              />
+            }
           />
         </main>
         <aside className="side">
@@ -134,6 +192,7 @@ export function App(): JSX.Element {
         }}
       />
       <SourcesPanel />
+      <PrintTemplate els={els} analysis={analysis} opts={opts} />
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
         {message?.text}
       </p>

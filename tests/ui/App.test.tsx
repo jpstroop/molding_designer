@@ -49,6 +49,54 @@ describe("App", () => {
     expect(titles().at(-1)).toBe("04 COVE C");
   });
 
+  it("undoes and redoes with the buttons and the keyboard, but not while typing", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(name()).toBe("(empty profile) (none)");
+    fireEvent.keyDown(window, { key: "z", metaKey: true });
+    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+    fireEvent.keyDown(window, { key: "z", metaKey: true, shiftKey: true });
+    expect(name()).toBe("(empty profile) (none)");
+    fireEvent.keyDown(window, { key: "a", metaKey: true });
+    const paste = screen.getByLabelText("Paste JSON to re-create a profile (version 1 or 2)");
+    fireEvent.keyDown(paste, { key: "z", metaKey: true });
+    expect(name()).toBe("(empty profile) (none)");
+  });
+
+  it("starts from a code and undoes back to the last profile", () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Start from a code"), { target: { value: "QOB" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(name()).toBe("QUIRK OGEE with BEAD (QOB)");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(name()).toBe("FILLET, REVERSE OGEE with FILLET (FRF)");
+  });
+
+  it("deselects with Escape, except while typing", () => {
+    render(<App />);
+    const paste = screen.getByLabelText("Paste JSON to re-create a profile (version 1 or 2)");
+    fireEvent.keyDown(paste, { key: "Escape" });
+    expect(document.querySelector(".card.selected")).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector(".card.selected")).toBeNull();
+    expect(document.querySelector(".select-box")).toBeNull();
+  });
+
+  it("titles the page after the code while printing, so a saved PDF is named for it", () => {
+    document.title = "Molding Profile Designer";
+    const { unmount } = render(<App />);
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(document.title).toBe("FRF_profile");
+    window.dispatchEvent(new Event("afterprint"));
+    expect(document.title).toBe("Molding Profile Designer");
+    unmount();
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(document.title).toBe("Molding Profile Designer");
+  });
+
   it("clears the profile", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));

@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import type { RefObject } from "react";
+import { useState } from "react";
 import type { ElementType } from "../../core/element";
 import { ELEMENT_TYPES } from "../../core/element";
 import { TYPE_INFO } from "../../core/element";
@@ -13,13 +14,24 @@ const ICONS: ReadonlyMap<ElementType, string> = new Map(ELEMENT_TYPES.map((t) =>
 /** The thirteen elements: click to add after the selection, or drag onto the profile or list. */
 export function Palette({
   onAdd,
+  onSeed,
   onClear,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
   drag,
 }: {
   onAdd: (type: ElementType) => void;
+  onSeed: (code: string) => void;
   onClear: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
   drag: RefObject<DragSource | undefined>;
 }): JSX.Element {
+  const [code, setCode] = useState("");
   return (
     <section className="panel palette" aria-label="Elements">
       <h2 className="heading">Elements</h2>
@@ -59,6 +71,49 @@ export function Palette({
         );
       })}
       <div className="spacer" />
+      <form
+        className="seed"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          onSeed(code);
+        }}
+      >
+        <label>
+          Start from a code
+          <input
+            name="code"
+            type="text"
+            placeholder="QOB"
+            autoComplete="off"
+            spellCheck={false}
+            value={code}
+            onChange={(ev) => {
+              setCode(ev.target.value);
+            }}
+          />
+        </label>
+        <button type="submit" className="button">
+          Start
+        </button>
+      </form>
+      <button
+        type="button"
+        className="button"
+        disabled={!canUndo}
+        title="Undo (⌘Z or Ctrl+Z)"
+        onClick={onUndo}
+      >
+        Undo
+      </button>
+      <button
+        type="button"
+        className="button"
+        disabled={!canRedo}
+        title="Redo (⇧⌘Z or Ctrl+Y)"
+        onClick={onRedo}
+      >
+        Redo
+      </button>
       <button type="button" className="button" onClick={onClear}>
         Clear
       </button>
