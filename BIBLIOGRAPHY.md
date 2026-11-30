@@ -1,4 +1,4 @@
-# Sources
+# Bibliography
 
 Annotated bibliography, Chicago style (bibliography form). Page numbers in the code's naming notes refer to Whelan.
 

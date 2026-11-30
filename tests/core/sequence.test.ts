@@ -1,0 +1,104 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { Element } from "../../src/core/element";
+import { createElements } from "../../src/core/element";
+import { duplicateElement } from "../../src/core/sequence";
+import { insertElement } from "../../src/core/sequence";
+import { moveElement } from "../../src/core/sequence";
+import { nextId } from "../../src/core/sequence";
+import { placeElement } from "../../src/core/sequence";
+import { removeElement } from "../../src/core/sequence";
+import { updateElement } from "../../src/core/sequence";
+
+const ABC = createElements([{ type: "fillet" }, { type: "ovolo" }, { type: "cove" }]);
+
+function types(els: ReadonlyArray<Element>): ReadonlyArray<string> {
+  return els.map((e) => e.type);
+}
+
+describe("nextId", () => {
+  it("is one past the largest id, or 1 for an empty sequence", () => {
+    expect(nextId(ABC)).toBe(4);
+    expect(nextId([])).toBe(1);
+    expect(nextId([{ ...(ABC[0] as Element), id: 9 }, ABC[1] as Element])).toBe(10);
+  });
+});
+
+describe("insertElement", () => {
+  it("inserts a default element and selects it", () => {
+    const out = insertElement(ABC, "bead", 1);
+    expect(types(out.els)).toEqual(["fillet", "bead", "ovolo", "cove"]);
+    expect(out.selected).toBe(4);
+    expect(out.els[1]?.w).toBe(0.25);
+  });
+
+  it("clamps the index", () => {
+    expect(types(insertElement(ABC, "bead", 9).els).at(-1)).toBe("bead");
+    expect(types(insertElement(ABC, "bead", -1).els)[0]).toBe("bead");
+  });
+});
+
+describe("moveElement", () => {
+  it("moves toward the inner side and toward the edge as the card buttons do", () => {
+    expect(types(moveElement(ABC, 1, 0))).toEqual(["ovolo", "fillet", "cove"]);
+    expect(types(moveElement(ABC, 1, 3))).toEqual(["fillet", "cove", "ovolo"]);
+  });
+
+  it("puts an element at the board edge and clamps past either end", () => {
+    expect(types(moveElement(ABC, 0, 3))).toEqual(["ovolo", "cove", "fillet"]);
+    expect(types(moveElement(ABC, 0, 9))).toEqual(["ovolo", "cove", "fillet"]);
+    expect(types(moveElement(ABC, 0, -1))).toEqual(["fillet", "ovolo", "cove"]);
+  });
+
+  it("ignores an out-of-range source", () => {
+    expect(moveElement(ABC, 5, 0)).toBe(ABC);
+  });
+});
+
+describe("placeElement", () => {
+  it("places among the remaining elements and selects the moved one", () => {
+    const out = placeElement(ABC, 0, 2);
+    expect(types(out.els)).toEqual(["ovolo", "cove", "fillet"]);
+    expect(out.selected).toBe(1);
+    expect(types(placeElement(ABC, 2, 0).els)).toEqual(["cove", "fillet", "ovolo"]);
+    expect(types(placeElement(ABC, 2, 9).els)).toEqual(["fillet", "ovolo", "cove"]);
+  });
+
+  it("ignores an out-of-range source", () => {
+    expect(placeElement(ABC, -1, 0)).toEqual({ els: ABC, selected: undefined });
+  });
+});
+
+describe("duplicateElement", () => {
+  it("copies an element to its board-edge side with a new id", () => {
+    const out = duplicateElement(ABC, 1);
+    expect(types(out.els)).toEqual(["fillet", "ovolo", "ovolo", "cove"]);
+    expect(out.els[2]).toEqual({ ...ABC[1], id: 4 });
+    expect(out.selected).toBe(4);
+  });
+
+  it("ignores an out-of-range index", () => {
+    expect(duplicateElement(ABC, 3)).toEqual({ els: ABC, selected: undefined });
+  });
+});
+
+describe("removeElement", () => {
+  it("removes the element and selects nothing", () => {
+    expect(removeElement(ABC, 2)).toEqual({ els: [ABC[0], ABC[2]], selected: undefined });
+    expect(removeElement([ABC[0] as Element], 1)).toEqual({ els: [], selected: undefined });
+  });
+
+  it("ignores an unknown id", () => {
+    expect(removeElement(ABC, 9).els).toBe(ABC);
+  });
+});
+
+describe("updateElement", () => {
+  it("patches only the element with the id, keeping its modifier valid", () => {
+    const out = updateElement(ABC, 2, { w: 0.5, mod: "back" });
+    expect(out[1]).toEqual({ ...ABC[1], w: 0.5, mod: "back" });
+    expect(out[0]).toBe(ABC[0]);
+    expect(updateElement(ABC, 1, { mod: "back" })[0]?.mod).toBe("");
+  });
+});

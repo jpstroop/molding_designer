@@ -13,8 +13,13 @@ import { createElements } from "../../src/core/element";
 import { ELEMENT_TYPES } from "../../src/core/element";
 import type { NamingOptions } from "../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../src/core/naming/whelan";
-import type { ProfileDocument } from "../../src/core/schema/v2";
-import { exportDocument } from "../../src/core/schema/v2";
+import type { PrototypeDocument } from "./fixtures";
+import { GOLDENS } from "./fixtures";
+import { NAMING_CASES } from "./fixtures";
+import { NAMING_OPTIONS } from "./fixtures";
+import { fromAnalysis } from "./fixtures";
+import { fromPrototype } from "./fixtures";
+import { measuresOf } from "./fixtures";
 
 interface Junction {
   readonly close: ReadonlyArray<string>;
@@ -27,7 +32,7 @@ interface Harness {
     els: ReadonlyArray<ElementInput>,
     opts: NamingOptions,
     kit: Kit,
-  ): ProfileDocument;
+  ): PrototypeDocument;
   junctions(ref: object, els: ReadonlyArray<ElementInput>): ReadonlyArray<Junction>;
 }
 
@@ -101,26 +106,39 @@ function quirkBesideEllipse(els: ReadonlyArray<ElementInput>): boolean {
 /** The port's one new naming check, which the prototype doesn't have. */
 const NEW_NOTE = "Not pointed:";
 
-function summary(doc: ProfileDocument): unknown {
-  return {
-    name: doc.name,
-    code: doc.code,
-    listedUnder: doc.listedUnder,
-    codes: doc.elements.map((e) => e["code"]),
-    namingNotes: doc.namingNotes
-      .map(
-        (n) =>
-          [
-            n.index,
-            n.notes.filter((x) => !x.text.startsWith(NEW_NOTE)).map((x) => x.level),
-          ] as const,
-      )
-      .filter(([, levels]) => levels.length > 0),
-    cut: doc.cutCheck.elements.map((e) => [e.level, e.notes.map((x) => x.level)]),
-    problems: doc.cutCheck.problems.map((p) => p.level),
-    tools: doc.cutCheck.toolsNeeded,
-  };
+function notNew(text: string): boolean {
+  return !text.startsWith(NEW_NOTE);
 }
+
+/**
+ * Overall measures where the port knowingly differs from the prototype, with the reason. Every
+ * entry is explained.
+ */
+const KNOWN_MEASURE_DIFFERENCES: Readonly<Record<string, string>> = {
+  QV:
+    "The quirk carries on the ovolo's ellipse instead of its osculating circle: " +
+    "width on 1.1563 against the prototype's 1.1994.",
+};
+
+describe("differential: the fixtures name and check as the prototype's exports say", () => {
+  for (const c of NAMING_CASES) {
+    const golden = GOLDENS.cases.find((g) => g.expectedCode === c.expectedCode);
+    it(c.expectedCode, () => {
+      expect(golden).toBeDefined();
+      const ref = golden?.doc as PrototypeDocument;
+      const els = createElements(c.elements);
+      const a = analyze(els, NAMING_OPTIONS, DEFAULT_KIT);
+      expect(fromAnalysis(els, a)).toEqual(fromPrototype(ref));
+      if (KNOWN_MEASURE_DIFFERENCES[c.expectedCode] === undefined) {
+        const m = measuresOf(a);
+        expect(Math.abs(m.widthOn - ref.overall.widthOn)).toBeLessThan(0.005);
+        expect(Math.abs(m.depthDown - ref.overall.depthDown)).toBeLessThan(0.005);
+        expect(Math.abs(m.faceLevel - ref.overall.faceLevel)).toBeLessThan(0.005);
+        expect(Math.abs(m.chord - ref.overall.chord)).toBeLessThan(0.005);
+      }
+    });
+  }
+});
 
 describe("differential: generated profiles name and check as the prototype does", () => {
   it("agrees on 2000 seeded profiles", () => {
@@ -131,19 +149,15 @@ describe("differential: generated profiles name and check as the prototype does"
       if (quirkBesideEllipse(inputs)) continue;
       if (harness.junctions(ref, inputs).some((j) => j.close.length > 0)) continue;
       const els = createElements(inputs);
-      const port = exportDocument(
-        els,
-        DEFAULT_NAMING_OPTIONS,
-        DEFAULT_KIT,
-        analyze(els, DEFAULT_NAMING_OPTIONS, DEFAULT_KIT),
-      );
+      const a = analyze(els, DEFAULT_NAMING_OPTIONS, DEFAULT_KIT);
       const oracle = harness.exportDoc(ref, inputs, DEFAULT_NAMING_OPTIONS, DEFAULT_KIT);
-      expect({ inputs, ...(summary(port) as object) }).toEqual({
+      expect({ inputs, ...fromAnalysis(els, a, notNew) }).toEqual({
         inputs,
-        ...(summary(oracle) as object),
+        ...fromPrototype(oracle, notNew),
       });
-      expect(Math.abs(port.overall.widthOn - oracle.overall.widthOn)).toBeLessThan(0.005);
-      expect(Math.abs(port.overall.depthDown - oracle.overall.depthDown)).toBeLessThan(0.005);
+      const m = measuresOf(a);
+      expect(Math.abs(m.widthOn - oracle.overall.widthOn)).toBeLessThan(0.005);
+      expect(Math.abs(m.depthDown - oracle.overall.depthDown)).toBeLessThan(0.005);
       compared++;
     }
     expect(compared).toBeGreaterThan(1000);

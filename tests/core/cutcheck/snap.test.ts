@@ -3,11 +3,14 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { assess } from "../../../src/core/cutcheck/assess";
 import { DEFAULT_KIT } from "../../../src/core/cutcheck/kit";
+import { snapAll } from "../../../src/core/cutcheck/snap";
 import { snapPatch } from "../../../src/core/cutcheck/snap";
 import type { Element } from "../../../src/core/element";
 import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
+import { createElements } from "../../../src/core/element";
 import { patchElement } from "../../../src/core/element";
+import { buildProfile } from "../../../src/core/geometry/build";
 
 function el(input: ElementInput): Element {
   return createElement(input, 1);
@@ -54,5 +57,38 @@ describe("snapPatch", () => {
       const after = assess([patchElement(e, patch ?? {})], DEFAULT_KIT, []).elements[0];
       expect(after?.level).toBe("ok");
     }
+  });
+});
+
+describe("snapAll", () => {
+  it("snaps each curve its cut check offers to snap, and counts them", () => {
+    const els = createElements([
+      { type: "ovolo", w: 0.3, h: 0.3 },
+      { type: "fillet" },
+      { type: "ovolo", w: 0.25, h: 0.25 },
+    ]);
+    const cut = assess(els, DEFAULT_KIT, buildProfile(els).walls);
+    const out = snapAll(els, cut);
+    expect(out.count).toBe(1);
+    expect(out.els[0]?.w).toBeCloseTo(cut.elements[0]?.notes.find((n) => n.snap)?.snap?.r ?? 0);
+    expect(out.els[1]).toBe(els[1]);
+    expect(out.els[2]).toBe(els[2]);
+  });
+
+  it("skips a snap the element can't take", () => {
+    const els = createElements([{ type: "scotia" }]);
+    const cut = {
+      elements: [
+        {
+          level: "warn" as const,
+          notes: [{ level: "warn" as const, text: "", snap: { r: 0.25, label: "" } }],
+          tools: [],
+        },
+      ],
+      global: [],
+      tools: [],
+    };
+    expect(snapAll(els, cut)).toEqual({ els, count: 0 });
+    expect(snapAll(els, { elements: [], global: [], tools: [] }).count).toBe(0);
   });
 });

@@ -212,7 +212,7 @@ function stepModifier(
       mod: "",
       note: {
         level: "info",
-        text: "Step not named raised or dropped: it runs straight on from a vertical end of the next element (my reading; the modifiers are optional, p. 395).",
+        text: "Step not named raised or dropped: it runs straight on from a vertical end of the next element (an interpretation; the modifiers are optional, p. 395).",
       },
     };
   }

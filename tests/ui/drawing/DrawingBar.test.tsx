@@ -1,0 +1,19 @@
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { DrawingBar } from "../../../src/ui/drawing/DrawingBar";
+
+describe("DrawingBar", () => {
+  it("shows the grid sizes and the scale, and zooms", () => {
+    const onZoom = vi.fn();
+    render(<DrawingBar ppi={192} onZoom={onZoom} />);
+    expect(screen.getByText("1″ · 1⁄2″ · 1⁄4″ · 1⁄8″ · 1⁄16″")).toBeTruthy();
+    expect(screen.getByText("192 px/in")).toBeTruthy();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "256" } });
+    expect(onZoom).toHaveBeenCalledWith(256);
+  });
+});

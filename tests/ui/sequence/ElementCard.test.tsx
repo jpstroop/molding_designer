@@ -1,0 +1,266 @@
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import type { ElementCheck } from "../../../src/core/cutcheck/assess";
+import type { ElementInput } from "../../../src/core/element";
+import { createElement } from "../../../src/core/element";
+import type { NamingNote } from "../../../src/core/naming/whelan";
+import { ElementCard } from "../../../src/ui/sequence/ElementCard";
+
+interface Options {
+  readonly input?: ElementInput;
+  readonly k?: number;
+  readonly count?: number;
+  readonly naming?: ReadonlyArray<NamingNote>;
+  readonly cut?: ElementCheck | undefined;
+  readonly selected?: boolean;
+  readonly collapsed?: boolean;
+  readonly over?: boolean;
+  readonly dragging?: boolean;
+}
+
+function card(o: Options = {}): {
+  dispatch: ReturnType<typeof vi.fn>;
+  onToggle: ReturnType<typeof vi.fn>;
+  onDragStart: ReturnType<typeof vi.fn>;
+  onDragOver: ReturnType<typeof vi.fn>;
+  onDrop: ReturnType<typeof vi.fn>;
+  onDragEnd: ReturnType<typeof vi.fn>;
+  article: HTMLElement;
+} {
+  const spies = {
+    dispatch: vi.fn(),
+    onToggle: vi.fn(),
+    onDragStart: vi.fn(),
+    onDragOver: vi.fn(),
+    onDrop: vi.fn(),
+    onDragEnd: vi.fn(),
+  };
+  render(
+    <ElementCard
+      e={createElement(o.input ?? { type: "ovolo" }, 7)}
+      k={o.k ?? 1}
+      count={o.count ?? 3}
+      label="OVOLO"
+      code="V"
+      naming={o.naming ?? []}
+      cut={"cut" in o ? o.cut : { level: "ok", notes: [], tools: [] }}
+      selected={o.selected ?? false}
+      collapsed={o.collapsed ?? false}
+      onToggle={spies.onToggle}
+      dragState={{ over: o.over ?? false, dragging: o.dragging ?? false }}
+      dispatch={spies.dispatch}
+      onDragStart={spies.onDragStart}
+      onDragOver={spies.onDragOver}
+      onDrop={spies.onDrop}
+      onDragEnd={spies.onDragEnd}
+    />,
+  );
+  return { ...spies, article: screen.getByRole("article") };
+}
+
+const NAMING: ReadonlyArray<NamingNote> = [
+  { level: "warn", text: "Naming warning.", fix: { label: "Fix it", patch: { h: 0.5 } } },
+  { level: "info", text: "Naming info." },
+];
+
+const CUT: ElementCheck = {
+  level: "err",
+  notes: [
+    { level: "err", text: "Cut error.", snap: { r: 0.25, label: "Snap to R1⁄4″" } },
+    { level: "ok", text: "Cut ok." },
+  ],
+  tools: [],
+};
+
+describe("ElementCard header", () => {
+  it("numbers the card and shows its label and code", () => {
+    const { article } = card({ k: 0 });
+    expect(article.getAttribute("aria-label")).toBe("01 OVOLO V");
+    expect(article.className).toBe("card");
+  });
+
+  it("marks the level, selection and drag state", () => {
+    const { article } = card({ cut: CUT, selected: true, over: true, dragging: true });
+    expect(article.className).toBe("card err selected over dragging");
+    expect(article.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("treats a card without a cut check as ok", () => {
+    const { article } = card({ cut: undefined });
+    expect(article.className).toBe("card");
+  });
+
+  it("moves, duplicates and removes", () => {
+    const { dispatch } = card({ k: 1, count: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Move toward the inner side" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", from: 1, to: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "Move toward the board edge" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", from: 1, to: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "duplicate", index: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "remove", id: 7 });
+    expect(dispatch).not.toHaveBeenCalledWith({ type: "select", id: 7 });
+  });
+
+  it("disables moving past either end", () => {
+    card({ k: 0, count: 1 });
+    const inner = screen.getByRole("button", { name: "Move toward the inner side" });
+    const edge = screen.getByRole("button", { name: "Move toward the board edge" });
+    expect(inner.hasAttribute("disabled")).toBe(true);
+    expect(edge.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("selects on click and on focus", () => {
+    const { dispatch, article } = card();
+    fireEvent.click(article);
+    fireEvent.focus(screen.getByLabelText("Width"));
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: 7 });
+  });
+
+  it("toggles without selecting", () => {
+    const { onToggle, dispatch } = card();
+    const toggle = screen.getByRole("button", { name: /OVOLO/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("ElementCard notes", () => {
+  it("shows naming and cut notes with their fixes and snaps", () => {
+    const { dispatch } = card({ naming: NAMING, cut: CUT });
+    const notes = screen.getAllByRole("listitem");
+    expect(notes.map((n) => n.className)).toEqual([
+      "note level-warn",
+      "note level-info",
+      "note level-err",
+      "note level-ok",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Fix it" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { h: 0.5 } });
+    fireEvent.click(screen.getByRole("button", { name: "Snap to R1⁄4″" }));
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "update",
+      id: 7,
+      patch: { w: 0.25, h: 0.25 },
+    });
+  });
+
+  it("offers no snap for an element that can't be snapped", () => {
+    card({ input: { type: "scotia" }, cut: CUT });
+    expect(screen.queryByRole("button", { name: "Snap to R1⁄4″" })).toBeNull();
+  });
+});
+
+describe("ElementCard controls", () => {
+  it("sets a parameter from its slider", () => {
+    const { dispatch } = card();
+    fireEvent.change(screen.getByLabelText("Width"), { target: { value: "0.5" } });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { w: 0.5 } });
+  });
+
+  it("sets the modifier and ignores an unknown one", () => {
+    const { dispatch } = card();
+    const select = screen.getByLabelText("Modifier");
+    fireEvent.change(select, { target: { value: "back" } });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { mod: "back" } });
+    const odd = document.createElement("option");
+    odd.value = "odd";
+    select.appendChild(odd);
+    fireEvent.change(select, { target: { value: "odd" } });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles an astragal's inner fillet", () => {
+    const { dispatch } = card({ input: { type: "astragal" } });
+    fireEvent.click(screen.getByLabelText("Inner fillet"));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { fi: false } });
+  });
+
+  it("toggles citing a fillet", () => {
+    const { dispatch } = card({ input: { type: "fillet" } });
+    fireEvent.click(screen.getByLabelText("Cite in name"));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { cite: false } });
+  });
+
+  it("has no extra controls for a quirk", () => {
+    const { article } = card({ input: { type: "quirk" } });
+    expect(article.querySelector(".extras")).toBeNull();
+  });
+});
+
+describe("ElementCard collapsed", () => {
+  it("shows one line of values with the worst note level", () => {
+    const { article } = card({
+      input: { type: "fillet" },
+      collapsed: true,
+      naming: NAMING,
+      cut: CUT,
+    });
+    expect(within(article).queryByLabelText("Width")).toBeNull();
+    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ✕ 4 notes");
+    expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-err");
+    expect(screen.getByRole("button", { name: /OVOLO/ }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+
+  it("counts a single note and leaves the count out without notes", () => {
+    const { article } = card({
+      input: { type: "fillet" },
+      collapsed: true,
+      naming: [{ level: "info", text: "One." }],
+    });
+    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · i 1 note");
+  });
+
+  it("has no count without notes", () => {
+    const { article } = card({ input: { type: "fillet" }, collapsed: true });
+    expect(article.querySelector(".brief-notes")).toBeNull();
+  });
+});
+
+describe("ElementCard dragging", () => {
+  it("starts a drag from the grip with the card as the image", () => {
+    const { onDragStart, article } = card();
+    const setData = vi.fn();
+    const setDragImage = vi.fn();
+    fireEvent.dragStart(screen.getByTitle("Drag to reorder"), {
+      dataTransfer: { setData, setDragImage, effectAllowed: "" },
+    });
+    expect(setData).toHaveBeenCalledWith("text/plain", "sequence:1");
+    expect(setDragImage).toHaveBeenCalledWith(article, 16, 16);
+    expect(onDragStart).toHaveBeenCalled();
+  });
+
+  it("drags the grip itself if it has been moved out of its card", () => {
+    const { article } = card();
+    const grip = screen.getByTitle("Drag to reorder");
+    const host = article.parentElement as HTMLElement;
+    host.appendChild(grip);
+    const setDragImage = vi.fn();
+    fireEvent.dragStart(grip, {
+      dataTransfer: { setData: vi.fn(), setDragImage, effectAllowed: "" },
+    });
+    expect(setDragImage).toHaveBeenCalledWith(grip, 16, 16);
+  });
+
+  it("passes drag over, drop and end to the list", () => {
+    const { onDragOver, onDrop, onDragEnd, article } = card();
+    fireEvent.dragOver(article);
+    fireEvent.drop(article);
+    fireEvent.dragEnd(article);
+    expect(onDragOver).toHaveBeenCalled();
+    expect(onDrop).toHaveBeenCalled();
+    expect(onDragEnd).toHaveBeenCalled();
+  });
+});

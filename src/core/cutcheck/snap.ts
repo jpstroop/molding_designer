@@ -1,6 +1,8 @@
 import type { Element } from "../element";
 import type { ElementPatch } from "../element";
 import { isLyingOgee } from "../element";
+import { patchElement } from "../element";
+import type { CutCheck } from "./assess";
 
 /**
  * Reshapes an element so its curve is a true circle of radius r, or
@@ -33,4 +35,26 @@ export function snapPatch(e: Element, r: number): ElementPatch | undefined {
     case "gothicBead":
       return undefined;
   }
+}
+
+/** The result of snapping every curve a cut check offers to snap. */
+export interface SnapAllResult {
+  readonly els: ReadonlyArray<Element>;
+  readonly count: number;
+}
+
+/** Applies each element's first available snap from its cut check. */
+export function snapAll(els: ReadonlyArray<Element>, cut: CutCheck): SnapAllResult {
+  let count = 0;
+  const out = els.map((e, k) => {
+    for (const note of cut.elements[k]?.notes ?? []) {
+      const patch = note.snap === undefined ? undefined : snapPatch(e, note.snap.r);
+      if (patch !== undefined) {
+        count++;
+        return patchElement(e, patch);
+      }
+    }
+    return e;
+  });
+  return { els: out, count };
 }

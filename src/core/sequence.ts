@@ -1,0 +1,94 @@
+import type { Element } from "./element";
+import type { ElementPatch } from "./element";
+import type { ElementType } from "./element";
+import { createElement } from "./element";
+import { patchElement } from "./element";
+
+/** A sequence after an edit, with the element that should be selected. */
+export interface SequenceEdit {
+  readonly els: ReadonlyArray<Element>;
+  readonly selected: number | undefined;
+}
+
+function clamp(i: number, n: number): number {
+  return Math.max(0, Math.min(n, i));
+}
+
+/** An id no element in the sequence uses. */
+export function nextId(els: ReadonlyArray<Element>): number {
+  let max = 0;
+  for (const e of els) if (e.id > max) max = e.id;
+  return max + 1;
+}
+
+/** Inserts a new element of `type` with default parameters at `index` (clamped). */
+export function insertElement(
+  els: ReadonlyArray<Element>,
+  type: ElementType,
+  index: number,
+): SequenceEdit {
+  const e = createElement({ type }, nextId(els));
+  const out = els.slice();
+  out.splice(clamp(index, els.length), 0, e);
+  return { els: out, selected: e.id };
+}
+
+/**
+ * Moves the element at `from` to the slot before the element now at `to` (`to` = length puts it
+ * at the board edge). Out-of-range `from` leaves the sequence unchanged.
+ */
+export function moveElement(
+  els: ReadonlyArray<Element>,
+  from: number,
+  to: number,
+): ReadonlyArray<Element> {
+  const e = els[from];
+  if (e === undefined) return els;
+  const slot = clamp(to, els.length);
+  const out = els.slice();
+  out.splice(from, 1);
+  out.splice(slot > from ? slot - 1 : slot, 0, e);
+  return out;
+}
+
+/**
+ * Removes the element at `from` and puts it at `slot`, counted among the remaining elements:
+ * the placement used when dragging along the profile.
+ */
+export function placeElement(
+  els: ReadonlyArray<Element>,
+  from: number,
+  slot: number,
+): SequenceEdit {
+  const e = els[from];
+  if (e === undefined) return { els, selected: undefined };
+  const out = els.slice();
+  out.splice(from, 1);
+  out.splice(clamp(slot, out.length), 0, e);
+  return { els: out, selected: e.id };
+}
+
+/** Puts a copy of the element at `index` right after it, on the board-edge side. */
+export function duplicateElement(els: ReadonlyArray<Element>, index: number): SequenceEdit {
+  const e = els[index];
+  if (e === undefined) return { els, selected: undefined };
+  const copy = { ...e, id: nextId(els) };
+  const out = els.slice();
+  out.splice(index + 1, 0, copy);
+  return { els: out, selected: copy.id };
+}
+
+/** Removes the element with `id`. Nothing is selected afterward. */
+export function removeElement(els: ReadonlyArray<Element>, id: number): SequenceEdit {
+  const out = els.filter((e) => e.id !== id);
+  return { els: out.length === els.length ? els : out, selected: undefined };
+}
+
+/** Applies a patch to the element with `id`. */
+export function updateElement(
+  els: ReadonlyArray<Element>,
+  id: number,
+  patch: ElementPatch,
+): ReadonlyArray<Element> {
+  return els.map((e) => (e.id === id ? patchElement(e, patch) : e));
+}

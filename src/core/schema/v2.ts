@@ -1,79 +1,41 @@
 import type { Analysis } from "../analysis";
-import type { SnipesBills } from "../cutcheck/kit";
-import type { Kit } from "../cutcheck/kit";
-import { hrRadius } from "../cutcheck/kit";
-import type { CutLevel } from "../cutcheck/assess";
 import type { Element } from "../element";
 import type { ElementInput } from "../element";
 import type { ElementType } from "../element";
 import type { ShapeModifier } from "../element";
 import { allowedModifiers } from "../element";
 import { ELEMENT_TYPES } from "../element";
-import { TYPE_INFO } from "../element";
-import { samplePath } from "../geometry/primitives";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
 import type { NamingOptions } from "../naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../naming/whelan";
+import { nameProfile } from "../naming/whelan";
 import { paramSpecs } from "../params";
-import { round4 } from "../units";
 import type { V1Quirk } from "./migrate-v1";
 import { migrateV1 } from "./migrate-v1";
 
-/** A note as exported: level and text, without fixes. */
-export interface ExportedNote {
-  readonly level: string;
-  readonly text: string;
+/** The profile's name and codes in Whelan's systematic naming, with the options that shape them. */
+export interface WhelanNaming {
+  readonly name: string;
+  /** The code with and without the raised and dropped letters, the one option that changes it. */
+  readonly codes: { readonly withSteps: string; readonly withoutSteps: string };
+  readonly options: NamingOptions;
 }
 
-/** The version 2 JSON document. */
+/** One element as written: its type, modifier, settings and flags, each only when it applies. */
+export type ExportedElement = JSONObject;
+
+/**
+ * The version 2 JSON document: what the tool needs to rebuild the profile,
+ * plus its name and code for people reading the file.
+ */
 export interface ProfileDocument {
   readonly format: "molding-profile";
   readonly version: 2;
   readonly units: "in";
-  readonly name: string;
-  readonly code: string;
-  readonly listedUnder: string;
-  readonly naming: { readonly system: string; readonly options: NamingOptions };
-  readonly conventions: {
-    readonly nameOrder: string;
-    readonly view: string;
-    readonly step: string;
-    readonly geometryOrigin: string;
-  };
-  readonly overall: {
-    readonly widthOn: number;
-    readonly depthDown: number;
-    readonly faceLevel: number;
-    readonly chord: number;
-    readonly chordAngleDeg: number;
-    readonly chordNote: string;
-  };
-  readonly elements: ReadonlyArray<JSONObject>;
-  readonly namingNotes: ReadonlyArray<{
-    readonly index: number;
-    readonly notes: ReadonlyArray<ExportedNote>;
-  }>;
-  readonly toolKit: {
-    readonly hollowsAndRounds: ReadonlyArray<{ readonly number: number; readonly radius: number }>;
-    readonly beadingPlanes: ReadonlyArray<number>;
-    readonly snipesBills: SnipesBills;
-    readonly rabbetsAndChamfers: boolean;
-  };
-  readonly cutCheck: {
-    readonly toolsNeeded: ReadonlyArray<string>;
-    readonly problems: ReadonlyArray<ExportedNote>;
-    readonly elements: ReadonlyArray<{
-      readonly index: number;
-      readonly level: CutLevel;
-      readonly notes: ReadonlyArray<ExportedNote>;
-    }>;
-  };
-  readonly geometry: {
-    readonly points: ReadonlyArray<readonly [number, number]>;
-    readonly svgPathInches: string;
-  };
+  readonly whelan: WhelanNaming;
+  readonly elements: ReadonlyArray<ExportedElement>;
 }
 
 /** What an import yields: the elements and options; everything else is recomputed. */
@@ -88,92 +50,38 @@ export class DocumentError extends Error {
   override readonly name = "DocumentError";
 }
 
-const CONVENTIONS: ProfileDocument["conventions"] = {
-  nameOrder:
-    "elements[0] is the innermost element (furthest from the board edge); the last element is at the board edge",
-  view: "from the rear of the plane; board edge on the left; x increases away from the edge; y increases upward",
-  step: "vertical step (in) at an element’s inner end, relative to the next element inward: positive = raised, negative = dropped. For elements[0] a negative value sinks it below the board face",
-  geometryOrigin:
-    "x = 0 at the board edge, y = 0 at the lowest point of the profile; points run from the board edge inward and end where the profile meets the board face",
-};
-
-function exportElement(e: Element, k: number, a: Analysis): JSONObject {
-  const out: Record<string, JSONValue> = {
-    type: e.type,
-    name: TYPE_INFO[e.type].name,
-    code: a.naming.codes[k] as string,
-    modifier: e.mod,
-    cited: a.naming.implied[k] !== true && e.cite,
-  };
+function exportElement(e: Element, k: number): ExportedElement {
+  const out: Record<string, JSONValue> = { type: e.type };
+  if (e.mod !== "") out["modifier"] = e.mod;
   for (const s of paramSpecs(e, k === 0)) out[s.json] = e[s.key];
   if (e.type === "astragal") out["innerFillet"] = e.fi;
   if (!e.cite) out["cite"] = false;
   return out;
 }
 
-function plainNotes(
-  notes: ReadonlyArray<{ readonly level: string; readonly text: string }>,
-): ReadonlyArray<ExportedNote> {
-  return notes.map((n) => ({ level: n.level, text: n.text }));
-}
-
-/** The version 2 document for a profile, its options and the kit it was checked against. */
+/**
+ * The version 2 document for a profile and its naming options, named by its analysis. Both codes
+ * are written: naming steps as raised or dropped (Whelan p. 395) is the only option that changes
+ * the code.
+ */
 export function exportDocument(
   els: ReadonlyArray<Element>,
   opts: NamingOptions,
-  kit: Kit,
   a: Analysis,
 ): ProfileDocument {
-  const b = a.profile;
-  const points = samplePath(b.path, b.start).map((p): readonly [number, number] => [
-    round4(p[0]),
-    round4(p[1]),
-  ]);
+  const other = nameProfile(els, a.profile, { ...opts, stepMods: !opts.stepMods }).code;
   return {
     format: "molding-profile",
     version: 2,
     units: "in",
-    name: a.naming.name,
-    code: a.naming.code,
-    listedUnder: a.naming.listing,
-    naming: { system: "Whelan, The Wooden Plane (1993), appendix 2", options: opts },
-    conventions: CONVENTIONS,
-    overall: {
-      widthOn: round4(b.width),
-      depthDown: round4(b.depth),
-      faceLevel: round4(b.endY),
-      chord: round4(b.chord),
-      chordAngleDeg: Math.round(b.chordAngleDeg * 10) / 10,
-      chordNote:
-        "straight line from where the profile leaves the board edge to where it meets the board face",
+    whelan: {
+      name: a.naming.name,
+      codes: opts.stepMods
+        ? { withSteps: a.naming.code, withoutSteps: other }
+        : { withSteps: other, withoutSteps: a.naming.code },
+      options: opts,
     },
-    elements: els.map((e, k) => exportElement(e, k, a)),
-    namingNotes: a.naming.notes.flatMap((l, k) =>
-      l.length > 0 ? [{ index: k, notes: plainNotes(l) }] : [],
-    ),
-    toolKit: {
-      hollowsAndRounds: [...kit.hr]
-        .sort((x, y) => x - y)
-        .map((n) => ({ number: n, radius: hrRadius(n) })),
-      beadingPlanes: [...kit.beads].sort((x, y) => x - y),
-      snipesBills: kit.snipes,
-      rabbetsAndChamfers: kit.rabbets,
-    },
-    cutCheck: {
-      toolsNeeded: a.cut.tools,
-      problems: plainNotes(a.cut.global),
-      elements: a.cut.elements.map((c, k) => ({
-        index: k,
-        level: c.level,
-        notes: plainNotes(c.notes),
-      })),
-    },
-    geometry: {
-      points,
-      svgPathInches: points
-        .map((p, k) => (k > 0 ? "L" : "M") + `${p[0]} ${round4(-p[1])}`)
-        .join(" "),
-    },
+    elements: els.map(exportElement),
   };
 }
 
@@ -219,8 +127,8 @@ function readElement(item: JSONValue, i: number): ElementInput {
 }
 
 function readOptions(doc: JSONObject): NamingOptions {
-  const naming = doc["naming"];
-  const raw = isJSONObject(naming) ? naming["options"] : undefined;
+  const whelan = doc["whelan"];
+  const raw = isJSONObject(whelan) ? whelan["options"] : undefined;
   if (!isJSONObject(raw)) return DEFAULT_NAMING_OPTIONS;
   const connectives = raw["connectives"] ?? DEFAULT_NAMING_OPTIONS.connectives;
   if (connectives !== "last" && connectives !== "every") {
@@ -238,7 +146,7 @@ function readOptions(doc: JSONObject): NamingOptions {
 }
 
 /**
- * Reads a profile document of version 1 or 2. Only `elements` and `naming.options` are read
+ * Reads a profile document of version 1 or 2. Only `elements` and `whelan.options` are read
  *. Throws a {@link DocumentError} with a message for the user when the
  * document can't be read.
  */
@@ -266,6 +174,15 @@ export function parseDocument(text: string): ImportedProfile {
       : undefined;
   });
   return { elements: migrateV1(elements, quirks), options, fromVersion: 1 };
+}
+
+/**
+ * The message to show for a failed import. Rethrows anything that isn't a {@link DocumentError},
+ * since that is a bug and not a bad document.
+ */
+export function importErrorMessage(err: unknown): string {
+  if (err instanceof DocumentError) return err.message;
+  throw err;
 }
 
 /** Serializes a document as the tool exports it: two-space indented JSON. */

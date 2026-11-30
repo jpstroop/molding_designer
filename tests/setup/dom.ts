@@ -1,0 +1,57 @@
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
+
+/** jsdom has no drag events; a mouse event with a dataTransfer stands in for them. */
+class TestDragEvent extends MouseEvent {
+  readonly dataTransfer: DataTransfer | null;
+
+  constructor(type: string, init: MouseEventInit & { dataTransfer?: DataTransfer } = {}) {
+    super(type, init);
+    this.dataTransfer = init.dataTransfer ?? null;
+  }
+}
+
+Object.defineProperty(window, "DragEvent", { value: TestDragEvent, configurable: true });
+
+Object.defineProperty(Element.prototype, "setPointerCapture", {
+  value: () => undefined,
+  configurable: true,
+});
+
+/** An in-memory local storage; Node's own global would otherwise shadow jsdom's. */
+class MemoryStorage implements Storage {
+  readonly #items = new Map<string, string>();
+
+  get length(): number {
+    return this.#items.size;
+  }
+
+  clear(): void {
+    this.#items.clear();
+  }
+
+  getItem(key: string): string | null {
+    return this.#items.get(key) ?? null;
+  }
+
+  key(index: number): string | null {
+    return [...this.#items.keys()][index] ?? null;
+  }
+
+  removeItem(key: string): void {
+    this.#items.delete(key);
+  }
+
+  setItem(key: string, value: string): void {
+    this.#items.set(key, value);
+  }
+}
+
+const storage = new MemoryStorage();
+Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
+Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});

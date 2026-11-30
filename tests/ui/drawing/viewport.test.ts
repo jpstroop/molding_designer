@@ -1,0 +1,65 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { toScreen } from "../../../src/ui/drawing/svgPath";
+import { grid } from "../../../src/ui/drawing/viewport";
+import { inchesAt } from "../../../src/ui/drawing/viewport";
+import { viewport } from "../../../src/ui/drawing/viewport";
+
+describe("viewport", () => {
+  it("has a minimum size and room around a small profile", () => {
+    const v = viewport({ width: 1, depth: 0.25, endY: 0.25 }, 64);
+    expect([v.xl, v.xr, v.yb, v.yt]).toEqual([-0.5, 2.5, -1, 0.5]);
+    expect(v.width).toBe(Math.round(30 + 3 * 64 + 8));
+    expect(v.height).toBe(Math.round(1.5 * 64 + 6 + 30));
+  });
+
+  it("grows below the face, to the next quarter inch past a deep profile", () => {
+    const v = viewport({ width: 2.1, depth: 1.3, endY: 1.3 }, 100);
+    expect(v.xr).toBe(3);
+    expect(v.yb).toBe(-2);
+    expect(v.yt).toBe(0.5);
+  });
+
+  it("keeps the board face at the same height on screen whatever the depth", () => {
+    for (const [depth, endY] of [
+      [0.25, 0.25],
+      [1.3, 1.3],
+      [0.75, 0.5],
+    ] as const) {
+      const v = viewport({ width: 1, depth, endY }, 100);
+      expect(toScreen(v.frame, [0, endY])[1]).toBeCloseTo(0.5 * 100 + 6);
+      expect(v.faceY).toBe(endY);
+    }
+  });
+
+  it("maps pixels back to inches", () => {
+    const v = viewport({ width: 1, depth: 0.5, endY: 0.5 }, 100);
+    expect(inchesAt(v, v.frame.ox + 150)).toBeCloseTo(1.5);
+  });
+});
+
+describe("grid", () => {
+  const v = viewport({ width: 1, depth: 0.25, endY: 0.25 }, 64);
+  const g = grid(v);
+
+  it("draws a line every sixteenth, lightest first", () => {
+    expect(g.lines).toHaveLength(3 * 16 + 1 + 1.5 * 16 + 1);
+    expect(g.lines[0]?.weight).toBe("g16");
+    expect(g.lines.at(-1)?.weight).toBe("gIn");
+    const weights = new Set(g.lines.map((l) => l.weight));
+    expect([...weights].sort()).toEqual(["g16", "g2", "g4", "g8", "gIn"]);
+  });
+
+  it("lines the grid up with the face", () => {
+    const faceY = toScreen(v.frame, [0, v.faceY])[1];
+    expect(g.lines.some((l) => l.weight === "gIn" && l.y1 === faceY && l.y2 === faceY)).toBe(true);
+  });
+
+  it("labels the edge distance across the bottom and the depth below the face down the side", () => {
+    const x = g.labels.filter((l) => l.anchor === "middle").map((l) => l.text);
+    expect(x).toEqual(["−1⁄2″", "0″", "1⁄2″", "1″", "1 1⁄2″", "2″", "2 1⁄2″"]);
+    const y = g.labels.filter((l) => l.anchor === "end").map((l) => l.text);
+    expect(y).toEqual(["1″", "1⁄2″", "0″"]);
+  });
+});
