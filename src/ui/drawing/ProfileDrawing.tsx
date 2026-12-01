@@ -251,8 +251,7 @@ export function ProfileDrawing({
           {shownEls.map((e, k) => {
             const d = paths[k];
             const span = spans[k];
-            const check = shown.cut.elements[k];
-            if (d === undefined || span === undefined || check === undefined) return null;
+            if (d === undefined || span === undefined) return null;
             return (
               <ElementPath
                 key={e.id}
@@ -262,7 +261,6 @@ export function ProfileDrawing({
                 index={k}
                 code={naming.codes[k]}
                 selected={e.id === shownSelected}
-                level={check.level}
                 onPress={(ev) => {
                   if (ev.button !== 0) return;
                   pointer.current = {
@@ -316,10 +314,9 @@ export function ProfileDrawing({
         it along the profile; the drawing shows where it will land, and nothing changes until you
         let go. Drag it up or down to raise or drop it. The selected element has handles for its
         width and height; hold Shift or ⌘ to keep its proportions. Drop palette elements onto the
-        profile to insert them. Amber: cuttable with a compromise. Red: can’t be cut with standard
-        planes. Dots: where one element ends and the next begins, so an astragal’s fillets show as
-        part of it. Purple dashed: the chord from the board edge to the face. Plain dashed: the
-        board face.
+        profile to insert them. Dots: where one element ends and the next begins, so an astragal’s
+        fillets show as part of it. Purple dashed: the chord from the board edge to the face. Plain
+        dashed: the board face.
       </p>
     </section>
   );

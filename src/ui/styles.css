@@ -489,14 +489,6 @@ summary {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.seg.warn {
-  stroke: var(--warn-line);
-  stroke-width: 3.5;
-}
-.seg.err {
-  stroke: var(--err);
-  stroke-width: 3.5;
-}
 .seg.selected {
   stroke: var(--blue);
   stroke-width: 4;
@@ -541,14 +533,6 @@ summary {
   fill: var(--ink);
   text-anchor: middle;
   pointer-events: none;
-}
-.elabel.warn {
-  font-weight: 700;
-  fill: var(--warn);
-}
-.elabel.err {
-  font-weight: 700;
-  fill: var(--err);
 }
 .elabel.selected {
   font: 700 13px var(--sans);
@@ -640,12 +624,6 @@ summary {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-.card.warn {
-  border-color: var(--warn-line);
-}
-.card.err {
-  border-color: var(--err);
 }
 .card.selected {
   border: 2px solid var(--blue);
@@ -757,15 +735,6 @@ summary {
   width: 12px;
   flex: none;
   text-align: center;
-}
-.note .tag {
-  flex: none;
-  font: 600 9px var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--faint);
-  padding-top: 3px;
-  width: 44px;
 }
 .note .text {
   flex: 1 1 auto;

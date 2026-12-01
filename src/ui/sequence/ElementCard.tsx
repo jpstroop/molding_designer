@@ -1,8 +1,6 @@
 import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
-import type { ElementCheck } from "../../core/cutcheck/assess";
-import { snapPatch } from "../../core/cutcheck/snap";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ShapeModifier } from "../../core/element";
@@ -18,45 +16,14 @@ import { sliderValue } from "./sliderValue";
 import { storedValue } from "./sliderValue";
 import { GripIcon } from "../GripIcon";
 
-type NoteLevel = "ok" | "warn" | "err" | "info";
+type NoteLevel = NamingNote["level"];
 
-const MARK: Readonly<Record<NoteLevel, string>> = { ok: "✓", warn: "!", err: "✕", info: "i" };
-const RANK: Readonly<Record<NoteLevel, number>> = { ok: 0, info: 1, warn: 2, err: 3 };
-
-interface CardNote {
-  readonly tag: "Naming" | "Cut";
-  readonly level: NoteLevel;
-  readonly text: string;
-  readonly fix: { readonly label: string; readonly patch: ElementPatch } | undefined;
-}
+const MARK: Readonly<Record<NoteLevel, string>> = { warn: "!", info: "i" };
 
 /** Where a card sits in a drag over the list. */
 export interface CardDragState {
   readonly over: boolean;
   readonly dragging: boolean;
-}
-
-function cardNotes(
-  e: Element,
-  naming: ReadonlyArray<NamingNote>,
-  cut: ElementCheck | undefined,
-): ReadonlyArray<CardNote> {
-  const out: Array<CardNote> = naming.map((n) => ({
-    tag: "Naming",
-    level: n.level,
-    text: n.text,
-    fix: n.fix,
-  }));
-  for (const n of cut?.notes ?? []) {
-    const patch = n.snap === undefined ? undefined : snapPatch(e, n.snap.r);
-    out.push({
-      tag: "Cut",
-      level: n.level,
-      text: n.text,
-      fix: patch === undefined || n.snap === undefined ? undefined : { label: n.snap.label, patch },
-    });
-  }
-  return out;
 }
 
 function isModifier(v: string): v is ShapeModifier {
@@ -108,7 +75,6 @@ export function ElementCard({
   label,
   code,
   naming,
-  cut,
   selected,
   collapsed,
   onToggle,
@@ -125,7 +91,6 @@ export function ElementCard({
   label: string;
   code: string;
   naming: ReadonlyArray<NamingNote>;
-  cut: ElementCheck | undefined;
   selected: boolean;
   collapsed: boolean;
   onToggle: () => void;
@@ -139,16 +104,14 @@ export function ElementCard({
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
-  const notes = cardNotes(e, naming, cut);
+  const notes = naming;
   const mods = allowedModifiers(e.type);
-  const level = cut?.level ?? "ok";
   const classes = ["card"];
-  if (level !== "ok") classes.push(level);
   if (selected) classes.push("selected");
   if (dragState.over) classes.push("over");
   if (dragState.dragging) classes.push("dragging");
   const num = String(k + 1).padStart(2, "0");
-  const worst = notes.reduce<NoteLevel>((w, n) => (RANK[n.level] > RANK[w] ? n.level : w), "ok");
+  const worst: NoteLevel = notes.some((n) => n.level === "warn") ? "warn" : "info";
   const bodyId = `card-body-${e.id}`;
 
   return (
@@ -268,11 +231,10 @@ export function ElementCard({
               {notes.map((n) => {
                 const fix = n.fix;
                 return (
-                  <li key={`${n.tag} ${n.text}`} className={`note level-${n.level}`}>
+                  <li key={n.text} className={`note level-${n.level}`}>
                     <span className="mark" aria-hidden="true">
                       {MARK[n.level]}
                     </span>
-                    <span className="tag">{n.tag}</span>
                     <span className="text">{n.text}</span>
                     {fix !== undefined && (
                       <button

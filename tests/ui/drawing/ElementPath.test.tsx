@@ -4,17 +4,13 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import type { CutLevel } from "../../../src/core/cutcheck/assess";
 import { line } from "../../../src/core/geometry/primitives";
 import { ElementPath } from "../../../src/ui/drawing/ElementPath";
 import { runData } from "../../../src/core/geometry/svgPath";
 
 const PRIMS = [line([0, 0], [1, 0])];
 
-function draw(
-  selected: boolean,
-  level: CutLevel,
-): { svg: SVGSVGElement; onPress: ReturnType<typeof vi.fn> } {
+function draw(selected: boolean): { svg: SVGSVGElement; onPress: ReturnType<typeof vi.fn> } {
   const onPress = vi.fn();
   const { container } = render(
     <svg>
@@ -25,7 +21,6 @@ function draw(
         index={0}
         code="F"
         selected={selected}
-        level={level}
         onPress={onPress}
       />
     </svg>,
@@ -42,7 +37,7 @@ function classes(svg: SVGSVGElement): ReadonlyArray<string | null> {
 
 describe("ElementPath", () => {
   it("draws the outline, the hit area and the label", () => {
-    const { svg, onPress } = draw(false, "ok");
+    const { svg, onPress } = draw(false);
     expect(svg.querySelector("path")?.getAttribute("d")).toBe("M0.00 100.00 L100.00 100.00");
     expect(svg.querySelector("text")?.textContent).toBe("1 F");
     expect(svg.querySelector("text")?.getAttribute("x")).toBe("50");
@@ -50,15 +45,8 @@ describe("ElementPath", () => {
     expect(onPress).toHaveBeenCalled();
   });
 
-  it("draws an ok element plainly", () => {
-    expect(classes(draw(false, "ok").svg)).toEqual(["seg", "elabel"]);
-  });
-
-  it("colors a warning", () => {
-    expect(classes(draw(false, "warn").svg)).toEqual(["seg warn", "elabel warn"]);
-  });
-
-  it("colors the selection over a level", () => {
-    expect(classes(draw(true, "err").svg)).toEqual(["seg selected", "elabel selected"]);
+  it("draws an element plainly, and the selection in blue", () => {
+    expect(classes(draw(false).svg)).toEqual(["seg", "elabel"]);
+    expect(classes(draw(true).svg)).toEqual(["seg selected", "elabel selected"]);
   });
 });

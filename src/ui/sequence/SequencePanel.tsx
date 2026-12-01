@@ -35,7 +35,7 @@ export function SequencePanel({
       return next;
     });
   };
-  const { naming, cut } = analysis;
+  const { naming } = analysis;
 
   const reset = (): void => {
     drag.current = undefined;
@@ -76,7 +76,6 @@ export function SequencePanel({
           label={naming.labels[k] ?? ""}
           code={naming.codes[k] ?? ""}
           naming={naming.notes[k] ?? []}
-          cut={cut.elements[k]}
           selected={e.id === selected}
           collapsed={collapsed.has(e.id)}
           onToggle={() => {

@@ -6,7 +6,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import type { ElementCheck } from "../../../src/core/cutcheck/assess";
 import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/whelan";
@@ -17,7 +16,6 @@ interface Options {
   readonly k?: number;
   readonly count?: number;
   readonly naming?: ReadonlyArray<NamingNote>;
-  readonly cut?: ElementCheck | undefined;
   readonly selected?: boolean;
   readonly collapsed?: boolean;
   readonly over?: boolean;
@@ -49,7 +47,6 @@ function card(o: Options = {}): {
       label="OVOLO"
       code="V"
       naming={o.naming ?? []}
-      cut={"cut" in o ? o.cut : { level: "ok", notes: [], tools: [] }}
       selected={o.selected ?? false}
       collapsed={o.collapsed ?? false}
       onToggle={spies.onToggle}
@@ -69,15 +66,6 @@ const NAMING: ReadonlyArray<NamingNote> = [
   { level: "info", text: "Naming info." },
 ];
 
-const CUT: ElementCheck = {
-  level: "err",
-  notes: [
-    { level: "err", text: "Cut error.", snap: { r: 0.25, label: "Snap to R1⁄4″" } },
-    { level: "ok", text: "Cut ok." },
-  ],
-  tools: [],
-};
-
 describe("ElementCard header", () => {
   it("numbers the card and shows its label and code", () => {
     const { article } = card({ k: 0 });
@@ -85,15 +73,10 @@ describe("ElementCard header", () => {
     expect(article.className).toBe("card");
   });
 
-  it("marks the level, selection and drag state", () => {
-    const { article } = card({ cut: CUT, selected: true, over: true, dragging: true });
-    expect(article.className).toBe("card err selected over dragging");
+  it("marks the selection and drag state", () => {
+    const { article } = card({ selected: true, over: true, dragging: true });
+    expect(article.className).toBe("card selected over dragging");
     expect(article.getAttribute("aria-current")).toBe("true");
-  });
-
-  it("treats a card without a cut check as ok", () => {
-    const { article } = card({ cut: undefined });
-    expect(article.className).toBe("card");
   });
 
   it("moves, duplicates and removes", () => {
@@ -136,28 +119,13 @@ describe("ElementCard header", () => {
 });
 
 describe("ElementCard notes", () => {
-  it("shows naming and cut notes with their fixes and snaps", () => {
-    const { dispatch } = card({ naming: NAMING, cut: CUT });
+  it("shows naming notes with their fixes, and no cut notes", () => {
+    const { dispatch } = card({ naming: NAMING });
     const notes = screen.getAllByRole("listitem");
-    expect(notes.map((n) => n.className)).toEqual([
-      "note level-warn",
-      "note level-info",
-      "note level-err",
-      "note level-ok",
-    ]);
+    expect(notes.map((n) => n.className)).toEqual(["note level-warn", "note level-info"]);
+    expect(notes.map((n) => n.textContent)).toEqual(["!Naming warning.Fix it", "iNaming info."]);
     fireEvent.click(screen.getByRole("button", { name: "Fix it" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { h: 0.5 } });
-    fireEvent.click(screen.getByRole("button", { name: "Snap to R1⁄4″" }));
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: 7,
-      patch: { w: 0.25, h: 0.25 },
-    });
-  });
-
-  it("offers no snap for an element that can't be snapped", () => {
-    card({ input: { type: "scotia" }, cut: CUT });
-    expect(screen.queryByRole("button", { name: "Snap to R1⁄4″" })).toBeNull();
   });
 });
 
@@ -206,15 +174,10 @@ describe("ElementCard controls", () => {
 
 describe("ElementCard collapsed", () => {
   it("shows one line of values with the worst note level", () => {
-    const { article } = card({
-      input: { type: "fillet" },
-      collapsed: true,
-      naming: NAMING,
-      cut: CUT,
-    });
+    const { article } = card({ input: { type: "fillet" }, collapsed: true, naming: NAMING });
     expect(within(article).queryByLabelText("Width")).toBeNull();
-    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ✕ 4 notes");
-    expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-err");
+    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ! 2 notes");
+    expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-warn");
     expect(screen.getByRole("button", { name: /OVOLO/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );

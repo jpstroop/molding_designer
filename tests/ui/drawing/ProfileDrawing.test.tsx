@@ -85,10 +85,10 @@ describe("ProfileDrawing", () => {
     expect(svg.querySelectorAll("rect.select-box")).toHaveLength(1);
   });
 
-  it("colors elements by the cut check, and boxes nothing without a selection", () => {
+  it("doesn't color elements by the cut check, and boxes nothing without a selection", () => {
     const undercut = createElements([{ type: "fillet" }, { type: "bead", w: 0.25, h: 0.25 }]);
     const { svg } = setup({ els: undercut, selected: undefined });
-    expect(segClasses(svg)).toContain("seg err");
+    expect(segClasses(svg)).toEqual(["seg", "seg"]);
     expect(svg.querySelector("rect.select-box")).toBeNull();
   });
 
