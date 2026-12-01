@@ -1,8 +1,10 @@
 import type { Element } from "../../core/element";
+import type { RightSide } from "../../core/sides";
 
-/** What undo restores: the profile and the selection. */
+/** What undo restores: both sides of the profile and the selection. */
 export interface Snapshot {
   readonly els: ReadonlyArray<Element>;
+  readonly right: RightSide;
   readonly selected: number | undefined;
 }
 

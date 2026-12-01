@@ -2,6 +2,7 @@ import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -102,6 +103,34 @@ describe("App", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(name()).toBe("(empty profile) (none)");
+  });
+
+  it("adds palette elements to the side of the selected element", async () => {
+    render(<App />);
+    open(
+      JSON.stringify({
+        version: 3,
+        elements: [{ type: "fillet" }],
+        right: { mirror: false, elements: [{ type: "cove" }] },
+      }),
+    );
+    await screen.findByText("Loaded 1 element.");
+    const right = screen.getByRole("region", { name: /Right side/ });
+    fireEvent.click(within(right).getByRole("article", { name: "01 COVE C" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
+    expect(
+      within(right)
+        .getAllByRole("article")
+        .map((a) => a.getAttribute("aria-label")),
+    ).toEqual(["01 COVE C", "02 BEAD B"]);
+    expect(screen.getByText(/^Two-sided: the name/)).toBeTruthy();
+  });
+
+  it("mirrors the left side from the right side's checkbox", () => {
+    render(<App />);
+    fireEvent.click(screen.getByLabelText("Mirror"));
+    expect(screen.getByRole("heading", { name: /mirror of the left/ })).toBeTruthy();
+    expect(document.querySelectorAll(".seg.mirror")).toHaveLength(3);
   });
 
   it("opens a JSON file", async () => {

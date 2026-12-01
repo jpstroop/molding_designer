@@ -1,7 +1,10 @@
 import type { JSX } from "react";
+import type { Board as BoardLayout } from "../../core/geometry/board";
+import { boardOutline } from "../../core/geometry/board";
 import type { Profile } from "../../core/geometry/build";
 import type { Point } from "../../core/geometry/primitives";
 import { frac } from "../../core/units";
+import type { Frame } from "../../core/geometry/svgPath";
 import { lineTo } from "../../core/geometry/svgPath";
 import { pathCommands } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
@@ -17,33 +20,70 @@ export function boardBase(v: Viewport): number {
   return v.yb + v.faceY;
 }
 
-/** The grid, the wood with its edge and face, the walls and the chord. */
+function Walls({ f, profile }: { f: Frame; profile: Profile }): JSX.Element {
+  return (
+    <>
+      {profile.walls.map((w) => (
+        <path
+          key={`${w.k} ${w.face ? "face" : "step"} ${w.x}`}
+          className="wall"
+          d={polylineData(f, [
+            [w.x, w.y1],
+            [w.x, w.y2],
+          ])}
+        />
+      ))}
+    </>
+  );
+}
+
+function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | null {
+  if (profile.chord <= MIN_CHORD) return null;
+  const [c0x, c0y] = toScreen(f, profile.start);
+  const [c1x, c1y] = toScreen(f, [profile.endX, profile.endY]);
+  return (
+    <>
+      <line className="chord" x1={c0x} y1={c0y} x2={c1x} y2={c1y} />
+      <text className="chord-label" x={(c0x + c1x) / 2 + 8} y={(c0y + c1y) / 2 + 16}>
+        chord {frac(profile.chord)}
+      </text>
+    </>
+  );
+}
+
+/**
+ * The grid, the wood with its edges and face, the walls and the chords. A one-sided
+ * board's face runs on to the right of the drawing; a two-sided board ends at its right edge, and
+ * its center element is drawn with the elements.
+ */
 export function Board({
   v,
   lines,
   labels,
-  profile,
+  board,
   empty,
 }: {
   v: Viewport;
   lines: ReadonlyArray<GridLine>;
   labels: ReadonlyArray<GridLabel>;
-  profile: Profile;
+  board: BoardLayout;
   empty: boolean;
 }): JSX.Element {
   const f = v.frame;
-  const start = profile.start;
+  const { left, right } = board;
   const base = boardBase(v);
-  const end: Point = [profile.endX, profile.endY];
+  const start = left.start;
+  const outline = boardOutline(board);
+  const rightEdge: ReadonlyArray<Point> =
+    right === undefined ? [] : [right.start, [right.start[0], base]];
   const wood = [
     polylineData(f, [[start[0], base], start]),
-    pathCommands(f, profile.path),
-    lineTo(f, [v.xr, profile.endY]),
-    lineTo(f, [v.xr, base]),
+    pathCommands(f, outline ?? left.path),
+    ...(right === undefined
+      ? [lineTo(f, [v.xr, left.endY]), lineTo(f, [v.xr, base])]
+      : [lineTo(f, [right.start[0], base])]),
     "Z",
   ].join(" ");
-  const [c0x, c0y] = toScreen(f, start);
-  const [c1x, c1y] = toScreen(f, end);
   return (
     <>
       {lines.map((l) => (
@@ -69,25 +109,20 @@ export function Board({
       ))}
       <path className="wood" d={wood} />
       <path className="edge" d={polylineData(f, [[start[0], base], start])} />
-      <path className="face" d={polylineData(f, [end, [v.xr, profile.endY]])} />
-      {profile.walls.map((w) => (
+      {right !== undefined && <path className="edge" d={polylineData(f, rightEdge)} />}
+      {right === undefined && (
         <path
-          key={`${w.k} ${w.face ? "face" : "step"}`}
-          className="wall"
+          className="face"
           d={polylineData(f, [
-            [w.x, w.y1],
-            [w.x, w.y2],
+            [left.endX, left.endY],
+            [v.xr, left.endY],
           ])}
         />
-      ))}
-      {!empty && profile.chord > MIN_CHORD && (
-        <>
-          <line className="chord" x1={c0x} y1={c0y} x2={c1x} y2={c1y} />
-          <text className="chord-label" x={(c0x + c1x) / 2 + 8} y={(c0y + c1y) / 2 + 16}>
-            chord {frac(profile.chord)}
-          </text>
-        </>
       )}
+      <Walls f={f} profile={left} />
+      {right !== undefined && <Walls f={f} profile={right} />}
+      {!empty && <Chord f={f} profile={left} />}
+      {right !== undefined && <Chord f={f} profile={right} />}
     </>
   );
 }

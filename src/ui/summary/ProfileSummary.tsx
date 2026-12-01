@@ -4,14 +4,17 @@ import { dimensionsText } from "./dimensions";
 
 /**
  * The profile's name and code, credited to Whelan's systematic naming, and its measures, shown
- * with the drawing.
+ * with the drawing. For now the name and measures describe the left side of a
+ * two-sided profile, and a note says so.
  */
 export function ProfileSummary({
   analysis,
   count,
+  twoSided,
 }: {
   analysis: Analysis;
   count: number;
+  twoSided: boolean;
 }): JSX.Element {
   const { naming, profile } = analysis;
   return (
@@ -24,6 +27,11 @@ export function ProfileSummary({
         appendix 2)
       </p>
       <p>{dimensionsText(profile, count)}</p>
+      {twoSided && (
+        <p className="note">
+          Two-sided: the name, code and measures describe the left side for now.
+        </p>
+      )}
     </div>
   );
 }

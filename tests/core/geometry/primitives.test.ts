@@ -7,6 +7,8 @@ import { boundsDiagonal } from "../../../src/core/geometry/primitives";
 import { endInfo } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { flipY } from "../../../src/core/geometry/primitives";
+import { reflectX } from "../../../src/core/geometry/primitives";
+import { reversed } from "../../../src/core/geometry/primitives";
 import { line } from "../../../src/core/geometry/primitives";
 import { mirrorRun } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
@@ -37,6 +39,17 @@ describe("primitives", () => {
       curved: false,
       convex: false,
     });
+  });
+
+  it("reflects in a vertical line and reverses, keeping the shape", () => {
+    expect(reflectX(line([0, 0], [1, 2]), 4)).toEqual(line([4, 0], [3, 2]));
+    const quarter = arc(0, 0, 1, 1, PI, PI / 2);
+    const mirrored = reflectX(quarter, 2);
+    expect(startPoint(mirrored)[0]).toBeCloseTo(3);
+    expect(endPoint(mirrored)[0]).toBeCloseTo(2);
+    expect(endPoint(mirrored)[1]).toBeCloseTo(1);
+    expect(reversed(line([0, 0], [1, 2]))).toEqual(line([1, 2], [0, 0]));
+    expect(startPoint(reversed(quarter))).toEqual(endPoint(quarter));
   });
 
   it("translates and flips lines and arcs", () => {

@@ -195,6 +195,10 @@ summary {
   font-size: 17px;
   font-weight: 700;
 }
+.profile-summary .note {
+  font-size: 11px;
+  color: var(--info);
+}
 .profile-summary .credit {
   font-size: 11px;
 }
@@ -431,6 +435,13 @@ summary {
   stroke: var(--ink);
   stroke-width: 1.5;
   pointer-events: none;
+}
+.seg.mirror {
+  stroke: var(--faint);
+  stroke-dasharray: 6 4;
+}
+.elabel.mirror {
+  fill: var(--faint);
 }
 .hit {
   fill: none;
@@ -809,6 +820,10 @@ summary {
     stroke-width: 0.01;
   }
   .cal-label,
+  .t-glab {
+    font-family: var(--sans);
+    fill: #555555;
+  }
   .t-label {
     font-size: 0.11px;
     font-family: var(--sans);
@@ -833,6 +848,21 @@ summary {
   .t-wood {
     fill: #eeeeee;
     stroke: none;
+  }
+  .t-grid path {
+    fill: none;
+  }
+  .t-g16 {
+    stroke: #d6d6d6;
+    stroke-width: 0.003;
+  }
+  .t-g4 {
+    stroke: #aaaaaa;
+    stroke-width: 0.004;
+  }
+  .t-gin {
+    stroke: #777777;
+    stroke-width: 0.006;
   }
   .t-profile {
     fill: none;
@@ -870,4 +900,26 @@ summary {
     font-size: 8pt;
     color: #444444;
   }
+}
+
+/* Right side of a two-sided profile */
+
+.right-side,
+.center-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.right-side .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.right-side .empty .button {
+  margin-left: 4px;
 }

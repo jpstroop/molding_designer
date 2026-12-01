@@ -10,12 +10,6 @@ export interface Span {
   readonly bottom: number;
 }
 
-/** Where a dragged element would land: its slot among the other elements, and the line's x. */
-export interface Insertion {
-  readonly slot: number;
-  readonly x: number;
-}
-
 /** Each element's span, indexed like the elements. */
 export function elementSpans(profile: Pick<Profile, "segments">): ReadonlyArray<Span> {
   return profile.segments.map((prims) => {
@@ -26,16 +20,18 @@ export function elementSpans(profile: Pick<Profile, "segments">): ReadonlyArray<
 
 /**
  * The slot for a drop at x, leaving out the element at `exclude` (−1 for a new one): the number
- * of remaining elements whose midpoint lies to the right of x. The line sits
- * between the neighbours on either side of the slot.
+ * of remaining elements on the inner side of x. On the left side the inner side is
+ * to the right; on the mirrored right side it is to the left.
  */
-export function insertionAt(spans: ReadonlyArray<Span>, x: number, exclude: number): Insertion {
-  const rest = spans.filter((_, k) => k !== exclude);
+export function slotAt(
+  spans: ReadonlyArray<Span>,
+  x: number,
+  exclude: number,
+  mirrored: boolean,
+): number {
   let slot = 0;
-  for (const s of rest) if (s.mid > x) slot++;
-  const inner = rest[slot - 1];
-  const edge = rest[slot];
-  if (inner === undefined) return { slot, x: edge === undefined ? 0 : edge.hi };
-  if (edge === undefined) return { slot, x: inner.lo };
-  return { slot, x: (inner.lo + edge.hi) / 2 };
+  spans.forEach((s, k) => {
+    if (k !== exclude && (mirrored ? s.mid < x : s.mid > x)) slot++;
+  });
+  return slot;
 }

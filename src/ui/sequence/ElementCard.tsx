@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
+import type { Side } from "../../core/sides";
 import type { ShapeModifier } from "../../core/element";
 import { allowedModifiers } from "../../core/element";
 import { isCitable } from "../../core/element";
@@ -71,6 +72,7 @@ const STROKE = {
 /** One element of the sequence: its notes, sliders and modifiers. */
 export function ElementCard({
   e,
+  side,
   k,
   count,
   label,
@@ -87,6 +89,7 @@ export function ElementCard({
   onDragEnd,
 }: {
   e: Element;
+  side: Side;
   k: number;
   count: number;
   label: string;
@@ -183,7 +186,7 @@ export function ElementCard({
           label="Move toward the inner side"
           disabled={k === 0}
           onClick={() => {
-            dispatch({ type: "move", from: k, to: k - 1 });
+            dispatch({ type: "move", side, from: k, to: k - 1 });
           }}
         >
           <path d="M3 9l4-4 4 4" {...STROKE} strokeLinejoin="round" />
@@ -192,7 +195,7 @@ export function ElementCard({
           label="Move toward the board edge"
           disabled={k === count - 1}
           onClick={() => {
-            dispatch({ type: "move", from: k, to: k + 2 });
+            dispatch({ type: "move", side, from: k, to: k + 2 });
           }}
         >
           <path d="M3 5l4 4 4-4" {...STROKE} strokeLinejoin="round" />
@@ -200,7 +203,7 @@ export function ElementCard({
         <IconButton
           label="Duplicate"
           onClick={() => {
-            dispatch({ type: "duplicate", index: k });
+            dispatch({ type: "duplicate", side, index: k });
           }}
         >
           <path d="M5 5h6v6H5zM3 9V3h6" {...STROKE} strokeWidth={1.5} strokeLinejoin="round" />

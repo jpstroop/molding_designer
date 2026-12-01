@@ -97,6 +97,25 @@ test("opens a JSON file and reports a bad document", async ({ page }) => {
   await expect(cardTitles(page)).toHaveText(["QUIRK Q", "OGEE O"]);
 });
 
+test("mirrors the profile and copies it to the right side", async ({ page }) => {
+  const right = page.getByRole("region", { name: /Right side/ });
+  await right.getByLabel("Mirror").check();
+  await expect(page.locator(".drawing path.seg.mirror")).toHaveCount(3);
+  const center = page.getByRole("region", { name: /^Center/ });
+  await center.getByLabel("Width").fill("0.5");
+  await expect(center.locator("output")).toHaveText("1⁄2″");
+  await center.getByRole("combobox", { name: "Element" }).selectOption("bead");
+  await expect(page.locator(".drawing text.elabel").last()).toHaveText("℄ B");
+  await right.getByLabel("Mirror").uncheck();
+  await right.getByRole("button", { name: "Copy the left side" }).click();
+  await expect(right.getByRole("article")).toHaveCount(3);
+  await expect(page.locator(".drawing path.hit")).toHaveCount(7);
+  await page.reload();
+  const reloaded = page.getByRole("region", { name: /Right side/ });
+  await expect(reloaded.getByRole("article")).toHaveCount(3);
+  await expect(page.getByRole("combobox", { name: "Element" })).toHaveValue("bead");
+});
+
 test("keeps the profile in this browser", async ({ page }) => {
   await page.getByRole("button", { name: "Bead B" }).click();
   await page.reload();

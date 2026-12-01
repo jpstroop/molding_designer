@@ -166,9 +166,12 @@ export function createElement(input: ElementInput, id: number): Element {
   };
 }
 
-/** Builds a profile's elements from inputs, numbering their ids from 1. */
-export function createElements(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<Element> {
-  return inputs.map((input, i) => createElement(input, i + 1));
+/** Builds a profile's elements from inputs, numbering their ids from `firstId`. */
+export function createElements(
+  inputs: ReadonlyArray<ElementInput>,
+  firstId = 1,
+): ReadonlyArray<Element> {
+  return inputs.map((input, i) => createElement(input, firstId + i));
 }
 
 /**

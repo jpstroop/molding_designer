@@ -4,30 +4,38 @@ import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { Element } from "../../core/element";
+import type { RightSide } from "../../core/sides";
+import { CENTER_ID } from "../../core/sides";
 import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
-import { ElementCard } from "./ElementCard";
+import { CenterCard } from "./CenterCard";
+import { RightSidePanel } from "./RightSidePanel";
+import { SideList } from "./SideList";
 
-type Over = number | "end" | undefined;
-
-/** One card per element, innermost first. */
+/**
+ * One card per element, innermost first: the left side, then for a two-sided
+ * profile the center element and the right side. `rightAnalysis` is of the right side's own elements.
+ */
 export function SequencePanel({
   els,
   analysis,
+  right,
+  rightAnalysis,
   selected,
   dispatch,
   drag,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
+  right: RightSide;
+  rightAnalysis: Analysis;
   selected: number | undefined;
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;
 }): JSX.Element {
-  const [over, setOver] = useState<Over>(undefined);
-  const [dragging, setDragging] = useState<number | undefined>(undefined);
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set());
-  const allCollapsed = els.length > 0 && els.every((e) => collapsed.has(e.id));
+  const all = [...els, ...right.elements];
+  const allCollapsed = all.length > 0 && all.every((e) => collapsed.has(e.id));
   const toggle = (id: number): void => {
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -35,31 +43,17 @@ export function SequencePanel({
       return next;
     });
   };
-  const { naming } = analysis;
-
-  const reset = (): void => {
-    drag.current = undefined;
-    setOver(undefined);
-    setDragging(undefined);
-  };
-  const dropAt = (index: number): void => {
-    const d = drag.current;
-    reset();
-    if (d === undefined) return;
-    if (d.kind === "palette") dispatch({ type: "insert", elementType: d.elementType, index });
-    else dispatch({ type: "move", from: d.index, to: index });
-  };
 
   return (
     <section className="panel sequence" aria-label="Sequence">
       <div className="sequence-bar">
         <h2 className="heading">Sequence · innermost first</h2>
-        {els.length > 0 && (
+        {all.length > 0 && (
           <button
             type="button"
             className="button"
             onClick={() => {
-              setCollapsed(allCollapsed ? new Set() : new Set(els.map((e) => e.id)));
+              setCollapsed(allCollapsed ? new Set() : new Set(all.map((e) => e.id)));
             }}
           >
             {allCollapsed ? "Expand all" : "Collapse all"}
@@ -67,48 +61,33 @@ export function SequencePanel({
         )}
       </div>
       {els.length === 0 && <p className="empty">Empty. Add an element from the palette.</p>}
-      {els.map((e, k) => (
-        <ElementCard
-          key={e.id}
-          e={e}
-          k={k}
-          count={els.length}
-          label={naming.labels[k] ?? ""}
-          code={naming.codes[k] ?? ""}
-          notes={naming.notes[k] ?? []}
-          selected={e.id === selected}
-          collapsed={collapsed.has(e.id)}
-          onToggle={() => {
-            toggle(e.id);
-          }}
-          dragState={{ over: over === k, dragging: dragging === k }}
-          dispatch={dispatch}
-          onDragStart={() => {
-            drag.current = { kind: "sequence", index: k };
-            setDragging(k);
-          }}
-          onDragOver={() => {
-            if (over !== k) setOver(k);
-          }}
-          onDrop={() => {
-            dropAt(k);
-          }}
-          onDragEnd={reset}
-        />
-      ))}
-      <div
-        className={over === "end" ? "drop-end over" : "drop-end"}
-        onDragOver={(ev) => {
-          ev.preventDefault();
-          if (over !== "end") setOver("end");
-        }}
-        onDrop={(ev) => {
-          ev.preventDefault();
-          dropAt(els.length);
-        }}
-      >
-        Board edge · drop here to add at the edge
-      </div>
+      <SideList
+        side="left"
+        els={els}
+        analysis={analysis}
+        selected={selected}
+        collapsed={collapsed}
+        onToggle={toggle}
+        dispatch={dispatch}
+        drag={drag}
+      />
+      {(right.mirror || right.elements.length > 0) && (
+        <section className="center-side" aria-labelledby="center-heading">
+          <h2 className="heading" id="center-heading">
+            Center <span className="aside">· on the center line, between the sides</span>
+          </h2>
+          <CenterCard c={right.center} selected={selected === CENTER_ID} dispatch={dispatch} />
+        </section>
+      )}
+      <RightSidePanel
+        right={right}
+        analysis={rightAnalysis}
+        selected={selected}
+        collapsed={collapsed}
+        onToggle={toggle}
+        dispatch={dispatch}
+        drag={drag}
+      />
     </section>
   );
 }

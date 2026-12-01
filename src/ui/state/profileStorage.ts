@@ -1,14 +1,16 @@
 import type { Element } from "../../core/element";
 import { createElements } from "../../core/element";
-import { importErrorMessage } from "../../core/schema/v2";
-import { parseDocument } from "../../core/schema/v2";
+import type { RightSide } from "../../core/sides";
+import { importErrorMessage } from "../../core/schema/document";
+import { parseDocument } from "../../core/schema/document";
 
-/** Where the current profile is kept between visits, as a version 2 document. */
+/** Where the current profile is kept between visits, as a profile document. */
 export const PROFILE_STORAGE_KEY = "molding-designer-profile-v2";
 
 /** A profile restored from this browser. */
 export interface SavedProfile {
   readonly els: ReadonlyArray<Element>;
+  readonly right: RightSide;
 }
 
 /**
@@ -25,14 +27,18 @@ export function loadProfile(storage: Pick<Storage, "getItem">): SavedProfile | u
   if (text === null) return undefined;
   try {
     const doc = parseDocument(text);
-    return { els: createElements(doc.elements) };
+    const els = createElements(doc.elements);
+    return {
+      els,
+      right: { ...doc.right, elements: createElements(doc.right.elements, els.length + 1) },
+    };
   } catch (err) {
     importErrorMessage(err);
     return undefined;
   }
 }
 
-/** Saves the profile's version 2 document; a blocked or full storage leaves it unsaved. */
+/** Saves the profile's document; a blocked or full storage leaves it unsaved. */
 export function saveProfile(storage: Pick<Storage, "setItem">, documentText: string): boolean {
   try {
     storage.setItem(PROFILE_STORAGE_KEY, documentText);

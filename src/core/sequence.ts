@@ -14,20 +14,21 @@ function clamp(i: number, n: number): number {
   return Math.max(0, Math.min(n, i));
 }
 
-/** An id no element in the sequence uses. */
-export function nextId(els: ReadonlyArray<Element>): number {
+/** An id no element in the given sequences uses. */
+export function nextId(...sides: ReadonlyArray<ReadonlyArray<Element>>): number {
   let max = 0;
-  for (const e of els) if (e.id > max) max = e.id;
+  for (const els of sides) for (const e of els) if (e.id > max) max = e.id;
   return max + 1;
 }
 
-/** Inserts a new element of `type` with default parameters at `index` (clamped). */
+/** Inserts a new element of `type` with default parameters at `index` (clamped), with `id`. */
 export function insertElement(
   els: ReadonlyArray<Element>,
   type: ElementType,
   index: number,
+  id: number = nextId(els),
 ): SequenceEdit {
-  const e = createElement({ type }, nextId(els));
+  const e = createElement({ type }, id);
   const out = els.slice();
   out.splice(clamp(index, els.length), 0, e);
   return { els: out, selected: e.id };
@@ -68,11 +69,15 @@ export function placeElement(
   return { els: out, selected: e.id };
 }
 
-/** Puts a copy of the element at `index` right after it, on the board-edge side. */
-export function duplicateElement(els: ReadonlyArray<Element>, index: number): SequenceEdit {
+/** Puts a copy of the element at `index` right after it, on the board-edge side, with `id`. */
+export function duplicateElement(
+  els: ReadonlyArray<Element>,
+  index: number,
+  id: number = nextId(els),
+): SequenceEdit {
   const e = els[index];
   if (e === undefined) return { els, selected: undefined };
-  const copy = { ...e, id: nextId(els) };
+  const copy = { ...e, id };
   const out = els.slice();
   out.splice(index + 1, 0, copy);
   return { els: out, selected: copy.id };
@@ -84,11 +89,12 @@ export function removeElement(els: ReadonlyArray<Element>, id: number): Sequence
   return { els: out.length === els.length ? els : out, selected: undefined };
 }
 
-/** Applies a patch to the element with `id`. */
+/** Applies a patch to the element with `id`; the same sequence back when there is none. */
 export function updateElement(
   els: ReadonlyArray<Element>,
   id: number,
   patch: ElementPatch,
 ): ReadonlyArray<Element> {
+  if (!els.some((e) => e.id === id)) return els;
   return els.map((e) => (e.id === id ? patchElement(e, patch) : e));
 }

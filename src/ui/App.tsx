@@ -4,10 +4,12 @@ import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { analyze } from "../core/analysis";
+import { buildBoard } from "../core/geometry/board";
+import { builtRight } from "../core/sides";
 import { codeVariants } from "../core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../core/naming/whelan";
-import { exportDocument } from "../core/schema/v2";
-import { serializeDocument } from "../core/schema/v2";
+import { exportDocument } from "../core/schema/document";
+import { serializeDocument } from "../core/schema/document";
 import type { DragSource } from "./drag";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ExportButtons } from "./export/ExportButtons";
@@ -33,13 +35,18 @@ export function App(): JSX.Element {
     initialState(loadProfile(storage)),
   );
   const drag = useRef<DragSource | undefined>(undefined);
-  const { els, selected, message } = state;
+  const { els, right, selected, message } = state;
 
   const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS), [els]);
   const codes = useMemo(() => codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis), [els, analysis]);
+  const rightAnalysis = useMemo(
+    () => analyze(right.elements, DEFAULT_NAMING_OPTIONS),
+    [right.elements],
+  );
+  const board = useMemo(() => buildBoard(els, builtRight(els, right), right.center), [els, right]);
   const json = useMemo(
-    () => serializeDocument(exportDocument(els, analysis.naming.name, codes)),
-    [els, analysis, codes],
+    () => serializeDocument(exportDocument(els, right, analysis.naming.name, codes)),
+    [els, right, analysis, codes],
   );
   useEffect(() => {
     saveProfile(window.localStorage, json);
@@ -89,7 +96,11 @@ export function App(): JSX.Element {
     };
   }, [message]);
 
-  const index = els.findIndex((e) => e.id === selected);
+  const rightIndex = right.mirror ? -1 : right.elements.findIndex((e) => e.id === selected);
+  const target =
+    rightIndex >= 0
+      ? { side: "right" as const, els: right.elements, index: rightIndex }
+      : { side: "left" as const, els, index: els.findIndex((e) => e.id === selected) };
 
   return (
     <div className="app">
@@ -107,8 +118,9 @@ export function App(): JSX.Element {
         onAdd={(type) => {
           dispatch({
             type: "insert",
+            side: target.side,
             elementType: type,
-            index: index < 0 ? els.length : index + 1,
+            index: target.index < 0 ? target.els.length : target.index + 1,
           });
         }}
       />
@@ -117,6 +129,8 @@ export function App(): JSX.Element {
           <ProfileDrawing
             els={els}
             analysis={analysis}
+            right={right}
+            rightAnalysis={rightAnalysis}
             selected={selected}
             ppi={state.ppi}
             dispatch={dispatch}
@@ -131,13 +145,15 @@ export function App(): JSX.Element {
           <SequencePanel
             els={els}
             analysis={analysis}
+            right={right}
+            rightAnalysis={rightAnalysis}
             selected={selected}
             dispatch={dispatch}
             drag={drag}
           />
         </aside>
       </div>
-      <PrintTemplate els={els} analysis={analysis} codes={codes} />
+      <PrintTemplate els={els} analysis={analysis} board={board} codes={codes} />
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
         {message?.text}
       </p>

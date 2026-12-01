@@ -6,6 +6,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Side } from "../../../src/core/sides";
 import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/whelan";
@@ -13,6 +14,7 @@ import { ElementCard } from "../../../src/ui/sequence/ElementCard";
 
 interface Options {
   readonly input?: ElementInput;
+  readonly side?: Side;
   readonly k?: number;
   readonly count?: number;
   readonly notes?: ReadonlyArray<NamingNote>;
@@ -42,6 +44,7 @@ function card(o: Options = {}): {
   render(
     <ElementCard
       e={createElement(o.input ?? { type: "ovolo" }, 7)}
+      side={o.side ?? "left"}
       k={o.k ?? 1}
       count={o.count ?? 3}
       label="OVOLO"
@@ -82,14 +85,20 @@ describe("ElementCard header", () => {
   it("moves, duplicates and removes", () => {
     const { dispatch } = card({ k: 1, count: 3 });
     fireEvent.click(screen.getByRole("button", { name: "Move toward the inner side" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", from: 1, to: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "left", from: 1, to: 0 });
     fireEvent.click(screen.getByRole("button", { name: "Move toward the board edge" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", from: 1, to: 3 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "left", from: 1, to: 3 });
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "duplicate", index: 1 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "duplicate", side: "left", index: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "remove", id: 7 });
     expect(dispatch).not.toHaveBeenCalledWith({ type: "select", id: 7 });
+  });
+
+  it("moves within its own side", () => {
+    const { dispatch } = card({ side: "right", k: 1, count: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "duplicate", side: "right", index: 1 });
   });
 
   it("disables moving past either end", () => {

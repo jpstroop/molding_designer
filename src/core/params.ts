@@ -32,6 +32,7 @@ function spec(
 }
 
 const WIDTH = spec("w", "width", "Width", SIXTEENTH, 3);
+const CENTER_FLAT = spec("w", "width", "Width", 0, 4);
 const INNER_STEP: ParamSpec = { ...spec("step", "step", "Below board face", 0, 1), invert: true };
 const STEP: ParamSpec = { ...spec("step", "step", "Step ↑ raised ↓ dropped", -1, 1), signed: true };
 
@@ -84,4 +85,12 @@ export function paramSpecs(
   innermost: boolean,
 ): ReadonlyArray<ParamSpec> {
   return [...shapeSpecs(e), innermost ? INNER_STEP : STEP];
+}
+
+/**
+ * The sliders for the center element of a two-sided profile: its shape only, since
+ * it has no step. A fillet there may have no width, which puts the two sides back to back.
+ */
+export function centerSpecs(e: Pick<Element, "type" | "mod">): ReadonlyArray<ParamSpec> {
+  return e.type === "fillet" ? [CENTER_FLAT] : shapeSpecs(e);
 }

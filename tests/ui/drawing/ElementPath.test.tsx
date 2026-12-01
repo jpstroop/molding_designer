@@ -10,7 +10,10 @@ import { runData } from "../../../src/core/geometry/svgPath";
 
 const PRIMS = [line([0, 0], [1, 0])];
 
-function draw(selected: boolean): { svg: SVGSVGElement; onPress: ReturnType<typeof vi.fn> } {
+function draw(
+  selected: boolean,
+  pressable = true,
+): { svg: SVGSVGElement; onPress: ReturnType<typeof vi.fn> } {
   const onPress = vi.fn();
   const { container } = render(
     <svg>
@@ -18,10 +21,9 @@ function draw(selected: boolean): { svg: SVGSVGElement; onPress: ReturnType<type
         d={runData({ scale: 100, ox: 0, oy: 100 }, PRIMS)}
         span={{ lo: 0, hi: 1, mid: 0.5, top: 0, bottom: 0 }}
         frame={{ scale: 100, ox: 0, oy: 100 }}
-        index={0}
-        code="F"
+        label="1 F"
         selected={selected}
-        onPress={onPress}
+        onPress={pressable ? onPress : undefined}
       />
     </svg>,
   );
@@ -48,5 +50,11 @@ describe("ElementPath", () => {
   it("draws an element plainly, and the selection in blue", () => {
     expect(classes(draw(false).svg)).toEqual(["seg", "elabel"]);
     expect(classes(draw(true).svg)).toEqual(["seg selected", "elabel selected"]);
+  });
+
+  it("draws a mirrored copy lighter, with nothing to press", () => {
+    const { svg } = draw(false, false);
+    expect(classes(svg)).toEqual(["seg mirror", "elabel mirror"]);
+    expect(svg.querySelector("path.hit")).toBeNull();
   });
 });

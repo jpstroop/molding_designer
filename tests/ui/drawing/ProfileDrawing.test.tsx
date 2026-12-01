@@ -13,6 +13,11 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
 import { ProfileDrawing } from "../../../src/ui/drawing/ProfileDrawing";
 import type { DesignerAction } from "../../../src/ui/state/designer";
+import type { RightSide } from "../../../src/core/sides";
+import { CENTER_ID } from "../../../src/core/sides";
+import { NO_CENTER } from "../../../src/core/sides";
+import { ONE_SIDED } from "../../../src/core/sides";
+import { patchCenter } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/designer";
 
 const PPI = 100;
@@ -26,6 +31,7 @@ interface Options {
   readonly els?: ReadonlyArray<Element>;
   readonly analysed?: ReadonlyArray<Element>;
   readonly selected?: number | undefined;
+  readonly right?: RightSide;
 }
 
 type Props = Parameters<typeof ProfileDrawing>[0] & {
@@ -38,6 +44,8 @@ function props(o: Options = {}): Props {
   return {
     els,
     analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS),
+    right: o.right ?? ONE_SIDED,
+    rightAnalysis: analyze(o.right?.elements ?? [], DEFAULT_NAMING_OPTIONS),
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: PPI,
     dispatch: vi.fn<(action: DesignerAction) => void>(),
@@ -90,8 +98,10 @@ describe("ProfileDrawing", () => {
     expect(svg.querySelector("rect.select-box")).toBeNull();
   });
 
-  it("draws no elements before the analysis catches up", () => {
-    expect(setup({ analysed: [] }).svg.querySelectorAll("path.seg")).toHaveLength(0);
+  it("draws the elements before the analysis catches up, numbered but without codes", () => {
+    const { svg } = setup({ analysed: [] });
+    expect(svg.querySelectorAll("path.seg")).toHaveLength(3);
+    expect(labels(svg)).toEqual(["1", "2", "3"]);
   });
 
   it("zooms with the scale slider", () => {
@@ -120,7 +130,7 @@ describe("ProfileDrawing moving along the profile", () => {
     fireEvent.pointerMove(svg, { clientX: px(2) + 5, clientY: 195 });
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "place" }));
     fireEvent.pointerUp(svg);
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "place", from: 2, slot: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "place", side: "left", from: 2, slot: 0 });
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
   });
 
@@ -173,7 +183,12 @@ describe("ProfileDrawing drops", () => {
     expect(labels(svg)).toEqual(["1 B", "2 F", "3 R", "4 F"]);
     expect(segClasses(svg)[0]).toBe("seg selected");
     fireEvent.drop(svg);
-    expect(dispatch).toHaveBeenCalledWith({ type: "insert", elementType: "bead", index: 0 });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "insert",
+      side: "left",
+      elementType: "bead",
+      index: 0,
+    });
     expect(drag.current).toBeUndefined();
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
   });
@@ -182,11 +197,11 @@ describe("ProfileDrawing drops", () => {
     const { dispatch, drag, svg } = setup();
     drag.current = { kind: "palette", elementType: "bead" };
     fireEvent.dragOver(svg, { clientX: px(-0.2), clientY: 100 });
-    drag.current = { kind: "sequence", index: 0 };
+    drag.current = { kind: "sequence", side: "left", index: 0 };
     fireEvent.dragOver(svg, { clientX: px(-0.2), clientY: 100 });
     expect(labels(svg)).toEqual(["1 R", "2 F", "3 dF"]);
     fireEvent.drop(svg);
-    expect(dispatch).toHaveBeenCalledWith({ type: "place", from: 0, slot: 2 });
+    expect(dispatch).toHaveBeenCalledWith({ type: "place", side: "left", from: 0, slot: 2 });
   });
 
   it("ignores a drag it didn't start and a drop with nothing over it", () => {
@@ -282,5 +297,100 @@ describe("ProfileDrawing steps and handles", () => {
     fireEvent.pointerDown(svg.querySelector("rect.handle-w") as SVGRectElement, { button: 2 });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
     expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProfileDrawing two-sided", () => {
+  const own: RightSide = {
+    elements: START.map((e, i) => ({ ...e, id: 4 + i })),
+    mirror: false,
+    center: patchCenter(NO_CENTER, { w: 0.5 }),
+  };
+
+  it("draws a mirrored right side lighter, and can't press it", () => {
+    const { svg, hits } = setup({ right: { ...ONE_SIDED, mirror: true } });
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F"]);
+    expect(segClasses(svg).filter((c) => c === "seg mirror")).toHaveLength(3);
+    expect(hits()).toHaveLength(3);
+    expect(svg.querySelectorAll(".edge")).toHaveLength(2);
+  });
+
+  it("drops a palette element right of the middle onto the right side", () => {
+    const { dispatch, drag, svg } = setup({ right: own });
+    drag.current = { kind: "palette", elementType: "bead" };
+    fireEvent.dragOver(svg, { clientX: px(3), clientY: 100 });
+    fireEvent.drop(svg);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "insert",
+      side: "right",
+      elementType: "bead",
+      index: 3,
+    });
+    drag.current = { kind: "palette", elementType: "bead" };
+    fireEvent.dragOver(svg, { clientX: px(0.5), clientY: 100 });
+    fireEvent.drop(svg);
+    expect(dispatch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "insert", side: "left" }),
+    );
+  });
+
+  it("shows a right-side drop before it happens", () => {
+    const { drag, svg } = setup({ right: own });
+    drag.current = { kind: "palette", elementType: "bead" };
+    fireEvent.dragOver(svg, { clientX: px(3), clientY: 100 });
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F", "4 B", "℄ F"]);
+  });
+
+  it("moves a right-side element along its own side", () => {
+    const { dispatch, svg, hits } = setup({ right: own, selected: undefined });
+    const fillet = hits()[5] as SVGPathElement;
+    fireEvent.pointerDown(fillet, { button: 0, clientX: px(2.6), clientY: 200 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: 6 });
+    fireEvent.pointerMove(svg, { clientX: px(1.5), clientY: 198 });
+    fireEvent.pointerUp(svg);
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "place", side: "right", from: 2, slot: 0 });
+  });
+
+  it("puts a right-side element's width handle on its left and widens it leftward", () => {
+    const { dispatch, svg } = setup({ right: own, selected: 5 });
+    const box = svg.querySelector("rect.select-box") as SVGRectElement;
+    const handle = svg.querySelector("rect.handle-w") as SVGRectElement;
+    expect(Number(handle.getAttribute("x")) + 5).toBeCloseTo(Number(box.getAttribute("x")));
+    fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(svg, { clientX: -25, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 5, patch: { w: 1 } });
+  });
+
+  it("draws a center element, which can be selected but not moved or stepped", () => {
+    const bead = patchCenter(NO_CENTER, { type: "bead" });
+    const { dispatch, svg, hits } = setup({
+      right: { ...ONE_SIDED, mirror: true, center: bead },
+      selected: undefined,
+    });
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F", "℄ B"]);
+    expect(hits()).toHaveLength(4);
+    const center = hits()[3] as SVGPathElement;
+    fireEvent.pointerDown(center, { button: 0, clientX: px(1.25), clientY: 100 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: CENTER_ID });
+    fireEvent.pointerMove(svg, { clientX: px(2), clientY: 160 });
+    fireEvent.pointerUp(svg);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(center, { button: 2 });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("resizes the selected center element with its handles, a fillet down to nothing", () => {
+    const { dispatch, svg } = setup({ right: own, selected: CENTER_ID });
+    expect(svg.querySelector("rect.handle-h")).toBeNull();
+    const handle = svg.querySelector("rect.handle-w") as SVGRectElement;
+    fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
+    fireEvent.pointerMove(svg, { clientX: -100, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: CENTER_ID, patch: { w: 0 } });
+  });
+
+  it("puts the sides back to back with no center element drawn", () => {
+    const { svg } = setup({ right: { ...own, center: NO_CENTER } });
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F"]);
   });
 });

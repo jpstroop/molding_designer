@@ -1,0 +1,63 @@
+import type { Element } from "./element";
+import type { ElementPatch } from "./element";
+import type { ElementType } from "./element";
+import { createElement } from "./element";
+import { patchElement } from "./element";
+
+/** Which side of the board an element is on: the left (the default) or the right. */
+export type Side = "left" | "right";
+
+/** The element types that can sit on the center line: symmetric, with both ends level. */
+export const CENTER_TYPES: ReadonlyArray<ElementType> = [
+  "fillet",
+  "bead",
+  "astragal",
+  "flute",
+  "gothicBead",
+];
+
+/** The center element's id, which no side's element has. */
+export const CENTER_ID = 0;
+
+/**
+ * The right side of a two-sided profile: its own elements, or the left side's
+ * mirror image, and the symmetric element on the center line between the two sides.
+ */
+export interface RightSide {
+  readonly elements: ReadonlyArray<Element>;
+  readonly mirror: boolean;
+  readonly center: Element;
+}
+
+/** The center of a new two-sided profile: a fillet of no width, so the sides meet back to back. */
+export const NO_CENTER: Element = createElement({ type: "fillet", w: 0 }, CENTER_ID);
+
+/** A one-sided profile's right side: nothing there. */
+export const ONE_SIDED: RightSide = { elements: [], mirror: false, center: NO_CENTER };
+
+function symmetric(e: Element): Element {
+  if (e.step === 0 && e.fi && e.cite) return e;
+  return { ...e, step: 0, fi: true, cite: true };
+}
+
+/**
+ * The center element after a change: a new type starts from that type's defaults, and the result
+ * stays symmetric (no step, an astragal with both fillets). Throws for a type that can't be
+ * centerd.
+ */
+export function patchCenter(c: Element, patch: ElementPatch): Element {
+  const type = patch.type ?? c.type;
+  if (!CENTER_TYPES.includes(type)) throw new Error(`"${type}" can't sit on the center line.`);
+  if (type !== c.type) return symmetric(createElement({ type }, CENTER_ID));
+  const next = symmetric(patchElement(c, patch));
+  return next.w === c.w && next.h === c.h && next.mod === c.mod ? c : next;
+}
+
+/** The right side's elements as built: the left side's when mirrored, undefined when one-sided. */
+export function builtRight(
+  left: ReadonlyArray<Element>,
+  right: RightSide,
+): ReadonlyArray<Element> | undefined {
+  if (right.mirror) return left;
+  return right.elements.length > 0 ? right.elements : undefined;
+}

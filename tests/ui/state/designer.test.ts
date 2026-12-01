@@ -4,9 +4,14 @@ import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
+import type { ElementPatch } from "../../../src/core/element";
+import { CENTER_ID } from "../../../src/core/sides";
+import { NO_CENTER } from "../../../src/core/sides";
+import { ONE_SIDED } from "../../../src/core/sides";
+import { patchCenter } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import { exportDocument } from "../../../src/core/schema/v2";
-import { serializeDocument } from "../../../src/core/schema/v2";
+import { exportDocument } from "../../../src/core/schema/document";
+import { serializeDocument } from "../../../src/core/schema/document";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { DesignerState } from "../../../src/ui/state/designer";
 import { START } from "../../../src/ui/state/designer";
@@ -34,7 +39,7 @@ describe("initialState", () => {
 describe("initialState with a saved profile", () => {
   it("restores the saved elements with nothing selected", () => {
     const els = createElements([{ type: "bead" }]);
-    expect(initialState({ els })).toMatchObject({
+    expect(initialState({ els, right: ONE_SIDED })).toMatchObject({
       els,
       selected: undefined,
     });
@@ -43,22 +48,22 @@ describe("initialState with a saved profile", () => {
 
 describe("sequence actions", () => {
   it("inserts and selects", () => {
-    const s = run({ type: "insert", elementType: "bead", index: 1 });
+    const s = run({ type: "insert", side: "left", elementType: "bead", index: 1 });
     expect(types(s)).toEqual(["fillet", "bead", "reverseOgee", "fillet"]);
     expect(s.selected).toBe(4);
   });
 
   it("moves, places, duplicates and removes", () => {
-    expect(types(run({ type: "move", from: 0, to: 3 }))).toEqual([
+    expect(types(run({ type: "move", side: "left", from: 0, to: 3 }))).toEqual([
       "reverseOgee",
       "fillet",
       "fillet",
     ]);
-    const placed = run({ type: "place", from: 1, slot: 0 });
+    const placed = run({ type: "place", side: "left", from: 1, slot: 0 });
     expect(types(placed)).toEqual(["reverseOgee", "fillet", "fillet"]);
     expect(placed.selected).toBe(2);
-    expect(run({ type: "place", from: 7, slot: 0 }).selected).toBe(S0.selected);
-    const dup = run({ type: "duplicate", index: 0 });
+    expect(run({ type: "place", side: "left", from: 7, slot: 0 }).selected).toBe(S0.selected);
+    const dup = run({ type: "duplicate", side: "left", index: 0 });
     expect(types(dup)).toEqual(["fillet", "fillet", "reverseOgee", "fillet"]);
     expect(dup.selected).toBe(4);
     const removed = run({ type: "remove", id: 2 });
@@ -81,6 +86,73 @@ describe("sequence actions", () => {
   });
 });
 
+describe("two-sided profiles", () => {
+  const right = (st: DesignerState): ReadonlyArray<string> => st.right.elements.map((e) => e.type);
+
+  const center = (patch: ElementPatch): DesignerAction => ({
+    type: "update",
+    id: CENTER_ID,
+    patch,
+  });
+
+  it("mirrors the left side and sets the center element, as undoable changes", () => {
+    const s = run({ type: "mirror", on: true }, center({ type: "bead" }));
+    expect(s.right).toEqual({
+      elements: [],
+      mirror: true,
+      center: patchCenter(NO_CENTER, { type: "bead" }),
+    });
+    expect(s.history.past).toHaveLength(2);
+    expect(designerReducer(s, { type: "undo" }).right.center).toBe(NO_CENTER);
+  });
+
+  it("ignores a mirror or center setting that changes nothing", () => {
+    expect(run({ type: "mirror", on: false })).toBe(S0);
+    expect(run(center({ w: 0 }))).toBe(S0);
+  });
+
+  it("groups a center slider drag into one undo step", () => {
+    const s = run(center({ w: 0.25 }), center({ w: 0.5 }));
+    expect(s.right.center.w).toBe(0.5);
+    expect(s.history.past).toHaveLength(1);
+  });
+
+  it("copies the left side to the right with new ids, ending the mirror", () => {
+    const s = run({ type: "mirror", on: true }, { type: "copyLeft" });
+    expect(s.right.mirror).toBe(false);
+    expect(right(s)).toEqual(types(S0));
+    const ids = [...s.els, ...s.right.elements].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("edits the right side with ids unique across both sides", () => {
+    const s = run(
+      { type: "insert", side: "right", elementType: "bead", index: 0 },
+      { type: "insert", side: "right", elementType: "cove", index: 1 },
+      { type: "move", side: "right", from: 1, to: 0 },
+      { type: "duplicate", side: "right", index: 0 },
+      { type: "place", side: "right", from: 0, slot: 2 },
+    );
+    expect(right(s)).toEqual(["cove", "bead", "cove"]);
+    expect(types(s)).toEqual(types(S0));
+    const ids = [...s.els, ...s.right.elements].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const bead = s.right.elements[1];
+    const patched = designerReducer(s, { type: "update", id: bead?.id ?? 0, patch: { w: 0.5 } });
+    expect(patched.right.elements[1]?.w).toBe(0.5);
+    expect(patched.els).toBe(s.els);
+    const removed = designerReducer(s, { type: "remove", id: bead?.id ?? 0 });
+    expect(right(removed)).toEqual(["cove", "cove"]);
+    expect(removed.els).toBe(s.els);
+  });
+
+  it("clears and starts from a code one-sided", () => {
+    const two = run({ type: "mirror", on: true });
+    expect(designerReducer(two, { type: "clear" }).right).toEqual(ONE_SIDED);
+    expect(designerReducer(two, { type: "seed", code: "QOB" }).right).toEqual(ONE_SIDED);
+  });
+});
+
 describe("settings", () => {
   it("sets the zoom", () => {
     expect(run({ type: "zoom", ppi: 64 }).ppi).toBe(64);
@@ -95,15 +167,32 @@ describe("settings", () => {
 });
 
 describe("load", () => {
-  it("loads a version 2 document", () => {
+  it("loads a document", () => {
     const els = createElements([{ type: "quirk" }, { type: "ogee" }]);
     const opts = DEFAULT_NAMING_OPTIONS;
     const a = analyze(els, opts);
-    const text = serializeDocument(exportDocument(els, a.naming.name, codeVariants(els, opts, a)));
+    const text = serializeDocument(
+      exportDocument(els, ONE_SIDED, a.naming.name, codeVariants(els, opts, a)),
+    );
     const s = run({ type: "load", text });
     expect(types(s)).toEqual(["quirk", "ogee"]);
     expect(s.selected).toBe(1);
     expect(s.message).toEqual({ text: "Loaded 2 elements.", error: false });
+  });
+
+  it("loads a right side with ids after the left side's", () => {
+    const text = JSON.stringify({
+      version: 3,
+      elements: [{ type: "fillet" }],
+      right: {
+        mirror: false,
+        center: { type: "fillet", width: 0.25 },
+        elements: [{ type: "bead" }],
+      },
+    });
+    const s = run({ type: "load", text });
+    expect(s.right.center.w).toBe(0.25);
+    expect(s.right.elements.map((e) => e.id)).toEqual([2]);
   });
 
   it("says when a version 1 document was converted", () => {
@@ -124,7 +213,7 @@ describe("load", () => {
 
 describe("undo and redo", () => {
   it("takes back and restores a change", () => {
-    const s = run({ type: "insert", elementType: "bead", index: 0 });
+    const s = run({ type: "insert", side: "left", elementType: "bead", index: 0 });
     const back = designerReducer(s, { type: "undo" });
     expect(back.els).toBe(S0.els);
     expect(back.selected).toBe(S0.selected);
@@ -162,7 +251,7 @@ describe("undo and redo", () => {
 
   it("doesn't record the view or a change that changes nothing", () => {
     expect(run({ type: "zoom", ppi: 64 }).history.past).toHaveLength(0);
-    expect(run({ type: "move", from: 9, to: 0 }).history.past).toHaveLength(0);
+    expect(run({ type: "move", side: "left", from: 9, to: 0 }).history.past).toHaveLength(0);
   });
 });
 

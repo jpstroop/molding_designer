@@ -1,4 +1,4 @@
-import type { Profile } from "../../core/geometry/build";
+import type { Board } from "../../core/geometry/board";
 import { frac } from "../../core/units";
 import type { Frame } from "../../core/geometry/svgPath";
 
@@ -7,7 +7,10 @@ const GUTTER = 30;
 const TOP = 6;
 const RIGHT = 8;
 
-/** Room above the board face, in inches; constant so the face holds still on screen. */
+/**
+ * Room above the board face, in inches; constant so the face holds still on screen, unless a
+ * two-sided board stands higher.
+ */
 const ABOVE_FACE = 0.5;
 
 /**
@@ -55,13 +58,13 @@ export interface GridLabel {
  * face a fixed distance from the top: a deeper profile makes the drawing taller below the face.
  */
 export function viewport(
-  profile: Pick<Profile, "width" | "depth" | "endY">,
+  profile: Pick<Board, "width" | "depth" | "endY" | "rise">,
   ppi: number,
 ): Viewport {
   const xl = -0.5;
   const xr = Math.max(Math.ceil((profile.width + 0.75) * 4) / 4, 2.5);
   const yb = -Math.max(Math.ceil((profile.depth + 0.5) * 4) / 4, 1);
-  const yt = ABOVE_FACE;
+  const yt = Math.max(Math.ceil((profile.rise + 0.25) * 4) / 4, ABOVE_FACE);
   return {
     ppi,
     xl,

@@ -6,13 +6,16 @@ import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
 import type { ElementInput } from "../../../src/core/element";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
+import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { ProfileDocument } from "../../../src/core/schema/v2";
-import { DocumentError } from "../../../src/core/schema/v2";
-import { exportDocument } from "../../../src/core/schema/v2";
-import { importErrorMessage } from "../../../src/core/schema/v2";
-import { parseDocument } from "../../../src/core/schema/v2";
-import { serializeDocument } from "../../../src/core/schema/v2";
+import type { ProfileDocument } from "../../../src/core/schema/document";
+import { DocumentError } from "../../../src/core/schema/document";
+import { exportDocument } from "../../../src/core/schema/document";
+import { importErrorMessage } from "../../../src/core/schema/document";
+import { NO_CENTER } from "../../../src/core/sides";
+import { patchCenter } from "../../../src/core/sides";
+import { parseDocument } from "../../../src/core/schema/document";
+import { serializeDocument } from "../../../src/core/schema/document";
 
 function exported(
   inputs: ReadonlyArray<ElementInput>,
@@ -20,7 +23,7 @@ function exported(
 ): ProfileDocument {
   const els = createElements(inputs);
   const a = analyze(els, opts);
-  return exportDocument(els, a.naming.name, codeVariants(els, opts, a));
+  return exportDocument(els, ONE_SIDED, a.naming.name, codeVariants(els, opts, a));
 }
 
 describe("exportDocument", () => {
@@ -29,7 +32,7 @@ describe("exportDocument", () => {
     const doc = exported([{ type: "quirk" }, { type: "ogee", mod: "back", step: 0.0625 }], opts);
     expect(doc).toEqual({
       format: "molding-profile",
-      version: 2,
+      version: 3,
       units: "in",
       whelan: {
         name: "QUIRK and back OGEE",
@@ -69,7 +72,7 @@ describe("exportDocument", () => {
 });
 
 describe("parseDocument", () => {
-  it("round-trips a version 2 export", () => {
+  it("round-trips a one-sided export", () => {
     const inputs: ReadonlyArray<ElementInput> = [
       { type: "quirk", h: 0.125, w: 0.03125 },
       { type: "ogee", mod: "back", w: 0.5, h: 0.375 },
@@ -79,7 +82,8 @@ describe("parseDocument", () => {
     const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", grecian: false };
     const doc = exported(inputs, opts);
     const back = parseDocument(serializeDocument(doc));
-    expect(back.fromVersion).toBe(2);
+    expect(back.fromVersion).toBe(3);
+    expect(back.right).toEqual(ONE_SIDED);
     expect(createElements(back.elements)).toEqual(createElements(inputs));
     expect(exported(back.elements, opts).whelan.name).toBe(doc.whelan.name);
   });
@@ -92,7 +96,11 @@ describe("parseDocument", () => {
     const old = parseDocument(
       '{"version": 2, "elements": [], "whelan": {"options": {"connectives": "x", "edge": 1}}}',
     );
-    expect(old).toEqual({ elements: [], fromVersion: 2 });
+    expect(old).toEqual({
+      elements: [],
+      right: ONE_SIDED,
+      fromVersion: 2,
+    });
   });
 
   it("rejects what it can't read", () => {
@@ -113,6 +121,91 @@ describe("parseDocument", () => {
     expect(() => parseDocument('{"elements": [{"type": "quirk", "width": "x"}]}')).toThrow(
       /"width"/,
     );
+  });
+
+  it("writes and reads the right side of a two-sided profile", () => {
+    const els = createElements([{ type: "fillet" }]);
+    const center = patchCenter(patchCenter(NO_CENTER, { type: "astragal" }), { mod: "soft" });
+    const right = { elements: createElements([{ type: "bead" }], 2), mirror: false, center };
+    const a = analyze(els, DEFAULT_NAMING_OPTIONS);
+    const doc = exportDocument(
+      els,
+      right,
+      a.naming.name,
+      codeVariants(els, DEFAULT_NAMING_OPTIONS, a),
+    );
+    expect(doc.right).toEqual({
+      mirror: false,
+      center: {
+        type: "astragal",
+        modifier: "soft",
+        diameter: 0.25,
+        filletWidth: 0.0625,
+        innerFillet: true,
+      },
+      elements: [{ type: "bead", width: 0.25, height: 0.125, step: 0 }],
+    });
+    const back = parseDocument(serializeDocument(doc));
+    expect(back.right).toEqual({
+      elements: [{ type: "bead", mod: "", w: 0.25, h: 0.125, step: 0 }],
+      mirror: false,
+      center,
+    });
+    const mirrored = exportDocument(els, { ...right, elements: [], mirror: true }, "", {
+      withSteps: "",
+      withoutSteps: "",
+    });
+    expect(mirrored.right?.mirror).toBe(true);
+    expect(mirrored.right?.elements).toEqual([]);
+    const flat = exportDocument(els, { ...right, center: patchCenter(NO_CENTER, { w: 0.5 }) }, "", {
+      withSteps: "",
+      withoutSteps: "",
+    });
+    expect(flat.right?.center).toEqual({ type: "fillet", width: 0.5 });
+  });
+
+  it("defaults a right side's missing fields and rejects a bad one", () => {
+    expect(parseDocument('{"version": 3, "elements": [], "right": {}}').right).toEqual(ONE_SIDED);
+    expect(
+      parseDocument('{"version": 3, "elements": [], "right": {"center": {"type": "bead"}}}').right
+        .center,
+    ).toEqual(patchCenter(NO_CENTER, { type: "bead" }));
+    expect(
+      parseDocument(
+        '{"version": 3, "elements": [], "right": {"center": {"type": "fillet", "width": 0, "step": 1}}}',
+      ).right.center,
+    ).toEqual(NO_CENTER);
+    expect(() => parseDocument('{"version": 3, "elements": [], "right": {"center": 1}}')).toThrow(
+      /Right side: "center" should be an object/,
+    );
+    expect(() =>
+      parseDocument('{"version": 3, "elements": [], "right": {"center": {"type": "ogee"}}}'),
+    ).toThrow(/Not an element for the center line: "ogee"/);
+    expect(() => parseDocument('{"version": 3, "elements": [], "right": {"center": {}}}')).toThrow(
+      /center line: null/,
+    );
+    expect(() =>
+      parseDocument(
+        '{"version": 3, "elements": [], "right": {"center": {"type": "bead", "height": "x"}}}',
+      ),
+    ).toThrow(/Center: "height" should be a number/);
+    expect(() => parseDocument('{"version": 3, "elements": [], "right": 1}')).toThrow(
+      /"right" should be an object/,
+    );
+    expect(() => parseDocument('{"version": 3, "elements": [], "right": {"elements": 1}}')).toThrow(
+      /Right side: "elements" should be a list/,
+    );
+    expect(() =>
+      parseDocument('{"version": 3, "elements": [], "right": {"elements": [{"type": "x"}]}}'),
+    ).toThrow(/Unknown element type at right side position 1/);
+    expect(() =>
+      parseDocument('{"version": 3, "elements": [], "right": {"mirror": "yes"}}'),
+    ).toThrow(/Right side: "mirror" should be true or false/);
+    expect(() =>
+      parseDocument(
+        '{"version": 3, "elements": [], "right": {"elements": [{"type": "bead", "width": "x"}]}}',
+      ),
+    ).toThrow(/Right side, element 1: "width" should be a number/);
   });
 
   it("migrates version 1", () => {

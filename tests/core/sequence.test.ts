@@ -22,10 +22,17 @@ describe("nextId", () => {
     expect(nextId(ABC)).toBe(4);
     expect(nextId([])).toBe(1);
     expect(nextId([{ ...(ABC[0] as Element), id: 9 }, ABC[1] as Element])).toBe(10);
+    expect(nextId(ABC, [{ ...(ABC[0] as Element), id: 7 }])).toBe(8);
+    expect(nextId()).toBe(1);
   });
 });
 
 describe("insertElement", () => {
+  it("takes the new element's id from the caller", () => {
+    expect(insertElement(ABC, "bead", 0, 42).selected).toBe(42);
+    expect(duplicateElement(ABC, 0, 43).selected).toBe(43);
+  });
+
   it("inserts a default element and selects it", () => {
     const out = insertElement(ABC, "bead", 1);
     expect(types(out.els)).toEqual(["fillet", "bead", "ovolo", "cove"]);
@@ -100,5 +107,9 @@ describe("updateElement", () => {
     expect(out[1]).toEqual({ ...ABC[1], w: 0.5, mod: "back" });
     expect(out[0]).toBe(ABC[0]);
     expect(updateElement(ABC, 1, { mod: "back" })[0]?.mod).toBe("");
+  });
+
+  it("gives the same sequence back when no element has the id", () => {
+    expect(updateElement(ABC, 99, { w: 1 })).toBe(ABC);
   });
 });

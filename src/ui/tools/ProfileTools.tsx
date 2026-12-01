@@ -44,7 +44,7 @@ export function ProfileTools({
           Start
         </button>
       </form>
-      <label className="button file" title="Open a profile saved as JSON (version 1 or 2)">
+      <label className="button file" title="Open a profile saved as JSON (version 1, 2 or 3)">
         Open JSON
         <input
           type="file"

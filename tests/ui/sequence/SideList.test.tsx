@@ -1,0 +1,79 @@
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { analyze } from "../../../src/core/analysis";
+import { createElements } from "../../../src/core/element";
+import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
+import type { DragSource } from "../../../src/ui/drag";
+import { SideList } from "../../../src/ui/sequence/SideList";
+
+const ELS = createElements([{ type: "fillet" }, { type: "bead" }], 5);
+
+function setup(): {
+  dispatch: ReturnType<typeof vi.fn>;
+  drag: { current: DragSource | undefined };
+} {
+  const dispatch = vi.fn();
+  const drag: { current: DragSource | undefined } = { current: undefined };
+  render(
+    <SideList
+      side="right"
+      els={ELS}
+      analysis={analyze(ELS, DEFAULT_NAMING_OPTIONS)}
+      selected={undefined}
+      collapsed={new Set()}
+      onToggle={vi.fn()}
+      dispatch={dispatch}
+      drag={drag}
+    />,
+  );
+  return { dispatch, drag };
+}
+
+describe("SideList", () => {
+  it("lists the right side's cards and its board edge", () => {
+    setup();
+    expect(screen.getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual([
+      "01 FILLET F",
+      "02 BEAD B",
+    ]);
+    expect(screen.getByText("Right board edge · drop here to add at the edge")).toBeTruthy();
+  });
+
+  it("adds palette elements and moves its own cards on its own side", () => {
+    const { dispatch, drag } = setup();
+    const end = screen.getByText(/^Right board edge/);
+    drag.current = { kind: "palette", elementType: "cove" };
+    fireEvent.drop(end);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "insert",
+      side: "right",
+      elementType: "cove",
+      index: 2,
+    });
+    drag.current = { kind: "sequence", side: "right", index: 1 };
+    fireEvent.drop(screen.getAllByRole("article")[0] as HTMLElement);
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "right", from: 1, to: 0 });
+  });
+
+  it("ignores a card dragged from the other side", () => {
+    const { dispatch, drag } = setup();
+    drag.current = { kind: "sequence", side: "left", index: 0 };
+    fireEvent.drop(screen.getByText(/^Right board edge/));
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(drag.current).toBeUndefined();
+  });
+
+  it("marks where a card is dragged from", () => {
+    const { drag } = setup();
+    const grip = screen.getAllByTitle("Drag to reorder")[0] as HTMLElement;
+    fireEvent.dragStart(grip, {
+      dataTransfer: { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" },
+    });
+    expect(drag.current).toEqual({ kind: "sequence", side: "right", index: 0 });
+  });
+});

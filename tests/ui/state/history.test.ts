@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { ONE_SIDED } from "../../../src/core/sides";
 import { createElements } from "../../../src/core/element";
 import type { Snapshot } from "../../../src/ui/state/history";
 import { EMPTY_HISTORY } from "../../../src/ui/state/history";
@@ -13,6 +14,7 @@ import { undo } from "../../../src/ui/state/history";
 function snap(n: number): Snapshot {
   return {
     els: createElements(Array.from({ length: n }, () => ({ type: "fillet" as const }))),
+    right: ONE_SIDED,
     selected: undefined,
   };
 }

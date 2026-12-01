@@ -94,6 +94,18 @@ export function translate(p: Primitive, dx: number, dy: number): Primitive {
   return arc(p.cx + dx, p.cy + dy, p.rx, p.ry, p.t0, p.t1);
 }
 
+/** Reflects a primitive in the vertical line x = `axis`, keeping its direction of travel. */
+export function reflectX(p: Primitive, axis: number): Primitive {
+  if (p.kind === "line") return line([axis - p.from[0], p.from[1]], [axis - p.to[0], p.to[1]]);
+  return arc(axis - p.cx, p.cy, p.rx, p.ry, Math.PI - p.t0, Math.PI - p.t1);
+}
+
+/** The same primitive travelled the other way. */
+export function reversed(p: Primitive): Primitive {
+  if (p.kind === "line") return line(p.to, p.from);
+  return arc(p.cx, p.cy, p.rx, p.ry, p.t1, p.t0);
+}
+
 /** Reflects a primitive in the x axis (y becomes −y), keeping its direction of travel. */
 export function flipY(p: Primitive): Primitive {
   if (p.kind === "line") return line([p.from[0], -p.from[1]], [p.to[0], -p.to[1]]);

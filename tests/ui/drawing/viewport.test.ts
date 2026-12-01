@@ -8,14 +8,14 @@ import { viewport } from "../../../src/ui/drawing/viewport";
 
 describe("viewport", () => {
   it("has a minimum size and room around a small profile", () => {
-    const v = viewport({ width: 1, depth: 0.25, endY: 0.25 }, 64);
+    const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64);
     expect([v.xl, v.xr, v.yb, v.yt]).toEqual([-0.5, 2.5, -1, 0.5]);
     expect(v.width).toBe(Math.round(30 + 3 * 64 + 8));
     expect(v.height).toBe(Math.round(1.5 * 64 + 6 + 30));
   });
 
   it("grows below the face, to the next quarter inch past a deep profile", () => {
-    const v = viewport({ width: 2.1, depth: 1.3, endY: 1.3 }, 100);
+    const v = viewport({ width: 2.1, depth: 1.3, endY: 1.3, rise: 0 }, 100);
     expect(v.xr).toBe(3);
     expect(v.yb).toBe(-2);
     expect(v.yt).toBe(0.5);
@@ -27,20 +27,25 @@ describe("viewport", () => {
       [1.3, 1.3],
       [0.75, 0.5],
     ] as const) {
-      const v = viewport({ width: 1, depth, endY }, 100);
+      const v = viewport({ width: 1, depth, endY, rise: 0 }, 100);
       expect(toScreen(v.frame, [0, endY])[1]).toBeCloseTo(0.5 * 100 + 6);
       expect(v.faceY).toBe(endY);
     }
   });
 
+  it("makes room above the face for a two-sided board that stands higher", () => {
+    expect(viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0.25 }, 100).yt).toBe(0.5);
+    expect(viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0.375 }, 100).yt).toBe(0.75);
+  });
+
   it("maps pixels back to inches", () => {
-    const v = viewport({ width: 1, depth: 0.5, endY: 0.5 }, 100);
+    const v = viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0 }, 100);
     expect(inchesAt(v, v.frame.ox + 150)).toBeCloseTo(1.5);
   });
 });
 
 describe("grid", () => {
-  const v = viewport({ width: 1, depth: 0.25, endY: 0.25 }, 64);
+  const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64);
   const g = grid(v);
 
   it("draws a line every sixteenth, lightest first", () => {

@@ -53,6 +53,7 @@ describe("createElement", () => {
 
   it("numbers a profile's elements from 1", () => {
     expect(createElements([{ type: "fillet" }, { type: "bead" }]).map((e) => e.id)).toEqual([1, 2]);
+    expect(createElements([{ type: "fillet" }], 5).map((e) => e.id)).toEqual([5]);
   });
 });
 

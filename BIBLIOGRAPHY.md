@@ -23,7 +23,7 @@ Annotated bibliography, Chicago style (bibliography form). Page numbers in the c
 - Hack, Garrett. "Soften Hard Edges with a Side Bead." *Fine Woodworking*, no. 134 (January/February 1999). https://finewoodworking.com/1999/02/01/soften-hard-edges-with-a-side-bead.
   - Used for: a side bead is a bead at the board edge set off by a quirk, a flat-bottomed groove on its inner side; beading planes cut it quickly on straight runs.
 - Heathcott. *Plane* (centre bead). Sheffield, England, circa 1829–1849. Artifact no. 2004.1639. Ingenium, Canada's Museums of Science and Innovation, Ottawa. https://collection.ingenium.ca/item/2004.1639.001.
-  - Used for: a centre-bead plane cuts a bead with a quirk on each side and has no fence of its own; this one had a fence added so it could cut a side bead.
+  - Used for: a center-bead plane cuts a bead with a quirk on each side and has no fence of its own; this one had a fence added so it could cut a side bead.
 - Houghton, Bill, et al. "Some Wood Plane Questions." WoodCentral forums, September 24, 2007. https://www.woodcentral.com/forums/topic/3114727/some-wood-plane-questions.
   - Used for: bead-and-quirk planes with a central fence and a bead on each side, so a bead can be cut with the grain whichever way it runs.
 - Pavlak, Bill. "Four Hand-Tool Approaches to Side Beads." *Fine Woodworking*, no. 316 (March/April 2025). Posted November 15, 2023; updated February 20, 2025. https://www.finewoodworking.com/2025/02/20/cutting-side-beads.

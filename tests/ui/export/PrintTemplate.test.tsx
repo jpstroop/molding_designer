@@ -3,6 +3,10 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { buildBoard } from "../../../src/core/geometry/board";
+import type { Element as ProfileElement } from "../../../src/core/element";
+import { NO_CENTER } from "../../../src/core/sides";
+import { patchCenter } from "../../../src/core/sides";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
 import type { ElementInput } from "../../../src/core/element";
@@ -11,18 +15,30 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { START } from "../../../src/ui/state/designer";
 
-function template(inputs: ReadonlyArray<ElementInput> | undefined): HTMLElement {
+function template(
+  inputs: ReadonlyArray<ElementInput> | undefined,
+  right?: ReadonlyArray<ElementInput>,
+  center: ProfileElement = patchCenter(NO_CENTER, { w: 0.5 }),
+): HTMLElement {
   const els = inputs === undefined ? START : createElements(inputs);
   const analysis = analyze(els, DEFAULT_NAMING_OPTIONS);
+  const r = right === undefined ? undefined : createElements(right);
   render(
     <PrintTemplate
       els={els}
       analysis={analysis}
+      board={buildBoard(els, r, center)}
       codes={codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis)}
     />,
   );
   return screen.getByRole("region", { name: "Printable template" });
 }
+
+const START_INPUTS: ReadonlyArray<ElementInput> = [
+  { type: "fillet", w: 0.1875, step: -0.0625 },
+  { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
+  { type: "fillet", w: 0.1875, step: -0.0625 },
+];
 
 describe("PrintTemplate", () => {
   it("shows the name, code, measures, calibration bar and element table", () => {
@@ -43,13 +59,43 @@ describe("PrintTemplate", () => {
   it("draws the profile full size, in inches, with its dimensions", () => {
     template(undefined);
     const svg = screen.getByRole("img", { name: /^Full-size profile/ });
-    expect(svg.getAttribute("width")).toBe("2.725in");
-    expect(svg.getAttribute("viewBox")).toBe("0 0 2.725 1.8375");
+    expect(svg.getAttribute("width")).toBe("3.175in");
+    expect(svg.getAttribute("viewBox")).toBe("0 0 3.175 1.9875");
     expect(svg.querySelector("g")?.getAttribute("transform")).toBeNull();
-    expect(svg.querySelector(".t-profile")?.getAttribute("d")).toMatch(/^M0\.30 /);
+    expect(svg.querySelector(".t-profile")?.getAttribute("d")).toMatch(/^M0\.60 /);
     const labels = [...svg.querySelectorAll(".t-label")];
     expect(labels.map((l) => l.textContent)).toEqual(["1 1⁄8″ on", "11⁄16″ down"]);
     expect(labels[1]?.getAttribute("text-anchor")).toBe("start");
+  });
+
+  it("draws a 1⁄16″ grid from the board edge and the face, heavier every 1⁄4″ and inch", () => {
+    template(undefined);
+    const svg = screen.getByRole("img", { name: /^Full-size profile/ });
+    const lines = [...svg.querySelectorAll(".t-grid path")];
+    const weights = lines.map((l) => l.getAttribute("class"));
+    expect(weights[0]).toBe("t-g16");
+    expect(weights.at(-1)).toBe("t-gin");
+    expect(weights.indexOf("t-g4")).toBeGreaterThan(weights.lastIndexOf("t-g16"));
+    const inch = lines.filter((l) => l.getAttribute("class") === "t-gin");
+    expect(inch.map((l) => l.getAttribute("d"))).toEqual([
+      "M0.60 1.24 L0.60 0.05",
+      "M1.60 1.24 L1.60 0.05",
+      "M0.35 0.30 L2.13 0.30",
+    ]);
+    const text = (l: globalThis.Element): string | null => l.textContent;
+    const labels = [...svg.querySelectorAll(".t-glab")];
+    expect(labels.map(text)).toEqual(["0″", "1⁄2″", "1″", "1 1⁄2″", "0″", "1⁄2″"]);
+    expect(labels.map((l) => l.getAttribute("text-anchor"))).toEqual([
+      "middle",
+      "middle",
+      "middle",
+      "middle",
+      "end",
+      "end",
+    ]);
+    const mirror = screen.getByRole("img", { name: /^Mirror image/ });
+    const side = [...mirror.querySelectorAll(".t-glab")].at(-1);
+    expect(side?.getAttribute("text-anchor")).toBe("start");
   });
 
   it("draws a mirror image for the other end of the board, with readable labels", () => {
@@ -57,14 +103,30 @@ describe("PrintTemplate", () => {
     const plain = screen.getByRole("img", { name: /^Full-size profile/ });
     const mirror = screen.getByRole("img", { name: /^Mirror image/ });
     expect(mirror.querySelector("g")?.getAttribute("transform")).toBe(
-      "translate(2.725 0) scale(-1 1)",
+      "translate(3.175 0) scale(-1 1)",
     );
     const x = (svg: Element, i: number): number =>
       Number(svg.querySelectorAll(".t-label")[i]?.getAttribute("x"));
-    expect(x(mirror, 0)).toBeCloseTo(2.725 - x(plain, 0));
-    expect(x(mirror, 1)).toBeCloseTo(2.725 - x(plain, 1));
+    expect(x(mirror, 0)).toBeCloseTo(3.175 - x(plain, 0));
+    expect(x(mirror, 1)).toBeCloseTo(3.175 - x(plain, 1));
     expect(mirror.querySelectorAll(".t-label")[1]?.getAttribute("text-anchor")).toBe("end");
     expect(screen.getByText("Mirror image, for the other end of the board.")).toBeTruthy();
+  });
+
+  it("draws a two-sided board between its edges, with its overall width", () => {
+    template(undefined, START_INPUTS);
+    const svg = screen.getByRole("img", { name: /^Full-size profile/ });
+    expect(svg.querySelectorAll(".t-profile")).toHaveLength(3);
+    expect(svg.querySelectorAll(".t-edge")).toHaveLength(2);
+    expect(svg.querySelector(".t-label")?.textContent).toBe("2 3⁄4″ wide");
+    expect(svg.querySelector(".t-face")).toBeNull();
+  });
+
+  it("draws a center element that stands above the sides, with room above it", () => {
+    template(START_INPUTS, START_INPUTS, patchCenter(NO_CENTER, { type: "bead" }));
+    const svg = screen.getByRole("img", { name: /^Full-size profile/ });
+    expect(svg.querySelectorAll(".t-profile")).toHaveLength(3);
+    expect(svg.querySelector(".t-label")?.textContent).toBe("2 1⁄2″ wide");
   });
 
   it("gives both codes when the step letters change it", () => {

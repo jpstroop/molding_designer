@@ -2,20 +2,24 @@ import { render } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { buildProfile } from "../../../src/core/geometry/build";
+import type { Element } from "../../../src/core/element";
+import { createElements } from "../../../src/core/element";
+import { buildBoard } from "../../../src/core/geometry/board";
+import { NO_CENTER } from "../../../src/core/sides";
+import { patchCenter } from "../../../src/core/sides";
 import { Board } from "../../../src/ui/drawing/Board";
 import { boardBase } from "../../../src/ui/drawing/Board";
 import { grid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/designer";
 
-function board(empty: boolean): SVGSVGElement {
-  const profile = buildProfile(empty ? [] : START);
-  const v = viewport(profile, 100);
+function board(empty: boolean, right?: ReadonlyArray<Element>): SVGSVGElement {
+  const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
+  const v = viewport(b, 100);
   const g = grid(v);
   const { container } = render(
     <svg>
-      <Board v={v} lines={g.lines} labels={g.labels} profile={profile} empty={empty} />
+      <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={empty} />
     </svg>,
   );
   return container.querySelector("svg") as SVGSVGElement;
@@ -32,11 +36,25 @@ describe("Board", () => {
   it("leaves out the chord for an empty profile", () => {
     expect(board(true).querySelector(".chord")).toBeNull();
   });
+
+  it("draws both edges, both chords and the walls of a two-sided board", () => {
+    const svg = board(false, START);
+    expect(svg.querySelectorAll(".edge")).toHaveLength(2);
+    expect(svg.querySelector(".face")).toBeNull();
+    expect(svg.querySelectorAll(".chord")).toHaveLength(2);
+    expect(svg.querySelectorAll(".wall").length).toBeGreaterThan(2);
+    expect(svg.querySelector(".wood")?.getAttribute("d")).toMatch(/Z$/);
+  });
+
+  it("leaves out a chord too short to see", () => {
+    const tiny = createElements([{ type: "fillet", w: 0.03125 }]);
+    expect(board(false, tiny).querySelectorAll(".chord")).toHaveLength(1);
+  });
 });
 
 describe("boardBase", () => {
   it("is the bottom of the drawing in the profile's coordinates", () => {
-    const v = viewport({ width: 1, depth: 0.25, endY: 0.25 }, 100);
+    const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 100);
     expect(boardBase(v)).toBe(-0.75);
   });
 });

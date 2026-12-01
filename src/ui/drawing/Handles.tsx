@@ -19,16 +19,19 @@ export interface HandleAxis {
 }
 
 /**
- * Width and height handles on the selected element's box: the width handle on its inner (right)
- * side, the height handle on its bottom edge, which is the edge a larger height moves.
+ * Width and height handles on the selected element's box: the width handle on its inner side (the
+ * right, or the left on the mirrored right side of the board), the height handle on its bottom
+ * edge, which is the edge a larger height moves.
  */
 export function Handles({
   e,
   box,
+  mirrored,
   onStart,
 }: {
   e: Element;
   box: PixelBox;
+  mirrored: boolean;
   onStart: (handle: HandleAxis, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {
   const midX = (box.x0 + box.x1) / 2;
@@ -37,7 +40,7 @@ export function Handles({
     <g className="handles">
       <rect
         className="handle handle-w"
-        x={box.x1 - SIZE / 2}
+        x={(mirrored ? box.x0 : box.x1) - SIZE / 2}
         y={midY - SIZE / 2}
         width={SIZE}
         height={SIZE}

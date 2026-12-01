@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { Element } from "../../core/element";
-import type { Profile } from "../../core/geometry/build";
+import type { Board } from "../../core/geometry/board";
+import { boardOutline } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { lineTo } from "../../core/geometry/svgPath";
 import { pathCommands } from "../../core/geometry/svgPath";
@@ -13,7 +14,7 @@ import { dimensionsText } from "../summary/dimensions";
 import { cardBrief } from "../sequence/cardBrief";
 
 /** Room around the drawing, in inches, for the dimension lines and labels. */
-const PAD = { left: 0.3, top: 0.3, right: 0.9, bottom: 0.6 };
+const PAD = { left: 0.6, top: 0.3, right: 1.05, bottom: 0.75 };
 /** How far the wood is drawn below the deepest point, and the face past the profile. */
 const BELOW = 0.25;
 const PAST_FACE = 0.4;
@@ -57,37 +58,144 @@ function Calibration(): JSX.Element {
   );
 }
 
+/** How far the grid runs past the board edge and above the highest point, in inches. */
+const GRID_MARGIN = 0.25;
+/** The grid labels' size, and their gap from the grid. */
+const GRID_FONT = 0.075;
+const GRID_GAP = 0.05;
+
+type GridWeight = "t-g16" | "t-g4" | "t-gin";
+
+const RANK: Readonly<Record<GridWeight, number>> = { "t-g16": 0, "t-g4": 1, "t-gin": 2 };
+
+function gridWeight(sixteenths: number): GridWeight {
+  if (sixteenths % 16 === 0) return "t-gin";
+  return sixteenths % 4 === 0 ? "t-g4" : "t-g16";
+}
+
 /**
- * The profile at 1:1 with its board edge, face and overall dimensions. Mirrored, it reads as the
- * profile seen from the other end of the board; the labels stay readable.
+ * A 1⁄16″ grid measured from the board edge and the face, as on screen, with
+ * heavier lines every 1⁄4″ and every inch, lightest first so heavier lines draw on top.
+ */
+function TemplateGrid({
+  f,
+  edge,
+  face,
+  x1,
+  y0,
+  y1,
+}: {
+  f: Frame;
+  edge: number;
+  face: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}): JSX.Element {
+  const lines: Array<{ readonly w: GridWeight; readonly d: string }> = [];
+  const x0 = edge - GRID_MARGIN;
+  for (let i = Math.ceil((x0 - edge) * 16); i <= Math.floor((x1 - edge) * 16); i++) {
+    const x = edge + i / 16;
+    lines.push({
+      w: gridWeight(i),
+      d: polylineData(f, [
+        [x, y0],
+        [x, y1],
+      ]),
+    });
+  }
+  for (let j = Math.ceil((y0 - face) * 16); j <= Math.floor((y1 - face) * 16); j++) {
+    const y = face + j / 16;
+    lines.push({
+      w: gridWeight(j),
+      d: polylineData(f, [
+        [x0, y],
+        [x1, y],
+      ]),
+    });
+  }
+  lines.sort((a, b) => RANK[a.w] - RANK[b.w]);
+  return (
+    <g className="t-grid">
+      {lines.map((l) => (
+        <path key={l.d} className={l.w} d={l.d} />
+      ))}
+    </g>
+  );
+}
+
+/** One grid label: where it sits in the figure's coordinates, before any mirroring. */
+interface GridLabel {
+  readonly x: number;
+  readonly y: number;
+  readonly text: string;
+  readonly side: boolean;
+}
+
+/**
+ * Labels every 1⁄2″ on the grid, as on screen: the distance from the board edge under the grid,
+ * and the depth below the face beside it.
+ */
+function gridLabels(
+  edge: number,
+  face: number,
+  x1: number,
+  y0: number,
+  X: (x: number) => number,
+  Y: (y: number) => number,
+): ReadonlyArray<GridLabel> {
+  const out: Array<GridLabel> = [];
+  const below = Y(y0) + GRID_GAP + GRID_FONT;
+  for (let i = 0; i <= Math.floor((x1 - edge) * 2); i++) {
+    out.push({ x: X(edge + i / 2), y: below, text: frac(i / 2), side: false });
+  }
+  const beside = X(edge - GRID_MARGIN) - GRID_GAP;
+  for (let j = 0; j >= Math.ceil((y0 - face) * 2); j--) {
+    out.push({ x: beside, y: Y(face + j / 2) + GRID_FONT / 3, text: frac(-j / 2), side: true });
+  }
+  return out;
+}
+
+/** Where the drawn board ends on the right: its right edge, or a little past a one-sided face. */
+function boardEnd(board: Board): number {
+  return board.right === undefined ? board.left.endX + PAST_FACE : board.right.start[0];
+}
+
+/**
+ * The board at 1:1 with its edges, face and overall dimensions. Mirrored, it reads as the board
+ * seen from the other end; the labels stay readable.
  */
 function ProfileFigure({
-  profile,
+  board,
   name,
   mirrored,
 }: {
-  profile: Profile;
+  board: Board;
   name: string;
   mirrored: boolean;
 }): JSX.Element {
-  const x0 = profile.start[0];
-  const faceEnd = profile.endX + PAST_FACE;
-  const width = n(PAD.left + faceEnd - x0 + PAD.right);
-  const height = n(PAD.top + profile.endY + BELOW + PAD.bottom);
-  const f: Frame = { scale: 1, ox: PAD.left - x0, oy: PAD.top + profile.endY };
+  const { left, right } = board;
+  const x0 = left.start[0];
+  const xEnd = boardEnd(board);
+  const lowest = board.endY - board.depth;
+  const base = lowest - BELOW;
+  const width = n(PAD.left + xEnd - x0 + PAD.right);
+  const height = n(PAD.top + board.rise + board.endY - base + PAD.bottom);
+  const f: Frame = { scale: 1, ox: PAD.left - x0, oy: PAD.top + board.rise + board.endY };
   const X = (x: number): number => n(f.ox + x);
   const Y = (y: number): number => n(f.oy - y);
   const M = (x: number): number => (mirrored ? n(width - x) : x);
-  const base = -BELOW;
   const wood = [
-    polylineData(f, [[x0, base], profile.start]),
-    pathCommands(f, profile.path),
-    lineTo(f, [faceEnd, profile.endY]),
-    lineTo(f, [faceEnd, base]),
+    polylineData(f, [[x0, base], left.start]),
+    pathCommands(f, boardOutline(board) ?? left.path),
+    ...(right === undefined ? [lineTo(f, [xEnd, left.endY])] : []),
+    lineTo(f, [xEnd, base]),
     "Z",
   ].join(" ");
-  const dimY = Y(base) + 0.2;
-  const dimX = X(faceEnd) + 0.25;
+  const dimRight = right === undefined ? left.endX : xEnd;
+  const dimY = Y(base) + GRID_GAP + GRID_FONT + 0.15;
+  const labels = gridLabels(x0, board.endY, xEnd, base, X, Y);
+  const dimX = X(xEnd) + 0.25;
   return (
     <svg
       className="template-profile"
@@ -99,51 +207,78 @@ function ProfileFigure({
     >
       <g transform={mirrored ? `translate(${width} 0) scale(-1 1)` : undefined}>
         <path className="t-wood" d={wood} />
-        <path
-          className="t-face"
-          d={polylineData(f, [
-            [profile.endX, profile.endY],
-            [faceEnd, profile.endY],
-          ])}
+        <TemplateGrid
+          f={f}
+          edge={x0}
+          face={board.endY}
+          x1={xEnd}
+          y0={base}
+          y1={board.endY + board.rise + GRID_MARGIN}
         />
-        <path className="t-profile" d={runData(f, profile.path)} />
-        <path className="t-edge" d={polylineData(f, [[x0, base], profile.start])} />
-        <line className="t-dim" x1={X(x0)} x2={X(profile.endX)} y1={dimY} y2={dimY} />
+        {right === undefined && (
+          <path
+            className="t-face"
+            d={polylineData(f, [
+              [left.endX, left.endY],
+              [xEnd, left.endY],
+            ])}
+          />
+        )}
+        <path className="t-profile" d={runData(f, left.path)} />
+        {board.center.length > 0 && <path className="t-profile" d={runData(f, board.center)} />}
+        {right !== undefined && <path className="t-profile" d={runData(f, right.path)} />}
+        <path className="t-edge" d={polylineData(f, [[x0, base], left.start])} />
+        {right !== undefined && (
+          <path className="t-edge" d={polylineData(f, [[xEnd, base], right.start])} />
+        )}
+        <line className="t-dim" x1={X(x0)} x2={X(dimRight)} y1={dimY} y2={dimY} />
         <line className="t-dim" x1={X(x0)} x2={X(x0)} y1={dimY - 0.06} y2={dimY + 0.06} />
         <line
           className="t-dim"
-          x1={X(profile.endX)}
-          x2={X(profile.endX)}
+          x1={X(dimRight)}
+          x2={X(dimRight)}
           y1={dimY - 0.06}
           y2={dimY + 0.06}
         />
-        <line className="t-dim" x1={dimX} x2={dimX} y1={Y(0)} y2={Y(profile.endY)} />
-        <line className="t-dim" x1={dimX - 0.06} x2={dimX + 0.06} y1={Y(0)} y2={Y(0)} />
+        <line className="t-dim" x1={dimX} x2={dimX} y1={Y(lowest)} y2={Y(board.endY)} />
+        <line className="t-dim" x1={dimX - 0.06} x2={dimX + 0.06} y1={Y(lowest)} y2={Y(lowest)} />
         <line
           className="t-dim"
           x1={dimX - 0.06}
           x2={dimX + 0.06}
-          y1={Y(profile.endY)}
-          y2={Y(profile.endY)}
+          y1={Y(board.endY)}
+          y2={Y(board.endY)}
         />
       </g>
+      {labels.map((l) => (
+        <text
+          key={`${l.side ? "y" : "x"} ${l.text}`}
+          className="t-glab"
+          x={M(n(l.x))}
+          y={n(l.y)}
+          fontSize={GRID_FONT}
+          textAnchor={!l.side ? "middle" : mirrored ? "start" : "end"}
+        >
+          {l.text}
+        </text>
+      ))}
       <text
         className="t-label"
-        x={M((X(x0) + X(profile.endX)) / 2)}
+        x={M((X(x0) + X(dimRight)) / 2)}
         y={dimY + 0.2}
         fontSize={FONT}
         textAnchor="middle"
       >
-        {frac(profile.width)} on
+        {frac(dimRight - x0)} {right === undefined ? "on" : "wide"}
       </text>
       <text
         className="t-label"
         x={M(dimX + 0.1)}
-        y={(Y(0) + Y(profile.endY)) / 2 + FONT / 3}
+        y={(Y(lowest) + Y(board.endY)) / 2 + FONT / 3}
         fontSize={FONT}
         textAnchor={mirrored ? "end" : "start"}
       >
-        {frac(profile.depth)} down
+        {frac(board.depth)} down
       </text>
     </svg>
   );
@@ -158,14 +293,16 @@ function ProfileFigure({
 export function PrintTemplate({
   els,
   analysis,
+  board,
   codes,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
+  board: Board;
   codes: CodeVariants;
 }): JSX.Element {
   const { profile, naming } = analysis;
-  const tooWide = PAD.left + profile.endX + PAST_FACE - profile.start[0] + PAD.right > PAGE_WIDTH;
+  const tooWide = PAD.left + boardEnd(board) - board.left.start[0] + PAD.right > PAGE_WIDTH;
 
   return (
     <section className="print-template" aria-label="Printable template">
@@ -191,13 +328,13 @@ export function PrintTemplate({
       )}
       <div className="figures">
         <figure>
-          <ProfileFigure profile={profile} name={naming.name} mirrored={false} />
+          <ProfileFigure board={board} name={naming.name} mirrored={false} />
           <figcaption>
             This end: viewed from the rear of the plane, board edge on the left.
           </figcaption>
         </figure>
         <figure>
-          <ProfileFigure profile={profile} name={naming.name} mirrored />
+          <ProfileFigure board={board} name={naming.name} mirrored />
           <figcaption>Mirror image, for the other end of the board.</figcaption>
         </figure>
       </div>

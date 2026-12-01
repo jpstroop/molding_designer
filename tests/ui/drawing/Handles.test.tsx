@@ -10,14 +10,17 @@ import { Handles } from "../../../src/ui/drawing/Handles";
 
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 
-function handles(input: ElementInput): {
+function handles(
+  input: ElementInput,
+  mirrored = false,
+): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
 } {
   const onStart = vi.fn();
   const { container } = render(
     <svg>
-      <Handles e={createElement(input, 1)} box={BOX} onStart={onStart} />
+      <Handles e={createElement(input, 1)} box={BOX} mirrored={mirrored} onStart={onStart} />
     </svg>,
   );
   return { svg: container.querySelector("svg") as SVGSVGElement, onStart };
@@ -40,6 +43,11 @@ describe("Handles", () => {
     expect(handles({ type: "flute" }).svg.querySelector("rect.handle-h")?.getAttribute("y")).toBe(
       "65",
     );
+  });
+
+  it("puts the width handle on the left side of a mirrored element", () => {
+    const { svg } = handles({ type: "ovolo" }, true);
+    expect(svg.querySelector("rect.handle-w")?.getAttribute("x")).toBe("5");
   });
 
   it("has only a width handle for a fillet", () => {
