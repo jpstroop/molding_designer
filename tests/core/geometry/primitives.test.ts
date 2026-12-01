@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { arc } from "../../../src/core/geometry/primitives";
-import { backtrack } from "../../../src/core/geometry/primitives";
 import { bounds } from "../../../src/core/geometry/primitives";
 import { boundsDiagonal } from "../../../src/core/geometry/primitives";
 import { endInfo } from "../../../src/core/geometry/primitives";
@@ -10,7 +9,6 @@ import { endPoint } from "../../../src/core/geometry/primitives";
 import { flipY } from "../../../src/core/geometry/primitives";
 import { line } from "../../../src/core/geometry/primitives";
 import { mirrorRun } from "../../../src/core/geometry/primitives";
-import { samplePath } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 import { translate } from "../../../src/core/geometry/primitives";
 
@@ -65,21 +63,5 @@ describe("primitives", () => {
     expect(b.maxX).toBe(5);
     expect(b.minY).toBe(-1);
     expect(boundsDiagonal([arc(0, 0, 1, 1, 0, PI)])).toBeCloseTo(Math.hypot(2, 1));
-  });
-
-  it("measures how far x runs backward", () => {
-    expect(backtrack([arc(0, 0, 1, 1, PI, 0)])).toBe(0);
-    expect(backtrack([arc(0, 0, 1, 1, 0.5 * PI, -0.75 * PI)])).toBeCloseTo(1 - Math.cos(0.75 * PI));
-    expect(backtrack([line([1, 0], [0, 0])])).toBe(1);
-  });
-
-  it("samples a path from its start point", () => {
-    const pts = samplePath([line([0, 0], [1, 0]), arc(1, 1, 1, 1, -PI / 2, 0)], [0, 0]);
-    expect(pts[0]).toEqual([0, 0]);
-    expect(pts[1]).toEqual([1, 0]);
-    const last = pts[pts.length - 1] as readonly [number, number];
-    expect(last[0]).toBeCloseTo(2);
-    expect(last[1]).toBeCloseTo(1);
-    expect(pts.length).toBeGreaterThan(20);
   });
 });

@@ -9,7 +9,6 @@ import { useRef } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
-import { CATALOGUE } from "../../core/cutcheck/kit";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
@@ -112,7 +111,7 @@ export function ProfileDrawing({
     [els, draft],
   );
   const shown = useMemo(
-    () => (edit === undefined ? analysis : analyze(edit.els, DEFAULT_NAMING_OPTIONS, CATALOGUE)),
+    () => (edit === undefined ? analysis : analyze(edit.els, DEFAULT_NAMING_OPTIONS)),
     [edit, analysis],
   );
   const shownEls = edit?.els ?? els;

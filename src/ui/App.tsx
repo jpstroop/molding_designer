@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { analyze } from "../core/analysis";
-import { CATALOGUE } from "../core/cutcheck/kit";
+import { codeVariants } from "../core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../core/naming/whelan";
 import { exportDocument } from "../core/schema/v2";
 import { serializeDocument } from "../core/schema/v2";
@@ -35,10 +35,11 @@ export function App(): JSX.Element {
   const drag = useRef<DragSource | undefined>(undefined);
   const { els, selected, message } = state;
 
-  const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS, CATALOGUE), [els]);
+  const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS), [els]);
+  const codes = useMemo(() => codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis), [els, analysis]);
   const json = useMemo(
-    () => serializeDocument(exportDocument(els, DEFAULT_NAMING_OPTIONS, analysis)),
-    [els, analysis],
+    () => serializeDocument(exportDocument(els, analysis.naming.name, codes)),
+    [els, analysis, codes],
   );
   useEffect(() => {
     saveProfile(window.localStorage, json);
@@ -136,7 +137,7 @@ export function App(): JSX.Element {
           />
         </aside>
       </div>
-      <PrintTemplate els={els} analysis={analysis} />
+      <PrintTemplate els={els} analysis={analysis} codes={codes} />
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
         {message?.text}
       </p>

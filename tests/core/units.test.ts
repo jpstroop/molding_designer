@@ -3,8 +3,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { frac } from "../../src/core/units";
 import { frac32 } from "../../src/core/units";
-import { radiusLabel } from "../../src/core/units";
-import { round4 } from "../../src/core/units";
 import { snapTo } from "../../src/core/units";
 
 describe("frac", () => {
@@ -31,16 +29,8 @@ describe("frac32", () => {
   });
 });
 
-describe("radiusLabel", () => {
-  it("shows a fraction or three decimals", () => {
-    expect(radiusLabel(0.25)).toBe("R1⁄4″");
-    expect(radiusLabel(0.3)).toBe("R≈0.300″");
-  });
-});
-
 describe("rounding", () => {
-  it("rounds to four places and snaps to a step", () => {
-    expect(round4(0.123456)).toBe(0.1235);
+  it("snaps to a step", () => {
     expect(snapTo(0.2, 0.0625)).toBe(0.1875);
   });
 });

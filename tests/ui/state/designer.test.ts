@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { CATALOGUE } from "../../../src/core/cutcheck/kit";
+import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { exportDocument } from "../../../src/core/schema/v2";
@@ -94,30 +94,12 @@ describe("settings", () => {
   });
 });
 
-describe("snapAll", () => {
-  it("snaps and says how many", () => {
-    const s = run(
-      { type: "clear" },
-      { type: "insert", elementType: "ovolo", index: 0 },
-      { type: "update", id: 1, patch: { w: 0.28, h: 0.28 } },
-      { type: "snapAll" },
-    );
-    expect(s.els[0]?.w).not.toBe(0.28);
-    expect(s.message).toEqual({ text: "Snapped 1 curve to standard planes.", error: false });
-  });
-
-  it("says when there is nothing to snap", () => {
-    expect(run({ type: "snapAll" }).message?.text).toBe(
-      "Nothing to snap: every true-circle curve already matches a standard plane.",
-    );
-  });
-});
-
 describe("load", () => {
   it("loads a version 2 document", () => {
     const els = createElements([{ type: "quirk" }, { type: "ogee" }]);
     const opts = DEFAULT_NAMING_OPTIONS;
-    const text = serializeDocument(exportDocument(els, opts, analyze(els, opts, CATALOGUE)));
+    const a = analyze(els, opts);
+    const text = serializeDocument(exportDocument(els, a.naming.name, codeVariants(els, opts, a)));
     const s = run({ type: "load", text });
     expect(types(s)).toEqual(["quirk", "ogee"]);
     expect(s.selected).toBe(1);

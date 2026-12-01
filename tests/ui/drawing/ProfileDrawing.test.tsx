@@ -7,7 +7,6 @@ import { it } from "vitest";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import type { Element } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -38,7 +37,7 @@ function props(o: Options = {}): Props {
   const els = o.els ?? START;
   return {
     els,
-    analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS, CATALOGUE),
+    analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS),
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: PPI,
     dispatch: vi.fn<(action: DesignerAction) => void>(),
@@ -85,10 +84,9 @@ describe("ProfileDrawing", () => {
     expect(svg.querySelectorAll("rect.select-box")).toHaveLength(1);
   });
 
-  it("doesn't color elements by the cut check, and boxes nothing without a selection", () => {
-    const undercut = createElements([{ type: "fillet" }, { type: "bead", w: 0.25, h: 0.25 }]);
-    const { svg } = setup({ els: undercut, selected: undefined });
-    expect(segClasses(svg)).toEqual(["seg", "seg"]);
+  it("boxes nothing without a selection", () => {
+    const { svg } = setup({ selected: undefined });
+    expect(segClasses(svg)).toEqual(["seg", "seg", "seg"]);
     expect(svg.querySelector("rect.select-box")).toBeNull();
   });
 

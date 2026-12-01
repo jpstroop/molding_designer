@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { PROTOTYPE_KIT } from "../fixtures";
 import { createElements } from "../../../src/core/element";
 import { codeVariants } from "../../../src/core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -18,7 +17,7 @@ describe("codeVariants", () => {
     const both = { withSteps: "FRrF", withoutSteps: "FRF" };
     const on = DEFAULT_NAMING_OPTIONS;
     const off = { ...on, stepMods: false };
-    expect(codeVariants(STEPPED, on, analyze(STEPPED, on, PROTOTYPE_KIT))).toEqual(both);
-    expect(codeVariants(STEPPED, off, analyze(STEPPED, off, PROTOTYPE_KIT))).toEqual(both);
+    expect(codeVariants(STEPPED, on, analyze(STEPPED, on))).toEqual(both);
+    expect(codeVariants(STEPPED, off, analyze(STEPPED, off))).toEqual(both);
   });
 });

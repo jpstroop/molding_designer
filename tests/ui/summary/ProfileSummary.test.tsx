@@ -4,16 +4,13 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { ProfileSummary } from "../../../src/ui/summary/ProfileSummary";
 import { START } from "../../../src/ui/state/designer";
 
 describe("ProfileSummary", () => {
   it("shows the name, code and measures", () => {
-    render(
-      <ProfileSummary analysis={analyze(START, DEFAULT_NAMING_OPTIONS, CATALOGUE)} count={3} />,
-    );
+    render(<ProfileSummary analysis={analyze(START, DEFAULT_NAMING_OPTIONS)} count={3} />);
     expect(screen.getByText("FILLET and REVERSE OGEE with FILLET")).toBeTruthy();
     expect(screen.getByText("(FRF)")).toBeTruthy();
     expect(screen.getByText(/^Cuts .* · 3 elements$/)).toBeTruthy();

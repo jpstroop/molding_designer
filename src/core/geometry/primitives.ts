@@ -43,7 +43,6 @@ export interface Bounds {
 }
 
 const HALF_PI = Math.PI / 2;
-const MAX_SAMPLE_STEP = Math.PI / 48;
 
 /** A straight segment from `from` to `to`. */
 export function line(from: Point, to: Point): Line {
@@ -150,34 +149,4 @@ export function bounds(prims: ReadonlyArray<Primitive>, extra: ReadonlyArray<Poi
 export function boundsDiagonal(prims: ReadonlyArray<Primitive>): number {
   const b = bounds(prims);
   return Math.hypot(b.maxX - b.minX, b.maxY - b.minY);
-}
-
-/** The furthest x runs backward along primitives: how far anything is undercut. */
-export function backtrack(prims: ReadonlyArray<Primitive>): number {
-  let maxX = -Infinity;
-  let worst = 0;
-  const take = (x: number): void => {
-    worst = Math.max(worst, maxX - x);
-    maxX = Math.max(maxX, x);
-  };
-  for (const p of prims) {
-    take(startPoint(p)[0]);
-    if (p.kind === "arc") for (const t of crossings(p.t0, p.t1, Math.PI)) take(arcPoint(p, t)[0]);
-    take(endPoint(p)[0]);
-  }
-  return worst;
-}
-
-/** Points along a primitive, excluding its start point, for drawing and export. */
-export function sampleAfterStart(p: Primitive): ReadonlyArray<Point> {
-  if (p.kind === "line") return [p.to];
-  const n = Math.max(2, Math.ceil(Math.abs(p.t1 - p.t0) / MAX_SAMPLE_STEP));
-  const out: Array<Point> = [];
-  for (let i = 1; i <= n; i++) out.push(arcPoint(p, p.t0 + ((p.t1 - p.t0) * i) / n));
-  return out;
-}
-
-/** Points along a run of primitives, starting with its start point. */
-export function samplePath(prims: ReadonlyArray<Primitive>, start: Point): ReadonlyArray<Point> {
-  return [start, ...prims.flatMap(sampleAfterStart)];
 }

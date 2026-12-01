@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import { downloadName } from "./download";
-import { downloadText } from "./download";
+import { downloadJson } from "./download";
+import { jsonName } from "./download";
 
 /**
  * Printing the template and saving the profile as JSON.
@@ -32,7 +32,7 @@ export function ExportButtons({
         disabled={empty}
         title="Save the profile as a file you can open again later"
         onClick={() => {
-          downloadText(json, downloadName(code, "json"), "application/json");
+          downloadJson(json, jsonName(code));
         }}
       >
         Save JSON

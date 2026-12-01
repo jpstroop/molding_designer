@@ -1,4 +1,3 @@
-import type { Analysis } from "../analysis";
 import type { Element } from "../element";
 import type { ElementInput } from "../element";
 import type { ElementType } from "../element";
@@ -8,9 +7,7 @@ import { ELEMENT_TYPES } from "../element";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
-import type { NamingOptions } from "../naming/whelan";
 import type { CodeVariants } from "../naming/codes";
-import { codeVariants } from "../naming/codes";
 import { paramSpecs } from "../params";
 import type { V1Quirk } from "./migrate-v1";
 import { migrateV1 } from "./migrate-v1";
@@ -58,22 +55,21 @@ function exportElement(e: Element, k: number): ExportedElement {
 }
 
 /**
- * The version 2 document for a profile, named by its analysis with `opts`. Both codes are
- * written: naming steps as raised or dropped (Whelan p. 395) is the only option that changes the
- * code.
+ * The version 2 document for a profile with its name and both codes, with and without the raised
+ * and dropped letters: naming steps (Whelan p. 395) is the only option that changes the code.
  */
 export function exportDocument(
   els: ReadonlyArray<Element>,
-  opts: NamingOptions,
-  a: Analysis,
+  name: string,
+  codes: CodeVariants,
 ): ProfileDocument {
   return {
     format: "molding-profile",
     version: 2,
     units: "in",
     whelan: {
-      name: a.naming.name,
-      codes: codeVariants(els, opts, a),
+      name,
+      codes,
     },
     elements: els.map(exportElement),
   };

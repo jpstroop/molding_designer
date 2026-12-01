@@ -7,16 +7,13 @@ import type { ElementType } from "../../../src/core/element";
 import { allowedModifiers } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { ELEMENT_TYPES } from "../../../src/core/element";
-import { chordGeometry } from "../../../src/core/geometry/elements";
 import { elementShape } from "../../../src/core/geometry/elements";
 import { lyingSagitta } from "../../../src/core/geometry/elements";
 import { softBlendRadius } from "../../../src/core/geometry/elements";
 import type { Primitive } from "../../../src/core/geometry/primitives";
 import { arc } from "../../../src/core/geometry/primitives";
-import { backtrack } from "../../../src/core/geometry/primitives";
 import { endInfo } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
-import { samplePath } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 import { translate } from "../../../src/core/geometry/primitives";
 
@@ -64,17 +61,11 @@ describe("geometry invariants", () => {
 
   it("has only finite points", () => {
     for (const e of elements) {
-      for (const p of samplePath(elementShape(e, undefined), [0, 0])) {
-        expect(Number.isFinite(p[0]) && Number.isFinite(p[1])).toBe(true);
+      for (const prim of elementShape(e, undefined)) {
+        for (const p of [startPoint(prim), endPoint(prim)]) {
+          expect(Number.isFinite(p[0]) && Number.isFinite(p[1])).toBe(true);
+        }
       }
-    }
-  });
-
-  it("runs backward only for a bead or flute taller than a half circle", () => {
-    for (const e of elements) {
-      const back = backtrack(elementShape(e, undefined)) > CONFIG.undercutIn;
-      const tall = (e.type === "bead" || e.type === "flute") && e.h > e.w / 2;
-      expect(back).toBe(back && tall);
     }
   });
 
@@ -237,12 +228,6 @@ describe("quirk", () => {
 });
 
 describe("shape helpers", () => {
-  it("chord geometry of a half circle", () => {
-    const g = chordGeometry(0.5, 0.25);
-    expect(g.r).toBeCloseTo(0.25);
-    expect(g.deg).toBeCloseTo(180);
-  });
-
   it("lying sagitta and soft blend radius", () => {
     expect(lyingSagitta(0.5, 0.1)).toBeCloseTo(0.05);
     expect(lyingSagitta(0.5, 1)).toBeCloseTo(0.125);

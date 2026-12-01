@@ -4,9 +4,9 @@ export function fileStem(code: string): string {
   return compact === "" || code === "none" ? "molding" : compact;
 }
 
-/** A download's file name, such as `FRF.json`. */
-export function downloadName(code: string, extension: string): string {
-  return `${fileStem(code)}.${extension}`;
+/** The saved profile's file name, such as `FRF.json`. */
+export function jsonName(code: string): string {
+  return `${fileStem(code)}.json`;
 }
 
 /** The page title while printing, which browsers use to name a saved PDF: `FRF_profile`. */
@@ -14,9 +14,9 @@ export function printTitle(code: string): string {
   return `${fileStem(code)}_profile`;
 }
 
-/** Saves text as a file through a temporary object URL. */
-export function downloadText(text: string, name: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+/** Saves JSON text as a file through a temporary object URL. */
+export function downloadJson(text: string, name: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

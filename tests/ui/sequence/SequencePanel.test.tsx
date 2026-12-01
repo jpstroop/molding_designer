@@ -6,7 +6,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { CATALOGUE } from "../../../src/core/cutcheck/kit";
 import type { Element } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
@@ -26,7 +25,7 @@ function setup(
   render(
     <SequencePanel
       els={els}
-      analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS, CATALOGUE)}
+      analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS)}
       selected={START[1]?.id}
       dispatch={dispatch}
       drag={drag}

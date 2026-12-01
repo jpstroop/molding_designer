@@ -33,18 +33,7 @@ export function frac32(v: number): string {
   return (whole !== 0 ? `${whole} ` : "") + `${n % 32}⁄32″`;
 }
 
-/** Rounds to four decimal places, the precision of exported measures. */
-export function round4(v: number): number {
-  return Math.round(v * 10000) / 10000;
-}
-
 /** Rounds to the nearest multiple of `step`. */
 export function snapTo(v: number, step: number): number {
   return Math.round(v / step) * step;
-}
-
-/** Formats a radius as R plus a fraction, or R≈ and three decimals when it isn't a sixteenth. */
-export function radiusLabel(r: number): string {
-  const n = r * 16;
-  return Math.abs(n - Math.round(n)) < 0.02 ? "R" + frac(r) : `R≈${r.toFixed(3)}″`;
 }

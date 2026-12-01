@@ -15,7 +15,7 @@ interface Options {
   readonly input?: ElementInput;
   readonly k?: number;
   readonly count?: number;
-  readonly naming?: ReadonlyArray<NamingNote>;
+  readonly notes?: ReadonlyArray<NamingNote>;
   readonly selected?: boolean;
   readonly collapsed?: boolean;
   readonly over?: boolean;
@@ -46,7 +46,7 @@ function card(o: Options = {}): {
       count={o.count ?? 3}
       label="OVOLO"
       code="V"
-      naming={o.naming ?? []}
+      notes={o.notes ?? []}
       selected={o.selected ?? false}
       collapsed={o.collapsed ?? false}
       onToggle={spies.onToggle}
@@ -119,8 +119,8 @@ describe("ElementCard header", () => {
 });
 
 describe("ElementCard notes", () => {
-  it("shows naming notes with their fixes, and no cut notes", () => {
-    const { dispatch } = card({ naming: NAMING });
+  it("shows naming notes with their fixes", () => {
+    const { dispatch } = card({ notes: NAMING });
     const notes = screen.getAllByRole("listitem");
     expect(notes.map((n) => n.className)).toEqual(["note level-warn", "note level-info"]);
     expect(notes.map((n) => n.textContent)).toEqual(["!Naming warning.Fix it", "iNaming info."]);
@@ -174,7 +174,7 @@ describe("ElementCard controls", () => {
 
 describe("ElementCard collapsed", () => {
   it("shows one line of values with the worst note level", () => {
-    const { article } = card({ input: { type: "fillet" }, collapsed: true, naming: NAMING });
+    const { article } = card({ input: { type: "fillet" }, collapsed: true, notes: NAMING });
     expect(within(article).queryByLabelText("Width")).toBeNull();
     expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ! 2 notes");
     expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-warn");
@@ -187,7 +187,7 @@ describe("ElementCard collapsed", () => {
     const { article } = card({
       input: { type: "fillet" },
       collapsed: true,
-      naming: [{ level: "info", text: "One." }],
+      notes: [{ level: "info", text: "One." }],
     });
     expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · i 1 note");
   });

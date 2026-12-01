@@ -75,7 +75,7 @@ export function SequencePanel({
           count={els.length}
           label={naming.labels[k] ?? ""}
           code={naming.codes[k] ?? ""}
-          naming={naming.notes[k] ?? []}
+          notes={naming.notes[k] ?? []}
           selected={e.id === selected}
           collapsed={collapsed.has(e.id)}
           onToggle={() => {

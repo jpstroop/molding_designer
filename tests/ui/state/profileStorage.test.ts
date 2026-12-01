@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { CATALOGUE } from "../../../src/core/cutcheck/kit";
+import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { exportDocument } from "../../../src/core/schema/v2";
@@ -34,7 +34,8 @@ describe("profile storage", () => {
   it("round-trips a profile", () => {
     const els = createElements([{ type: "quirk" }, { type: "ogee", w: 0.75 }]);
     const opts = DEFAULT_NAMING_OPTIONS;
-    const text = serializeDocument(exportDocument(els, opts, analyze(els, opts, CATALOGUE)));
+    const a = analyze(els, opts);
+    const text = serializeDocument(exportDocument(els, a.naming.name, codeVariants(els, opts, a)));
     const s = memory();
     expect(saveProfile(s, text)).toBe(true);
     expect(s.getItem(PROFILE_STORAGE_KEY)).toBe(text);

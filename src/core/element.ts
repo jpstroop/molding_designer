@@ -136,7 +136,7 @@ export interface ElementInput {
   readonly fi?: boolean;
 }
 
-/** A change to an element, as applied by a fix or a snap. */
+/** A change to an element, as applied by an edit or a naming note's fix. */
 export type ElementPatch = Partial<Omit<Element, "id">>;
 
 /** True when the element has modifier `m` and the modifier is valid for its type. */

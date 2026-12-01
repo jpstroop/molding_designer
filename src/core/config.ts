@@ -15,16 +15,8 @@ export const CONFIG = {
   nearHorizontalDeg: 25,
   /** A step continues a vertical end when a junction tangent is within this of the step. */
   continuationDeg: 15,
-  /** How far x may run backward along an element before it counts as an undercut. */
-  undercutIn: 0.003,
-  /** Snipes bills and hollows reach about this much of a bead (Bickford 2010). */
-  beadReachDeg: 150,
-  /** Without rabbets, a snipes bill can define a fillet up to this wide. */
-  narrowFilletIn: 0.125,
   /** Where a beak's convex arc meets its concave arc, as a fraction of its width. */
   beakSplit: 0.45,
-  /** The arc a soft astragal's blend covers, for the cut check. */
-  softBlendDeg: 70,
   /** Smallest width, rise or radius the geometry accepts. */
   minDimension: 0.001,
   /** Smallest height of a chord arc (bead, flute, scotia, beak, gothic bead). */

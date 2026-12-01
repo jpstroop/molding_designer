@@ -12,12 +12,6 @@ import { translate } from "./primitives";
 
 const PI = Math.PI;
 
-/** Radius and arc extent (degrees) of a circular arc with chord w and sagitta h. */
-export function chordGeometry(w: number, h: number): { readonly r: number; readonly deg: number } {
-  const r = ((w * w) / 4 + h * h) / (2 * h);
-  return { r, deg: (2 * Math.atan2(w / 2, r - h) * 180) / PI };
-}
-
 /** Sagitta of each hump of a lying ogee of width w and crest-to-trough h. */
 export function lyingSagitta(w: number, h: number): number {
   return Math.min(Math.max(h / 2, CONFIG.minLyingSagitta), w / 4);

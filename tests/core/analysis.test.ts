@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../src/core/analysis";
 import { PROTOTYPE_KIT } from "./fixtures";
-import type { Kit } from "../../src/core/cutcheck/kit";
+import type { JSONObject } from "../../src/core/json";
 import type { ElementInput } from "../../src/core/element";
 import type { ElementType } from "../../src/core/element";
 import type { ShapeModifier } from "../../src/core/element";
@@ -19,7 +19,6 @@ import { NAMING_CASES } from "./fixtures";
 import { NAMING_OPTIONS } from "./fixtures";
 import { fromAnalysis } from "./fixtures";
 import { fromPrototype } from "./fixtures";
-import { knownDifferences } from "./fixtures";
 import { measuresOf } from "./fixtures";
 
 interface Junction {
@@ -32,7 +31,7 @@ interface Harness {
     ref: object,
     els: ReadonlyArray<ElementInput>,
     opts: NamingOptions,
-    kit: Kit,
+    kit: JSONObject,
   ): PrototypeDocument;
   junctions(ref: object, els: ReadonlyArray<ElementInput>): ReadonlyArray<Junction>;
 }
@@ -128,8 +127,8 @@ describe("differential: the fixtures name and check as the prototype's exports s
       expect(golden).toBeDefined();
       const ref = golden?.doc as PrototypeDocument;
       const els = createElements(c.elements);
-      const a = analyze(els, NAMING_OPTIONS, PROTOTYPE_KIT);
-      expect(fromAnalysis(els, a)).toEqual(fromPrototype(ref, knownDifferences(els, a)));
+      const a = analyze(els, NAMING_OPTIONS);
+      expect(fromAnalysis(els, a)).toEqual(fromPrototype(ref));
       if (KNOWN_MEASURE_DIFFERENCES[c.expectedCode] === undefined) {
         const m = measuresOf(a);
         expect(Math.abs(m.widthOn - ref.overall.widthOn)).toBeLessThan(0.005);
@@ -150,11 +149,11 @@ describe("differential: generated profiles name and check as the prototype does"
       if (quirkBesideEllipse(inputs)) continue;
       if (harness.junctions(ref, inputs).some((j) => j.close.length > 0)) continue;
       const els = createElements(inputs);
-      const a = analyze(els, DEFAULT_NAMING_OPTIONS, PROTOTYPE_KIT);
+      const a = analyze(els, DEFAULT_NAMING_OPTIONS);
       const oracle = harness.exportDoc(ref, inputs, DEFAULT_NAMING_OPTIONS, PROTOTYPE_KIT);
       expect({ inputs, ...fromAnalysis(els, a, notNew) }).toEqual({
         inputs,
-        ...fromPrototype(oracle, knownDifferences(els, a), notNew),
+        ...fromPrototype(oracle, notNew),
       });
       const m = measuresOf(a);
       expect(Math.abs(m.widthOn - oracle.overall.widthOn)).toBeLessThan(0.005);

@@ -1,11 +1,7 @@
-import { assess } from "../../core/cutcheck/assess";
-import { CATALOGUE } from "../../core/cutcheck/kit";
-import { snapAll } from "../../core/cutcheck/snap";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import { createElements } from "../../core/element";
-import { buildProfile } from "../../core/geometry/build";
 import { codeErrorMessage } from "../../core/naming/fromCode";
 import { profileFromCode } from "../../core/naming/fromCode";
 import { importErrorMessage } from "../../core/schema/v2";
@@ -55,7 +51,6 @@ export type DesignerAction =
   | { readonly type: "deselect" }
   | { readonly type: "clear" }
   | { readonly type: "zoom"; readonly ppi: number }
-  | { readonly type: "snapAll" }
   | { readonly type: "load"; readonly text: string }
   | { readonly type: "seed"; readonly code: string }
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
@@ -88,16 +83,6 @@ function edit(state: DesignerState, e: SequenceEdit): DesignerState {
 
 function ok(text: string): StatusMessage {
   return { text, error: false };
-}
-
-function snapEverything(state: DesignerState): DesignerState {
-  const cut = assess(state.els, CATALOGUE, buildProfile(state.els).walls);
-  const { els, count } = snapAll(state.els, cut);
-  const text =
-    count > 0
-      ? `Snapped ${plural(count, "curve")} to standard planes.`
-      : "Nothing to snap: every true-circle curve already matches a standard plane.";
-  return { ...state, els, message: ok(text) };
 }
 
 function load(state: DesignerState, text: string): DesignerState {
@@ -197,8 +182,6 @@ function apply(
       return { ...state, els: [], selected: undefined };
     case "zoom":
       return { ...state, ppi: action.ppi };
-    case "snapAll":
-      return snapEverything(state);
     case "load":
       return load(state, action.text);
     case "seed":

@@ -4,7 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { CATALOGUE } from "../../../src/core/cutcheck/kit";
+import { codeVariants } from "../../../src/core/naming/codes";
 import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -13,7 +13,14 @@ import { START } from "../../../src/ui/state/designer";
 
 function template(inputs: ReadonlyArray<ElementInput> | undefined): HTMLElement {
   const els = inputs === undefined ? START : createElements(inputs);
-  render(<PrintTemplate els={els} analysis={analyze(els, DEFAULT_NAMING_OPTIONS, CATALOGUE)} />);
+  const analysis = analyze(els, DEFAULT_NAMING_OPTIONS);
+  render(
+    <PrintTemplate
+      els={els}
+      analysis={analysis}
+      codes={codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis)}
+    />,
+  );
   return screen.getByRole("region", { name: "Printable template" });
 }
 

@@ -20,7 +20,6 @@
   --blue-tint: #1c2940;
   --ok: #6dcc8d;
   --warn: #e3a64e;
-  --warn-line: #d9963a;
   --err: #ff7b6e;
   --info: #a9b4c4;
   --chord: #b29ce0;
@@ -51,7 +50,6 @@
   --blue-tint: #f3f7fd;
   --ok: #1f6b3a;
   --warn: #8a4b08;
-  --warn-line: #c98a2b;
   --err: #b42318;
   --info: #3e4a5c;
   --chord: #6b4fa3;
@@ -166,11 +164,6 @@ summary {
 .button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-.button.large {
-  min-height: 44px;
-  font-size: 13px;
-  padding: 0 14px;
 }
 
 /* Header */
@@ -305,48 +298,6 @@ summary {
   stroke-linejoin: round;
 }
 
-/* Planes needed (hidden for now) */
-
-.planes {
-  flex: 999 1 560px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.planes p {
-  margin: 0;
-  font-size: 12px;
-}
-.planes .summary {
-  font-size: 13px;
-  font-weight: 600;
-}
-.planes .global {
-  color: var(--warn);
-}
-.planes-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 4px 16px;
-  font-size: 13px;
-}
-.planes-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line-soft);
-}
-.planes-list .plane {
-  font-weight: 600;
-}
-.planes-list .for {
-  font: 500 12px var(--mono);
-  color: var(--muted);
-}
 .card select {
   font-size: 12px;
   font-weight: 500;
@@ -355,27 +306,6 @@ summary {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
-}
-.kit-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.kit-row .label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  width: 140px;
-}
-.kit-row .hint {
-  font-size: 11px;
-  color: var(--muted);
-  max-width: 320px;
-}
-.kit-row label {
-  font-weight: 600;
-  color: var(--muted);
 }
 
 /* Drawing */
@@ -556,41 +486,6 @@ summary {
   max-height: 900px;
   overflow: auto;
 }
-.cutcheck {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--panel-soft);
-}
-.cutcheck .top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.cutcheck label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.cutcheck p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-.cutcheck .summary {
-  font-size: 13px;
-  font-weight: 600;
-}
-.cutcheck .tools strong {
-  color: var(--ink);
-}
 .level-ok {
   color: var(--ok);
 }
@@ -602,9 +497,6 @@ summary {
 }
 .level-info {
   color: var(--info);
-}
-.cutcheck .global {
-  color: var(--warn);
 }
 .empty {
   margin: 0;
@@ -972,16 +864,6 @@ summary {
     text-align: left;
     padding: 2pt 10pt 2pt 0;
     border-bottom: 0.5pt solid #cccccc;
-  }
-  .print-template h2 {
-    margin: 10pt 0 4pt;
-    font-size: 11pt;
-  }
-  .template-planes {
-    margin: 0;
-    padding-left: 14pt;
-    columns: 2;
-    font-size: 9pt;
   }
   .print-template .foot {
     margin-top: 10pt;

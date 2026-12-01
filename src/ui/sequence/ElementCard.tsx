@@ -15,6 +15,7 @@ import { sliderText } from "./sliderValue";
 import { sliderValue } from "./sliderValue";
 import { storedValue } from "./sliderValue";
 import { GripIcon } from "../GripIcon";
+import { plural } from "../plural";
 
 type NoteLevel = NamingNote["level"];
 
@@ -74,7 +75,7 @@ export function ElementCard({
   count,
   label,
   code,
-  naming,
+  notes,
   selected,
   collapsed,
   onToggle,
@@ -90,7 +91,7 @@ export function ElementCard({
   count: number;
   label: string;
   code: string;
-  naming: ReadonlyArray<NamingNote>;
+  notes: ReadonlyArray<NamingNote>;
   selected: boolean;
   collapsed: boolean;
   onToggle: () => void;
@@ -104,7 +105,6 @@ export function ElementCard({
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
-  const notes = naming;
   const mods = allowedModifiers(e.type);
   const classes = ["card"];
   if (selected) classes.push("selected");
@@ -220,7 +220,7 @@ export function ElementCard({
           {notes.length > 0 && (
             <span className={`brief-notes level-${worst}`}>
               {" "}
-              · {MARK[worst]} {notes.length} note{notes.length === 1 ? "" : "s"}
+              · {MARK[worst]} {plural(notes.length, "note")}
             </span>
           )}
         </p>

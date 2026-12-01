@@ -2,7 +2,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { PROTOTYPE_KIT } from "../fixtures";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { codeErrorMessage } from "../../../src/core/naming/fromCode";
@@ -11,8 +10,7 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
 
 function codeOf(code: string): string {
-  return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS, PROTOTYPE_KIT)
-    .naming.code;
+  return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS).naming.code;
 }
 
 describe("profileFromCode", () => {

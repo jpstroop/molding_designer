@@ -3,23 +3,23 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { downloadName } from "../../../src/ui/export/download";
-import { downloadText } from "../../../src/ui/export/download";
+import { downloadJson } from "../../../src/ui/export/download";
+import { jsonName } from "../../../src/ui/export/download";
 import { printTitle } from "../../../src/ui/export/download";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("downloadName", () => {
+describe("jsonName", () => {
   it("names the file after the code without spaces", () => {
-    expect(downloadName("QOB", "json")).toBe("QOB.json");
-    expect(downloadName("Q O B", "json")).toBe("QOB.json");
+    expect(jsonName("QOB")).toBe("QOB.json");
+    expect(jsonName("Q O B")).toBe("QOB.json");
   });
 
   it("falls back to molding when nothing is cited", () => {
-    expect(downloadName("none", "json")).toBe("molding.json");
-    expect(downloadName("", "json")).toBe("molding.json");
+    expect(jsonName("none")).toBe("molding.json");
+    expect(jsonName("")).toBe("molding.json");
   });
 });
 
@@ -31,8 +31,8 @@ describe("printTitle", () => {
   });
 });
 
-describe("downloadText", () => {
-  it("clicks a temporary link to a blob of the given type, then frees the URL", async () => {
+describe("downloadJson", () => {
+  it("clicks a temporary link to a JSON blob, then frees the URL", async () => {
     const create = vi.fn<(blob: Blob) => string>(() => "blob:test");
     const revoke = vi.fn();
     Object.defineProperty(URL, "createObjectURL", { value: create, configurable: true });
@@ -43,7 +43,7 @@ describe("downloadText", () => {
       expect(this.href).toBe("blob:test");
       expect(this.download).toBe("QOB.json");
     });
-    downloadText("{}", "QOB.json", "application/json");
+    downloadJson("{}", "QOB.json");
     expect(click).toHaveBeenCalled();
     expect(revoke).toHaveBeenCalledWith("blob:test");
     const blob = create.mock.calls[0]?.[0];
