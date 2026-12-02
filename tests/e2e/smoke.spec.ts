@@ -188,7 +188,7 @@ test("sets a step by dragging an element up on the profile", async ({ page }) =>
 
 test("resizes the selected element with its width handle", async ({ page }) => {
   await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
-  const handle = await page.locator("rect.handle-w").boundingBox();
+  const handle = await page.locator("rect.handle-right").boundingBox();
   if (handle === null) throw new Error("The handle isn't laid out.");
   const x = handle.x + handle.width / 2;
   const y = handle.y + handle.height / 2;

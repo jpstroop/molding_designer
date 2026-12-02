@@ -245,19 +245,18 @@ describe("ProfileDrawing steps and handles", () => {
 
   it("starts a new undo step when a handle is pressed", () => {
     const { dispatch, svg } = setup();
-    fireEvent.pointerDown(svg.querySelector("rect.handle-w") as SVGRectElement, { button: 0 });
+    fireEvent.pointerDown(svg.querySelector("rect.handle-right") as SVGRectElement, { button: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
   });
 
-  it("gives the selected element width and height handles", () => {
+  it("gives the selected element handles on its sides and corners", () => {
     const { svg } = setup();
-    expect(svg.querySelector("rect.handle-w")).not.toBeNull();
-    expect(svg.querySelector("rect.handle-h")).not.toBeNull();
+    expect(svg.querySelectorAll("rect.handle")).toHaveLength(8);
   });
 
-  it("resizes with the width handle, keeping proportions with Shift or ⌘", () => {
+  it("resizes with a side handle, keeping proportions with Shift or ⌘", () => {
     const { dispatch, svg } = setup();
-    fireEvent.pointerDown(svg.querySelector("rect.handle-w") as SVGRectElement, {
+    fireEvent.pointerDown(svg.querySelector("rect.handle-right") as SVGRectElement, {
       button: 0,
       clientX: 0,
       clientY: 0,
@@ -271,9 +270,40 @@ describe("ProfileDrawing steps and handles", () => {
     expect(dispatch).toHaveBeenLastCalledWith(both);
   });
 
-  it("grows a rise when its height handle is dragged down", () => {
+  it("grows from the left handle when dragged left, and in proportion from a corner", () => {
     const { dispatch, svg } = setup();
-    fireEvent.pointerDown(svg.querySelector("rect.handle-h") as SVGRectElement, {
+    fireEvent.pointerDown(svg.querySelector("rect.handle-left") as SVGRectElement, {
+      button: 0,
+      clientX: 0,
+      clientY: 0,
+    });
+    fireEvent.pointerMove(svg, { clientX: -25, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
+    fireEvent.pointerUp(svg);
+    fireEvent.pointerDown(svg.querySelector("rect.handle-top-left") as SVGRectElement, {
+      button: 0,
+      clientX: 0,
+      clientY: 0,
+    });
+    fireEvent.pointerMove(svg, { clientX: -25, clientY: -5 });
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "update",
+      id: 2,
+      patch: { w: 1, h: 0.6875 },
+    });
+  });
+
+  it("grows a rise when its bottom handle is dragged down, or its top handle up", () => {
+    const { dispatch, svg } = setup();
+    fireEvent.pointerDown(svg.querySelector("rect.handle-top") as SVGRectElement, {
+      button: 0,
+      clientX: 0,
+      clientY: 0,
+    });
+    fireEvent.pointerMove(svg, { clientX: 0, clientY: -25 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { h: 0.75 } });
+    fireEvent.pointerUp(svg);
+    fireEvent.pointerDown(svg.querySelector("rect.handle-bottom") as SVGRectElement, {
       button: 0,
       clientX: 0,
       clientY: 0,
@@ -285,7 +315,7 @@ describe("ProfileDrawing steps and handles", () => {
   it("grows a depth downward", () => {
     const flute = createElements([{ type: "flute", h: 0.25 }]);
     const { dispatch, svg } = setup({ els: flute, selected: 1 });
-    fireEvent.pointerDown(svg.querySelector("rect.handle-h") as SVGRectElement, {
+    fireEvent.pointerDown(svg.querySelector("rect.handle-bottom") as SVGRectElement, {
       button: 0,
       clientX: 0,
       clientY: 0,
@@ -296,7 +326,7 @@ describe("ProfileDrawing steps and handles", () => {
 
   it("ignores other buttons on a handle", () => {
     const { dispatch, svg } = setup();
-    fireEvent.pointerDown(svg.querySelector("rect.handle-w") as SVGRectElement, { button: 2 });
+    fireEvent.pointerDown(svg.querySelector("rect.handle-right") as SVGRectElement, { button: 2 });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
     expect(dispatch).not.toHaveBeenCalled();
   });
@@ -353,10 +383,10 @@ describe("ProfileDrawing two-sided", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "place", side: "right", from: 2, slot: 0 });
   });
 
-  it("puts a right-side element's width handle on its left and widens it leftward", () => {
+  it("widens a right-side element from its left handle when dragged left", () => {
     const { dispatch, svg } = setup({ right: own, selected: 5 });
     const box = svg.querySelector("rect.select-box") as SVGRectElement;
-    const handle = svg.querySelector("rect.handle-w") as SVGRectElement;
+    const handle = svg.querySelector("rect.handle-left") as SVGRectElement;
     expect(Number(handle.getAttribute("x")) + 5).toBeCloseTo(Number(box.getAttribute("x")));
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(svg, { clientX: -25, clientY: 0 });
@@ -383,8 +413,8 @@ describe("ProfileDrawing two-sided", () => {
 
   it("resizes the selected center element with its handles, a fillet down to nothing", () => {
     const { dispatch, svg } = setup({ right: own, selected: CENTER_ID });
-    expect(svg.querySelector("rect.handle-h")).toBeNull();
-    const handle = svg.querySelector("rect.handle-w") as SVGRectElement;
+    expect(svg.querySelector("rect.handle-bottom")).toBeNull();
+    const handle = svg.querySelector("rect.handle-right") as SVGRectElement;
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
     fireEvent.pointerMove(svg, { clientX: -100, clientY: 0 });

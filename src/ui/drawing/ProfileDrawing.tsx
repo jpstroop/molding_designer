@@ -36,7 +36,8 @@ import { Board } from "./Board";
 import { DrawingBar } from "./DrawingBar";
 import { elementEnds } from "./elementEnds";
 import { ElementPath } from "./ElementPath";
-import type { HandleAxis } from "./Handles";
+import type { HandleGrip } from "./Handles";
+import { gripResize } from "./Handles";
 import { Handles } from "./Handles";
 import type { ElementGesture } from "./gesture";
 import { gestureFor } from "./gesture";
@@ -76,7 +77,7 @@ type PointerDrag =
       readonly x0: number;
       readonly y0: number;
       readonly start: DragStart;
-      readonly handle: HandleAxis;
+      readonly handle: HandleGrip;
     };
 
 /** Where a dragged element would go if it were dropped now; drawn but not yet applied. */
@@ -277,10 +278,8 @@ export function ProfileDrawing({
     if (e === undefined) return;
     const specs = specsOf(pd.side, e, pd.k);
     if (pd.kind === "handle") {
-      const inward = pd.side === "right" ? -dx : dx;
-      const delta = (pd.handle.axis === "w" ? inward : dy) / ppi;
-      const keepRatio = ev.shiftKey || ev.metaKey;
-      update(e, resizePatch(specs, pd.start, pd.handle.axis, delta, keepRatio));
+      const r = gripResize(pd.handle, dx, dy, ev.shiftKey || ev.metaKey);
+      update(e, resizePatch(specs, pd.start, r.axis, r.delta / ppi, r.keepRatio));
       return;
     }
     if (pd.side === "center") return;
@@ -420,7 +419,6 @@ export function ProfileDrawing({
             <Handles
               e={sel.e}
               box={box}
-              mirrored={sel.side === "right"}
               onStart={(handle, ev) => {
                 if (ev.button !== 0) return;
                 pointer.current = {
@@ -442,12 +440,13 @@ export function ProfileDrawing({
         Viewed from the rear of the plane, board edge on the left. Drag an element sideways to move
         it along its side of the profile; the drawing shows where it will land, and nothing changes
         until you let go. Drag it up or down to raise or drop it. The selected element has handles
-        for its width and height; hold Shift or ⌘ to keep its proportions. Delete or Backspace
-        removes it. Drop palette elements onto the profile to insert them; on a two-sided profile,
-        drops right of the middle go to the right side. A mirrored right side is edited through the
-        left. Dots: where one element ends and the next begins, so an astragal’s fillets show as
-        part of it. Purple dashed: the chord from the board edge to the face. Plain dashed: the
-        board face. Dotted: the center line of a two-sided profile.
+        on its sides and corners: drag one out to enlarge it or in to shrink it; the corners keep
+        its proportions, as Shift or ⌘ does on the sides. Delete or Backspace removes it. Drop
+        palette elements onto the profile to insert them; on a two-sided profile, drops right of the
+        middle go to the right side. A mirrored right side is edited through the left. Dots: where
+        one element ends and the next begins, so an astragal’s fillets show as part of it. Purple
+        dashed: the chord from the board edge to the face. Plain dashed: the board face. Dotted: the
+        center line of a two-sided profile.
       </p>
     </section>
   );

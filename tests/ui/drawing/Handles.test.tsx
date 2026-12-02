@@ -7,51 +7,80 @@ import { vi } from "vitest";
 import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { Handles } from "../../../src/ui/drawing/Handles";
+import { gripResize } from "../../../src/ui/drawing/Handles";
 
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 
-function handles(
-  input: ElementInput,
-  mirrored = false,
-): {
+function handles(input: ElementInput): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
 } {
   const onStart = vi.fn();
   const { container } = render(
     <svg>
-      <Handles e={createElement(input, 1)} box={BOX} mirrored={mirrored} onStart={onStart} />
+      <Handles e={createElement(input, 1)} box={BOX} onStart={onStart} />
     </svg>,
   );
   return { svg: container.querySelector("svg") as SVGSVGElement, onStart };
 }
 
+function at(svg: SVGSVGElement, name: string): ReadonlyArray<string | null> {
+  const r = svg.querySelector(`rect.handle-${name}`);
+  return [r?.getAttribute("x") ?? null, r?.getAttribute("y") ?? null];
+}
+
 describe("Handles", () => {
-  it("puts the width handle on the right side and the height handle at the bottom", () => {
+  it("puts a handle on each side and corner of the box", () => {
     const { svg, onStart } = handles({ type: "ovolo" });
-    const w = svg.querySelector("rect.handle-w") as SVGRectElement;
-    const h = svg.querySelector("rect.handle-h") as SVGRectElement;
-    expect([w.getAttribute("x"), w.getAttribute("y")]).toEqual(["105", "40"]);
-    expect([h.getAttribute("x"), h.getAttribute("y")]).toEqual(["55", "65"]);
-    fireEvent.pointerDown(w);
-    expect(onStart).toHaveBeenLastCalledWith({ axis: "w" }, expect.anything());
-    fireEvent.pointerDown(h);
-    expect(onStart).toHaveBeenLastCalledWith({ axis: "h" }, expect.anything());
+    expect(svg.querySelectorAll("rect.handle")).toHaveLength(8);
+    expect(at(svg, "left")).toEqual(["5", "40"]);
+    expect(at(svg, "right")).toEqual(["105", "40"]);
+    expect(at(svg, "top")).toEqual(["55", "15"]);
+    expect(at(svg, "bottom")).toEqual(["55", "65"]);
+    expect(at(svg, "top-left")).toEqual(["5", "15"]);
+    expect(at(svg, "bottom-right")).toEqual(["105", "65"]);
+    fireEvent.pointerDown(svg.querySelector("rect.handle-top-right") as SVGRectElement);
+    expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: -1 }, expect.anything());
+    expect(svg.querySelector("rect.handle-top-right title")?.textContent).toMatch(/proportions/);
+    expect(svg.querySelector("rect.handle-left title")?.textContent).toMatch(/the width/);
+    expect(svg.querySelector("rect.handle-top title")?.textContent).toMatch(/the height/);
   });
 
-  it("puts the height handle at the bottom for a depth too", () => {
-    expect(handles({ type: "flute" }).svg.querySelector("rect.handle-h")?.getAttribute("y")).toBe(
-      "65",
-    );
-  });
-
-  it("puts the width handle on the left side of a mirrored element", () => {
-    const { svg } = handles({ type: "ovolo" }, true);
-    expect(svg.querySelector("rect.handle-w")?.getAttribute("x")).toBe("5");
-  });
-
-  it("has only a width handle for a fillet", () => {
+  it("has only the left and right handles for an element without a height", () => {
     const { svg } = handles({ type: "fillet" });
-    expect(svg.querySelectorAll("rect.handle")).toHaveLength(1);
+    expect([...svg.querySelectorAll("rect.handle")].map((r) => r.getAttribute("class"))).toEqual([
+      "handle handle-left",
+      "handle handle-right",
+    ]);
+  });
+});
+
+describe("gripResize", () => {
+  it("grows an element when a side handle is dragged out, and shrinks it when dragged in", () => {
+    expect(gripResize({ sx: 1, sy: 0 }, 10, 3, false)).toEqual({
+      axis: "w",
+      delta: 10,
+      keepRatio: false,
+    });
+    expect(gripResize({ sx: -1, sy: 0 }, 10, 0, false).delta).toBe(-10);
+    expect(gripResize({ sx: 0, sy: -1 }, 0, -8, true)).toEqual({
+      axis: "h",
+      delta: 8,
+      keepRatio: true,
+    });
+    expect(gripResize({ sx: 0, sy: 1 }, 0, -8, false).delta).toBe(-8);
+  });
+
+  it("follows the larger movement from a corner, keeping the proportions", () => {
+    expect(gripResize({ sx: -1, sy: 1 }, -12, 5, false)).toEqual({
+      axis: "w",
+      delta: 12,
+      keepRatio: true,
+    });
+    expect(gripResize({ sx: -1, sy: 1 }, -2, 5, false)).toEqual({
+      axis: "h",
+      delta: 5,
+      keepRatio: true,
+    });
   });
 });

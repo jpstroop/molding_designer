@@ -13,57 +13,95 @@ export interface PixelBox {
   readonly y1: number;
 }
 
-/** Which handle is being dragged. */
-export interface HandleAxis {
-  readonly axis: "w" | "h";
+/**
+ * Which handle is being dragged, as the direction that is outward from the box: `sx` −1 for the
+ * left side, 1 for the right, 0 for neither; `sy` −1 for the top, 1 for the bottom, 0 for
+ * neither. A side handle has one of them; a corner handle has both.
+ */
+export interface HandleGrip {
+  readonly sx: -1 | 0 | 1;
+  readonly sy: -1 | 0 | 1;
 }
 
 /**
- * Width and height handles on the selected element's box: the width handle on its inner side (the
- * right, or the left on the mirrored right side of the board), the height handle on its bottom
- * edge, which is the edge a larger height moves.
+ * How a handle drag of (dx, dy) screen pixels resizes the element: its width from a side handle,
+ * its height from the top or bottom, and both in proportion from a corner, following whichever
+ * way the pointer moved further. Dragging outward from the box grows the element; inward shrinks
+ * it. `keepRatio` holds the proportions from a side handle too.
+ */
+export function gripResize(
+  grip: HandleGrip,
+  dx: number,
+  dy: number,
+  keepRatio: boolean,
+): { readonly axis: "w" | "h"; readonly delta: number; readonly keepRatio: boolean } {
+  const corner = grip.sx !== 0 && grip.sy !== 0;
+  const alongX = grip.sy === 0 || (corner && Math.abs(dx) >= Math.abs(dy));
+  return alongX
+    ? { axis: "w", delta: grip.sx * dx, keepRatio: keepRatio || corner }
+    : { axis: "h", delta: grip.sy * dy, keepRatio: keepRatio || corner };
+}
+
+const SIDES: ReadonlyArray<HandleGrip> = [
+  { sx: -1, sy: 0 },
+  { sx: 1, sy: 0 },
+];
+const ALL: ReadonlyArray<HandleGrip> = [
+  ...SIDES,
+  { sx: 0, sy: -1 },
+  { sx: 0, sy: 1 },
+  { sx: -1, sy: -1 },
+  { sx: 1, sy: -1 },
+  { sx: -1, sy: 1 },
+  { sx: 1, sy: 1 },
+];
+
+function name(g: HandleGrip): string {
+  const v = g.sy === -1 ? "top" : g.sy === 1 ? "bottom" : "";
+  const h = g.sx === -1 ? "left" : g.sx === 1 ? "right" : "";
+  return v !== "" && h !== "" ? `${v}-${h}` : v + h;
+}
+
+function title(g: HandleGrip): string {
+  if (g.sx !== 0 && g.sy !== 0)
+    return "Drag out to enlarge or in to shrink, keeping the proportions";
+  const what = g.sx !== 0 ? "width" : "height";
+  return `Drag out or in to change the ${what}; hold Shift or ⌘ to keep the proportions`;
+}
+
+/**
+ * Handles on the selected element's box: one on each side and each corner, or only the left and
+ * right ones for an element without a height (a fillet; an astragal, whose `h` is its fillet
+ * width). Dragging any handle away from the box grows the element, toward it shrinks it.
  */
 export function Handles({
   e,
   box,
-  mirrored,
   onStart,
 }: {
   e: Element;
   box: PixelBox;
-  mirrored: boolean;
-  onStart: (handle: HandleAxis, ev: PointerEvent<SVGRectElement>) => void;
+  onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {
-  const midX = (box.x0 + box.x1) / 2;
-  const midY = (box.y0 + box.y1) / 2;
+  const xs = { [-1]: box.x0, 0: (box.x0 + box.x1) / 2, 1: box.x1 };
+  const ys = { [-1]: box.y0, 0: (box.y0 + box.y1) / 2, 1: box.y1 };
   return (
     <g className="handles">
-      <rect
-        className="handle handle-w"
-        x={(mirrored ? box.x0 : box.x1) - SIZE / 2}
-        y={midY - SIZE / 2}
-        width={SIZE}
-        height={SIZE}
-        onPointerDown={(ev) => {
-          onStart({ axis: "w" }, ev);
-        }}
-      >
-        <title>Drag to change the width; hold Shift or ⌘ to keep the proportions</title>
-      </rect>
-      {hasHeight(e) && (
+      {(hasHeight(e) ? ALL : SIDES).map((g) => (
         <rect
-          className="handle handle-h"
-          x={midX - SIZE / 2}
-          y={box.y1 - SIZE / 2}
+          key={name(g)}
+          className={`handle handle-${name(g)}`}
+          x={xs[g.sx] - SIZE / 2}
+          y={ys[g.sy] - SIZE / 2}
           width={SIZE}
           height={SIZE}
           onPointerDown={(ev) => {
-            onStart({ axis: "h" }, ev);
+            onStart(g, ev);
           }}
         >
-          <title>Drag to change the height; hold Shift or ⌘ to keep the proportions</title>
+          <title>{title(g)}</title>
         </rect>
-      )}
+      ))}
     </g>
   );
 }
