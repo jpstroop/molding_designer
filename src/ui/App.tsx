@@ -82,6 +82,12 @@ export function App(): JSX.Element {
         dispatch({ type: "deselect" });
         return;
       }
+      const plain = !ev.metaKey && !ev.ctrlKey && !ev.altKey;
+      if ((ev.key === "Delete" || ev.key === "Backspace") && plain && !typingIn(ev.target)) {
+        ev.preventDefault();
+        dispatch({ type: "removeSelected" });
+        return;
+      }
       const action = historyKey(ev);
       if (action === undefined || typingIn(ev.target)) return;
       ev.preventDefault();

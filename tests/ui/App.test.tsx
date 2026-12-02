@@ -99,6 +99,20 @@ describe("App", () => {
     expect(document.title).toBe("Molding Profile Designer");
   });
 
+  it("removes the selected element with Delete or Backspace, but not while typing", () => {
+    render(<App />);
+    fireEvent.keyDown(window, { key: "Delete" });
+    expect(name()).toBe("FILLET and dropped FILLET (FdF)");
+    fireEvent.keyDown(window, { key: "Backspace" });
+    expect(name()).toBe("FILLET and dropped FILLET (FdF)");
+    fireEvent.click(screen.getAllByRole("article")[0] as HTMLElement);
+    fireEvent.keyDown(window, { key: "Backspace", metaKey: true });
+    fireEvent.keyDown(screen.getByLabelText("Start from a code"), { key: "Backspace" });
+    expect(name()).toBe("FILLET and dropped FILLET (FdF)");
+    fireEvent.keyDown(window, { key: "Backspace" });
+    expect(name()).toBe("FILLET (F)");
+  });
+
   it("starts a new profile and says Undo brings the last one back", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "New" }));

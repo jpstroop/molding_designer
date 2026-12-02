@@ -111,6 +111,20 @@ describe("two-sided profiles", () => {
     expect(run(center({ w: 0 }))).toBe(S0);
   });
 
+  it("removes the selected element, the center element back to none, or nothing", () => {
+    expect(run({ type: "deselect" }, { type: "removeSelected" }).els).toBe(S0.els);
+    const left = run({ type: "removeSelected" });
+    expect(types(left)).toEqual(types(S0).filter((_, k) => k !== 1));
+    expect(left.selected).toBeUndefined();
+    const bead = run({ type: "sides", mode: "mirror" }, center({ type: "bead" }), {
+      type: "select",
+      id: CENTER_ID,
+    });
+    const gone = designerReducer(bead, { type: "removeSelected" });
+    expect(gone.right.center).toBe(NO_CENTER);
+    expect(designerReducer(gone, { type: "undo" }).right.center.type).toBe("bead");
+  });
+
   it("groups a center slider drag into one undo step", () => {
     const s = run(center({ w: 0.25 }), center({ w: 0.5 }));
     expect(s.right.center.w).toBe(0.5);

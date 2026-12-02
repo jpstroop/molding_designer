@@ -442,11 +442,12 @@ export function ProfileDrawing({
         Viewed from the rear of the plane, board edge on the left. Drag an element sideways to move
         it along its side of the profile; the drawing shows where it will land, and nothing changes
         until you let go. Drag it up or down to raise or drop it. The selected element has handles
-        for its width and height; hold Shift or ⌘ to keep its proportions. Drop palette elements
-        onto the profile to insert them; on a two-sided profile, drops right of the middle go to the
-        right side. A mirrored right side is edited through the left. Dots: where one element ends
-        and the next begins, so an astragal’s fillets show as part of it. Purple dashed: the chord
-        from the board edge to the face. Plain dashed: the board face.
+        for its width and height; hold Shift or ⌘ to keep its proportions. Delete or Backspace
+        removes it. Drop palette elements onto the profile to insert them; on a two-sided profile,
+        drops right of the middle go to the right side. A mirrored right side is edited through the
+        left. Dots: where one element ends and the next begins, so an astragal’s fillets show as
+        part of it. Purple dashed: the chord from the board edge to the face. Plain dashed: the
+        board face.
       </p>
     </section>
   );

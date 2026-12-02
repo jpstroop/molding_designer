@@ -19,6 +19,7 @@ import type { Side } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
 import { sidesMode } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
+import { NO_CENTER } from "../../core/sides";
 import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
 import type { History } from "./history";
@@ -62,6 +63,7 @@ export type DesignerAction =
   | { readonly type: "duplicate"; readonly side: Side; readonly index: number }
   | { readonly type: "sides"; readonly mode: SidesMode }
   | { readonly type: "remove"; readonly id: number }
+  | { readonly type: "removeSelected" }
   | { readonly type: "update"; readonly id: number; readonly patch: ElementPatch }
   | { readonly type: "select"; readonly id: number }
   | { readonly type: "deselect" }
@@ -248,7 +250,14 @@ function apply(
         action.side,
         duplicateElement(sideEls(state, action.side), action.index, freeId(state)),
       );
+    case "removeSelected":
+      return state.selected === undefined
+        ? state
+        : apply(state, { type: "remove", id: state.selected });
     case "remove": {
+      if (action.id === CENTER_ID) {
+        return { ...state, right: { ...state.right, center: NO_CENTER }, selected: undefined };
+      }
       const left = removeElement(state.els, action.id).els;
       const right = removeElement(state.right.elements, action.id).els;
       return { ...withSide(withSide(state, "left", left), "right", right), selected: undefined };
