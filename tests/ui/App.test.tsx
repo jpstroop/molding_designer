@@ -123,7 +123,10 @@ describe("App", () => {
         .getAllByRole("article")
         .map((a) => a.getAttribute("aria-label")),
     ).toEqual(["01 COVE C", "02 BEAD B"]);
-    expect(screen.getByText(/^Two-sided: the name/)).toBeTruthy();
+    expect(name()).toBe("COVE with BEAD OPPOSITE FILLET (CB+F)");
+    expect(document.querySelector(".profile-summary")?.textContent).toMatch(
+      /wide × .* deep · 3 elements$/,
+    );
   });
 
   it("mirrors the left side from the right side's checkbox", () => {

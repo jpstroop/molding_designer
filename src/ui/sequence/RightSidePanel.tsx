@@ -69,6 +69,7 @@ export function RightSidePanel({
           )}
           <SideList
             side="right"
+            twoSided
             els={right.elements}
             analysis={analysis}
             selected={selected}

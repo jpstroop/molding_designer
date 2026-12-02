@@ -106,6 +106,9 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
   await expect(center.locator("output")).toHaveText("1⁄2″");
   await center.getByRole("combobox", { name: "Element" }).selectOption("bead");
   await expect(page.locator(".drawing text.elabel").last()).toHaveText("℄ B");
+  await expect(page.locator(".profile-summary .name")).toHaveText(
+    "SYMMETRICAL OVOLO and FILLET and REVERSE OGEE with FILLET (DVFRF)",
+  );
   await right.getByLabel("Mirror").uncheck();
   await right.getByRole("button", { name: "Copy the left side" }).click();
   await expect(right.getByRole("article")).toHaveCount(3);

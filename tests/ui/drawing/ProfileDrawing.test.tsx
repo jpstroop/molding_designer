@@ -51,6 +51,8 @@ function props(o: Options = {}): Props {
     dispatch: vi.fn<(action: DesignerAction) => void>(),
     drag: { current: undefined },
     actions: null,
+    summary: null,
+    name: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS).naming.name,
   };
 }
 
@@ -392,5 +394,12 @@ describe("ProfileDrawing two-sided", () => {
   it("puts the sides back to back with no center element drawn", () => {
     const { svg } = setup({ right: { ...own, center: NO_CENTER } });
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F"]);
+  });
+
+  it("raises an innermost element above the center element on a two-sided profile", () => {
+    const { dispatch, svg, hits } = setup({ right: own, selected: undefined });
+    fireEvent.pointerDown(hits()[0] as SVGPathElement, { button: 0, clientX: 100, clientY: 200 });
+    fireEvent.pointerMove(svg, { clientX: 101, clientY: 170 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { step: 0.25 } });
   });
 });

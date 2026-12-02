@@ -12,6 +12,8 @@ import { exportDocument } from "../core/schema/document";
 import { serializeDocument } from "../core/schema/document";
 import type { DragSource } from "./drag";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
+import { ProfileSummary } from "./summary/ProfileSummary";
+import { profileTitle } from "./summary/ProfileSummary";
 import { ExportButtons } from "./export/ExportButtons";
 import { printTitle } from "./export/download";
 import { PrintTemplate } from "./export/PrintTemplate";
@@ -37,22 +39,27 @@ export function App(): JSX.Element {
   const drag = useRef<DragSource | undefined>(undefined);
   const { els, right, selected, message } = state;
 
-  const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS), [els]);
+  const twoSided = right.mirror || right.elements.length > 0;
+  const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS, twoSided), [els, twoSided]);
   const codes = useMemo(() => codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis), [els, analysis]);
   const rightAnalysis = useMemo(
-    () => analyze(right.elements, DEFAULT_NAMING_OPTIONS),
+    () => analyze(right.elements, DEFAULT_NAMING_OPTIONS, true),
     [right.elements],
   );
   const board = useMemo(() => buildBoard(els, builtRight(els, right), right.center), [els, right]);
+  const title = useMemo(
+    () => profileTitle(els, right, analysis, codes, board),
+    [els, right, analysis, codes, board],
+  );
   const json = useMemo(
-    () => serializeDocument(exportDocument(els, right, analysis.naming.name, codes)),
-    [els, right, analysis, codes],
+    () => serializeDocument(exportDocument(els, right, title.name, title.codes)),
+    [els, right, title],
   );
   useEffect(() => {
     saveProfile(window.localStorage, json);
   }, [json]);
 
-  const code = analysis.naming.code;
+  const code = title.codes.withSteps;
   useEffect(() => {
     const title = document.title;
     const before = (): void => {
@@ -135,9 +142,9 @@ export function App(): JSX.Element {
             ppi={state.ppi}
             dispatch={dispatch}
             drag={drag}
-            actions={
-              <ExportButtons json={json} code={analysis.naming.code} empty={els.length === 0} />
-            }
+            actions={<ExportButtons json={json} code={code} empty={els.length === 0} />}
+            summary={<ProfileSummary title={title} />}
+            name={title.name}
           />
           <SourcesPanel />
         </main>
@@ -153,7 +160,14 @@ export function App(): JSX.Element {
           />
         </aside>
       </div>
-      <PrintTemplate els={els} analysis={analysis} board={board} codes={codes} />
+      <PrintTemplate
+        els={els}
+        analysis={analysis}
+        right={right}
+        rightAnalysis={rightAnalysis}
+        board={board}
+        title={title}
+      />
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
         {message?.text}
       </p>

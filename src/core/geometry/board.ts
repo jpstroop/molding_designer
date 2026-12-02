@@ -1,6 +1,7 @@
 import type { Element } from "../element";
 import type { Profile } from "./build";
 import type { Wall } from "./build";
+import { hasCenter } from "../sides";
 import { buildProfile } from "./build";
 import { elementShape } from "./elements";
 import type { Point } from "./primitives";
@@ -41,8 +42,8 @@ function place(p: Primitive, axis: number, dy: number): Primitive {
 }
 
 function centerShape(c: Element): ReadonlyArray<Primitive> {
-  if (c.type !== "fillet") return elementShape(c, undefined);
-  return c.w > 0 ? [line([0, 0], [c.w, 0])] : [];
+  if (!hasCenter(c)) return [];
+  return c.type === "fillet" ? [line([0, 0], [c.w, 0])] : elementShape(c, undefined);
 }
 
 /**

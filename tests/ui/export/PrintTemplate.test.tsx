@@ -5,7 +5,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { buildBoard } from "../../../src/core/geometry/board";
 import type { Element as ProfileElement } from "../../../src/core/element";
+import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
+import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
@@ -13,22 +15,30 @@ import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
+import { profileTitle } from "../../../src/ui/summary/ProfileSummary";
 import { START } from "../../../src/ui/state/designer";
 
 function template(
   inputs: ReadonlyArray<ElementInput> | undefined,
-  right?: ReadonlyArray<ElementInput>,
+  rightInputs?: ReadonlyArray<ElementInput>,
   center: ProfileElement = patchCenter(NO_CENTER, { w: 0.5 }),
+  mirror = false,
 ): HTMLElement {
   const els = inputs === undefined ? START : createElements(inputs);
   const analysis = analyze(els, DEFAULT_NAMING_OPTIONS);
-  const r = right === undefined ? undefined : createElements(right);
+  const own = createElements(rightInputs ?? [], els.length + 1);
+  const right: RightSide = { elements: own, mirror, center };
+  const rightAnalysis = analyze(own, DEFAULT_NAMING_OPTIONS);
+  const board = buildBoard(els, builtRight(els, right), center);
+  const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
   render(
     <PrintTemplate
       els={els}
       analysis={analysis}
-      board={buildBoard(els, r, center)}
-      codes={codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis)}
+      right={right}
+      rightAnalysis={rightAnalysis}
+      board={board}
+      title={profileTitle(els, right, analysis, codes, board)}
     />,
   );
   return screen.getByRole("region", { name: "Printable template" });
@@ -127,6 +137,7 @@ describe("PrintTemplate", () => {
     const svg = screen.getByRole("img", { name: /^Full-size profile/ });
     expect(svg.querySelectorAll(".t-profile")).toHaveLength(3);
     expect(svg.querySelector(".t-label")?.textContent).toBe("2 1⁄2″ wide");
+    expect(svg.querySelectorAll(".t-label")[1]?.textContent).toMatch(/^\S+″ deep$/);
   });
 
   it("gives both codes when the step letters change it", () => {

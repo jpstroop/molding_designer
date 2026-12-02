@@ -83,7 +83,7 @@ export function fromAnalysis(
 ): Comparable {
   return {
     name: a.naming.name,
-    code: a.naming.code,
+    code: a.naming.code.replaceAll("-", ""),
     listing: a.naming.listing,
     codes: a.naming.codes,
     cited: els.map((e, k) => a.naming.implied[k] !== true && e.cite),

@@ -11,8 +11,11 @@ export interface Analysis {
   readonly naming: NamingResult;
 }
 
-/** Builds and names a profile; the one call the UI derives from. */
-export function analyze(els: ReadonlyArray<Element>, opts: NamingOptions): Analysis {
-  const profile = buildProfile(els);
+/**
+ * Builds and names a profile; the one call the UI derives from. An `open` profile is one side of
+ * a two-sided board, built as `buildProfile` describes.
+ */
+export function analyze(els: ReadonlyArray<Element>, opts: NamingOptions, open = false): Analysis {
+  const profile = buildProfile(els, open);
   return { profile, naming: nameProfile(els, profile, opts) };
 }

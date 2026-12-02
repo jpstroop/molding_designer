@@ -1,0 +1,219 @@
+import { CONFIG } from "../config";
+import type { Element } from "../element";
+import type { ElementInput } from "../element";
+import { allowedModifiers } from "../element";
+import { createElements } from "../element";
+import { isLyingOgee } from "../element";
+import type { Board } from "../geometry/board";
+import type { Profile } from "../geometry/build";
+import { buildProfile } from "../geometry/build";
+import { bounds } from "../geometry/primitives";
+import type { RightSide } from "../sides";
+import { hasCenter } from "../sides";
+import type { CodeVariants } from "./codes";
+import type { NamingOptions } from "./whelan";
+import { endsLevel } from "./whelan";
+import { joinsSmoothly } from "./whelan";
+import { nameProfile } from "./whelan";
+
+/**
+ * Whelan's forms for a molding with a profile on both sides (p. 402): a symmetrical strip, a strip
+ * with OPPOSITE sides, and a facing plane's profile, cut down from the center, with matching sides
+ * (JOINING) or different ones (JOINING and FACING).
+ */
+export type TwoSidedForm = "symmetrical" | "opposite" | "joining" | "facing";
+
+/** The name and code of a two-sided profile, and which of Whelan's forms gave them. */
+export interface TwoSidedName {
+  readonly form: TwoSidedForm;
+  readonly name: string;
+  readonly code: string;
+}
+
+/** A two-sided profile's name with both codes, with and without the raised and dropped letters. */
+export interface TwoSidedNaming extends TwoSidedName {
+  readonly codes: CodeVariants;
+}
+
+interface Part {
+  readonly name: string;
+  readonly code: string;
+}
+
+const NOTHING: Part = { name: "nothing", code: "" };
+
+function named(els: ReadonlyArray<Element>, opts: NamingOptions): Part {
+  if (els.length === 0) return NOTHING;
+  const r = nameProfile(els, buildProfile(els), opts);
+  return { name: r.name, code: r.code };
+}
+
+function sameElements(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boolean {
+  return (
+    a.length === b.length &&
+    a.every((e, k) => {
+      const f = b[k] as Element;
+      return (
+        e.type === f.type &&
+        e.mod === f.mod &&
+        e.step === f.step &&
+        e.cite === f.cite &&
+        e.w === f.w &&
+        e.h === f.h &&
+        e.r === f.r &&
+        e.fi === f.fi
+      );
+    })
+  );
+}
+
+function top(b: Board): number {
+  const sides = [...b.left.path, ...(b.right as Profile).path];
+  return bounds(sides, sides.length === 0 ? [[0, b.endY]] : []).maxY;
+}
+
+/**
+ * The half of a center element on one side of the center line, named from the center out: half a
+ * fillet is a fillet; half a bead, or of a gothic bead's point, an OVOLO (Whelan's SYMMETRICAL
+ * OVOLO and COVE, p. 280); half an astragal an OVOLO and its FILLET; half a flute, whose low point
+ * is at the center, a back COVE (p. 398).
+ */
+function halfCenter(c: Element): ReadonlyArray<ElementInput> {
+  if (c.type === "bead" || c.type === "gothicBead") return [{ type: "ovolo", w: c.w / 2, h: c.h }];
+  if (c.type === "astragal") {
+    return [
+      { type: "ovolo", w: c.w / 2, h: c.w / 2 },
+      { type: "fillet", w: c.h },
+    ];
+  }
+  if (c.type === "flute") return [{ type: "cove", mod: "back", w: c.w / 2, h: c.h }];
+  return [{ type: "fillet", w: c.w / 2 }];
+}
+
+/** An element seen from the other side: facing the other way, with the given step. */
+function turned(e: Element, step: number): Element {
+  if (isLyingOgee(e)) return { ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step };
+  if (e.type === "bevel") return { ...e, h: -e.h, step };
+  if (!allowedModifiers(e.type).includes("back")) return { ...e, step };
+  return { ...e, mod: e.mod === "back" ? "" : "back", step };
+}
+
+/**
+ * A side of a facing plane's profile as an ordinary molding whose edge is the center line (Whelan
+ * p. 402): its elements from the outer face to the center, each turned to face the center, and
+ * each step reversed, since it now reads from the other end.
+ */
+function fromCenter(els: ReadonlyArray<Element>): ReadonlyArray<Element> {
+  const n = els.length;
+  return els.map((_, i) =>
+    turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
+  );
+}
+
+/** Whether a side's first element runs smoothly out of the element inward of it. */
+function smoothFrom(inner: Element, side: ReadonlyArray<Element>): boolean {
+  if (side.length === 0) return false;
+  const seq = [inner, ...side];
+  return joinsSmoothly(seq, buildProfile(seq), 1);
+}
+
+/** Whether two sides meeting back to back at their innermost elements join smoothly there. */
+function smoothBackToBack(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boolean {
+  const [ea, eb] = [a[0], b[0]];
+  if (ea === undefined || eb === undefined || ea.step !== 0 || eb.step !== 0) return false;
+  const end = (els: ReadonlyArray<Element>): Profile["ends"][number]["end"] =>
+    (buildProfile(els).ends[0] as Profile["ends"][number]).end;
+  return endsLevel(end(a)) && endsLevel(end(b));
+}
+
+/**
+ * The last word made plural: in a symmetrical facing plane's name the elements next to the center
+ * are one on each side (Whelan's BEAD JOINING COVES, p. 281), unless they end a smoothly joined
+ * run (FLUTE JOINING REVERSE OGEE-COVE, p. 284).
+ */
+function pluralLast(name: string): string {
+  const cut = name.lastIndexOf(" ");
+  return name.slice(cut + 1).includes("-") ? name : `${name}S`;
+}
+
+/**
+ * Names a two-sided profile (Whelan pp. 402 and 405, examples pp. 275–85).
+ * Symmetrical means unchanged when turned end for end: a mirrored right side, or one the same as
+ * the left. When the center element stands at least as high as both sides, the molding is a strip:
+ * symmetrical, it is SYMMETRICAL (D) and the half on one side of the center line; otherwise the
+ * more complex side from the center element out, OPPOSITE (+) and the other side. When the sides
+ * stand higher, it is cut down from the center as by a facing plane: the center element, JOINING
+ * (J) and a side from its edge inward, its last element plural when the sides match, otherwise
+ * FACING (+) and the other side from its edge inward, each side named as a molding whose edge is
+ * the center line. With no center element the sides meet back to back, which is a strip. An empty
+ * side is "nothing", and a smooth join across the center line is hyphenated, in the name and the code. The more complex side
+ * has more elements, or the longer name, or else is the left.
+ */
+export function nameTwoSided(
+  left: ReadonlyArray<Element>,
+  right: RightSide,
+  board: Board,
+  opts: NamingOptions,
+): TwoSidedName {
+  const other = right.mirror ? left : right.elements;
+  const symmetrical = right.mirror || sameElements(left, other);
+  const c = right.center;
+  const centered = hasCenter(c);
+  const strip = !centered || bounds(board.center).maxY >= top(board) - CONFIG.tol;
+  const sideA = named(strip ? left : fromCenter(left), opts);
+  const sideB = named(strip ? other : fromCenter(other), opts);
+  const rightFirst =
+    !symmetrical &&
+    (other.length > left.length ||
+      (other.length === left.length && sideB.name.length > sideA.name.length));
+  const [a, b] = rightFirst ? [other, left] : [left, other];
+  const [first, second] = rightFirst ? [sideB, sideA] : [sideA, sideB];
+  if (strip && symmetrical) {
+    const half = named([...createElements(centered ? halfCenter(c) : []), ...a], opts);
+    return { form: "symmetrical", name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
+  }
+  if (strip) {
+    const inner = centered ? named([c, ...a], opts) : first;
+    const join = (centered ? smoothFrom(c, b) : smoothBackToBack(a, b)) ? "-" : "";
+    return {
+      form: "opposite",
+      name: `${inner.name} OPPOSITE${join === "" ? " " : join}${second.name}`,
+      code: `${inner.code}+${join}${second.code}`,
+    };
+  }
+  const center = named([c], opts);
+  const join = smoothFrom(c, a) ? "-" : "";
+  const joining = `${center.name}${join === "" ? " " : join}JOINING`;
+  if (symmetrical) {
+    return {
+      form: "joining",
+      name: `${joining} ${pluralLast(first.name)}`,
+      code: `${center.code}${join}J${first.code}`,
+    };
+  }
+  return {
+    form: "facing",
+    name: `${joining} ${first.name} FACING ${second.name}`,
+    code: `${center.code}${join}J${first.code}+${second.code}`,
+  };
+}
+
+/**
+ * A two-sided profile's name with both its codes: naming steps as raised or dropped (Whelan p.
+ * 395) is the only option that changes the code.
+ */
+export function nameTwoSidedWithCodes(
+  left: ReadonlyArray<Element>,
+  right: RightSide,
+  board: Board,
+  opts: NamingOptions,
+): TwoSidedNaming {
+  const n = nameTwoSided(left, right, board, opts);
+  const other = nameTwoSided(left, right, board, { ...opts, stepMods: !opts.stepMods }).code;
+  return {
+    ...n,
+    codes: opts.stepMods
+      ? { withSteps: n.code, withoutSteps: other }
+      : { withSteps: other, withoutSteps: n.code },
+  };
+}

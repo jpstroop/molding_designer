@@ -35,7 +35,6 @@ import type { DesignerAction } from "../state/designer";
 import { Board } from "./Board";
 import { DrawingBar } from "./DrawingBar";
 import { elementEnds } from "./elementEnds";
-import { ProfileSummary } from "../summary/ProfileSummary";
 import { ElementPath } from "./ElementPath";
 import type { HandleAxis } from "./Handles";
 import { Handles } from "./Handles";
@@ -121,7 +120,8 @@ function startOf(e: Element): DragStart {
  * or up and down to set its step; drag the selected element's handles to resize it; drop a palette
  * element or card onto the profile to place it. A mirrored right side is drawn but not pressed.
  * While an element is moved or dropped, the drawing shows the profile rebuilt with it in place;
- * nothing changes until it is let go. `rightAnalysis` is of the right side's own elements.
+ * nothing changes until it is let go. `rightAnalysis` is of the right side's own elements;
+ * `summary` is shown above the drawing and `name` labels it.
  */
 export function ProfileDrawing({
   els,
@@ -133,6 +133,8 @@ export function ProfileDrawing({
   dispatch,
   drag,
   actions,
+  summary,
+  name,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
@@ -143,13 +145,15 @@ export function ProfileDrawing({
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;
   actions: ReactNode;
+  summary: ReactNode;
+  name: string;
 }): JSX.Element {
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const elementAt = (side: Place, k: number): Element | undefined =>
     side === "center" ? right.center : (side === "left" ? els : right.elements)[k];
   const specsOf = (side: Place, e: Element, k: number): ReadonlyArray<ParamSpec> =>
-    side === "center" ? centerSpecs(e) : paramSpecs(e, k === 0);
+    side === "center" ? centerSpecs(e) : paramSpecs(e, k === 0 && committed.right === undefined);
 
   const committed = useMemo(
     () => buildBoard(els, builtRight(els, right), right.center),
@@ -347,13 +351,13 @@ export function ProfileDrawing({
           dispatch({ type: "zoom", ppi: next });
         }}
       />
-      <ProfileSummary analysis={analysis} count={els.length} twoSided={rightA !== undefined} />
+      {summary}
       <div className="canvas">
         <svg
           width={v.width}
           height={v.height}
           role="img"
-          aria-label={`Molding profile: ${leftA.naming.name}`}
+          aria-label={`Molding profile: ${name}`}
           onPointerDown={(ev) => {
             if (pointer.current !== undefined) ev.currentTarget.setPointerCapture(ev.pointerId);
             else if (ev.button === 0) dispatch({ type: "deselect" });

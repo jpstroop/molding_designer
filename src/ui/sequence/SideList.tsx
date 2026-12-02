@@ -17,6 +17,7 @@ type Over = number | "end" | undefined;
  */
 export function SideList({
   side,
+  twoSided,
   els,
   analysis,
   selected,
@@ -26,6 +27,7 @@ export function SideList({
   drag,
 }: {
   side: Side;
+  twoSided: boolean;
   els: ReadonlyArray<Element>;
   analysis: Analysis;
   selected: number | undefined;
@@ -61,6 +63,7 @@ export function SideList({
           key={e.id}
           e={e}
           side={side}
+          twoSided={twoSided}
           k={k}
           count={els.length}
           label={naming.labels[k] ?? ""}

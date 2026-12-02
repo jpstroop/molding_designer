@@ -53,6 +53,11 @@ export function patchCenter(c: Element, patch: ElementPatch): Element {
   return next.w === c.w && next.h === c.h && next.mod === c.mod ? c : next;
 }
 
+/** True unless the center element is a fillet of no width, which leaves the sides back to back. */
+export function hasCenter(c: Element): boolean {
+  return c.type !== "fillet" || c.w > 0;
+}
+
 /** The right side's elements as built: the left side's when mirrored, undefined when one-sided. */
 export function builtRight(
   left: ReadonlyArray<Element>,

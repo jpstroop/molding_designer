@@ -8,10 +8,17 @@ import { lineTo } from "../../core/geometry/svgPath";
 import { pathCommands } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
-import type { CodeVariants } from "../../core/naming/codes";
+import { buildProfile } from "../../core/geometry/build";
+import type { NamingResult } from "../../core/naming/whelan";
+import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
+import { nameProfile } from "../../core/naming/whelan";
+import { centerSpecs } from "../../core/params";
+import type { RightSide } from "../../core/sides";
+import { hasCenter } from "../../core/sides";
 import { frac } from "../../core/units";
-import { dimensionsText } from "../summary/dimensions";
+import type { ProfileTitle } from "../summary/ProfileSummary";
 import { cardBrief } from "../sequence/cardBrief";
+import { specsBrief } from "../sequence/cardBrief";
 
 /** Room around the drawing, in inches, for the dimension lines and labels. */
 const PAD = { left: 0.6, top: 0.3, right: 1.05, bottom: 0.75 };
@@ -178,6 +185,7 @@ function ProfileFigure({
   const x0 = left.start[0];
   const xEnd = boardEnd(board);
   const lowest = board.endY - board.depth;
+  const highest = board.endY + board.rise;
   const base = lowest - BELOW;
   const width = n(PAD.left + xEnd - x0 + PAD.right);
   const height = n(PAD.top + board.rise + board.endY - base + PAD.bottom);
@@ -240,15 +248,9 @@ function ProfileFigure({
           y1={dimY - 0.06}
           y2={dimY + 0.06}
         />
-        <line className="t-dim" x1={dimX} x2={dimX} y1={Y(lowest)} y2={Y(board.endY)} />
+        <line className="t-dim" x1={dimX} x2={dimX} y1={Y(lowest)} y2={Y(highest)} />
         <line className="t-dim" x1={dimX - 0.06} x2={dimX + 0.06} y1={Y(lowest)} y2={Y(lowest)} />
-        <line
-          className="t-dim"
-          x1={dimX - 0.06}
-          x2={dimX + 0.06}
-          y1={Y(board.endY)}
-          y2={Y(board.endY)}
-        />
+        <line className="t-dim" x1={dimX - 0.06} x2={dimX + 0.06} y1={Y(highest)} y2={Y(highest)} />
       </g>
       {labels.map((l) => (
         <text
@@ -274,46 +276,84 @@ function ProfileFigure({
       <text
         className="t-label"
         x={M(dimX + 0.1)}
-        y={(Y(lowest) + Y(board.endY)) / 2 + FONT / 3}
+        y={(Y(lowest) + Y(highest)) / 2 + FONT / 3}
         fontSize={FONT}
         textAnchor={mirrored ? "end" : "start"}
       >
-        {frac(board.depth)} down
+        {frac(board.depth + board.rise)} {right === undefined ? "down" : "deep"}
       </text>
     </svg>
+  );
+}
+
+function SideHeading({ text }: { text: string }): JSX.Element {
+  return (
+    <tr className="side-heading">
+      <th colSpan={4}>{text}</th>
+    </tr>
+  );
+}
+
+function ElementRows({
+  els,
+  naming,
+  twoSided,
+  center = false,
+}: {
+  els: ReadonlyArray<Element>;
+  naming: NamingResult;
+  twoSided: boolean;
+  center?: boolean;
+}): JSX.Element {
+  return (
+    <>
+      {els.map((e, k) => (
+        <tr key={e.id}>
+          <td>{center ? "℄" : k + 1}</td>
+          <td>{naming.labels[k]}</td>
+          <td>{naming.codes[k]}</td>
+          <td>{center ? specsBrief(e, centerSpecs(e)) : cardBrief(e, k === 0 && !twoSided)}</td>
+        </tr>
+      ))}
+    </>
   );
 }
 
 /**
  * The printable full-size template: the profile at 1:1 with its board edge,
  * face and overall dimensions, its mirror image for the other end of the board, a calibration bar
- * to check the printer's scale, the name and codes, and each element's sizes. Hidden on screen;
- * the print stylesheet shows only this.
+ * to check the printer's scale, the name and codes, and each element's sizes, one side after the
+ * other for a two-sided profile. Hidden on screen; the print stylesheet shows only this.
  */
 export function PrintTemplate({
   els,
   analysis,
+  right,
+  rightAnalysis,
   board,
-  codes,
+  title,
 }: {
   els: ReadonlyArray<Element>;
   analysis: Analysis;
+  right: RightSide;
+  rightAnalysis: Analysis;
   board: Board;
-  codes: CodeVariants;
+  title: ProfileTitle;
 }): JSX.Element {
-  const { profile, naming } = analysis;
+  const { codes, name } = title;
+  const twoSided = board.right !== undefined;
   const tooWide = PAD.left + boardEnd(board) - board.left.start[0] + PAD.right > PAGE_WIDTH;
 
   return (
     <section className="print-template" aria-label="Printable template">
-      <h1>{naming.name}</h1>
+      <h1>{name}</h1>
       <p className="codes">
         Code {codes.withSteps}
         {codes.withoutSteps !== codes.withSteps && (
           <> · without step letters {codes.withoutSteps}</>
         )}
       </p>
-      <p>{dimensionsText(profile, els.length)}</p>
+      <p>{title.measures}</p>
       <div className="calibration-row">
         <Calibration />
         <p>
@@ -328,13 +368,13 @@ export function PrintTemplate({
       )}
       <div className="figures">
         <figure>
-          <ProfileFigure board={board} name={naming.name} mirrored={false} />
+          <ProfileFigure board={board} name={name} mirrored={false} />
           <figcaption>
             This end: viewed from the rear of the plane, board edge on the left.
           </figcaption>
         </figure>
         <figure>
-          <ProfileFigure board={board} name={naming.name} mirrored />
+          <ProfileFigure board={board} name={name} mirrored />
           <figcaption>Mirror image, for the other end of the board.</figcaption>
         </figure>
       </div>
@@ -348,17 +388,36 @@ export function PrintTemplate({
           </tr>
         </thead>
         <tbody>
-          {els.map((e, k) => (
-            <tr key={e.id}>
-              <td>{k + 1}</td>
-              <td>{naming.labels[k]}</td>
-              <td>{naming.codes[k]}</td>
-              <td>{cardBrief(e, k === 0)}</td>
-            </tr>
-          ))}
+          {twoSided && <SideHeading text="Left side" />}
+          <ElementRows els={els} naming={analysis.naming} twoSided={twoSided} />
+          {twoSided && hasCenter(right.center) && (
+            <>
+              <SideHeading text="Center" />
+              <ElementRows
+                els={[right.center]}
+                naming={nameProfile(
+                  [right.center],
+                  buildProfile([right.center]),
+                  DEFAULT_NAMING_OPTIONS,
+                )}
+                twoSided
+                center
+              />
+            </>
+          )}
+          {twoSided && (
+            <SideHeading
+              text={right.mirror ? "Right side: the left side’s mirror image" : "Right side"}
+            />
+          )}
+          {twoSided && !right.mirror && (
+            <ElementRows els={right.elements} naming={rightAnalysis.naming} twoSided />
+          )}
         </tbody>
       </table>
-      <p className="foot">Full size. Innermost element first in the table.</p>
+      <p className="foot">
+        Full size. Innermost element first in the table{twoSided ? ", on each side" : ""}.
+      </p>
     </section>
   );
 }

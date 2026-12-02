@@ -69,10 +69,15 @@ const STROKE = {
   strokeLinecap: "round",
 } as const;
 
-/** One element of the sequence: its notes, sliders and modifiers. */
+/**
+ * One element of the sequence: its notes, sliders and modifiers. The innermost
+ * element's step reads as a depth below the board face, or on a two-sided profile as raised or
+ * dropped from the center element.
+ */
 export function ElementCard({
   e,
   side,
+  twoSided,
   k,
   count,
   label,
@@ -90,6 +95,7 @@ export function ElementCard({
 }: {
   e: Element;
   side: Side;
+  twoSided: boolean;
   k: number;
   count: number;
   label: string;
@@ -109,6 +115,7 @@ export function ElementCard({
     dispatch({ type: "update", id: e.id, patch });
   };
   const mods = allowedModifiers(e.type);
+  const faceBound = k === 0 && !twoSided;
   const classes = ["card"];
   if (selected) classes.push("selected");
   if (dragState.over) classes.push("over");
@@ -219,7 +226,7 @@ export function ElementCard({
       </div>
       {collapsed ? (
         <p className="brief">
-          {cardBrief(e, k === 0)}
+          {cardBrief(e, faceBound)}
           {notes.length > 0 && (
             <span className={`brief-notes level-${worst}`}>
               {" "}
@@ -256,7 +263,7 @@ export function ElementCard({
               })}
             </ul>
           )}
-          {paramSpecs(e, k === 0).map((s) => {
+          {paramSpecs(e, faceBound).map((s) => {
             const value = sliderValue(s, e[s.key]);
             const id = `p${e.id}${s.key}`;
             return (

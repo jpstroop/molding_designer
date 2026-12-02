@@ -77,7 +77,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     const at = offset + i + 1;
-    if (c === " ") continue;
+    if (c === " " || c === "-") continue;
     if (c === "e" && elements.length === 0 && pending.letters === "" && !skippedE) {
       skippedE = true;
       continue;

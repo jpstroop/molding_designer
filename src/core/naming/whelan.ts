@@ -234,6 +234,30 @@ function stepModifier(
   return { mod: st > 0 ? "raised" : "dropped" };
 }
 
+/**
+ * True when element k (k ≥ 1) and the element inward of it join smoothly, with no quirk, step,
+ * point or corner between them: Whelan hyphenates their names (p. 400).
+ */
+export function joinsSmoothly(els: ReadonlyArray<Element>, b: Profile, k: number): boolean {
+  const outer = els[k] as Element;
+  const inner = els[k - 1] as Element;
+  const outerEnd = (b.ends[k] as Profile["ends"][number]).end;
+  const innerStart = (b.ends[k - 1] as Profile["ends"][number]).start;
+  return (
+    outer.type !== "quirk" &&
+    inner.type !== "quirk" &&
+    isZero(outer.step) &&
+    outerEnd.curved &&
+    innerStart.curved &&
+    angleBetween(outerEnd.phi, innerStart.phi) < CONFIG.smoothJoinDeg * DEG
+  );
+}
+
+/** True when an end is curved and runs within the smooth-join angle of horizontal. */
+export function endsLevel(end: Profile["ends"][number]["end"]): boolean {
+  return end.curved && Math.abs(Math.sin(end.phi)) < Math.sin(CONFIG.smoothJoinDeg * DEG);
+}
+
 // Whelan p. 400: a fillet between two curved ends that would join smoothly is understood.
 function isImpliedFillet(k: number, els: ReadonlyArray<Element>, b: Profile): boolean {
   const e = els[k] as Element;
@@ -370,30 +394,15 @@ export function nameProfile(
     i++;
   }
 
-  const smoothJoin = (k: number): boolean => {
-    const outer = els[k] as Element;
-    const inner = els[k - 1] as Element;
-    return (
-      outer.type !== "quirk" &&
-      inner.type !== "quirk" &&
-      isZero(outer.step) &&
-      (b.ends[k] as Profile["ends"][number]).end.curved &&
-      (b.ends[k - 1] as Profile["ends"][number]).start.curved &&
-      angleBetween(
-        (b.ends[k] as Profile["ends"][number]).end.phi,
-        (b.ends[k - 1] as Profile["ends"][number]).start.phi,
-      ) <
-        CONFIG.smoothJoinDeg * DEG
-    );
-  };
-
   let name = "";
+  let code = "";
   items.forEach((it, idx) => {
     const pv = items[idx - 1];
     if (pv !== undefined) {
-      if (it.first === pv.last + 1 && smoothJoin(it.first)) {
-        // Whelan p. 400: smoothly joined curves are hyphenated.
+      if (it.first === pv.last + 1 && joinsSmoothly(els, b, it.first)) {
+        // Whelan p. 400: smoothly joined curves are hyphenated, in the code too (pp. 226–28).
         name += "-";
+        code += "-";
         const tIn = (els[pv.last] as Element).type;
         const tOut = (els[it.first] as Element).type;
         const joinNotes = notes[it.first] as Array<NamingNote>;
@@ -419,8 +428,8 @@ export function nameProfile(
       }
     }
     name += it.label;
+    code += it.code;
   });
-  let code = items.map((it) => it.code).join("");
   if (items.length === 0) {
     name = "(nothing cited)";
     code = "none";

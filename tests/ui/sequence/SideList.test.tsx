@@ -22,6 +22,7 @@ function setup(): {
   render(
     <SideList
       side="right"
+      twoSided
       els={ELS}
       analysis={analyze(ELS, DEFAULT_NAMING_OPTIONS)}
       selected={undefined}

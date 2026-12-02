@@ -90,3 +90,14 @@ describe("buildProfile", () => {
     expect(wide.start[0]).toBeGreaterThan(0);
   });
 });
+
+describe("buildProfile, open", () => {
+  it("ends where a raised innermost step puts the center, with a wall down to it", () => {
+    const els = createElements([{ type: "fillet", w: 0.25, step: 0.25 }]);
+    const p = buildProfile(els, true);
+    expect(p.raisedInner).toBe(false);
+    expect(p.endY).toBeCloseTo(p.start[1] - 0.25);
+    expect(p.walls).toEqual([{ k: 0, face: true, x: 0.25, y1: p.start[1], y2: p.endY }]);
+    expect(buildProfile(els).raisedInner).toBe(true);
+  });
+});

@@ -15,6 +15,7 @@ import { ElementCard } from "../../../src/ui/sequence/ElementCard";
 interface Options {
   readonly input?: ElementInput;
   readonly side?: Side;
+  readonly twoSided?: boolean;
   readonly k?: number;
   readonly count?: number;
   readonly notes?: ReadonlyArray<NamingNote>;
@@ -45,6 +46,7 @@ function card(o: Options = {}): {
     <ElementCard
       e={createElement(o.input ?? { type: "ovolo" }, 7)}
       side={o.side ?? "left"}
+      twoSided={o.twoSided ?? false}
       k={o.k ?? 1}
       count={o.count ?? 3}
       label="OVOLO"
@@ -240,5 +242,14 @@ describe("ElementCard dragging", () => {
     expect(onDragOver).toHaveBeenCalled();
     expect(onDrop).toHaveBeenCalled();
     expect(onDragEnd).toHaveBeenCalled();
+  });
+
+  it("reads the innermost step as raised or dropped from the center on a two-sided profile", () => {
+    const { dispatch } = card({ k: 0, twoSided: true, input: { type: "fillet", step: 0.25 } });
+    const step = screen.getByLabelText("Step ↑ raised ↓ dropped");
+    expect(step.getAttribute("min")).toBe("-1");
+    expect(screen.getByText("↑ 1⁄4″")).toBeTruthy();
+    fireEvent.change(step, { target: { value: "0.5" } });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { step: 0.5 } });
   });
 });

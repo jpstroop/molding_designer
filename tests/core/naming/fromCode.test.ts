@@ -31,8 +31,14 @@ describe("profileFromCode", () => {
     ]);
   });
 
-  it("names every fixture's code back to itself", () => {
-    for (const c of NAMING_CASES) expect(codeOf(c.expectedCode)).toBe(c.expectedCode);
+  it("names every fixture's code back to its letters, at default sizes", () => {
+    for (const c of NAMING_CASES) {
+      expect(codeOf(c.expectedCode).replaceAll("-", "")).toBe(c.expectedCode);
+    }
+  });
+
+  it("reads a hyphenated code (Whelan's LO-B, p. 228)", () => {
+    expect(profileFromCode("LO-B").map((e) => e.type)).toEqual(["bevel", "ogee", "bead"]);
   });
 
   it("rejects what it can't read, saying where", () => {

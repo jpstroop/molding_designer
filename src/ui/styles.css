@@ -889,6 +889,9 @@ summary {
     border-collapse: collapse;
     font-size: 9pt;
   }
+  .template-elements .side-heading th {
+    padding-top: 6pt;
+  }
   .template-elements th,
   .template-elements td {
     text-align: left;

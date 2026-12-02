@@ -61,7 +61,7 @@ function shiftWall(w: Wall, sx: number, sy: number): Wall {
  * Builds a profile walking from the board edge inward: after element k (k ≥ 1),
  * the next starts at y_end − step_k. Then shifts it so its lowest point is y = 0. An `open`
  * profile is one side of a two-sided board: it ends where its innermost step puts
- * the center, with no face wall up to its highest point.
+ * the center, raised or dropped, with no face wall up to its highest point.
  */
 export function buildProfile(els: ReadonlyArray<Element>, open = false): Profile {
   const n = els.length;
@@ -94,9 +94,9 @@ export function buildProfile(els: ReadonlyArray<Element>, open = false): Profile
   }
   const box = bounds(path, [[0, 0]]);
   const step0 = els[0]?.step ?? 0;
-  const faceBase = y - Math.min(step0, 0);
+  const faceBase = y - (open ? step0 : Math.min(step0, 0));
   const face = open ? faceBase : Math.max(faceBase, box.maxY);
-  if (n > 0 && face > y + CONFIG.eps) {
+  if (n > 0 && Math.abs(face - y) > CONFIG.eps) {
     walls.push({ k: 0, face: true, x, y1: y, y2: face });
     path.push(line([x, y], [x, face]));
   }
@@ -115,6 +115,6 @@ export function buildProfile(els: ReadonlyArray<Element>, open = false): Profile
     chord: Math.hypot(x, face),
     chordAngleDeg: (Math.atan2(face, x) * 180) / Math.PI,
     faceGap: face - faceBase,
-    raisedInner: step0 > CONFIG.eps,
+    raisedInner: !open && step0 > CONFIG.eps,
   };
 }

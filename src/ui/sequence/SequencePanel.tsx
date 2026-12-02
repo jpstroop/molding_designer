@@ -63,6 +63,7 @@ export function SequencePanel({
       {els.length === 0 && <p className="empty">Empty. Add an element from the palette.</p>}
       <SideList
         side="left"
+        twoSided={right.mirror || right.elements.length > 0}
         els={els}
         analysis={analysis}
         selected={selected}

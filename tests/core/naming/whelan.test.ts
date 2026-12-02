@@ -211,3 +211,16 @@ describe("nameProfile", () => {
     expect(r.labels).toEqual(["OVOLO", "FILLET", "back SCOTIA"]);
   });
 });
+
+describe("hyphens in codes", () => {
+  it("hyphenates a smooth join in the code as in the name (Whelan's CFR-C, p. 232)", () => {
+    const r = nameOf([
+      { type: "cove", w: 0.375, h: 0.375 },
+      { type: "fillet", w: 0.125 },
+      { type: "reverseOgee", w: 0.5, h: 0.5 },
+      { type: "cove", w: 0.375, h: 0.375 },
+    ]);
+    expect(r.name).toBe("COVE with FILLET and REVERSE OGEE-COVE");
+    expect(r.code).toBe("CFR-C");
+  });
+});
