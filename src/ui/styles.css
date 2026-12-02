@@ -498,6 +498,14 @@ summary {
   stroke-dasharray: 3 3;
   pointer-events: none;
 }
+.center-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.7;
+  pointer-events: none;
+}
 .handle {
   fill: var(--panel);
   stroke: var(--blue);

@@ -447,7 +447,7 @@ export function ProfileDrawing({
         drops right of the middle go to the right side. A mirrored right side is edited through the
         left. Dots: where one element ends and the next begins, so an astragal’s fillets show as
         part of it. Purple dashed: the chord from the board edge to the face. Plain dashed: the
-        board face.
+        board face. Dotted: the center line of a two-sided profile.
       </p>
     </section>
   );

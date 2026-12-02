@@ -52,9 +52,10 @@ function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | nu
 }
 
 /**
- * The grid, the wood with its edges and face, the walls and the chords. A one-sided
- * board's face runs on to the right of the drawing; a two-sided board ends at its right edge, and
- * its center element is drawn with the elements.
+ * The grid, the wood with its edges and face, the walls and the chord. A one-sided
+ * board's face runs on to the right of the drawing; a two-sided board ends at its right edge, has
+ * a dotted line down its center instead of chords, and its center element is drawn with the
+ * elements.
  */
 export function Board({
   v,
@@ -121,8 +122,16 @@ export function Board({
       )}
       <Walls f={f} profile={left} />
       {right !== undefined && <Walls f={f} profile={right} />}
-      {!empty && <Chord f={f} profile={left} />}
-      {right !== undefined && <Chord f={f} profile={right} />}
+      {!empty && right === undefined && <Chord f={f} profile={left} />}
+      {right !== undefined && (
+        <path
+          className="center-line"
+          d={polylineData(f, [
+            [(left.endX + right.endX) / 2, v.yt + v.faceY],
+            [(left.endX + right.endX) / 2, base],
+          ])}
+        />
+      )}
     </>
   );
 }

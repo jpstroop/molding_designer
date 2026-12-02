@@ -37,18 +37,28 @@ describe("Board", () => {
     expect(board(true).querySelector(".chord")).toBeNull();
   });
 
-  it("draws both edges, both chords and the walls of a two-sided board", () => {
+  it("draws both edges, the walls and a center line, with no chords, on a two-sided board", () => {
     const svg = board(false, START);
+    expect(svg.querySelectorAll(".chord")).toHaveLength(0);
+    expect(svg.querySelectorAll(".center-line")).toHaveLength(1);
     expect(svg.querySelectorAll(".edge")).toHaveLength(2);
     expect(svg.querySelector(".face")).toBeNull();
-    expect(svg.querySelectorAll(".chord")).toHaveLength(2);
     expect(svg.querySelectorAll(".wall").length).toBeGreaterThan(2);
     expect(svg.querySelector(".wood")?.getAttribute("d")).toMatch(/Z$/);
   });
 
   it("leaves out a chord too short to see", () => {
     const tiny = createElements([{ type: "fillet", w: 0.03125 }]);
-    expect(board(false, tiny).querySelectorAll(".chord")).toHaveLength(1);
+    const b = buildBoard(tiny, undefined, NO_CENTER);
+    const v = viewport(b, 100);
+    const g = grid(v);
+    const { container } = render(
+      <svg>
+        <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={false} />
+      </svg>,
+    );
+    expect(container.querySelectorAll(".chord")).toHaveLength(0);
+    expect(container.querySelectorAll(".center-line")).toHaveLength(0);
   });
 });
 
