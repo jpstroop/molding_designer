@@ -15,9 +15,9 @@ describe("NamingFootnote", () => {
       </>,
     );
     const note = document.getElementById("naming-note");
-    expect(note?.textContent).toMatch(/^1 Names and codes follow John Whelan’s systematic naming/);
+    expect(note?.textContent).toMatch(/^‡ Names and codes follow John Whelan’s systematic naming/);
     expect(note?.textContent).toMatch(/John Whelan’s systematic naming \(The Wooden Plane, 1993/);
-    expect(screen.getByRole("link", { name: "About the names and codes" }).textContent).toBe("1");
+    expect(screen.getByRole("link", { name: "About the names and codes" }).textContent).toBe("‡");
     expect(screen.getByRole("link", { name: "The Wooden Plane" }).getAttribute("href")).toBe(
       "https://search.worldcat.org/title/29742201",
     );

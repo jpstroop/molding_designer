@@ -8,7 +8,7 @@ export function FootnoteMark(): JSX.Element {
   return (
     <sup className="fn-mark">
       <a href={`#${NOTE_ID}`} aria-label="About the names and codes">
-        1
+        ‡
       </a>
     </sup>
   );
@@ -21,7 +21,7 @@ export function FootnoteMark(): JSX.Element {
 export function NamingFootnote(): JSX.Element {
   return (
     <p className="footnote" id={NOTE_ID}>
-      <sup>1</sup> Names and codes follow John Whelan’s systematic naming (
+      <sup>‡</sup> Names and codes follow John Whelan’s systematic naming (
       <a href={BOOK_URL} target="_blank" rel="noopener noreferrer">
         <em>The Wooden Plane</em>
       </a>

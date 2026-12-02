@@ -110,7 +110,7 @@ summary {
 .code {
   font-family: var(--mono);
   font-weight: 500;
-  color: var(--blue);
+  color: var(--muted);
 }
 
 .app {
@@ -224,7 +224,7 @@ summary {
   color: var(--info);
 }
 .fn-mark {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 0;
   margin-left: 2px;
 }
