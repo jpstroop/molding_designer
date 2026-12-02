@@ -30,5 +30,5 @@ Annotated bibliography, Chicago style (bibliography form). Page numbers in the c
   - Used for: a side-bead plane has an integral fence and depth stop and cuts one size of bead at the board edge; a combination plane's adjustable fence can place a bead elsewhere.
 - Underhill, Roy, host. "Hollows & Rounds." *The Woodwright's Shop*, season 35, episode 9. Aired November 14, 2015, on PBS. https://www.pbs.org/video/woodwrights-shop-hollows-rounds.
   - Used for: the number on a hollow or round is the width across its arc in sixteenths, which equals its radius.
-- Whelan, John M. *The Wooden Plane: Its History, Form, and Function*. Mendham, NJ: Astragal Press, 1993.
+- Whelan, John M. *The Wooden Plane: Its History, Form, and Function*. Mendham, NJ: Astragal Press, 1993. https://search.worldcat.org/title/29742201.
   - Used for: the thirteen elements, their letters, the modifiers and the naming principles (appendix 2, 393–405); example profiles (chapter 11, including 219–22, 236, 239, 252); plane class codes (appendix 3, 406–12; not used by the tool).

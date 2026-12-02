@@ -1,24 +1,43 @@
 import type { Dispatch } from "react";
 import type { JSX } from "react";
 import { useState } from "react";
+import { ExportButtons } from "../export/ExportButtons";
+import { FootnoteMark } from "../sources/NamingFootnote";
 import type { DesignerAction } from "../state/designer";
 
 /**
- * Ways to start or reset the profile, in their own box under the palette: start from a code
- *, open a JSON file (section 9), undo and redo (8.7), and clear.
+ * The profile's file actions, in their own box under the title: a new profile,
+ * start from a code (8.6), open, save and print (sections 9 and 10); then undo and redo (8.7) on
+ * their own. `json` and `code` are the profile's document and code for saving.
  */
 export function ProfileTools({
   canUndo,
   canRedo,
   dispatch,
+  json,
+  code: profileCode,
+  empty,
 }: {
   canUndo: boolean;
   canRedo: boolean;
   dispatch: Dispatch<DesignerAction>;
+  json: string;
+  code: string;
+  empty: boolean;
 }): JSX.Element {
   const [code, setCode] = useState("");
   return (
     <section className="panel tools" aria-label="Profile tools">
+      <button
+        type="button"
+        className="button"
+        title="Start a new, empty profile; Undo brings this one back"
+        onClick={() => {
+          dispatch({ type: "clear" });
+        }}
+      >
+        New
+      </button>
       <form
         className="seed"
         onSubmit={(ev) => {
@@ -26,20 +45,20 @@ export function ProfileTools({
           dispatch({ type: "seed", code });
         }}
       >
-        <label>
-          Start from a code
-          <input
-            name="code"
-            type="text"
-            placeholder="QOB"
-            autoComplete="off"
-            spellCheck={false}
-            value={code}
-            onChange={(ev) => {
-              setCode(ev.target.value);
-            }}
-          />
-        </label>
+        <label htmlFor="seed-code">Start from a code</label>
+        <FootnoteMark />
+        <input
+          id="seed-code"
+          name="code"
+          type="text"
+          placeholder="QOB"
+          autoComplete="off"
+          spellCheck={false}
+          value={code}
+          onChange={(ev) => {
+            setCode(ev.target.value);
+          }}
+        />
         <button type="submit" className="button">
           Start
         </button>
@@ -68,6 +87,7 @@ export function ProfileTools({
           }}
         />
       </label>
+      <ExportButtons json={json} code={profileCode} empty={empty} />
       <div className="spacer" />
       <button
         type="button"
@@ -90,15 +110,6 @@ export function ProfileTools({
         }}
       >
         Redo
-      </button>
-      <button
-        type="button"
-        className="button"
-        onClick={() => {
-          dispatch({ type: "clear" });
-        }}
-      >
-        Clear
       </button>
     </section>
   );

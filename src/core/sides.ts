@@ -66,3 +66,15 @@ export function builtRight(
   if (right.mirror) return left;
   return right.elements.length > 0 ? right.elements : undefined;
 }
+
+/**
+ * How many sides a profile has: one, two with the right side the left's mirror
+ * image, or two with the right side's own elements.
+ */
+export type SidesMode = "one" | "mirror" | "two";
+
+/** The mode a right side is in. */
+export function sidesMode(right: RightSide): SidesMode {
+  if (right.mirror) return "mirror";
+  return right.elements.length > 0 ? "two" : "one";
+}

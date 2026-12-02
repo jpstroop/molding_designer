@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 
 function name(page: Page): Locator {
-  return page.locator(".profile-summary .name");
+  return page.locator(".profile-summary .title-text");
 }
 
 function cardTitles(page: Page): Locator {
@@ -46,7 +46,7 @@ test("edits the sequence from the cards", async ({ page }) => {
     .getByRole("button", { name: "Move toward the inner side" })
     .click();
   await expect(cardTitles(page).first()).toHaveText("REVERSE OGEE R");
-  await page.getByRole("button", { name: "Clear" }).click();
+  await page.getByRole("button", { name: "New" }).click();
   await expect(page.getByText("Empty. Add an element from the palette.")).toBeVisible();
   await expect(name(page)).toHaveText("(empty profile) (none)");
 });
@@ -98,19 +98,19 @@ test("opens a JSON file and reports a bad document", async ({ page }) => {
 });
 
 test("mirrors the profile and copies it to the right side", async ({ page }) => {
+  const sides = page.getByRole("radiogroup", { name: "Sides" });
   const right = page.getByRole("region", { name: /Right side/ });
-  await right.getByLabel("Mirror").check();
+  await sides.getByRole("radio", { name: "Mirrored" }).click();
   await expect(page.locator(".drawing path.seg.mirror")).toHaveCount(3);
   const center = page.getByRole("region", { name: /^Center/ });
   await center.getByLabel("Width").fill("0.5");
   await expect(center.locator("output")).toHaveText("1⁄2″");
   await center.getByRole("combobox", { name: "Element" }).selectOption("bead");
   await expect(page.locator(".drawing text.elabel").last()).toHaveText("℄ B");
-  await expect(page.locator(".profile-summary .name")).toHaveText(
+  await expect(page.locator(".profile-summary .title-text")).toHaveText(
     "SYMMETRICAL OVOLO and FILLET and REVERSE OGEE with FILLET (DVFRF)",
   );
-  await right.getByLabel("Mirror").uncheck();
-  await right.getByRole("button", { name: "Copy the left side" }).click();
+  await sides.getByRole("radio", { name: "Two-sided" }).click();
   await expect(right.getByRole("article")).toHaveCount(3);
   await expect(page.locator(".drawing path.hit")).toHaveCount(7);
   await page.reload();

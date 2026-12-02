@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 function name(): string | null {
-  return document.querySelector(".profile-summary .name")?.textContent ?? null;
+  return document.querySelector(".profile-summary .title-text")?.textContent ?? null;
 }
 
 function open(text: string): void {
@@ -55,7 +55,7 @@ describe("App", () => {
 
   it("undoes and redoes with the buttons and the keyboard, but not while typing", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
@@ -99,10 +99,11 @@ describe("App", () => {
     expect(document.title).toBe("Molding Profile Designer");
   });
 
-  it("clears the profile", () => {
+  it("starts a new profile and says Undo brings the last one back", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     expect(name()).toBe("(empty profile) (none)");
+    expect(screen.getByRole("status").textContent).toMatch(/^Started a new profile/);
   });
 
   it("adds palette elements to the side of the selected element", async () => {
@@ -129,11 +130,19 @@ describe("App", () => {
     );
   });
 
-  it("mirrors the left side from the right side's checkbox", () => {
+  it("switches between one-sided, mirrored and two-sided in the drawing's heading", () => {
     render(<App />);
-    fireEvent.click(screen.getByLabelText("Mirror"));
+    const sides = screen.getByRole("radiogroup", { name: "Sides" });
+    expect(within(sides).getByRole("radio", { checked: true }).textContent).toBe("One-sided");
+    expect(screen.queryByRole("region", { name: /Right side/ })).toBeNull();
+    fireEvent.click(within(sides).getByRole("radio", { name: "Mirrored" }));
     expect(screen.getByRole("heading", { name: /mirror of the left/ })).toBeTruthy();
     expect(document.querySelectorAll(".seg.mirror")).toHaveLength(3);
+    fireEvent.click(within(sides).getByRole("radio", { name: "Two-sided" }));
+    const right = screen.getByRole("region", { name: /Right side/ });
+    expect(within(right).getAllByRole("article")).toHaveLength(3);
+    fireEvent.click(within(sides).getByRole("radio", { name: "One-sided" }));
+    expect(screen.queryByRole("region", { name: /Right side/ })).toBeNull();
   });
 
   it("opens a JSON file", async () => {

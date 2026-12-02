@@ -51,11 +51,13 @@ describe("profileTitle", () => {
 });
 
 describe("ProfileSummary", () => {
-  it("shows the name, code and measures, credited to Whelan", () => {
+  it("shows the name, code and measures, marked for the footnote", () => {
     render(<ProfileSummary title={title(ONE_SIDED)} />);
     expect(screen.getByText("FILLET and REVERSE OGEE with FILLET")).toBeTruthy();
     expect(screen.getByText("(FRF)")).toBeTruthy();
     expect(screen.getByText(/^Cuts .* · 3 elements$/)).toBeTruthy();
-    expect(screen.getByText(/^Name and code after John Whelan’s systematic naming/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "About the names and codes" }).getAttribute("href"),
+    ).toBe("#naming-note");
   });
 });

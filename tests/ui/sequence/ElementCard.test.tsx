@@ -130,13 +130,26 @@ describe("ElementCard header", () => {
 });
 
 describe("ElementCard notes", () => {
-  it("shows naming notes with their fixes", () => {
+  it("shows warnings and fixes, and other notes behind an icon", () => {
     const { dispatch } = card({ notes: NAMING });
-    const notes = screen.getAllByRole("listitem");
-    expect(notes.map((n) => n.className)).toEqual(["note level-warn", "note level-info"]);
-    expect(notes.map((n) => n.textContent)).toEqual(["!Naming warning.Fix it", "iNaming info."]);
+    const texts = (): ReadonlyArray<string | null> =>
+      screen.getAllByRole("listitem").map((n) => n.textContent);
+    expect(texts()).toEqual(["!Naming warning.Fix it"]);
+    const icon = screen.getByRole("button", { name: "Show 1 naming note" });
+    expect(icon.getAttribute("title")).toBe("Naming info.");
+    fireEvent.click(icon);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(texts()).toEqual(["!Naming warning.Fix it", "iNaming info."]);
+    expect(screen.getByRole("button", { name: "Hide 1 naming note" }).className).toBe(
+      "note-icon on",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Fix it" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { h: 0.5 } });
+  });
+
+  it("has no note icon or list when every note is shown or there are none", () => {
+    card({ notes: [NAMING[0] as NamingNote] });
+    expect(screen.queryByRole("button", { name: /naming note/ })).toBeNull();
   });
 });
 
@@ -187,20 +200,26 @@ describe("ElementCard collapsed", () => {
   it("shows one line of values with the worst note level", () => {
     const { article } = card({ input: { type: "fillet" }, collapsed: true, notes: NAMING });
     expect(within(article).queryByLabelText("Width")).toBeNull();
-    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ! 2 notes");
+    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ! 1 note");
     expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-warn");
     expect(screen.getByRole("button", { name: /OVOLO/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );
   });
 
-  it("counts a single note and leaves the count out without notes", () => {
+  it("counts a note with a fix, but not one behind the icon", () => {
+    const fixable: NamingNote = { level: "info", text: "One.", fix: { label: "Fix", patch: {} } };
+    const { article } = card({ input: { type: "fillet" }, collapsed: true, notes: [fixable] });
+    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · i 1 note");
+  });
+
+  it("leaves the count out when every note is behind the icon", () => {
     const { article } = card({
       input: { type: "fillet" },
       collapsed: true,
       notes: [{ level: "info", text: "One." }],
     });
-    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · i 1 note");
+    expect(article.querySelector(".brief-notes")).toBeNull();
   });
 
   it("has no count without notes", () => {

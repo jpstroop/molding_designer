@@ -14,7 +14,7 @@ import type { DragSource } from "./drag";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ProfileSummary } from "./summary/ProfileSummary";
 import { profileTitle } from "./summary/ProfileSummary";
-import { ExportButtons } from "./export/ExportButtons";
+import { SidesSwitch } from "./drawing/SidesSwitch";
 import { printTitle } from "./export/download";
 import { PrintTemplate } from "./export/PrintTemplate";
 import { Palette } from "./palette/Palette";
@@ -119,6 +119,9 @@ export function App(): JSX.Element {
         canUndo={state.history.past.length > 0}
         canRedo={state.history.future.length > 0}
         dispatch={dispatch}
+        json={json}
+        code={code}
+        empty={els.length === 0}
       />
       <Palette
         drag={drag}
@@ -142,7 +145,7 @@ export function App(): JSX.Element {
             ppi={state.ppi}
             dispatch={dispatch}
             drag={drag}
-            actions={<ExportButtons json={json} code={code} empty={els.length === 0} />}
+            actions={<SidesSwitch right={right} dispatch={dispatch} />}
             summary={<ProfileSummary title={title} />}
             name={title.name}
           />

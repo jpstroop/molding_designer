@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { Side } from "../../core/sides";
@@ -70,9 +71,10 @@ const STROKE = {
 } as const;
 
 /**
- * One element of the sequence: its notes, sliders and modifiers. The innermost
- * element's step reads as a depth below the board face, or on a two-sided profile as raised or
- * dropped from the center element.
+ * One element of the sequence: its notes, sliders and modifiers. Warnings and
+ * notes with a fix show in the card; other naming notes sit behind an ⓘ beside the title, shown on
+ * hover or when it is clicked. The innermost element's step reads as a depth below the board
+ * face, or on a two-sided profile as raised or dropped from the center element.
  */
 export function ElementCard({
   e,
@@ -121,7 +123,11 @@ export function ElementCard({
   if (dragState.over) classes.push("over");
   if (dragState.dragging) classes.push("dragging");
   const num = String(k + 1).padStart(2, "0");
-  const worst: NoteLevel = notes.some((n) => n.level === "warn") ? "warn" : "info";
+  const [quietOpen, setQuietOpen] = useState(false);
+  const loud = notes.filter((n) => n.level === "warn" || n.fix !== undefined);
+  const quiet = notes.filter((n) => !loud.includes(n));
+  const listed = quietOpen ? [...loud, ...quiet] : loud;
+  const worst: NoteLevel = loud.some((n) => n.level === "warn") ? "warn" : "info";
   const bodyId = `card-body-${e.id}`;
 
   return (
@@ -189,6 +195,21 @@ export function ElementCard({
             </span>
           </button>
         </h3>
+        {quiet.length > 0 && (
+          <button
+            type="button"
+            className={quietOpen ? "note-icon on" : "note-icon"}
+            aria-expanded={quietOpen}
+            aria-label={`${quietOpen ? "Hide" : "Show"} ${plural(quiet.length, "naming note")}`}
+            title={quiet.map((n) => n.text).join("\n\n")}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              setQuietOpen(!quietOpen);
+            }}
+          >
+            i
+          </button>
+        )}
         <IconButton
           label="Move toward the inner side"
           disabled={k === 0}
@@ -227,18 +248,18 @@ export function ElementCard({
       {collapsed ? (
         <p className="brief">
           {cardBrief(e, faceBound)}
-          {notes.length > 0 && (
+          {loud.length > 0 && (
             <span className={`brief-notes level-${worst}`}>
               {" "}
-              · {MARK[worst]} {plural(notes.length, "note")}
+              · {MARK[worst]} {plural(loud.length, "note")}
             </span>
           )}
         </p>
       ) : (
         <div className="body" id={bodyId}>
-          {notes.length > 0 && (
+          {listed.length > 0 && (
             <ul className="notes">
-              {notes.map((n) => {
+              {listed.map((n) => {
                 const fix = n.fix;
                 return (
                   <li key={n.text} className={`note level-${n.level}`}>

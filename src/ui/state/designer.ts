@@ -16,6 +16,8 @@ import { updateElement } from "../../core/sequence";
 import { nextId } from "../../core/sequence";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
+import type { SidesMode } from "../../core/sides";
+import { sidesMode } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
 import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
@@ -58,8 +60,7 @@ export type DesignerAction =
   | { readonly type: "move"; readonly side: Side; readonly from: number; readonly to: number }
   | { readonly type: "place"; readonly side: Side; readonly from: number; readonly slot: number }
   | { readonly type: "duplicate"; readonly side: Side; readonly index: number }
-  | { readonly type: "mirror"; readonly on: boolean }
-  | { readonly type: "copyLeft" }
+  | { readonly type: "sides"; readonly mode: SidesMode }
   | { readonly type: "remove"; readonly id: number }
   | { readonly type: "update"; readonly id: number; readonly patch: ElementPatch }
   | { readonly type: "select"; readonly id: number }
@@ -166,6 +167,26 @@ function seed(state: DesignerState, code: string): DesignerState {
   }
 }
 
+/**
+ * Switches between one side, a mirrored right side and a right side of its own.
+ * One-sided drops the right side and the center element, which Undo brings back; two-sided
+ * keeps the right side's own elements, or starts them from a copy of the left side.
+ */
+function sides(state: DesignerState, mode: SidesMode): DesignerState {
+  if (mode === sidesMode(state.right)) return state;
+  if (mode === "one") {
+    const onLeft = state.els.some((e) => e.id === state.selected);
+    return { ...state, right: ONE_SIDED, selected: onLeft ? state.selected : undefined };
+  }
+  if (mode === "mirror") return { ...state, right: { ...state.right, mirror: true } };
+  if (state.right.elements.length > 0) {
+    return { ...state, right: { ...state.right, mirror: false } };
+  }
+  const first = freeId(state);
+  const elements = state.els.map((e, i) => ({ ...e, id: first + i }));
+  return { ...state, right: { ...state.right, mirror: false, elements } };
+}
+
 /** The undo group of an action: one per element and set of fields, so a drag is one step. */
 function groupOf(action: DesignerAction): string | undefined {
   return action.type === "update"
@@ -243,17 +264,16 @@ function apply(
       const right = updateElement(state.right.elements, action.id, action.patch);
       return withSide(withSide(state, "left", left), "right", right);
     }
-    case "mirror":
-      return action.on === state.right.mirror
-        ? state
-        : { ...state, right: { ...state.right, mirror: action.on } };
-    case "copyLeft": {
-      const first = freeId(state);
-      const elements = state.els.map((e, i) => ({ ...e, id: first + i }));
-      return { ...state, right: { ...state.right, mirror: false, elements } };
-    }
+    case "sides":
+      return sides(state, action.mode);
     case "clear":
-      return { ...state, els: [], right: ONE_SIDED, selected: undefined };
+      return {
+        ...state,
+        els: [],
+        right: ONE_SIDED,
+        selected: undefined,
+        message: ok("Started a new profile. Undo brings the last one back."),
+      };
     case "zoom":
       return { ...state, ppi: action.ppi };
     case "load":

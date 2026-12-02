@@ -15,7 +15,9 @@ afterEach(() => {
 
 function setup(): ReturnType<typeof vi.fn> {
   const dispatch = vi.fn();
-  render(<ProfileTools canUndo canRedo={false} dispatch={dispatch} />);
+  render(
+    <ProfileTools canUndo canRedo={false} dispatch={dispatch} json="{}" code="FRF" empty={false} />,
+  );
   return dispatch;
 }
 
@@ -54,11 +56,23 @@ describe("ProfileTools", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
-  it("undoes and clears, and disables what can't be done", () => {
+  it("puts the file actions first, then undo and redo", () => {
+    setup();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "New",
+      "Start",
+      "Save JSON",
+      "Print template",
+      "Undo",
+      "Redo",
+    ]);
+  });
+
+  it("undoes and starts a new profile, and disables what can't be done", () => {
     const dispatch = setup();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "undo" });
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "New" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "clear" });
     const redo = screen.getByRole("button", { name: "Redo" });
     expect(redo.hasAttribute("disabled")).toBe(true);
@@ -68,7 +82,7 @@ describe("ProfileTools", () => {
 
   it("redoes when it can", () => {
     const dispatch = vi.fn();
-    render(<ProfileTools canUndo={false} canRedo dispatch={dispatch} />);
+    render(<ProfileTools canUndo={false} canRedo dispatch={dispatch} json="{}" code="FRF" empty />);
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(dispatch).toHaveBeenCalledWith({ type: "redo" });
   });

@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { Element } from "../../core/element";
 import type { Board } from "../../core/geometry/board";
+import { FootnoteMark } from "../sources/NamingFootnote";
 import type { CodeVariants } from "../../core/naming/codes";
 import { nameTwoSidedWithCodes } from "../../core/naming/twoSided";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
@@ -43,19 +44,18 @@ export function profileTitle(
 }
 
 /**
- * The profile's name and code, credited to Whelan's systematic naming, and its measures, shown
- * with the drawing.
+ * The profile's name and code, with a mark for the footnote crediting Whelan's systematic
+ * naming, and its measures, shown with the drawing.
  */
 export function ProfileSummary({ title }: { title: ProfileTitle }): JSX.Element {
   return (
     <div className="profile-summary" aria-live="polite">
       <div className="name">
-        {title.name} <span className="code">({title.codes.withSteps})</span>
+        <span className="title-text">
+          {title.name} <span className="code">({title.codes.withSteps})</span>
+        </span>
+        <FootnoteMark />
       </div>
-      <p className="credit">
-        Name and code after John Whelan’s systematic naming (<em>The Wooden Plane</em>, 1993,
-        appendix 2)
-      </p>
       <p>{title.measures}</p>
     </div>
   );

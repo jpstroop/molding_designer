@@ -96,7 +96,7 @@ describe("two-sided profiles", () => {
   });
 
   it("mirrors the left side and sets the center element, as undoable changes", () => {
-    const s = run({ type: "mirror", on: true }, center({ type: "bead" }));
+    const s = run({ type: "sides", mode: "mirror" }, center({ type: "bead" }));
     expect(s.right).toEqual({
       elements: [],
       mirror: true,
@@ -106,8 +106,8 @@ describe("two-sided profiles", () => {
     expect(designerReducer(s, { type: "undo" }).right.center).toBe(NO_CENTER);
   });
 
-  it("ignores a mirror or center setting that changes nothing", () => {
-    expect(run({ type: "mirror", on: false })).toBe(S0);
+  it("ignores a sides or center setting that changes nothing", () => {
+    expect(run({ type: "sides", mode: "one" })).toBe(S0);
     expect(run(center({ w: 0 }))).toBe(S0);
   });
 
@@ -117,12 +117,31 @@ describe("two-sided profiles", () => {
     expect(s.history.past).toHaveLength(1);
   });
 
-  it("copies the left side to the right with new ids, ending the mirror", () => {
-    const s = run({ type: "mirror", on: true }, { type: "copyLeft" });
+  it("starts a two-sided profile from a copy of the left side, with new ids", () => {
+    const s = run({ type: "sides", mode: "mirror" }, { type: "sides", mode: "two" });
     expect(s.right.mirror).toBe(false);
     expect(right(s)).toEqual(types(S0));
     const ids = [...s.els, ...s.right.elements].map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("keeps the right side's own elements when switching to and from the mirror", () => {
+    const own = run({ type: "sides", mode: "two" }, { type: "remove", id: 5 });
+    const back = designerReducer(designerReducer(own, { type: "sides", mode: "mirror" }), {
+      type: "sides",
+      mode: "two",
+    });
+    expect(back.right.elements).toBe(own.right.elements);
+  });
+
+  it("drops the right side when made one-sided, keeping a selection on the left", () => {
+    const two = run({ type: "sides", mode: "two" }, center({ type: "bead" }));
+    const onLeft = designerReducer(two, { type: "sides", mode: "one" });
+    expect(onLeft.right).toEqual(ONE_SIDED);
+    expect(onLeft.selected).toBe(S0.selected);
+    expect(designerReducer(onLeft, { type: "undo" }).right).toBe(two.right);
+    const onRight = designerReducer(two, { type: "select", id: 5 });
+    expect(designerReducer(onRight, { type: "sides", mode: "one" }).selected).toBeUndefined();
   });
 
   it("edits the right side with ids unique across both sides", () => {
@@ -147,8 +166,10 @@ describe("two-sided profiles", () => {
   });
 
   it("clears and starts from a code one-sided", () => {
-    const two = run({ type: "mirror", on: true });
-    expect(designerReducer(two, { type: "clear" }).right).toEqual(ONE_SIDED);
+    const two = run({ type: "sides", mode: "mirror" });
+    const cleared = designerReducer(two, { type: "clear" });
+    expect(cleared.right).toEqual(ONE_SIDED);
+    expect(cleared.message?.text).toMatch(/^Started a new profile\. Undo brings/);
     expect(designerReducer(two, { type: "seed", code: "QOB" }).right).toEqual(ONE_SIDED);
   });
 });
