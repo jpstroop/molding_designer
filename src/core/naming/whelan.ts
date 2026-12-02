@@ -3,6 +3,7 @@ import type { Element } from "../element";
 import type { ElementPatch } from "../element";
 import type { ElementType } from "../element";
 import type { NameModifier } from "../element";
+import { gothicMinHeight } from "../element";
 import { hasModifier } from "../element";
 import { isCitable } from "../element";
 import { isLyingOgee } from "../element";
@@ -180,7 +181,7 @@ function elementNotes(
       text: "Not pointed: a gothic bead has to be taller than half its width, or its two arcs don’t meet in a point.",
       fix: {
         label: "Raise it to a point",
-        patch: { h: Math.ceil((e.w / 2 + CONFIG.tol) / SIXTEENTH) * SIXTEENTH },
+        patch: { h: gothicMinHeight(e.w) },
       },
     });
   }

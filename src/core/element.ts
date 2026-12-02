@@ -1,3 +1,6 @@
+import { CONFIG } from "./config";
+import { SIXTEENTH } from "./units";
+
 /** The thirteen profile elements (Whelan p. 405). */
 export type ElementType =
   | "bevel"
@@ -175,16 +178,29 @@ export function createElements(
 }
 
 /**
- * Applies a patch, keeping the modifier valid for the (possibly new) type and keeping a bead or
- * flute no deeper than a half circle.
+ * The lowest height, in sixteenths, at which a gothic bead of width w comes to a point: its two
+ * arcs meet in a point only when it is taller than half its width.
+ */
+export function gothicMinHeight(w: number): number {
+  return Math.ceil((w / 2 + CONFIG.tol) / SIXTEENTH) * SIXTEENTH;
+}
+
+function limitedHeight(type: ElementType, w: number, h: number): number {
+  // Whelan p. 403: a bead taller than a half circle isn't a bead. A flute is the same arc
+  // mirrored, and past a half circle either one curls back under itself, which no plane can cut.
+  if ((type === "bead" || type === "flute") && h > w / 2) return w / 2;
+  if (type === "gothicBead") return Math.max(h, gothicMinHeight(w));
+  return h;
+}
+
+/**
+ * Applies a patch, keeping the modifier valid for the (possibly new) type, a bead or flute no
+ * deeper than a half circle, and a gothic bead tall enough to come to a point.
  */
 export function patchElement(e: Element, patch: ElementPatch): Element {
   const next = { ...e, ...patch };
   const mod = next.mod !== "" && !allowedModifiers(next.type).includes(next.mod) ? "" : next.mod;
-  // Whelan p. 403: a bead taller than a half circle isn't a bead. A flute is the same arc
-  // mirrored, and past a half circle either one curls back under itself, which no plane can cut.
-  const h =
-    (next.type === "bead" || next.type === "flute") && next.h > next.w / 2 ? next.w / 2 : next.h;
+  const h = limitedHeight(next.type, next.w, next.h);
   return mod === next.mod && h === next.h ? next : { ...next, mod, h };
 }
 

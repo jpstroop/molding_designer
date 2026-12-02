@@ -8,6 +8,7 @@ import { ELEMENT_TYPES } from "../../src/core/element";
 import { hasModifier } from "../../src/core/element";
 import { isCitable } from "../../src/core/element";
 import { isLyingOgee } from "../../src/core/element";
+import { gothicMinHeight } from "../../src/core/element";
 import { patchElement } from "../../src/core/element";
 import { TYPE_INFO } from "../../src/core/element";
 
@@ -83,5 +84,13 @@ describe("patchElement", () => {
     const flute = createElement({ type: "flute", w: 0.5, h: 0.125 }, 2);
     expect(patchElement(flute, { h: 1 }).h).toBe(0.25);
     expect(patchElement(createElement({ type: "gothicBead" }, 3), { h: 1 }).h).toBe(1);
+  });
+
+  it("keeps a gothic bead tall enough to come to a point", () => {
+    const g = createElement({ type: "gothicBead", w: 0.375, h: 0.375 }, 4);
+    expect(patchElement(g, { h: 0.0625 }).h).toBe(0.25);
+    expect(patchElement(g, { w: 1 }).h).toBe(0.5625);
+    expect(patchElement(g, { w: 0.25 }).h).toBe(0.375);
+    expect(gothicMinHeight(0.5)).toBe(0.3125);
   });
 });
