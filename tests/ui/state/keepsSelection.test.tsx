@@ -1,0 +1,20 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { keepsSelection } from "../../../src/ui/state/keepsSelection";
+
+describe("keepsSelection", () => {
+  it("keeps the selection on elements, cards and controls, and clears it elsewhere", () => {
+    document.body.innerHTML = `
+      <article class="card"><span id="in-card">x</span></article>
+      <svg><path class="hit-box" id="box"></path></svg>
+      <button id="button"><span id="in-button">B</span></button>
+      <p id="plain">text</p>`;
+    for (const id of ["in-card", "box", "button", "in-button"]) {
+      expect(keepsSelection(document.getElementById(id))).toBe(true);
+    }
+    expect(keepsSelection(document.getElementById("plain"))).toBe(false);
+    expect(keepsSelection(document.getElementById("plain")?.firstChild ?? null)).toBe(true);
+    expect(keepsSelection(null)).toBe(true);
+  });
+});

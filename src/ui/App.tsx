@@ -28,6 +28,7 @@ import { historyKey } from "./state/historyKeys";
 import { typingIn } from "./state/historyKeys";
 import { loadProfile } from "./state/profileStorage";
 import { saveProfile } from "./state/profileStorage";
+import { keepsSelection } from "./state/keepsSelection";
 
 const MESSAGE_MS = 6000;
 
@@ -116,7 +117,12 @@ export function App(): JSX.Element {
       : { side: "left" as const, els, index: els.findIndex((e) => e.id === selected) };
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      onPointerDown={(ev) => {
+        if (ev.button === 0 && !keepsSelection(ev.target)) dispatch({ type: "deselect" });
+      }}
+    >
       <header className="header">
         <h1>Molding Profile Designer</h1>
         <ThemeToggle />

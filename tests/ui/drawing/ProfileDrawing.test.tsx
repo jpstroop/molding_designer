@@ -150,6 +150,27 @@ describe("ProfileDrawing moving along the profile", () => {
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
   });
 
+  it("selects an element pressed anywhere in its box, not only on its outline", () => {
+    const { dispatch, svg } = setup({ selected: undefined });
+    const boxes = [...svg.querySelectorAll<SVGRectElement>("rect.hit-box")];
+    expect(boxes).toHaveLength(3);
+    expect(Number(boxes[1]?.getAttribute("height"))).toBeGreaterThan(12);
+    fireEvent.pointerDown(boxes[1] as SVGRectElement, {
+      button: 0,
+      clientX: px(0.6),
+      clientY: 100,
+    });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: START[1]?.id });
+    fireEvent.pointerMove(svg, { clientX: px(0.6) + 30, clientY: 101 });
+    fireEvent.pointerUp(svg);
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ type: "place", from: 1 }));
+  });
+
+  it("gives a mirrored side no boxes to press", () => {
+    const { svg } = setup({ right: { ...ONE_SIDED, mirror: true } });
+    expect(svg.querySelectorAll("rect.hit-box")).toHaveLength(3);
+  });
+
   it("only selects when the pointer doesn't move", () => {
     const { dispatch, svg, hits } = setup();
     fireEvent.pointerDown(hits()[0] as SVGPathElement, { button: 0, clientX: 10, clientY: 10 });

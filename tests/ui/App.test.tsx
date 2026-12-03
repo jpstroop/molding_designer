@@ -87,6 +87,17 @@ describe("App", () => {
     expect(document.querySelector(".select-box")).toBeNull();
   });
 
+  it("deselects on a press anywhere but an element, a card or a control", () => {
+    render(<App />);
+    const selected = (): boolean => document.querySelector(".card.selected") !== null;
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Save JSON" }), { button: 0 });
+    fireEvent.pointerDown(document.querySelector(".card") as HTMLElement, { button: 0 });
+    fireEvent.pointerDown(document.querySelector(".legend") as HTMLElement, { button: 2 });
+    expect(selected()).toBe(true);
+    fireEvent.pointerDown(document.querySelector(".legend") as HTMLElement, { button: 0 });
+    expect(selected()).toBe(false);
+  });
+
   it("titles the page after the code while printing, so a saved PDF is named for it", () => {
     document.title = "Molding Profile Designer";
     const { unmount } = render(<App />);

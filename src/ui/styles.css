@@ -484,6 +484,13 @@ summary {
 .elabel.mirror {
   fill: var(--faint);
 }
+.hit-box {
+  fill: transparent;
+  stroke: none;
+  cursor: move;
+  pointer-events: all;
+  touch-action: none;
+}
 .hit {
   fill: none;
   stroke: transparent;

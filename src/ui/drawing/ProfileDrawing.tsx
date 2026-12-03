@@ -56,6 +56,7 @@ import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 
 const BOX_PAD_PX = 6;
+const HIT_PAD_PX = 6;
 const CENTER_REACH_PX = 8;
 
 /** Where a drawn element is: on one side, or on the center line between them. */
@@ -257,6 +258,25 @@ export function ProfileDrawing({
     dispatch({ type: "update", id: e.id, patch });
   };
 
+  const pressOf = (x: Drawn): ((ev: PointerEvent<SVGElement>) => void) | undefined =>
+    x.editable
+      ? (ev) => {
+          if (ev.button !== 0) return;
+          pointer.current = {
+            kind: "element",
+            side: x.side,
+            k: x.k,
+            x0: ev.clientX,
+            y0: ev.clientY,
+            start: startOf(x.e),
+            gesture: undefined,
+            slot: undefined,
+            center: false,
+          };
+          dispatch({ type: "select", id: x.e.id });
+        }
+      : undefined;
+
   const endPointer = (): void => {
     pointer.current = undefined;
     setDraft(undefined);
@@ -394,6 +414,23 @@ export function ProfileDrawing({
             empty={leftEls.length === 0}
             chord={marks}
           />
+          {drawn.map((x) => {
+            const press = pressOf(x);
+            if (press === undefined) return null;
+            const [hx0, hy0] = toScreen(f, [x.span.lo, x.span.top]);
+            const [hx1, hy1] = toScreen(f, [x.span.hi, x.span.bottom]);
+            return (
+              <rect
+                key={`box ${x.side} ${x.e.id}`}
+                className="hit-box"
+                x={hx0}
+                y={hy0 - HIT_PAD_PX}
+                width={hx1 - hx0}
+                height={hy1 - hy0 + 2 * HIT_PAD_PX}
+                onPointerDown={press}
+              />
+            );
+          })}
           {drawn.map((x) => (
             <ElementPath
               key={`${x.side} ${x.editable ? "" : "mirror "}${x.e.id}`}
@@ -402,25 +439,7 @@ export function ProfileDrawing({
               frame={f}
               label={marks ? x.label : undefined}
               selected={x.editable && x.e.id === shownSelected}
-              onPress={
-                x.editable
-                  ? (ev) => {
-                      if (ev.button !== 0) return;
-                      pointer.current = {
-                        kind: "element",
-                        side: x.side,
-                        k: x.k,
-                        x0: ev.clientX,
-                        y0: ev.clientY,
-                        start: startOf(x.e),
-                        gesture: undefined,
-                        slot: undefined,
-                        center: false,
-                      };
-                      dispatch({ type: "select", id: x.e.id });
-                    }
-                  : undefined
-              }
+              onPress={pressOf(x)}
             />
           ))}
           {marks &&
