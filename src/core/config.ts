@@ -13,6 +13,8 @@ export const CONFIG = {
   smoothExtensionDeg: 8,
   /** A tangent is near horizontal when within this of horizontal. */
   nearHorizontalDeg: 25,
+  /** An arc rising at least this steeply from below the surface is quirked (Whelan p. 397). */
+  quirkSlopeDeg: 45,
   /** A step continues a vertical end when a junction tangent is within this of the step. */
   continuationDeg: 15,
   /** Where a beak's convex arc meets its concave arc, as a fraction of its width. */

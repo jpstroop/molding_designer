@@ -12,6 +12,7 @@ import { SHAPE_MODIFIERS } from "../element";
 import { TYPE_INFO } from "../element";
 import type { Profile } from "../geometry/build";
 import { boundsDiagonal } from "../geometry/primitives";
+import { quirkedBeadNote } from "./quirkedBead";
 import { frac } from "../units";
 import { SIXTEENTH } from "../units";
 
@@ -185,6 +186,8 @@ function elementNotes(
       },
     });
   }
+  const quirked = quirkedBeadNote(e, k, els, b);
+  if (quirked !== undefined) out.push(quirked);
   return out;
 }
 

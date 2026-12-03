@@ -103,11 +103,15 @@ function quirkBesideEllipse(els: ReadonlyArray<ElementInput>): boolean {
   });
 }
 
-/** The port's one new naming check, which the prototype doesn't have. */
-const NEW_NOTE = "Not pointed:";
+/** The port's new naming checks, which the prototype doesn't have. */
+const NEW_NOTES: ReadonlyArray<string> = [
+  "Not pointed:",
+  "It starts below the surface",
+  "It starts from a dropped fillet",
+];
 
 function notNew(text: string): boolean {
-  return !text.startsWith(NEW_NOTE);
+  return !NEW_NOTES.some((p) => text.startsWith(p));
 }
 
 /**
