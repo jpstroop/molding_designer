@@ -6,8 +6,8 @@ import { toScreen } from "../../core/geometry/svgPath";
 
 /**
  * One element on the drawing: its outline, blue when selected, a wide invisible stroke to press,
- * and its label above it. Without `onPress` it is a mirrored copy, drawn lighter and not
- * pressable.
+ * and its label above it unless `label` is undefined. Without `onPress` it is a mirrored copy,
+ * drawn lighter and not pressable.
  */
 export function ElementPath({
   d,
@@ -20,7 +20,7 @@ export function ElementPath({
   d: string;
   span: Span;
   frame: Frame;
-  label: string;
+  label: string | undefined;
   selected: boolean;
   onPress: ((ev: PointerEvent<SVGPathElement>) => void) | undefined;
 }): JSX.Element {
@@ -29,13 +29,15 @@ export function ElementPath({
     <g>
       <path className={selected ? "seg selected" : onPress ? "seg" : "seg mirror"} d={d} />
       {onPress !== undefined && <path className="hit" d={d} onPointerDown={onPress} />}
-      <text
-        className={selected ? "elabel selected" : onPress ? "elabel" : "elabel mirror"}
-        x={lx}
-        y={ly - 10}
-      >
-        {label}
-      </text>
+      {label !== undefined && (
+        <text
+          className={selected ? "elabel selected" : onPress ? "elabel" : "elabel mirror"}
+          x={lx}
+          y={ly - 10}
+        >
+          {label}
+        </text>
+      )}
     </g>
   );
 }

@@ -106,6 +106,20 @@ describe("ProfileDrawing", () => {
     expect(labels(svg)).toEqual(["1", "2", "3"]);
   });
 
+  it("hides the element ends, chord and numbers, and shows them again", () => {
+    const { svg } = setup();
+    const box = screen.getByRole("checkbox", { name: "Ends, chord and numbers" });
+    fireEvent.click(box);
+    expect(labels(svg)).toEqual([]);
+    expect(svg.querySelector("circle.element-end")).toBeNull();
+    expect(svg.querySelector(".chord")).toBeNull();
+    expect(svg.querySelectorAll("path.hit")).toHaveLength(3);
+    fireEvent.click(box);
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
+    expect(svg.querySelector("circle.element-end")).not.toBeNull();
+    expect(svg.querySelector(".chord")).not.toBeNull();
+  });
+
   it("zooms with the scale slider", () => {
     const { dispatch } = setup();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "128" } });

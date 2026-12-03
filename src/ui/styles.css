@@ -371,6 +371,7 @@ summary {
   justify-content: space-between;
   gap: 12px;
 }
+.drawing .marks,
 .drawing .zoom {
   display: flex;
   align-items: center;

@@ -10,11 +10,28 @@ import { DrawingBar } from "../../../src/ui/drawing/DrawingBar";
 describe("DrawingBar", () => {
   it("shows the grid sizes and the scale, and zooms", () => {
     const onZoom = vi.fn();
-    render(<DrawingBar ppi={192} onZoom={onZoom} actions={<button type="button">Act</button>} />);
+    render(
+      <DrawingBar
+        ppi={192}
+        onZoom={onZoom}
+        marks
+        onMarks={vi.fn()}
+        actions={<button type="button">Act</button>}
+      />,
+    );
     expect(screen.getByText(/grid 1″ · 1⁄2″ · 1⁄4″ · 1⁄8″ · 1⁄16″/)).toBeTruthy();
     expect(screen.getByText("192 px/in")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Act" })).toBeTruthy();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "256" } });
     expect(onZoom).toHaveBeenCalledWith(256);
+  });
+
+  it("shows or hides the ends, chord and numbers", () => {
+    const onMarks = vi.fn();
+    render(<DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={onMarks} actions={null} />);
+    const box = screen.getByRole("checkbox", { name: "Ends, chord and numbers" });
+    expect((box as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(box);
+    expect(onMarks).toHaveBeenCalledWith(false);
   });
 });

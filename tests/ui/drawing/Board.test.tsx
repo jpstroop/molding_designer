@@ -13,13 +13,13 @@ import { grid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/designer";
 
-function board(empty: boolean, right?: ReadonlyArray<Element>): SVGSVGElement {
+function board(empty: boolean, right?: ReadonlyArray<Element>, chord = true): SVGSVGElement {
   const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
   const v = viewport(b, 100);
   const g = grid(v);
   const { container } = render(
     <svg>
-      <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={empty} />
+      <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={chord} />
     </svg>,
   );
   return container.querySelector("svg") as SVGSVGElement;
@@ -33,8 +33,11 @@ describe("Board", () => {
     }
   });
 
-  it("leaves out the chord for an empty profile", () => {
+  it("leaves out the chord for an empty profile, or when it is hidden", () => {
     expect(board(true).querySelector(".chord")).toBeNull();
+    const hidden = board(false, undefined, false);
+    expect(hidden.querySelector(".chord")).toBeNull();
+    expect(hidden.querySelector(".chord-label")).toBeNull();
   });
 
   it("draws both edges, the walls and a center line, with no chords, on a two-sided board", () => {
@@ -54,7 +57,7 @@ describe("Board", () => {
     const g = grid(v);
     const { container } = render(
       <svg>
-        <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={false} />
+        <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={false} chord />
       </svg>,
     );
     expect(container.querySelectorAll(".chord")).toHaveLength(0);

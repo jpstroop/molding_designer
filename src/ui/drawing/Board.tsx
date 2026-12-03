@@ -52,7 +52,8 @@ function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | nu
 }
 
 /**
- * The grid, the wood with its edges and face, the walls and the chord. A one-sided
+ * The grid, the wood with its edges and face, the walls and, with `chord`, the chord.
+ * A one-sided
  * board's face runs on to the right of the drawing; a two-sided board ends at its right edge, has
  * a dotted line down its center instead of chords, and its center element is drawn with the
  * elements.
@@ -63,12 +64,14 @@ export function Board({
   labels,
   board,
   empty,
+  chord,
 }: {
   v: Viewport;
   lines: ReadonlyArray<GridLine>;
   labels: ReadonlyArray<GridLabel>;
   board: BoardLayout;
   empty: boolean;
+  chord: boolean;
 }): JSX.Element {
   const f = v.frame;
   const { left, right } = board;
@@ -122,7 +125,7 @@ export function Board({
       )}
       <Walls f={f} profile={left} />
       {right !== undefined && <Walls f={f} profile={right} />}
-      {!empty && right === undefined && <Chord f={f} profile={left} />}
+      {chord && !empty && right === undefined && <Chord f={f} profile={left} />}
       {right !== undefined && (
         <path
           className="center-line"

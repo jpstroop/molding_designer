@@ -135,6 +135,7 @@ export function ProfileDrawing({
 }): JSX.Element {
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
+  const [marks, setMarks] = useState(true);
   const elementAt = (side: Place, k: number): Element | undefined =>
     side === "center" ? right.center : (side === "left" ? els : right.elements)[k];
   const specsOf = (side: Place, e: Element, k: number): ReadonlyArray<ParamSpec> =>
@@ -364,6 +365,8 @@ export function ProfileDrawing({
         onZoom={(next) => {
           dispatch({ type: "zoom", ppi: next });
         }}
+        marks={marks}
+        onMarks={setMarks}
       />
       {summary}
       <div className="canvas">
@@ -389,6 +392,7 @@ export function ProfileDrawing({
             labels={g.labels}
             board={board}
             empty={leftEls.length === 0}
+            chord={marks}
           />
           {drawn.map((x) => (
             <ElementPath
@@ -396,7 +400,7 @@ export function ProfileDrawing({
               d={x.d}
               span={x.span}
               frame={f}
-              label={x.label}
+              label={marks ? x.label : undefined}
               selected={x.editable && x.e.id === shownSelected}
               onPress={
                 x.editable
@@ -419,9 +423,10 @@ export function ProfileDrawing({
               }
             />
           ))}
-          {ends.map(([key, [x, y]]) => (
-            <circle key={key} className="element-end" cx={x} cy={y} r={3} />
-          ))}
+          {marks &&
+            ends.map(([key, [x, y]]) => (
+              <circle key={key} className="element-end" cx={x} cy={y} r={3} />
+            ))}
           {draft?.kind === "center" && (
             <rect
               className="center-target"
