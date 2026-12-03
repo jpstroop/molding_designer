@@ -4,18 +4,16 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { THEME_STORAGE_KEY } from "../../../src/ui/theme/theme";
+import type { Theme } from "../../../src/ui/theme/theme";
 import { ThemeToggle } from "../../../src/ui/theme/ThemeToggle";
 
 describe("ThemeToggle", () => {
-  it("starts dark, switches to light and back, and remembers the choice", () => {
-    window.localStorage.removeItem(THEME_STORAGE_KEY);
-    render(<ThemeToggle />);
-    expect(document.documentElement.dataset["theme"]).toBe("dark");
+  it("offers the other theme", () => {
+    const chosen: Array<Theme> = [];
+    const { rerender } = render(<ThemeToggle theme="dark" onChange={(t) => chosen.push(t)} />);
     fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
-    expect(document.documentElement.dataset["theme"]).toBe("light");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    rerender(<ThemeToggle theme="light" onChange={(t) => chosen.push(t)} />);
     fireEvent.click(screen.getByRole("button", { name: "Dark mode" }));
-    expect(document.documentElement.dataset["theme"]).toBe("dark");
+    expect(chosen).toEqual(["light", "dark"]);
   });
 });

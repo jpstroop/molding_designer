@@ -3,7 +3,7 @@ import { configs } from "typescript-eslint";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig(
-  { ignores: ["dist", "coverage", "reference", "node_modules"] },
+  { ignores: ["dist", "lib", "coverage", "reference", "node_modules"] },
   eslint.configs.recommended,
   configs.strictTypeChecked,
   {

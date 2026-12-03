@@ -10,6 +10,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { App } from "../../src/ui/App";
 import { PROFILE_STORAGE_KEY } from "../../src/ui/state/profileStorage";
+import { THEME_STORAGE_KEY } from "../../src/ui/theme/theme";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -33,6 +34,21 @@ describe("App", () => {
     render(<App />);
     expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toContain('"withSteps": "FRF"');
+  });
+
+  it("sets its theme on its own root, switches it and remembers it", () => {
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
+    const { container, unmount } = render(<App />);
+    const root = container.querySelector(".molding-designer");
+    expect(root?.getAttribute("data-theme")).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
+    expect(root?.getAttribute("data-theme")).toBe("light");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
+    unmount();
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Dark mode" })).toBeTruthy();
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
   });
 
   it("restores a saved profile", () => {

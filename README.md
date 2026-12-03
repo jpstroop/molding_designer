@@ -26,7 +26,25 @@ Other commands:
 - `npm test`: the unit and component tests.
 - `npm run gates`: formatting, lint, type check, and the tests with coverage.
 - `npm run build`: the static site, in `dist/`.
+- `npm run build:lib`: the React component, in `lib/`.
 - `npm run e2e`: browser smoke tests in Chrome, WebKit and Firefox (run `npx playwright install webkit firefox` once first).
+
+## Using it in another site
+
+The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside:
+
+```bash
+npm install github:jpstroop/molding_designer#<tag>
+```
+
+```tsx
+import "molding-designer/style.css";
+import { MoldingDesigner } from "molding-designer";
+
+<MoldingDesigner />;
+```
+
+Its styles and its light and dark themes are scoped to its own container.
 
 ## Sources
 

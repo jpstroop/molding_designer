@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
+import { useState } from "react";
 import { analyze } from "../core/analysis";
 import { buildBoard } from "../core/geometry/board";
 import { builtRight } from "../core/sides";
@@ -22,6 +23,9 @@ import { SequencePanel } from "./sequence/SequencePanel";
 import { SourcesPanel } from "./sources/SourcesPanel";
 import { ProfileTools } from "./tools/ProfileTools";
 import { ThemeToggle } from "./theme/ThemeToggle";
+import type { Theme } from "./theme/theme";
+import { loadTheme } from "./theme/theme";
+import { saveTheme } from "./theme/theme";
 import { designerReducer } from "./state/designer";
 import { initialState } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
@@ -34,6 +38,7 @@ const MESSAGE_MS = 6000;
 
 /** The molding profile designer: every view derives from the state through the core. */
 export function App(): JSX.Element {
+  const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
   const [state, dispatch] = useReducer(designerReducer, window.localStorage, (storage) =>
     initialState(loadProfile(storage)),
   );
@@ -118,14 +123,21 @@ export function App(): JSX.Element {
 
   return (
     <div
-      className="app"
+      className="molding-designer"
+      data-theme={theme}
       onPointerDown={(ev) => {
         if (ev.button === 0 && !keepsSelection(ev.target)) dispatch({ type: "deselect" });
       }}
     >
       <header className="header">
         <h1>Molding Profile Designer</h1>
-        <ThemeToggle />
+        <ThemeToggle
+          theme={theme}
+          onChange={(next) => {
+            setTheme(next);
+            saveTheme(window.localStorage, next);
+          }}
+        />
       </header>
       <ProfileTools
         canUndo={state.history.past.length > 0}
