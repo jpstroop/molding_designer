@@ -89,10 +89,6 @@ function nearHorizontal(phi: number): boolean {
   return Math.abs(Math.sin(phi)) < Math.sin(CONFIG.nearHorizontalDeg * DEG);
 }
 
-function page(p: string): string {
-  return ` (Whelan, p. ${p})`;
-}
-
 function isZero(v: number): boolean {
   return Math.abs(v) < CONFIG.eps;
 }
@@ -111,7 +107,7 @@ function elementNotes(e: Element): ReadonlyArray<NamingNote> {
   if (e.type === "bead" && e.h > e.w / 2 + CONFIG.tol) {
     out.push({
       level: "warn",
-      text: `More than a half circle, so not a BEAD by definition${page("403")}.`,
+      text: "More than a half circle, so not a BEAD.",
       fix: { label: "Make it a half circle", patch: { h: e.w / 2 } },
     });
   }
