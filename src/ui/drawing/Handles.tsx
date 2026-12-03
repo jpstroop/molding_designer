@@ -14,12 +14,12 @@ export interface PixelBox {
 }
 
 /**
- * Which handle is being dragged, as the direction that is outward from the box: `sx` −1 for the
- * left side, 1 for the right, 0 for neither; `sy` −1 for the top, 1 for the bottom, 0 for
- * neither. A side handle has one of them; a corner handle has both.
+ * Which handle is being dragged, as the direction that is outward from the box: `sx` 1 for the
+ * right side, 0 for neither; `sy` −1 for the top, 1 for the bottom, 0 for neither. A side handle
+ * has one of them; a corner handle has both.
  */
 export interface HandleGrip {
-  readonly sx: -1 | 0 | 1;
+  readonly sx: 0 | 1;
   readonly sy: -1 | 0 | 1;
 }
 
@@ -42,23 +42,15 @@ export function gripResize(
     : { axis: "h", delta: grip.sy * dy, keepRatio: keepRatio || corner };
 }
 
-const SIDES: ReadonlyArray<HandleGrip> = [
-  { sx: -1, sy: 0 },
-  { sx: 1, sy: 0 },
-];
-const ALL: ReadonlyArray<HandleGrip> = [
-  ...SIDES,
-  { sx: 0, sy: -1 },
-  { sx: 0, sy: 1 },
-  { sx: -1, sy: -1 },
-  { sx: 1, sy: -1 },
-  { sx: -1, sy: 1 },
-  { sx: 1, sy: 1 },
-];
+function grips(e: Element, down: boolean): ReadonlyArray<HandleGrip> {
+  const sy = down ? 1 : -1;
+  const side: HandleGrip = { sx: 1, sy: 0 };
+  return hasHeight(e) ? [side, { sx: 0, sy }, { sx: 1, sy }] : [side];
+}
 
 function name(g: HandleGrip): string {
   const v = g.sy === -1 ? "top" : g.sy === 1 ? "bottom" : "";
-  const h = g.sx === -1 ? "left" : g.sx === 1 ? "right" : "";
+  const h = g.sx === 1 ? "right" : "";
   return v !== "" && h !== "" ? `${v}-${h}` : v + h;
 }
 
@@ -70,16 +62,19 @@ function title(g: HandleGrip): string {
 }
 
 /**
- * Handles on the selected element's box: one on each side and each corner, or only the left and
- * right ones for an element without a height (a fillet; an astragal, whose `h` is its fillet
- * width). Dragging any handle away from the box grows the element, toward it shrinks it.
+ * Handles on the sides of the selected element's box that move when it grows: the right, and for
+ * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
+ * bottom, or the top when it grows upward (`down` false), and the corner between them. Dragging a
+ * handle away from the box grows the element, toward it shrinks it.
  */
 export function Handles({
   e,
+  down,
   box,
   onStart,
 }: {
   e: Element;
+  down: boolean;
   box: PixelBox;
   onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {
@@ -87,7 +82,7 @@ export function Handles({
   const ys = { [-1]: box.y0, 0: (box.y0 + box.y1) / 2, 1: box.y1 };
   return (
     <g className="handles">
-      {(hasHeight(e) ? ALL : SIDES).map((g) => (
+      {grips(e, down).map((g) => (
         <rect
           key={name(g)}
           className={`handle handle-${name(g)}`}

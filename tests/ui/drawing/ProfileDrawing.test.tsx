@@ -284,9 +284,13 @@ describe("ProfileDrawing steps and handles", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
   });
 
-  it("gives the selected element handles on its sides and corners", () => {
+  it("gives the selected element handles only on the sides that move", () => {
     const { svg } = setup();
-    expect(svg.querySelectorAll("rect.handle")).toHaveLength(8);
+    expect([...svg.querySelectorAll("rect.handle")].map((r) => r.getAttribute("class"))).toEqual([
+      "handle handle-right",
+      "handle handle-bottom",
+      "handle handle-bottom-right",
+    ]);
   });
 
   it("resizes with a side handle, keeping proportions with Shift or ⌘", () => {
@@ -305,22 +309,14 @@ describe("ProfileDrawing steps and handles", () => {
     expect(dispatch).toHaveBeenLastCalledWith(both);
   });
 
-  it("grows from the left handle when dragged left, and in proportion from a corner", () => {
+  it("grows in proportion from the corner handle", () => {
     const { dispatch, svg } = setup();
-    fireEvent.pointerDown(svg.querySelector("rect.handle-left") as SVGRectElement, {
+    fireEvent.pointerDown(svg.querySelector("rect.handle-bottom-right") as SVGRectElement, {
       button: 0,
       clientX: 0,
       clientY: 0,
     });
-    fireEvent.pointerMove(svg, { clientX: -25, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
-    fireEvent.pointerUp(svg);
-    fireEvent.pointerDown(svg.querySelector("rect.handle-top-left") as SVGRectElement, {
-      button: 0,
-      clientX: 0,
-      clientY: 0,
-    });
-    fireEvent.pointerMove(svg, { clientX: -25, clientY: -5 });
+    fireEvent.pointerMove(svg, { clientX: 25, clientY: 5 });
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "update",
       id: 2,
@@ -328,16 +324,8 @@ describe("ProfileDrawing steps and handles", () => {
     });
   });
 
-  it("grows a rise when its bottom handle is dragged down, or its top handle up", () => {
+  it("grows a rise when its bottom handle is dragged down", () => {
     const { dispatch, svg } = setup();
-    fireEvent.pointerDown(svg.querySelector("rect.handle-top") as SVGRectElement, {
-      button: 0,
-      clientX: 0,
-      clientY: 0,
-    });
-    fireEvent.pointerMove(svg, { clientX: 0, clientY: -25 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { h: 0.75 } });
-    fireEvent.pointerUp(svg);
     fireEvent.pointerDown(svg.querySelector("rect.handle-bottom") as SVGRectElement, {
       button: 0,
       clientX: 0,
@@ -418,13 +406,16 @@ describe("ProfileDrawing two-sided", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "place", side: "right", from: 2, slot: 0 });
   });
 
-  it("widens a right-side element from its left handle when dragged left", () => {
+  it("widens a right-side element from its right handle, the side that moves", () => {
     const { dispatch, svg } = setup({ right: own, selected: 5 });
+    expect(svg.querySelector("rect.handle-left")).toBeNull();
     const box = svg.querySelector("rect.select-box") as SVGRectElement;
-    const handle = svg.querySelector("rect.handle-left") as SVGRectElement;
-    expect(Number(handle.getAttribute("x")) + 5).toBeCloseTo(Number(box.getAttribute("x")));
+    const handle = svg.querySelector("rect.handle-right") as SVGRectElement;
+    expect(Number(handle.getAttribute("x")) + 5).toBeCloseTo(
+      Number(box.getAttribute("x")) + Number(box.getAttribute("width")),
+    );
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
-    fireEvent.pointerMove(svg, { clientX: -25, clientY: 0 });
+    fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 5, patch: { w: 1 } });
   });
 

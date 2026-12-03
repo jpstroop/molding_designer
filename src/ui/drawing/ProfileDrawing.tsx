@@ -43,6 +43,7 @@ import { gripResize } from "./Handles";
 import { Handles } from "./Handles";
 import type { ElementGesture } from "./gesture";
 import { gestureFor } from "./gesture";
+import { growsDown } from "./growth";
 import type { Span } from "./insertion";
 import { elementSpans } from "./insertion";
 import { slotAt } from "./insertion";
@@ -368,6 +369,13 @@ export function ProfileDrawing({
   };
 
   const sel = drawn.find((x) => x.editable && x.e.id === shownSelected);
+  const grip = useMemo(
+    () =>
+      sel === undefined || draft !== undefined
+        ? undefined
+        : { sel, down: growsDown(els, right, sel.side, sel.k) },
+    [els, right, sel, draft],
+  );
   const [bx0, by0] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.lo, sel.span.top]);
   const [bx1, by1] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.hi, sel.span.bottom]);
   const box = {
@@ -464,19 +472,20 @@ export function ProfileDrawing({
               height={box.y1 - box.y0}
             />
           )}
-          {sel !== undefined && draft === undefined && (
+          {grip !== undefined && (
             <Handles
-              e={sel.e}
+              e={grip.sel.e}
+              down={grip.down}
               box={box}
               onStart={(handle, ev) => {
                 if (ev.button !== 0) return;
                 pointer.current = {
                   kind: "handle",
-                  side: sel.side,
-                  k: sel.k,
+                  side: grip.sel.side,
+                  k: grip.sel.k,
                   x0: ev.clientX,
                   y0: ev.clientY,
-                  start: startOf(sel.e),
+                  start: startOf(grip.sel.e),
                   handle,
                 };
                 dispatch({ type: "checkpoint" });
@@ -489,16 +498,16 @@ export function ProfileDrawing({
         Viewed from the rear of the plane, board edge on the left. Drag an element sideways to move
         it along its side of the profile; the drawing shows where it will land, and nothing changes
         until you let go. Drag it up or down to raise or drop it. The selected element has handles
-        on its sides and corners: drag one out to enlarge it or in to shrink it; the corners keep
-        its proportions, as Shift or ⌘ does on the sides. Delete or Backspace removes it. Drop
-        palette elements onto the profile to insert them; on a two-sided profile, drops right of the
-        middle go to the right side. On a two-sided profile, drop a fillet, bead, astragal, flute or
-        gothic bead on the center line to make it the center element. A mirrored right side is
-        edited through the left. Dots: where one element ends and the next begins, so an astragal’s
-        fillets show as part of it. Purple dashed: the chord from the board edge to the face. Plain
-        dashed: the board face. Dotted: the center line of a two-sided profile. Faint dashed: the
-        corner the cut removed; the dot marks 0,0, where the board edge meets the face, which the
-        grid counts from.
+        on the sides that move as it grows and on the corner between them: drag one out to enlarge
+        it or in to shrink it; the corner keeps its proportions, as Shift or ⌘ does on the sides.
+        Delete or Backspace removes it. Drop palette elements onto the profile to insert them; on a
+        two-sided profile, drops right of the middle go to the right side. On a two-sided profile,
+        drop a fillet, bead, astragal, flute or gothic bead on the center line to make it the center
+        element. A mirrored right side is edited through the left. Dots: where one element ends and
+        the next begins, so an astragal’s fillets show as part of it. Purple dashed: the chord from
+        the board edge to the face. Plain dashed: the board face. Dotted: the center line of a
+        two-sided profile. Faint dashed: the corner the cut removed; the dot marks 0,0, where the
+        board edge meets the face, which the grid counts from.
       </p>
     </section>
   );
