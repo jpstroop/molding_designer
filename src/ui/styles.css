@@ -499,6 +499,20 @@ summary {
   stroke-dasharray: 3 3;
   pointer-events: none;
 }
+.uncut {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  opacity: 0.5;
+}
+.origin {
+  fill: var(--ink);
+}
+.origin-label {
+  font: 600 11px var(--sans);
+  fill: var(--ink);
+}
 .center-line {
   fill: none;
   stroke: var(--muted);
@@ -909,7 +923,8 @@ summary {
     font-family: var(--sans);
     fill: #555555;
   }
-  .t-label {
+  .t-label,
+  .t-origin-label {
     font-size: 0.11px;
     font-family: var(--sans);
     fill: #000000;
@@ -959,6 +974,15 @@ summary {
     fill: none;
     stroke: #000000;
     stroke-width: 0.01;
+  }
+  .t-uncut {
+    fill: none;
+    stroke: #777777;
+    stroke-width: 0.008;
+    stroke-dasharray: 0.04 0.03;
+  }
+  .t-origin {
+    fill: #000000;
   }
   .t-face {
     fill: none;

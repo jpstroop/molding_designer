@@ -477,7 +477,9 @@ export function ProfileDrawing({
         gothic bead on the center line to make it the center element. A mirrored right side is
         edited through the left. Dots: where one element ends and the next begins, so an astragal’s
         fillets show as part of it. Purple dashed: the chord from the board edge to the face. Plain
-        dashed: the board face. Dotted: the center line of a two-sided profile.
+        dashed: the board face. Dotted: the center line of a two-sided profile. Faint dashed: the
+        corner the cut removed; the dot marks 0,0, where the board edge meets the face, which the
+        grid counts from.
       </p>
     </section>
   );

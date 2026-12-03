@@ -169,7 +169,8 @@ function boardEnd(board: Board): number {
 }
 
 /**
- * The board at 1:1 with its edges, face and overall dimensions. Mirrored, it reads as the board
+ * The board at 1:1 with its edges, face and overall dimensions, and, as on screen, the corner the
+ * cut removed with 0,0 marked where the board edge meets the face. Mirrored, it reads as the board
  * seen from the other end; the labels stay readable.
  */
 function ProfileFigure({
@@ -200,6 +201,12 @@ function ProfileFigure({
     lineTo(f, [xEnd, base]),
     "Z",
   ].join(" ");
+  const uncut = polylineData(f, [
+    left.start,
+    [x0, board.endY],
+    [right === undefined ? left.endX : xEnd, board.endY],
+    ...(right === undefined ? [] : [right.start]),
+  ]);
   const dimRight = right === undefined ? left.endX : xEnd;
   const dimY = Y(base) + GRID_GAP + GRID_FONT + 0.15;
   const labels = gridLabels(x0, board.endY, xEnd, base, X, Y);
@@ -214,6 +221,7 @@ function ProfileFigure({
       aria-label={`${mirrored ? "Mirror image" : "Full-size profile"}: ${name}`}
     >
       <g transform={mirrored ? `translate(${width} 0) scale(-1 1)` : undefined}>
+        <path className="t-uncut" d={uncut} />
         <path className="t-wood" d={wood} />
         <TemplateGrid
           f={f}
@@ -239,6 +247,7 @@ function ProfileFigure({
         {right !== undefined && (
           <path className="t-edge" d={polylineData(f, [[xEnd, base], right.start])} />
         )}
+        <circle className="t-origin" cx={X(x0)} cy={Y(board.endY)} r={0.025} />
         <line className="t-dim" x1={X(x0)} x2={X(dimRight)} y1={dimY} y2={dimY} />
         <line className="t-dim" x1={X(x0)} x2={X(x0)} y1={dimY - 0.06} y2={dimY + 0.06} />
         <line
@@ -264,6 +273,15 @@ function ProfileFigure({
           {l.text}
         </text>
       ))}
+      <text
+        className="t-origin-label"
+        x={M(n(X(x0) - 0.05))}
+        y={n(Y(board.endY) - 0.05)}
+        fontSize={FONT}
+        textAnchor={mirrored ? "start" : "end"}
+      >
+        0,0
+      </text>
       <text
         className="t-label"
         x={M((X(x0) + X(dimRight)) / 2)}

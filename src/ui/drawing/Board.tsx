@@ -53,10 +53,11 @@ function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | nu
 
 /**
  * The grid, the wood with its edges and face, the walls and, with `chord`, the chord.
- * A one-sided
- * board's face runs on to the right of the drawing; a two-sided board ends at its right edge, has
- * a dotted line down its center instead of chords, and its center element is drawn with the
- * elements.
+ * A faint dashed line shows the corner the cut removed, the board edge carried up to the
+ * face and the face carried back to the edge, and a dot marks 0,0 where they meet, which the grid
+ * labels count from. A one-sided board's face runs on to the right of the drawing; a two-sided
+ * board ends at its right edge, has a dotted line down its center instead of chords, and its
+ * center element is drawn with the elements.
  */
 export function Board({
   v,
@@ -80,6 +81,14 @@ export function Board({
   const outline = boardOutline(board);
   const rightEdge: ReadonlyArray<Point> =
     right === undefined ? [] : [right.start, [right.start[0], base]];
+  const far = right === undefined ? left.endX : right.start[0];
+  const uncut: ReadonlyArray<Point> = [
+    start,
+    [start[0], board.endY],
+    [far, board.endY],
+    ...(right === undefined ? [] : [right.start]),
+  ];
+  const [ox, oy] = toScreen(f, [start[0], board.endY]);
   const wood = [
     polylineData(f, [[start[0], base], start]),
     pathCommands(f, outline ?? left.path),
@@ -111,6 +120,7 @@ export function Board({
           {l.text}
         </text>
       ))}
+      {!empty && <path className="uncut" d={polylineData(f, uncut)} />}
       <path className="wood" d={wood} />
       <path className="edge" d={polylineData(f, [[start[0], base], start])} />
       {right !== undefined && <path className="edge" d={polylineData(f, rightEdge)} />}
@@ -126,6 +136,10 @@ export function Board({
       <Walls f={f} profile={left} />
       {right !== undefined && <Walls f={f} profile={right} />}
       {chord && !empty && right === undefined && <Chord f={f} profile={left} />}
+      <circle className="origin" cx={ox} cy={oy} r={3.5} />
+      <text className="origin-label" x={ox - 6} y={oy - 6} textAnchor="end">
+        0,0
+      </text>
       {right !== undefined && (
         <path
           className="center-line"

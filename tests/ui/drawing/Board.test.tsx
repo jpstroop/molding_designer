@@ -7,6 +7,7 @@ import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
+import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
 import { boardBase } from "../../../src/ui/drawing/Board";
 import { grid } from "../../../src/ui/drawing/viewport";
@@ -48,6 +49,24 @@ describe("Board", () => {
     expect(svg.querySelector(".face")).toBeNull();
     expect(svg.querySelectorAll(".wall").length).toBeGreaterThan(2);
     expect(svg.querySelector(".wood")?.getAttribute("d")).toMatch(/Z$/);
+  });
+
+  it("shows the uncut corner and marks 0,0 where the edge meets the face", () => {
+    const svg = board(false);
+    const b = buildBoard(START, undefined, NO_CENTER);
+    const f = viewport(b, 100).frame;
+    const [ox, oy] = toScreen(f, [b.left.start[0], b.endY]);
+    const origin = svg.querySelector("circle.origin");
+    expect([Number(origin?.getAttribute("cx")), Number(origin?.getAttribute("cy"))]).toEqual([
+      ox,
+      oy,
+    ]);
+    expect(svg.querySelector(".origin-label")?.textContent).toBe("0,0");
+    expect(svg.querySelector(".uncut")?.getAttribute("d")?.split(" L")).toHaveLength(3);
+    expect(
+      board(false, START).querySelector(".uncut")?.getAttribute("d")?.split(" L"),
+    ).toHaveLength(4);
+    expect(board(true).querySelector(".uncut")).toBeNull();
   });
 
   it("leaves out a chord too short to see", () => {

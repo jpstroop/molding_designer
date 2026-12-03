@@ -108,6 +108,25 @@ describe("PrintTemplate", () => {
     expect(side?.getAttribute("text-anchor")).toBe("start");
   });
 
+  it("shows the corner the cut removed, with 0,0 where the board edge meets the face", () => {
+    template(undefined);
+    const svg = screen.getByRole("img", { name: /^Full-size profile/ });
+    expect(svg.querySelector(".t-uncut")?.getAttribute("d")?.split(" L")).toHaveLength(3);
+    const origin = svg.querySelector(".t-origin");
+    const label = svg.querySelector(".t-origin-label");
+    expect(label?.textContent).toBe("0,0");
+    expect(label?.getAttribute("text-anchor")).toBe("end");
+    expect(Number(label?.getAttribute("x"))).toBeLessThan(Number(origin?.getAttribute("cx")));
+    const mirror = screen.getByRole("img", { name: /^Mirror image/ });
+    expect(mirror.querySelector(".t-origin-label")?.getAttribute("text-anchor")).toBe("start");
+  });
+
+  it("carries the uncut corner across a two-sided board and down its right edge", () => {
+    template(undefined, START_INPUTS);
+    const svg = screen.getByRole("img", { name: /^Full-size profile/ });
+    expect(svg.querySelector(".t-uncut")?.getAttribute("d")?.split(" L")).toHaveLength(4);
+  });
+
   it("draws a mirror image for the other end of the board, with readable labels", () => {
     template(undefined);
     const plain = screen.getByRole("img", { name: /^Full-size profile/ });
