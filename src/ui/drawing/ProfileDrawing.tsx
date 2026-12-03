@@ -11,28 +11,30 @@ import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
 import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
-import type { ElementType } from "../../core/element";
 import { buildBoard } from "../../core/geometry/board";
+import { elementShape } from "../../core/geometry/elements";
 import { TYPE_INFO } from "../../core/element";
 import { centerSpecs } from "../../core/params";
 import type { ParamSpec } from "../../core/params";
 import { paramSpecs } from "../../core/params";
 import type { Profile } from "../../core/geometry/build";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
-import type { SequenceEdit } from "../../core/sequence";
-import { insertElement } from "../../core/sequence";
-import { nextId } from "../../core/sequence";
-import { placeElement } from "../../core/sequence";
+import type { CenterSource } from "../../core/sides";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
+import { toCenter } from "../../core/sides";
 import type { Primitive } from "../../core/geometry/primitives";
 import { bounds } from "../../core/geometry/primitives";
 import { endPoint } from "../../core/geometry/primitives";
 import { startPoint } from "../../core/geometry/primitives";
 import type { DragSource } from "../drag";
+import { centerSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
 import { Board } from "./Board";
+import type { Draft } from "./draft";
+import { preview } from "./draft";
+import { sameDraft } from "./draft";
 import { DrawingBar } from "./DrawingBar";
 import { elementEnds } from "./elementEnds";
 import { ElementPath } from "./ElementPath";
@@ -54,6 +56,7 @@ import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 
 const BOX_PAD_PX = 6;
+const CENTER_REACH_PX = 8;
 
 /** Where a drawn element is: on one side, or on the center line between them. */
 type Place = Side | "center";
@@ -69,6 +72,7 @@ type PointerDrag =
       readonly start: DragStart;
       gesture: ElementGesture | undefined;
       slot: number | undefined;
+      center: boolean;
     }
   | {
       readonly kind: "handle";
@@ -80,16 +84,6 @@ type PointerDrag =
       readonly handle: HandleGrip;
     };
 
-/** Where a dragged element would go if it were dropped now; drawn but not yet applied. */
-type Draft =
-  | { readonly kind: "place"; readonly side: Side; readonly from: number; readonly slot: number }
-  | {
-      readonly kind: "insert";
-      readonly side: Side;
-      readonly elementType: ElementType;
-      readonly slot: number;
-    };
-
 /** One element as drawn: which side it is on, and whether it can be pressed. */
 interface Drawn {
   readonly e: Element;
@@ -99,16 +93,6 @@ interface Drawn {
   readonly span: Span;
   readonly label: string;
   readonly editable: boolean;
-}
-
-function sameDraft(a: Draft | undefined, b: Draft): boolean {
-  return a !== undefined && a.kind === b.kind && a.side === b.side && a.slot === b.slot;
-}
-
-function applyDraft(els: ReadonlyArray<Element>, d: Draft, id: number): SequenceEdit {
-  return d.kind === "place"
-    ? placeElement(els, d.from, d.slot)
-    : insertElement(els, d.elementType, d.slot, id);
 }
 
 function startOf(e: Element): DragStart {
@@ -160,13 +144,9 @@ export function ProfileDrawing({
     () => buildBoard(els, builtRight(els, right), right.center),
     [els, right],
   );
-  const edit = useMemo(() => {
-    if (draft === undefined) return undefined;
-    const id = nextId(els, right.elements);
-    return applyDraft(draft.side === "left" ? els : right.elements, draft, id);
-  }, [els, right, draft]);
-  const leftEls = draft?.side === "left" && edit !== undefined ? edit.els : els;
-  const ownEls = draft?.side === "right" && edit !== undefined ? edit.els : right.elements;
+  const pv = useMemo(() => preview(els, right, draft), [els, right, draft]);
+  const leftEls = pv?.left ?? els;
+  const ownEls = pv?.own ?? right.elements;
   const leftA = useMemo(
     () => (leftEls === els ? analysis : analyze(leftEls, DEFAULT_NAMING_OPTIONS)),
     [leftEls, els, analysis],
@@ -186,7 +166,7 @@ export function ProfileDrawing({
       ),
     [leftEls, ownEls, right.mirror, right.center],
   );
-  const shownSelected = edit?.selected ?? selected;
+  const shownSelected = pv?.selected ?? selected;
 
   const v = useMemo(() => viewport(board, ppi), [board, ppi]);
   const g = useMemo(() => grid(v), [v]);
@@ -257,6 +237,18 @@ export function ProfileDrawing({
     if (r === undefined || right.mirror) return "left";
     return x > (committed.left.endX + r.endX) / 2 ? "right" : "left";
   };
+  const zoneMid =
+    committed.center.length > 0
+      ? (committed.left.endX + bounds(committed.center).maxX) / 2
+      : committed.left.endX;
+  const centerDraft = (x: number, source: CenterSource): Draft | undefined => {
+    if (committed.right === undefined) return undefined;
+    const s = toCenter(els, right, source);
+    if (s === undefined) return undefined;
+    const b = bounds(elementShape(s.right.center, undefined));
+    const width = Math.max(b.maxX - b.minX, (2 * CENTER_REACH_PX) / ppi);
+    return Math.abs(x - zoneMid) < width / 2 ? { kind: "center", source, width } : undefined;
+  };
   const show = (d: Draft): void => {
     if (!sameDraft(draft, d)) setDraft(d);
   };
@@ -287,15 +279,22 @@ export function ProfileDrawing({
     if (pd.gesture === "step") {
       update(e, stepPatch(specs, pd.start, -dy / ppi));
     } else if (pd.gesture === "reorder") {
-      pd.slot = slotOn(pd.side, xAt(ev), pd.k);
-      show({ kind: "place", side: pd.side, from: pd.k, slot: pd.slot });
+      const x = xAt(ev);
+      const c = centerDraft(x, { kind: "side", side: pd.side, index: pd.k });
+      pd.center = c !== undefined;
+      pd.slot = slotOn(pd.side, x, pd.k);
+      show(c ?? { kind: "place", side: pd.side, from: pd.k, slot: pd.slot });
     }
   };
 
   const onPointerUp = (): void => {
     const pd = pointer.current;
     if (pd?.kind === "element" && pd.side !== "center" && pd.slot !== undefined) {
-      dispatch({ type: "place", side: pd.side, from: pd.k, slot: pd.slot });
+      dispatch(
+        pd.center
+          ? { type: "center", source: { kind: "side", side: pd.side, index: pd.k } }
+          : { type: "place", side: pd.side, from: pd.k, slot: pd.slot },
+      );
     }
     endPointer();
   };
@@ -307,9 +306,23 @@ export function ProfileDrawing({
     const x = xAt(ev);
     if (d.kind === "palette") {
       const side = dropSide(x);
-      show({ kind: "insert", side, elementType: d.elementType, slot: slotOn(side, x, -1) });
+      show(
+        centerDraft(x, centerSource(d)) ?? {
+          kind: "insert",
+          side,
+          elementType: d.elementType,
+          slot: slotOn(side, x, -1),
+        },
+      );
     } else {
-      show({ kind: "place", side: d.side, from: d.index, slot: slotOn(d.side, x, d.index) });
+      show(
+        centerDraft(x, centerSource(d)) ?? {
+          kind: "place",
+          side: d.side,
+          from: d.index,
+          slot: slotOn(d.side, x, d.index),
+        },
+      );
     }
   };
 
@@ -319,7 +332,9 @@ export function ProfileDrawing({
     drag.current = undefined;
     setDraft(undefined);
     if (d === undefined) return;
-    if (d.kind === "insert") {
+    if (d.kind === "center") {
+      dispatch({ type: "center", source: d.source });
+    } else if (d.kind === "insert") {
       dispatch({ type: "insert", side: d.side, elementType: d.elementType, index: d.slot });
     } else {
       dispatch({ type: "place", side: d.side, from: d.from, slot: d.slot });
@@ -396,6 +411,7 @@ export function ProfileDrawing({
                         start: startOf(x.e),
                         gesture: undefined,
                         slot: undefined,
+                        center: false,
                       };
                       dispatch({ type: "select", id: x.e.id });
                     }
@@ -406,6 +422,15 @@ export function ProfileDrawing({
           {ends.map(([key, [x, y]]) => (
             <circle key={key} className="element-end" cx={x} cy={y} r={3} />
           ))}
+          {draft?.kind === "center" && (
+            <rect
+              className="center-target"
+              x={toScreen(f, [zoneMid - draft.width / 2, 0])[0]}
+              y={0}
+              width={draft.width * ppi}
+              height={v.height}
+            />
+          )}
           {sel !== undefined && (
             <rect
               className="select-box"
@@ -443,10 +468,11 @@ export function ProfileDrawing({
         on its sides and corners: drag one out to enlarge it or in to shrink it; the corners keep
         its proportions, as Shift or ⌘ does on the sides. Delete or Backspace removes it. Drop
         palette elements onto the profile to insert them; on a two-sided profile, drops right of the
-        middle go to the right side. A mirrored right side is edited through the left. Dots: where
-        one element ends and the next begins, so an astragal’s fillets show as part of it. Purple
-        dashed: the chord from the board edge to the face. Plain dashed: the board face. Dotted: the
-        center line of a two-sided profile.
+        middle go to the right side. On a two-sided profile, drop a fillet, bead, astragal, flute or
+        gothic bead on the center line to make it the center element. A mirrored right side is
+        edited through the left. Dots: where one element ends and the next begins, so an astragal’s
+        fillets show as part of it. Purple dashed: the chord from the board edge to the face. Plain
+        dashed: the board face. Dotted: the center line of a two-sided profile.
       </p>
     </section>
   );

@@ -378,7 +378,7 @@ describe("ProfileDrawing two-sided", () => {
     const fillet = hits()[5] as SVGPathElement;
     fireEvent.pointerDown(fillet, { button: 0, clientX: px(2.6), clientY: 200 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: 6 });
-    fireEvent.pointerMove(svg, { clientX: px(1.5), clientY: 198 });
+    fireEvent.pointerMove(svg, { clientX: px(1.68), clientY: 198 });
     fireEvent.pointerUp(svg);
     expect(dispatch).toHaveBeenLastCalledWith({ type: "place", side: "right", from: 2, slot: 0 });
   });
@@ -419,6 +419,68 @@ describe("ProfileDrawing two-sided", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
     fireEvent.pointerMove(svg, { clientX: -100, clientY: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: CENTER_ID, patch: { w: 0 } });
+  });
+
+  const mirrored: RightSide = { ...ONE_SIDED, mirror: true };
+
+  it("drags a symmetric element onto the center line to make it the center element", () => {
+    const { dispatch, svg, hits } = setup({ right: mirrored, selected: undefined });
+    fireEvent.pointerDown(hits()[0] as SVGPathElement, { button: 0, clientX: px(1), clientY: 200 });
+    fireEvent.pointerMove(svg, { clientX: px(1.12), clientY: 199 });
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F"]);
+    const band = svg.querySelector("rect.center-target") as SVGRectElement;
+    expect(Number(band.getAttribute("width"))).toBeCloseTo(0.1875 * PPI);
+    expect(Number(band.getAttribute("x"))).toBeCloseTo(px(1.125 - 0.1875 / 2));
+    expect(svg.querySelector("rect.handle")).toBeNull();
+    fireEvent.pointerUp(svg);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "side", side: "left", index: 0 },
+    });
+  });
+
+  it("moves an element that can't sit on the center line along its side instead", () => {
+    const { dispatch, svg, hits } = setup({ right: mirrored, selected: undefined });
+    fireEvent.pointerDown(hits()[1] as SVGPathElement, {
+      button: 0,
+      clientX: px(0.5),
+      clientY: 200,
+    });
+    fireEvent.pointerMove(svg, { clientX: px(1.12), clientY: 199 });
+    expect(svg.querySelector("rect.center-target")).toBeNull();
+    fireEvent.pointerUp(svg);
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "place", side: "left", from: 1, slot: 0 });
+  });
+
+  it("drops a palette element or a card on the center line or the center element", () => {
+    const { dispatch, drag, svg } = setup({ right: mirrored });
+    drag.current = { kind: "palette", elementType: "gothicBead" };
+    fireEvent.dragOver(svg, { clientX: px(1.125), clientY: 100 });
+    expect(labels(svg)).not.toContain("℄ G");
+    expect(svg.querySelectorAll("rect.center-target")).toHaveLength(1);
+    fireEvent.drop(svg);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "new", type: "gothicBead" },
+    });
+    drag.current = { kind: "sequence", side: "left", index: 2 };
+    fireEvent.dragOver(svg, { clientX: px(1.13), clientY: 100 });
+    fireEvent.drop(svg);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "side", side: "left", index: 2 },
+    });
+  });
+
+  it("drops a palette element on the center element to replace it", () => {
+    const t = setup({ right: own });
+    t.drag.current = { kind: "palette", elementType: "bead" };
+    fireEvent.dragOver(t.svg, { clientX: px(1.4), clientY: 100 });
+    fireEvent.drop(t.svg);
+    expect(t.dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "new", type: "bead" },
+    });
   });
 
   it("puts the sides back to back with no center element drawn", () => {

@@ -106,6 +106,21 @@ describe("two-sided profiles", () => {
     expect(designerReducer(s, { type: "undo" }).right.center).toBe(NO_CENTER);
   });
 
+  it("moves an element onto the center line, selects it, and refuses one that can't go there", () => {
+    const s = run(
+      { type: "sides", mode: "mirror" },
+      { type: "center", source: { kind: "side", side: "left", index: 0 } },
+    );
+    expect(types(s)).toEqual(["reverseOgee", "fillet"]);
+    expect(s.right.center).toEqual({ ...START[0], id: CENTER_ID, step: 0 });
+    expect(s.selected).toBe(CENTER_ID);
+    expect(designerReducer(s, { type: "undo" }).els).toBe(START);
+    const refused = run({ type: "sides", mode: "mirror" });
+    expect(
+      designerReducer(refused, { type: "center", source: { kind: "new", type: "ogee" } }),
+    ).toBe(refused);
+  });
+
   it("ignores a sides or center setting that changes nothing", () => {
     expect(run({ type: "sides", mode: "one" })).toBe(S0);
     expect(run(center({ w: 0 }))).toBe(S0);

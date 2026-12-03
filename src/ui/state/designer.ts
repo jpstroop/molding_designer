@@ -14,6 +14,7 @@ import { placeElement } from "../../core/sequence";
 import { removeElement } from "../../core/sequence";
 import { updateElement } from "../../core/sequence";
 import { nextId } from "../../core/sequence";
+import type { CenterSource } from "../../core/sides";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
@@ -22,6 +23,7 @@ import { CENTER_ID } from "../../core/sides";
 import { NO_CENTER } from "../../core/sides";
 import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
+import { toCenter } from "../../core/sides";
 import type { History } from "./history";
 import type { Snapshot } from "./history";
 import type { Travel } from "./history";
@@ -62,6 +64,7 @@ export type DesignerAction =
   | { readonly type: "place"; readonly side: Side; readonly from: number; readonly slot: number }
   | { readonly type: "duplicate"; readonly side: Side; readonly index: number }
   | { readonly type: "sides"; readonly mode: SidesMode }
+  | { readonly type: "center"; readonly source: CenterSource }
   | { readonly type: "remove"; readonly id: number }
   | { readonly type: "removeSelected" }
   | { readonly type: "update"; readonly id: number; readonly patch: ElementPatch }
@@ -275,6 +278,12 @@ function apply(
     }
     case "sides":
       return sides(state, action.mode);
+    case "center": {
+      const s = toCenter(state.els, state.right, action.source);
+      return s === undefined
+        ? state
+        : { ...state, els: s.left, right: s.right, selected: CENTER_ID };
+    }
     case "clear":
       return {
         ...state,

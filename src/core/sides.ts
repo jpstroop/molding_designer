@@ -78,3 +78,47 @@ export function sidesMode(right: RightSide): SidesMode {
   if (right.mirror) return "mirror";
   return right.elements.length > 0 ? "two" : "one";
 }
+
+/** What a drop on the center line puts there: an element from one side, or a new one of a type. */
+export type CenterSource =
+  | { readonly kind: "side"; readonly side: Side; readonly index: number }
+  | { readonly kind: "new"; readonly type: ElementType };
+
+/** Both sides of a profile with its center element. */
+export interface Sides {
+  readonly left: ReadonlyArray<Element>;
+  readonly right: RightSide;
+}
+
+function centered(e: Element): Element {
+  return symmetric({ ...e, id: CENTER_ID, mod: e.type === "astragal" ? e.mod : "" });
+}
+
+/**
+ * The profile with an element moved or added onto the center line: it replaces the
+ * center element, keeping its type and sizes, made symmetric, and leaves its side. A mirrored right
+ * side follows the left. Undefined when it can't go there: a type that isn't symmetric, an element
+ * that isn't on an editable side, or the only element on its side.
+ */
+export function toCenter(
+  left: ReadonlyArray<Element>,
+  right: RightSide,
+  source: CenterSource,
+): Sides | undefined {
+  if (source.kind === "new") {
+    if (!CENTER_TYPES.includes(source.type)) return undefined;
+    return {
+      left,
+      right: { ...right, center: centered(createElement({ type: source.type }, CENTER_ID)) },
+    };
+  }
+  if (source.side === "right" && right.mirror) return undefined;
+  const list = source.side === "left" ? left : right.elements;
+  const e = list[source.index];
+  if (e === undefined || list.length < 2 || !CENTER_TYPES.includes(e.type)) return undefined;
+  const rest = list.filter((_, k) => k !== source.index);
+  const center = centered(e);
+  return source.side === "left"
+    ? { left: rest, right: { ...right, center } }
+    : { left, right: { ...right, elements: rest, center } };
+}
