@@ -26,8 +26,7 @@ export interface NamingOptions {
 
 /**
  * The options the designer names every profile with: "with" or "and" at every join,
- * no GRECIAN, and steps named as raised or dropped. The others stay for the comparison with the
- * prototype.
+ * no GRECIAN, and steps named as raised or dropped. The naming tests also use the others.
  */
 export const DEFAULT_NAMING_OPTIONS: NamingOptions = {
   connectives: "every",

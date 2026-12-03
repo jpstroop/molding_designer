@@ -141,8 +141,7 @@ function continuation(prev: Primitive | undefined, d: number): Primitive | undef
   const [ex, ey] = endPoint(prev);
   const cx = prev.cx - ex;
   const cy = prev.cy - ey;
-  // INTERPRETATION: next to an elliptical arc, the quirk carries on the ellipse itself; the
-  // prototype carried on its osculating circle.
+  // INTERPRETATION: next to an elliptical arc, the quirk carries on the ellipse itself.
   const t0 = Math.atan2(-cy / prev.ry, -cx / prev.rx);
   const target = (-d - cy) / prev.ry;
   const tStop = Math.max(target <= -1 ? -PI / 2 : Math.asin(Math.min(1, target)), 0);

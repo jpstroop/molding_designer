@@ -30,7 +30,7 @@ Other commands:
 
 ## Sources
 
-`BIBLIOGRAPHY.md` lists the sources, which the app also shows. `reference/` holds an earlier prototype that the tests compare against; `node reference/run-reference.cjs` runs it against the test cases.
+`BIBLIOGRAPHY.md` lists the sources, which the app also shows.
 
 ## License
 
