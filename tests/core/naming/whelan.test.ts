@@ -20,10 +20,6 @@ function nameOf(
   return nameProfile(els, buildProfile(els), { ...DEFAULT_NAMING_OPTIONS, ...opts });
 }
 
-function noteTexts(r: NamingResult, k: number): ReadonlyArray<string> {
-  return (r.notes[k] ?? []).map((n) => n.text);
-}
-
 describe("naming fixtures", () => {
   for (const c of NAMING_CASES) {
     it(`${c.expectedCode}: ${c.expectedName}`, () => {
@@ -53,7 +49,7 @@ describe("nameProfile", () => {
     const r = nameOf([{ type: "fillet", cite: false }]);
     expect(r.name).toBe("(nothing cited)");
     expect(r.code).toBe("none");
-    expect(noteTexts(r, 0)).toContain("Not cited in the name (your setting).");
+    expect(r.notes[0]).toEqual([]);
   });
 
   it("uses a connective at every join with the every option", () => {
@@ -114,26 +110,29 @@ describe("nameProfile", () => {
     expect(r.code).toBe("QVF");
   });
 
-  it("warns about a quirk bead that is not a half circle", () => {
+  it("names a quirk with a bead short of a half circle QUIRK OVOLO (Whelan p. 397)", () => {
     const r = nameOf([{ type: "quirk" }, { type: "bead", w: 0.25, h: 0.0625 }]);
-    expect(r.code).toBe("QB");
-    const note = r.notes[1]?.find((n) => n.level === "warn");
-    expect(note?.fix?.patch).toEqual({ h: 0.125 });
+    expect(r.code).toBe("QV");
+    expect(r.labels).toEqual(["QUIRK", "OVOLO"]);
+    expect(r.notes[1]).toEqual([]);
+    expect(nameOf([{ type: "quirk" }, { type: "bead", w: 0.25, h: 0.125 }]).code).toBe("QB");
   });
 
-  it("hyphenates curves that join smoothly and flags ovolo plus cove", () => {
-    const r = nameOf([{ type: "ovolo" }, { type: "cove" }]);
-    expect(r.name).toBe("OVOLO-COVE");
-    expect(r.notes[1]?.[0]?.text).toContain("make an OGEE");
+  it("names a smooth ovolo and cove an OGEE (Whelan p. 400)", () => {
+    const r = nameOf([{ type: "ovolo" }, { type: "cove" }, { type: "fillet" }]);
+    expect(r.name).toBe("OGEE with FILLET");
+    expect(r.code).toBe("OF");
+    expect(r.codes).toEqual(["V", "C", "F"]);
+    expect(r.notes[1]).toEqual([]);
   });
 
-  it("flags a smooth cove plus ovolo as a reverse ogee", () => {
+  it("names a smooth cove and ovolo a REVERSE OGEE, keeping their modifiers", () => {
     const r = nameOf([
       { type: "cove", mod: "back" },
       { type: "ovolo", mod: "back" },
     ]);
-    expect(r.name).toBe("back COVE-back OVOLO");
-    expect(r.notes[1]?.[0]?.text).toContain("make a REVERSE OGEE");
+    expect(r.name).toBe("back REVERSE OGEE");
+    expect(r.code).toBe("bR");
   });
 
   it("hyphenates other smooth joins without a definition note", () => {
@@ -142,14 +141,17 @@ describe("nameProfile", () => {
     expect(r.notes[1]).toEqual([]);
   });
 
-  it("flags a scotia with level ends", () => {
+  it("names a scotia with level ends a FLUTE (Whelan p. 398)", () => {
     const r = nameOf([{ type: "scotia", r: 0 }]);
-    expect(r.notes[0]?.[0]?.fix?.patch).toEqual({ type: "flute" });
+    expect(r.code).toBe("H");
+    expect(r.labels).toEqual(["FLUTE"]);
+    expect(r.notes[0]).toEqual([]);
   });
 
-  it("flags an astragal without an outer fillet", () => {
+  it("names an astragal without an outer fillet a BEAD (Whelan p. 396)", () => {
     const r = nameOf([{ type: "astragal", h: 0 }]);
-    expect(r.notes[0]?.[0]?.fix?.patch).toEqual({ h: 0.0625 });
+    expect(r.code).toBe("B");
+    expect(r.notes[0]).toEqual([]);
   });
 
   it("flags a bead taller than a half circle", () => {
@@ -166,7 +168,7 @@ describe("nameProfile", () => {
   it("flags a gothic bead too low to come to a point", () => {
     const r = nameOf([{ type: "gothicBead", w: 0.375, h: 0.125 }]);
     expect(r.notes[0]?.[0]?.fix?.patch).toEqual({ h: 0.25 });
-    expect(nameOf([{ type: "gothicBead" }]).notes[0]?.map((n) => n.level)).toEqual(["info"]);
+    expect(nameOf([{ type: "gothicBead" }]).notes[0]).toEqual([]);
   });
 
   it("warns that the innermost element can't be raised", () => {
@@ -174,23 +176,18 @@ describe("nameProfile", () => {
     expect(r.notes[0]?.map((n) => n.level)).toEqual(["warn"]);
   });
 
-  it("notes the wall that closes the cut at the face", () => {
-    const r = nameOf([{ type: "fillet" }, { type: "bead", step: 0.25 }]);
-    expect(noteTexts(r, 0).some((t) => t.includes("vertical wall closes the cut"))).toBe(true);
+  it("gives no note for the wall at the face or a fillet running out of a curve", () => {
+    expect(nameOf([{ type: "fillet" }, { type: "bead", step: 0.25 }]).notes).toEqual([[], []]);
+    expect(nameOf([{ type: "fillet" }, { type: "ovolo" }, { type: "fillet" }]).notes).toEqual([
+      [],
+      [],
+      [],
+    ]);
   });
 
-  it("notes a fillet that runs smoothly out of a curve", () => {
-    const inward = nameOf([{ type: "fillet" }, { type: "ovolo" }, { type: "fillet" }]);
-    expect(noteTexts(inward, 0).some((t) => t.includes("runs smoothly out of a curve"))).toBe(true);
-    const outward = nameOf([{ type: "fillet" }, { type: "cove", mod: "back" }]);
-    expect(noteTexts(outward, 0).some((t) => t.includes("runs smoothly out of a curve"))).toBe(
-      true,
-    );
-  });
-
-  it("names a step that runs straight on from a vertical end", () => {
+  it("doesn't name a step that runs straight on from a vertical end", () => {
     const r = nameOf([{ type: "bead" }, { type: "bead", step: 0.0625 }]);
-    expect(noteTexts(r, 1)[0]).toContain("Step not named");
+    expect(r.notes[1]).toEqual([]);
     expect(r.code).toBe("BB");
   });
 

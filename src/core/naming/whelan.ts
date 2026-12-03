@@ -5,16 +5,14 @@ import type { ElementType } from "../element";
 import type { NameModifier } from "../element";
 import { gothicMinHeight } from "../element";
 import { hasModifier } from "../element";
-import { isCitable } from "../element";
 import { isLyingOgee } from "../element";
 import { MODIFIER_CODE } from "../element";
 import { SHAPE_MODIFIERS } from "../element";
 import { TYPE_INFO } from "../element";
 import type { Profile } from "../geometry/build";
 import { boundsDiagonal } from "../geometry/primitives";
-import { quirkedBeadNote } from "./quirkedBead";
-import { frac } from "../units";
-import { SIXTEENTH } from "../units";
+import type { QuirkedBead } from "./quirkedBead";
+import { quirkedBead } from "./quirkedBead";
 
 /** How items are joined: a connective only at the last join, or at every join. */
 export type Connectives = "last" | "every";
@@ -76,6 +74,10 @@ interface Item {
 
 const DEG = Math.PI / 180;
 const QUIRK_PARTNERS: ReadonlySet<ElementType> = new Set<ElementType>(["ovolo", "ogee", "bead"]);
+const SMOOTH_PAIRS: Readonly<Record<string, ElementType>> = {
+  "ovolo cove": "ogee",
+  "cove ovolo": "reverseOgee",
+};
 
 /** The angle between two directions, in radians, from 0 to π. */
 export function angleBetween(a: number, b: number): number {
@@ -95,75 +97,14 @@ function isZero(v: number): boolean {
   return Math.abs(v) < CONFIG.eps;
 }
 
-function elementNotes(
-  e: Element,
-  k: number,
-  els: ReadonlyArray<Element>,
-  b: Profile,
-  implied: boolean,
-): ReadonlyArray<NamingNote> {
-  const n = els.length;
+/** The notes on an element's own shape: those that change how it is drawn, with a fix. */
+function elementNotes(e: Element): ReadonlyArray<NamingNote> {
   const out: Array<NamingNote> = [];
-  if (implied) {
-    // Whelan p. 400: an implied fillet isn't cited.
-    out.push({
-      level: "info",
-      text: `Not cited: a fillet is understood between two elements that would otherwise join smoothly${page("400")}.`,
-    });
-  }
-  // Whelan p. 396: a quirk wider at the bottom than half its rise is coded as a fillet.
-  if (e.type === "quirk" && e.w > e.h / 2 + CONFIG.eps) {
-    out.push({
-      level: "info",
-      text: `Coded as FILLET: its bottom is wider than half its vertical rise${page("396")}.`,
-    });
-  }
-  if (!e.cite && !implied)
-    out.push({ level: "info", text: "Not cited in the name (your setting)." });
-  if (isCitable(e.type) && e.cite && !implied) {
-    // Whelan p. 395: a fillet or bevel that smoothly extends an arc isn't cited; advisory only.
-    const limit = CONFIG.smoothExtensionDeg * DEG;
-    const ends = b.ends[k] as Profile["ends"][number];
-    const inner = k > 0 ? b.ends[k - 1] : undefined;
-    const outer = k < n - 1 ? b.ends[k + 1] : undefined;
-    const smoothIn =
-      inner !== undefined &&
-      isZero(e.step) &&
-      inner.start.curved &&
-      angleBetween(ends.end.phi, inner.start.phi) < limit;
-    const smoothOut =
-      outer !== undefined &&
-      isZero((els[k + 1] as Element).step) &&
-      outer.end.curved &&
-      angleBetween(outer.end.phi, ends.start.phi) < limit;
-    if (smoothIn || smoothOut) {
-      out.push({
-        level: "info",
-        text: `This line runs smoothly out of a curve. Whelan doesn’t cite a fillet or bevel that is a smooth extension of an arc${page("395")}; untick “Cite in name” if that’s what it is.`,
-      });
-    }
-  }
   if (isLyingOgee(e) && e.h / 2 > e.w / 4 + CONFIG.eps) {
     out.push({
       level: "info",
       text: "Drawn with half-circle humps: a lying ogee can’t be deeper, crest to trough, than half its width.",
       fix: { label: "Set to half the width", patch: { h: e.w / 2 } },
-    });
-  }
-  // Whelan p. 398: a scotia with level ends is a flute.
-  if (e.type === "scotia" && Math.abs(e.r) < CONFIG.tol) {
-    out.push({
-      level: "warn",
-      text: `Both ends are at the same level, so by definition this is a FLUTE${page("398")}.`,
-      fix: { label: "Make it a flute", patch: { type: "flute" } },
-    });
-  }
-  // Whelan p. 396: an astragal without its outer fillet is a bead.
-  if (e.type === "astragal" && e.h < CONFIG.tol) {
-    out.push({
-      level: "warn",
-      text: `An astragal has a fillet at its outer end${page("396")}; without one it is a BEAD.`,
-      fix: { label: "Add a 1⁄16″ fillet", patch: { h: SIXTEENTH } },
     });
   }
   // Whelan p. 403: a bead is at most a half circle.
@@ -186,20 +127,15 @@ function elementNotes(
       },
     });
   }
-  const quirked = quirkedBeadNote(e, k, els, b);
-  if (quirked !== undefined) out.push(quirked);
   return out;
 }
 
-/**
- * Whether the step at element k (k ≥ 1) is named raised or dropped (Whelan p. 395), with the
- * note explaining why not when it isn't.
- */
+/** Whether the step at element k (k ≥ 1) is named raised or dropped (Whelan p. 395). */
 function stepModifier(
   k: number,
   els: ReadonlyArray<Element>,
   b: Profile,
-): { readonly mod: "" | "raised" | "dropped"; readonly note?: NamingNote } {
+): "" | "raised" | "dropped" {
   const st = (els[k] as Element).step;
   const dir = st > 0 ? -Math.PI / 2 : Math.PI / 2;
   const edgeEnd = (b.ends[k] as Profile["ends"][number]).end;
@@ -211,13 +147,7 @@ function stepModifier(
     angleBetween(edgeEnd.phi, dir) < continuation ||
     angleBetween(innerStart.phi, dir) < continuation
   ) {
-    return {
-      mod: "",
-      note: {
-        level: "info",
-        text: "Step not named raised or dropped: it runs straight on from a vertical end of the next element (an interpretation; the modifiers are optional, p. 395).",
-      },
-    };
+    return "";
   }
   // Whelan p. 400: a step between two curves that would otherwise join smoothly is implied.
   if (
@@ -227,15 +157,9 @@ function stepModifier(
     nearHorizontal(innerStart.phi) &&
     angleBetween(edgeEnd.phi, innerStart.phi) < CONFIG.smoothJoinDeg * DEG
   ) {
-    return {
-      mod: "",
-      note: {
-        level: "info",
-        text: `Step implied, not named: without it these two curves would join smoothly into one element${page("400")}.`,
-      },
-    };
+    return "";
   }
-  return { mod: st > 0 ? "raised" : "dropped" };
+  return st > 0 ? "raised" : "dropped";
 }
 
 /**
@@ -300,9 +224,7 @@ export function nameProfile(
   const implied = els.map((_, k) => isImpliedFillet(k, els, b));
   // Whelan p. 396: a quirk wider at the bottom than half its rise is coded as a fillet.
   const asFillet = els.map((e) => e.type === "quirk" && e.w > e.h / 2 + CONFIG.eps);
-  const notes: Array<Array<NamingNote>> = els.map((e, k) => [
-    ...elementNotes(e, k, els, b, implied[k] === true),
-  ]);
+  const notes: Array<Array<NamingNote>> = els.map((e) => [...elementNotes(e)]);
   const first = notes[0] as Array<NamingNote>;
   if (b.raisedInner) {
     first.push({
@@ -310,18 +232,14 @@ export function nameProfile(
       text: "The innermost element can’t be raised above the board face; that step is ignored.",
     });
   }
-  if (b.faceGap > CONFIG.faceGapIn) {
-    first.push({
-      level: "info",
-      text: `The board face sits at the profile’s highest point, ${frac(b.faceGap)} above this element’s inner end, so a vertical wall closes the cut there.`,
-    });
-  }
+  const quirked = els.map((_, k) => quirkedBead(k, els, b));
+  // Whelan p. 397: the drop beside a quirked bead, or below its quirk's bottom, is the quirk.
+  const inQuirk = (k: number): boolean =>
+    quirked[k]?.via === "drop" || quirked[k + 1]?.via === "fillet";
   const stepMod: Array<"" | "raised" | "dropped"> = els.map(() => "");
   for (let k = 1; k < n; k++) {
-    if (isZero((els[k] as Element).step) || !opts.stepMods) continue;
-    const s = stepModifier(k, els, b);
-    stepMod[k] = s.mod;
-    if (s.note !== undefined) (notes[k] as Array<NamingNote>).push(s.note);
+    if (isZero((els[k] as Element).step) || !opts.stepMods || inQuirk(k)) continue;
+    stepMod[k] = stepModifier(k, els, b);
   }
 
   const mods = (k: number): ReadonlyArray<NameModifier> => {
@@ -332,9 +250,34 @@ export function nameProfile(
   const words = (l: ReadonlyArray<NameModifier>): string => l.map((m) => m + " ").join("");
   const letters = (l: ReadonlyArray<NameModifier>): string =>
     l.map((m) => MODIFIER_CODE[m]).join("");
-  const typeOf = (k: number): ElementType =>
-    asFillet[k] === true ? "fillet" : (els[k] as Element).type;
   const cited = (k: number): boolean => implied[k] !== true && (els[k] as Element).cite;
+  // Whelan p. 397: a quirk paired with a bead short of a half circle makes a QUIRK OVOLO.
+  const pairsWithQuirk = (k: number): boolean => {
+    const inner = els[k - 1];
+    return (
+      inner?.type === "quirk" &&
+      asFillet[k - 1] !== true &&
+      cited(k - 1) &&
+      cited(k) &&
+      isZero((els[k] as Element).step) &&
+      QUIRK_PARTNERS.has((els[k] as Element).type)
+    );
+  };
+  const typeOf = (k: number): ElementType => {
+    const q = quirked[k];
+    if (q !== undefined) return q.partner;
+    if (quirked[k + 1]?.via === "fillet") return "quirk";
+    const e = els[k] as Element;
+    if (asFillet[k] === true) return "fillet";
+    // Whelan p. 398: a scotia with level ends is a flute.
+    if (e.type === "scotia" && Math.abs(e.r) < CONFIG.tol) return "flute";
+    // Whelan p. 396: an astragal without its outer fillet is a bead.
+    if (e.type === "astragal" && e.h < CONFIG.tol) return "bead";
+    if (e.type === "bead" && e.h < e.w / 2 - CONFIG.tol && pairsWithQuirk(k)) return "ovolo";
+    return e.type;
+  };
+  const quirkWord = (q: QuirkedBead | undefined): string => (q?.via === "drop" ? "QUIRK " : "");
+  const quirkCode = (q: QuirkedBead | undefined): string => (q?.via === "drop" ? "Q" : "");
 
   const items: Array<Item> = [];
   let i = 0;
@@ -346,16 +289,45 @@ export function nameProfile(
     const e = els[i] as Element;
     const j = i + 1;
     const ej = els[j];
+    const q = quirked[i];
+    const qj = quirked[j];
+    // Whelan pp. 396–97: a quirked bead is a QUIRK BEAD, or a QUIRK OVOLO short of a half circle.
+    const pair = q ?? (qj?.via === "fillet" ? qj : undefined);
+    if (pair !== undefined) {
+      const last = q === undefined ? j : i;
+      const partner = TYPE_INFO[pair.partner];
+      items.push({
+        label: words(mods(last)) + "QUIRK " + partner.name,
+        code: letters(mods(last)) + "Q" + partner.code,
+        keys: ["QUIRK", partner.name],
+        first: i,
+        last,
+        size: sizes[last] as number,
+      });
+      i = last + 1;
+      continue;
+    }
+    // Whelan p. 400: a smooth ovolo and cove make an ogee; a smooth cove and ovolo, a reverse ogee.
+    const whole =
+      ej !== undefined && cited(j) && joinsSmoothly(els, b, j)
+        ? SMOOTH_PAIRS[`${e.type} ${ej.type}`]
+        : undefined;
+    if (whole !== undefined) {
+      const t = TYPE_INFO[whole];
+      items.push({
+        label: words(mods(i)) + t.name,
+        code: letters(mods(i)) + t.code,
+        keys: [t.name],
+        first: i,
+        last: j,
+        size: boundsDiagonal(b.segments.slice(i, j + 1).flat()),
+      });
+      i = j + 1;
+      continue;
+    }
     // Whelan p. 397: QUIRK OVOLO, QUIRK OGEE and QUIRK BEAD are single items coded Q plus a letter.
-    if (
-      e.type === "quirk" &&
-      asFillet[i] !== true &&
-      ej !== undefined &&
-      cited(j) &&
-      isZero(ej.step) &&
-      QUIRK_PARTNERS.has(ej.type)
-    ) {
-      const partner = TYPE_INFO[ej.type];
+    if (ej !== undefined && pairsWithQuirk(j)) {
+      const partner = TYPE_INFO[typeOf(j)];
       // Whelan pp. 397–98: an elliptical quirk ovolo or ogee is GRECIAN, still filed as QUIRK.
       const elliptical =
         ej.type !== "bead" && !hasModifier(ej, "lying") && Math.abs(ej.w - ej.h) > CONFIG.tol;
@@ -368,21 +340,6 @@ export function nameProfile(
         last: j,
         size: sizes[j] as number,
       });
-      const partnerNotes = notes[j] as Array<NamingNote>;
-      if (word === "GRECIAN") {
-        partnerNotes.push({
-          level: "info",
-          text: `Elliptical, so named GRECIAN ${partner.name}; it is coded and filed as QUIRK ${partner.name}${page("397")}.`,
-        });
-      }
-      // Whelan p. 397: QUIRK BEAD needs a circular arc that reaches the vertical at its outer end.
-      if (ej.type === "bead" && ej.h < ej.w / 2 - CONFIG.tol) {
-        partnerNotes.push({
-          level: "warn",
-          text: `Whelan keeps QUIRK BEAD for a circular arc that reaches the vertical at its outer end${page("397")}. This one doesn’t, so by his definitions it is a QUIRK OVOLO.`,
-          fix: { label: "Make it a half circle", patch: { h: ej.w / 2 } },
-        });
-      }
       i = j + 1;
       continue;
     }
@@ -407,22 +364,6 @@ export function nameProfile(
         // Whelan p. 400: smoothly joined curves are hyphenated, in the code too (pp. 226–28).
         name += "-";
         code += "-";
-        const tIn = (els[pv.last] as Element).type;
-        const tOut = (els[it.first] as Element).type;
-        const joinNotes = notes[it.first] as Array<NamingNote>;
-        // Whelan p. 400: a smooth ovolo and cove make an ogee; a smooth cove and ovolo, a reverse ogee.
-        if (tIn === "ovolo" && tOut === "cove") {
-          joinNotes.push({
-            level: "warn",
-            text: `Joined smoothly, an ovolo and a cove make an OGEE${page("400")}. Use an ogee, or part them with a fillet.`,
-          });
-        }
-        if (tIn === "cove" && tOut === "ovolo") {
-          joinNotes.push({
-            level: "warn",
-            text: `Joined smoothly, a cove and an ovolo make a REVERSE OGEE${page("400")}. Use a reverse ogee, or part them with a step.`,
-          });
-        }
       } else if (opts.connectives === "every" || idx === items.length - 1) {
         // Whelan p. 401: "with" when the next item is smaller, otherwise "and".
         // INTERPRETATION: size is the diagonal of each element's bounding box.
@@ -443,9 +384,11 @@ export function nameProfile(
     code,
     listing: items.map((it) => it.keys.join(" › ")).join(" › "),
     notes,
-    labels: els.map((_, k) => words(mods(k)) + TYPE_INFO[typeOf(k)].name),
+    labels: els.map((_, k) => words(mods(k)) + quirkWord(quirked[k]) + TYPE_INFO[typeOf(k)].name),
     codes: els.map((_, k) =>
-      implied[k] === true ? "(F)" : letters(mods(k)) + TYPE_INFO[typeOf(k)].code,
+      implied[k] === true
+        ? "(F)"
+        : letters(mods(k)) + quirkCode(quirked[k]) + TYPE_INFO[typeOf(k)].code,
     ),
     implied,
   };

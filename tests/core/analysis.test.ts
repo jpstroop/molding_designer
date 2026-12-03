@@ -13,6 +13,8 @@ import { createElements } from "../../src/core/element";
 import { ELEMENT_TYPES } from "../../src/core/element";
 import type { NamingOptions } from "../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../src/core/naming/whelan";
+import { quirkedBead } from "../../src/core/naming/quirkedBead";
+import { buildProfile } from "../../src/core/geometry/build";
 import type { PrototypeDocument } from "./fixtures";
 import { GOLDENS } from "./fixtures";
 import { NAMING_CASES } from "./fixtures";
@@ -103,15 +105,45 @@ function quirkBesideEllipse(els: ReadonlyArray<ElementInput>): boolean {
   });
 }
 
-/** The port's new naming checks, which the prototype doesn't have. */
-const NEW_NOTES: ReadonlyArray<string> = [
-  "Not pointed:",
-  "It starts below the surface",
-  "It starts from a dropped fillet",
+/**
+ * The notes both the port and the prototype give: those on an element's own shape. The port no
+ * longer gives the prototype's explanatory notes and names the shapes they flagged instead
+ *, and its gothic-bead note is new (6.6).
+ */
+const SHARED_NOTES: ReadonlyArray<string> = [
+  "Drawn with half-circle humps",
+  "More than a half circle",
+  "The innermost element can’t be raised",
 ];
 
-function notNew(text: string): boolean {
-  return !NEW_NOTES.some((p) => text.startsWith(p));
+function shared(text: string): boolean {
+  return SHARED_NOTES.some((p) => text.startsWith(p));
+}
+
+/**
+ * True when the port names a shape the prototype only flagged: a scotia with level
+ * ends, an astragal without its outer fillet, a quirk with a bead short of a half circle, or an
+ * ovolo and cove side by side, which may join smoothly into an ogee or reverse ogee.
+ */
+function renamedIn(inputs: ReadonlyArray<ElementInput>): boolean {
+  const els = createElements(inputs);
+  return els.some((e, k) => {
+    const inner = els[k - 1];
+    if (e.type === "scotia" && Math.abs(e.r) < 1 / 64) return true;
+    if (e.type === "astragal" && e.h < 1 / 64) return true;
+    if (inner === undefined || e.step !== 0) return false;
+    if (inner.type === "quirk" && e.type === "bead" && e.h < e.w / 2 - 1 / 64) return true;
+    return (
+      (inner.type === "ovolo" && e.type === "cove") || (inner.type === "cove" && e.type === "ovolo")
+    );
+  });
+}
+
+/** True when the port names a bead quirked by Whelan's 45° rule, which the prototype doesn't apply. */
+function quirkedBeadIn(inputs: ReadonlyArray<ElementInput>): boolean {
+  const els = createElements(inputs);
+  const b = buildProfile(els);
+  return els.some((_, k) => quirkedBead(k, els, b) !== undefined);
 }
 
 /**
@@ -132,7 +164,7 @@ describe("differential: the fixtures name and check as the prototype's exports s
       const ref = golden?.doc as PrototypeDocument;
       const els = createElements(c.elements);
       const a = analyze(els, NAMING_OPTIONS);
-      expect(fromAnalysis(els, a)).toEqual(fromPrototype(ref));
+      expect(fromAnalysis(els, a, shared)).toEqual(fromPrototype(ref, shared));
       if (KNOWN_MEASURE_DIFFERENCES[c.expectedCode] === undefined) {
         const m = measuresOf(a);
         expect(Math.abs(m.widthOn - ref.overall.widthOn)).toBeLessThan(0.005);
@@ -150,14 +182,14 @@ describe("differential: generated profiles name and check as the prototype does"
     let compared = 0;
     for (let i = 0; i < 2000; i++) {
       const inputs = generate(rnd);
-      if (quirkBesideEllipse(inputs)) continue;
+      if (quirkBesideEllipse(inputs) || quirkedBeadIn(inputs) || renamedIn(inputs)) continue;
       if (harness.junctions(ref, inputs).some((j) => j.close.length > 0)) continue;
       const els = createElements(inputs);
       const a = analyze(els, DEFAULT_NAMING_OPTIONS);
       const oracle = harness.exportDoc(ref, inputs, DEFAULT_NAMING_OPTIONS, PROTOTYPE_KIT);
-      expect({ inputs, ...fromAnalysis(els, a, notNew) }).toEqual({
+      expect({ inputs, ...fromAnalysis(els, a, shared) }).toEqual({
         inputs,
-        ...fromPrototype(oracle, notNew),
+        ...fromPrototype(oracle, shared),
       });
       const m = measuresOf(a);
       expect(Math.abs(m.widthOn - oracle.overall.widthOn)).toBeLessThan(0.005);

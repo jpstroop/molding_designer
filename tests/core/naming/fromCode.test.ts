@@ -37,6 +37,15 @@ describe("profileFromCode", () => {
     }
   });
 
+  it("keeps an ovolo and cove written side by side from joining smoothly", () => {
+    expect(profileFromCode("VC").map((e) => e.type)).toEqual(["ovolo", "fillet", "cove"]);
+    expect(profileFromCode("CV")[1]?.step).toBe(0.0625);
+    expect(profileFromCode("CdV")[1]?.step).toBe(-0.0625);
+    expect(profileFromCode("V-C").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(codeOf("V-C")).toBe("O");
+    expect(profileFromCode("C-V")[1]?.step).toBe(0);
+  });
+
   it("reads a hyphenated code (Whelan's LO-B, p. 228)", () => {
     expect(profileFromCode("LO-B").map((e) => e.type)).toEqual(["bevel", "ogee", "bead"]);
   });

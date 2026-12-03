@@ -62,7 +62,9 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
 /**
  * Reads a code such as `QOB` or `left eFrRF` into elements at their default sizes.
  * Capitals are elements, innermost first; lower-case letters before a capital are its modifiers;
- * `r` and `d` set a raised or dropped step of 1⁄16″. A leading `left` or `e` describes the plane,
+ * `r` and `d` set a raised or dropped step of 1⁄16″. An ovolo and cove written side by side, with no
+ * hyphen, are kept from joining smoothly into an ogee or reverse ogee: OVOLO and COVE gets an
+ * understood fillet between them, COVE and OVOLO an understood step. A leading `left` or `e` describes the plane,
  * not the moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything
  * it can't read.
  */
@@ -73,19 +75,36 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   const offset = code.length - code.trimStart().length + (left ? 4 : 0);
   const elements: Array<ElementInput> = [];
   let skippedE = false;
+  let hyphen = false;
   let pending: Pending = { letters: "", at: 0 };
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     const at = offset + i + 1;
-    if (c === " " || c === "-") continue;
+    if (c === " ") continue;
+    if (c === "-") {
+      hyphen = true;
+      continue;
+    }
     if (c === "e" && elements.length === 0 && pending.letters === "" && !skippedE) {
       skippedE = true;
       continue;
     }
     const type = BY_LETTER.get(c);
     if (type !== undefined) {
-      elements.push(element(type, pending, elements.length));
+      const e = element(type, pending, elements.length);
+      const inner = elements[elements.length - 1]?.type;
+      // INTERPRETATION: written without a hyphen, an ovolo and a cove don't join smoothly, so they
+      // get the fillet or step Whelan understands between such curves (p. 400).
+      if (!hyphen && inner === "ovolo" && type === "cove") {
+        elements.push({ type: "fillet", mod: "", step: 0 });
+      }
+      elements.push(
+        !hyphen && inner === "cove" && type === "ovolo" && e.step === 0
+          ? { ...e, step: SIXTEENTH }
+          : e,
+      );
       pending = { letters: "", at: 0 };
+      hyphen = false;
       continue;
     }
     if (MODIFIER_RANK[c] === undefined) {

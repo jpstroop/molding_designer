@@ -4,69 +4,92 @@ import { it } from "vitest";
 import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
-import type { NamingNote } from "../../../src/core/naming/whelan";
-import { quirkedBeadNote } from "../../../src/core/naming/quirkedBead";
+import type { QuirkedBead } from "../../../src/core/naming/quirkedBead";
+import { quirkedBead } from "../../../src/core/naming/quirkedBead";
+import type { NamingResult } from "../../../src/core/naming/whelan";
+import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
+import { nameProfile } from "../../../src/core/naming/whelan";
 
-function noteOn(inputs: ReadonlyArray<ElementInput>, k: number): NamingNote | undefined {
+function quirkOf(inputs: ReadonlyArray<ElementInput>, k: number): QuirkedBead | undefined {
   const els = createElements(inputs);
-  return quirkedBeadNote(els[k] as (typeof els)[number], k, els, buildProfile(els));
+  return quirkedBead(k, els, buildProfile(els));
 }
 
-describe("quirkedBeadNote", () => {
+function nameOf(inputs: ReadonlyArray<ElementInput>, stepMods = true): NamingResult {
+  const els = createElements(inputs);
+  return nameProfile(els, buildProfile(els), { ...DEFAULT_NAMING_OPTIONS, stepMods });
+}
+
+const DROPPED_HALF: ReadonlyArray<ElementInput> = [
+  { type: "cove" },
+  { type: "bead", w: 0.375, h: 0.1875, step: -0.125 },
+];
+const NARROW_FILLET: ReadonlyArray<ElementInput> = [
+  { type: "cove" },
+  { type: "ogee" },
+  { type: "fillet", w: 0.0625, step: -0.25 },
+  { type: "bead", w: 0.25, h: 0.125 },
+];
+
+describe("quirkedBead", () => {
   it("reads a half-circle bead dropped below the surface as a QUIRK BEAD", () => {
-    const n = noteOn([{ type: "cove" }, { type: "bead", w: 0.375, h: 0.1875, step: -0.125 }], 1);
-    expect(n?.level).toBe("warn");
-    expect(n?.text).toMatch(/below the surface and rises at 90°/);
-    expect(n?.text).toMatch(/this is a QUIRK BEAD \(Whelan, p\. 397\)/);
-    expect(n?.fix).toEqual({ label: "Lower it under 45°", patch: { h: 0.0625 } });
+    expect(quirkOf(DROPPED_HALF, 1)).toEqual({ via: "drop", partner: "bead" });
   });
 
   it("reads a steep dropped bead short of a half circle as a QUIRK OVOLO", () => {
-    const n = noteOn([{ type: "cove" }, { type: "bead", w: 0.375, h: 0.125, step: -0.125 }], 1);
-    expect(n?.text).toMatch(/rises at 67°.*QUIRK OVOLO/);
+    const short = [{ type: "cove" }, { type: "bead", w: 0.375, h: 0.125, step: -0.125 }] as const;
+    expect(quirkOf(short, 1)).toEqual({ via: "drop", partner: "ovolo" });
   });
 
-  it("leaves a dropped bead that rises under 45° a plain bead (Whelan's CdB, p. 231)", () => {
+  it("reads a steep bead beside a narrow dropped fillet as quirked from the fillet", () => {
+    expect(quirkOf(NARROW_FILLET, 3)).toEqual({ via: "fillet", partner: "bead" });
+    const wide = NARROW_FILLET.map((e, k) => (k === 2 ? { ...e, w: 0.1875 } : e));
+    expect(quirkOf(wide, 3)).toBeUndefined();
+    const uncited = NARROW_FILLET.map((e, k) => (k === 2 ? { ...e, cite: false } : e));
+    expect(quirkOf(uncited, 3)).toBeUndefined();
+  });
+
+  it("leaves other beads alone: shallow, raised, level, at the board face, or not a bead", () => {
     expect(
-      noteOn([{ type: "cove" }, { type: "bead", w: 0.375, h: 0.0625, step: -0.125 }], 1),
+      quirkOf([{ type: "cove" }, { type: "bead", w: 0.375, h: 0.0625, step: -0.125 }], 1),
     ).toBeUndefined();
-  });
-
-  it("reads a steep bead beside a narrow dropped fillet as a QUIRK BEAD (Whelan's COdFB, p. 233)", () => {
-    const narrow: ReadonlyArray<ElementInput> = [
-      { type: "cove" },
-      { type: "ogee" },
-      { type: "fillet", w: 0.0625, step: -0.25 },
-      { type: "bead", w: 0.25, h: 0.125 },
-    ];
-    expect(noteOn(narrow, 3)?.text).toMatch(/dropped fillet no wider than half its drop/);
-    const wide = narrow.map((e, k) => (k === 2 ? { ...e, w: 0.1875 } : e));
-    expect(noteOn(wide, 3)).toBeUndefined();
-  });
-
-  it("reads a lone steep bead as quirked against the board face", () => {
-    expect(noteOn([{ type: "bead", w: 0.25, h: 0.125 }], 0)?.text).toMatch(/QUIRK BEAD/);
-  });
-
-  it("offers no fix when a bead under 45° would be too low to draw", () => {
-    const n = noteOn([{ type: "bead", w: 0.04, h: 0.02 }], 0);
-    expect(n?.text).toMatch(/QUIRK BEAD/);
-    expect(n?.fix).toBeUndefined();
-  });
-
-  it("leaves beads that don't start below the surface alone", () => {
-    expect(noteOn([{ type: "fillet" }, { type: "bead", step: 0.25 }], 1)).toBeUndefined();
-    expect(noteOn([{ type: "cove" }, { type: "bead", w: 0.25, h: 0.125 }], 1)).toBeUndefined();
+    expect(quirkOf([{ type: "fillet" }, { type: "bead", step: 0.25 }], 1)).toBeUndefined();
+    expect(quirkOf([{ type: "cove" }, { type: "bead", w: 0.25, h: 0.125 }], 1)).toBeUndefined();
     expect(
-      noteOn([{ type: "cove" }, { type: "fillet" }, { type: "bead", w: 0.25, h: 0.125 }], 2),
+      quirkOf([{ type: "cove" }, { type: "fillet" }, { type: "bead", w: 0.25, h: 0.125 }], 2),
     ).toBeUndefined();
-    const lone = createElements([{ type: "bead", w: 0.25, h: 0.125 }]);
-    expect(
-      quirkedBeadNote(lone[0] as (typeof lone)[number], 0, lone, buildProfile(lone, true)),
-    ).toBeUndefined();
+    expect(quirkOf([{ type: "bead", w: 0.25, h: 0.125 }], 0)).toBeUndefined();
+    expect(quirkOf([{ type: "cove" }, { type: "ovolo", step: -0.125 }], 1)).toBeUndefined();
+  });
+});
+
+describe("naming quirked beads", () => {
+  it("names and codes a dropped steep bead QUIRK BEAD, with no step named", () => {
+    for (const stepMods of [true, false]) {
+      const r = nameOf(DROPPED_HALF, stepMods);
+      expect(r.code).toBe("CQB");
+      expect(r.labels).toEqual(["COVE", "QUIRK BEAD"]);
+      expect(r.codes).toEqual(["C", "QB"]);
+    }
   });
 
-  it("only applies to beads", () => {
-    expect(noteOn([{ type: "cove" }, { type: "ovolo", step: -0.125 }], 1)).toBeUndefined();
+  it("names one short of a half circle QUIRK OVOLO", () => {
+    const r = nameOf([{ type: "cove" }, { type: "bead", w: 0.375, h: 0.125, step: -0.125 }]);
+    expect(r.code).toBe("CQV");
+  });
+
+  it("names a narrow dropped fillet and the bead beside it one QUIRK BEAD (Whelan's COdFB, p. 233)", () => {
+    const r = nameOf(NARROW_FILLET);
+    expect(r.name).toBe("COVE-OGEE with QUIRK BEAD");
+    expect(r.code).toBe("C-OQB");
+    expect(r.labels).toEqual(["COVE", "OGEE", "QUIRK", "BEAD"]);
+    expect(r.codes).toEqual(["C", "O", "Q", "B"]);
+    const wide = NARROW_FILLET.map((e, k) => (k === 2 ? { ...e, w: 0.1875 } : e));
+    expect(nameOf(wide).code).toBe("C-OdFB");
+  });
+
+  it("keeps a dropped bead that rises under 45° a dropped BEAD (Whelan's CdB, p. 231)", () => {
+    const r = nameOf([{ type: "cove" }, { type: "bead", w: 0.375, h: 0.0625, step: -0.125 }]);
+    expect(r.code).toBe("CdB");
   });
 });

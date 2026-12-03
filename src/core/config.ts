@@ -9,8 +9,6 @@ export const CONFIG = {
   eps: 1e-9,
   /** Two curved ends join smoothly when their tangents agree within this. */
   smoothJoinDeg: 12,
-  /** A straight end extends a curve when within this of the curve's tangent. */
-  smoothExtensionDeg: 8,
   /** A tangent is near horizontal when within this of horizontal. */
   nearHorizontalDeg: 25,
   /** An arc rising at least this steeply from below the surface is quirked (Whelan p. 397). */
@@ -31,6 +29,4 @@ export const CONFIG = {
   softRhoMax: 0.3,
   /** Fillet blends of a soft astragal: at most this fraction of the room the fillet leaves. */
   softRhoRoom: 0.95,
-  /** A face gap smaller than this isn't reported. */
-  faceGapIn: 1e-6,
 } as const;

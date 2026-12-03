@@ -205,11 +205,11 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     const pair = named(
       [
         { type: "cove", mod: "back", w: 0.25, h: 0.25 },
-        { type: "ovolo", mod: "back", w: 0.25, h: 0.25 },
+        { type: "reverseOgee", mod: "back", w: 0.25, h: 0.25 },
       ],
       { mirror: true, center: center({ w: 0.25 }) },
     );
-    expect(pair.name).toBe("FILLET JOINING OVOLO-COVE");
+    expect(pair.name).toBe("FILLET JOINING REVERSE OGEE-COVE");
     const smooth = named(BEAD_FILLET, { mirror: true, center: FLUTE });
     expect(smooth).toMatchObject({ name: "FLUTE-JOINING FILLET and BEADS", code: "H-JFB" });
   });
