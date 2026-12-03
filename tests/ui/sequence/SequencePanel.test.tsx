@@ -127,6 +127,17 @@ describe("SequencePanel dragging", () => {
     expect(end.className).toBe("drop-end");
   });
 
+  it("drops a card on the Center card to make it the center element", () => {
+    const { dispatch, drag, cards } = setup(START, START, { ...ONE_SIDED, mirror: true });
+    const center = cards()[3] as HTMLElement;
+    drag.current = { kind: "sequence", side: "left", index: 0 };
+    fireEvent.drop(center);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "side", side: "left", index: 0 },
+    });
+  });
+
   it("ignores a drop with nothing dragged, and resets when a drag ends", () => {
     const { dispatch, drag, cards } = setup();
     fireEvent.drop(cards()[1] as HTMLElement);

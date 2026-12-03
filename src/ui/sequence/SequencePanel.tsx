@@ -6,6 +6,7 @@ import type { Analysis } from "../../core/analysis";
 import type { Element } from "../../core/element";
 import type { RightSide } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
+import { toCenter } from "../../core/sides";
 import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
 import { CenterCard } from "./CenterCard";
@@ -77,7 +78,13 @@ export function SequencePanel({
           <h2 className="heading" id="center-heading">
             Center <span className="aside">· on the center line, between the sides</span>
           </h2>
-          <CenterCard c={right.center} selected={selected === CENTER_ID} dispatch={dispatch} />
+          <CenterCard
+            c={right.center}
+            selected={selected === CENTER_ID}
+            dispatch={dispatch}
+            drag={drag}
+            accepts={(source) => toCenter(els, right, source) !== undefined}
+          />
         </section>
       )}
       <RightSidePanel

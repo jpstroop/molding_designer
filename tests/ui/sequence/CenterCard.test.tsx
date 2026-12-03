@@ -9,11 +9,20 @@ import type { Element } from "../../../src/core/element";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
+import type { CenterSource } from "../../../src/core/sides";
+import type { DragSource } from "../../../src/ui/drag";
 import { CenterCard } from "../../../src/ui/sequence/CenterCard";
 
-function card(c: Element, selected = false): ReturnType<typeof vi.fn> {
+function card(
+  c: Element,
+  selected = false,
+  drag: { current: DragSource | undefined } = { current: undefined },
+): ReturnType<typeof vi.fn> {
   const dispatch = vi.fn();
-  render(<CenterCard c={c} selected={selected} dispatch={dispatch} />);
+  const accepts = (s: CenterSource): boolean => s.kind === "side" || s.type !== "ogee";
+  render(
+    <CenterCard c={c} selected={selected} dispatch={dispatch} drag={drag} accepts={accepts} />,
+  );
   return dispatch;
 }
 
@@ -80,5 +89,39 @@ describe("CenterCard", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "update", id: CENTER_ID, patch: { mod: "" } });
     fireEvent.focus(article);
     expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: CENTER_ID });
+  });
+
+  it("takes a card or palette element it accepts as the center element, outlined while over it", () => {
+    const drag: { current: DragSource | undefined } = {
+      current: { kind: "sequence", side: "left", index: 1 },
+    };
+    const dispatch = card(NO_CENTER, false, drag);
+    const article = screen.getByRole("article");
+    fireEvent.dragOver(article);
+    expect(article.className).toContain("over");
+    fireEvent.dragLeave(article, { relatedTarget: article.querySelector("select") });
+    expect(article.className).toContain("over");
+    fireEvent.dragLeave(article);
+    expect(article.className).not.toContain("over");
+    fireEvent.drop(article);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "side", side: "left", index: 1 },
+    });
+    expect(drag.current).toBeUndefined();
+  });
+
+  it("refuses what it doesn't accept, and a drop with nothing dragged", () => {
+    const drag: { current: DragSource | undefined } = {
+      current: { kind: "palette", elementType: "ogee" },
+    };
+    const dispatch = card(NO_CENTER, false, drag);
+    const article = screen.getByRole("article");
+    fireEvent.dragOver(article);
+    expect(article.className).not.toContain("over");
+    fireEvent.drop(article);
+    fireEvent.dragOver(article);
+    fireEvent.drop(article);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

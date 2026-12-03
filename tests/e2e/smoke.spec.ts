@@ -119,6 +119,21 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
   await expect(page.getByRole("combobox", { name: "Element" })).toHaveValue("bead");
 });
 
+test("drops a card on the Center card to make it the center element", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 2000 });
+  await page
+    .getByRole("radiogroup", { name: "Sides" })
+    .getByRole("radio", { name: "Two-sided" })
+    .click();
+  const right = page.getByRole("region", { name: /Right side/ });
+  const center = page.getByRole("region", { name: /^Center/ });
+  await right.locator(".card").first().locator(".grip").dragTo(center.getByRole("article"));
+  await expect(right.getByRole("article")).toHaveCount(2);
+  await expect(center.getByRole("combobox", { name: "Element" })).toHaveValue("fillet");
+  await expect(center.locator("output")).toHaveText("3⁄16″");
+  await expect(page.locator(".drawing text.elabel").last()).toHaveText("℄ F");
+});
+
 test("keeps the profile in this browser", async ({ page }) => {
   await page.getByRole("button", { name: "Bead B" }).click();
   await page.reload();
