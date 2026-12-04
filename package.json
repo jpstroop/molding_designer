@@ -1,6 +1,6 @@
 {
   "name": "molding-designer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Design molding profiles for hand planes, named by Whelan's systematic naming.",
   "private": true,
   "license": "AGPL-3.0-or-later",
