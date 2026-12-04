@@ -16,8 +16,9 @@ Annotated bibliography, Chicago style (bibliography form). Page numbers in the c
   - Used for: why a sprung bead plane loses its cut at the steep side of the bead (discussing Whelan's 1993 illustration).
 - Bickford, Matthew. "How to Create Custom Moldings with Handplanes." *Fine Woodworking*, no. 272 (Tools & Shops 2019). Posted October 29, 2018. https://www.finewoodworking.com/2018/10/29/create-custom-moldings-handplanes.
   - Used for: rabbets guide rounds and chamfers guide hollows, with contact points about two-thirds of the sole apart.
-- Bickford, Matthew Sheldon. *Mouldings in Practice*. Edited by Christopher Schwarz. Fort Mitchell, KY: Lost Art Press, 2012. Excerpt: "The Case for Hollows and Rounds." *Lost Art Press* (blog), August 15, 2025. https://blog.lostartpress.com/2025/08/15/the-case-for-hollows-and-rounds/.
+- Bickford, Matthew Sheldon. "The Case for Hollows and Rounds." Excerpt from *Mouldings in Practice*. *Lost Art Press* (blog), August 15, 2025. https://blog.lostartpress.com/2025/08/15/the-case-for-hollows-and-rounds/.
   - Used for: the hollows-and-rounds method, combining radii for elliptical shapes, and how few pairs it needs.
+- Bickford, Matthew Sheldon. *Mouldings in Practice*. Edited by Christopher Schwarz. Fort Mitchell, KY: Lost Art Press, 2012. https://search.worldcat.org/title/808487145.
 - Cherubini, Adam. "Re: Moulding Plane Sizes." WoodCentral forums, n.d. https://www.woodcentral.com/forums/topic/3035003/Moulding%20Plane%20Sizes.
   - Used for: a hollow or round is sized by the straight line across its one-sixth-circle arc; other molding planes usually by the width of cut from the fence.
 - Hack, Garrett. "Soften Hard Edges with a Side Bead." *Fine Woodworking*, no. 134 (January/February 1999). https://finewoodworking.com/1999/02/01/soften-hard-edges-with-a-side-bead.
