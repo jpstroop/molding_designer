@@ -114,6 +114,17 @@ describe("App", () => {
     expect(selected()).toBe(false);
   });
 
+  it("leaves the profile alone while the help is open", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    const help = screen.getByRole("heading", { name: "Editing" });
+    fireEvent.keyDown(help, { key: "Delete" });
+    fireEvent.keyDown(help, { key: "Escape" });
+    fireEvent.pointerDown(help, { button: 0 });
+    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
+    expect(document.querySelector(".card.selected")).not.toBeNull();
+  });
+
   it("titles the page after the code while printing, so a saved PDF is named for it", () => {
     document.title = "Molding Profile Designer";
     const { unmount } = render(<App />);

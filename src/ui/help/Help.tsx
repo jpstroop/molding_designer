@@ -1,0 +1,82 @@
+import type { JSX } from "react";
+import { useRef } from "react";
+
+/**
+ * A Help button that opens a dialog explaining how to edit a profile and how to read the
+ * drawing. Escape, the Close button or a press outside the panel closes it.
+ */
+export function Help(): JSX.Element {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="button"
+        onClick={() => {
+          dialog.current?.showModal();
+        }}
+      >
+        Help
+      </button>
+      <dialog
+        ref={dialog}
+        className="help"
+        aria-labelledby="help-title"
+        onClick={(ev) => {
+          if (ev.target === ev.currentTarget) ev.currentTarget.close();
+        }}
+      >
+        <div className="help-body">
+          <header className="help-head">
+            <h2 id="help-title">Help</h2>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                dialog.current?.close();
+              }}
+            >
+              Close
+            </button>
+          </header>
+          <h3>Editing</h3>
+          <ul>
+            <li>
+              Add an element by dragging it onto the profile or the sequence, or by clicking it in
+              the palette, which puts it after the selected element.
+            </li>
+            <li>Drag an element sideways to move it along its side of the profile.</li>
+            <li>Drag an element up or down to raise or drop it.</li>
+            <li>
+              The selected element has handles on the sides that move as it grows. Drag one out to
+              enlarge it or in to shrink it. Dragging the corner keeps its proportions, as does
+              holding Shift or ⌘ while dragging a side.
+            </li>
+            <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
+            <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>
+            <li>
+              On a two-sided profile, drops right of the middle go to the right side. Drop a
+              symmetrical element (fillet, bead, astragal, flute or gothic bead) on the center line
+              to make it the center element.
+            </li>
+            <li>A mirrored right side is edited through the left.</li>
+          </ul>
+          <h3>Reading the drawing</h3>
+          <ul>
+            <li>
+              Dots: where one element ends and the next begins, so an astragal’s fillets show as
+              part of it.
+            </li>
+            <li>Purple dashed: the chord from the board edge to the face.</li>
+            <li>Plain dashed: the board face.</li>
+            <li>Dotted: the center line of a two-sided profile.</li>
+            <li>
+              Faint dashed: the corner the cut removed. The dot marks 0,0, where the board edge
+              meets the face, which the grid counts from.
+            </li>
+          </ul>
+        </div>
+      </dialog>
+    </>
+  );
+}

@@ -204,6 +204,10 @@
     justify-content: space-between;
     gap: 12px;
   }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
   .header h1 {
     margin: 0;
     font-size: 22px;
@@ -405,6 +409,49 @@
     margin: 0;
     font-size: 12px;
     color: var(--muted);
+  }
+
+  .help {
+    width: min(40rem, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    padding: 0;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px var(--shadow);
+  }
+  .help::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+  .help-body {
+    padding: 16px 20px 20px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .help-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .help h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .help h3 {
+    margin: 16px 0 6px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .help ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .help li + li {
+    margin-top: 4px;
   }
 
   .g16 {
@@ -845,6 +892,15 @@
   @media (max-width: 600px) {
     & {
       padding: 12px;
+    }
+    .help {
+      width: 100vw;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
     }
     .param {
       grid-template-columns: 88px minmax(0, 1fr) 64px;

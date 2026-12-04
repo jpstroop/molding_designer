@@ -494,21 +494,7 @@ export function ProfileDrawing({
           )}
         </svg>
       </div>
-      <p className="legend">
-        Viewed from the rear of the plane, board edge on the left. Drag an element sideways to move
-        it along its side of the profile; the drawing shows where it will land, and nothing changes
-        until you let go. Drag it up or down to raise or drop it. The selected element has handles
-        on the sides that move as it grows and on the corner between them: drag one out to enlarge
-        it or in to shrink it; the corner keeps its proportions, as Shift or ⌘ does on the sides.
-        Delete or Backspace removes it. Drop palette elements onto the profile to insert them; on a
-        two-sided profile, drops right of the middle go to the right side. On a two-sided profile,
-        drop a fillet, bead, astragal, flute or gothic bead on the center line to make it the center
-        element. A mirrored right side is edited through the left. Dots: where one element ends and
-        the next begins, so an astragal’s fillets show as part of it. Purple dashed: the chord from
-        the board edge to the face. Plain dashed: the board face. Dotted: the center line of a
-        two-sided profile. Faint dashed: the corner the cut removed; the dot marks 0,0, where the
-        board edge meets the face, which the grid counts from.
-      </p>
+      <p className="legend">Viewed from the rear of the plane, board edge on the left.</p>
     </section>
   );
 }

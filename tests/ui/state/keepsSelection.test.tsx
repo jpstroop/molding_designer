@@ -4,13 +4,14 @@ import { it } from "vitest";
 import { keepsSelection } from "../../../src/ui/state/keepsSelection";
 
 describe("keepsSelection", () => {
-  it("keeps the selection on elements, cards and controls, and clears it elsewhere", () => {
+  it("keeps the selection on elements, cards, controls and dialogs, and clears it elsewhere", () => {
     document.body.innerHTML = `
       <article class="card"><span id="in-card">x</span></article>
       <svg><path class="hit-box" id="box"></path></svg>
       <button id="button"><span id="in-button">B</span></button>
+      <dialog><p id="in-dialog">help</p></dialog>
       <p id="plain">text</p>`;
-    for (const id of ["in-card", "box", "button", "in-button"]) {
+    for (const id of ["in-card", "box", "button", "in-button", "in-dialog"]) {
       expect(keepsSelection(document.getElementById(id))).toBe(true);
     }
     expect(keepsSelection(document.getElementById("plain"))).toBe(false);

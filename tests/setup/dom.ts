@@ -18,6 +18,20 @@ Object.defineProperty(Element.prototype, "setPointerCapture", {
   configurable: true,
 });
 
+/** jsdom has no modal dialogs; opening and closing set and clear `open`, as browsers do. */
+Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+  value(this: HTMLDialogElement) {
+    this.open = true;
+  },
+  configurable: true,
+});
+Object.defineProperty(HTMLDialogElement.prototype, "close", {
+  value(this: HTMLDialogElement) {
+    this.open = false;
+  },
+  configurable: true,
+});
+
 /** An in-memory local storage; Node's own global would otherwise shadow jsdom's. */
 class MemoryStorage implements Storage {
   readonly #items = new Map<string, string>();

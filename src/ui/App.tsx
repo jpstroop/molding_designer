@@ -23,6 +23,7 @@ import { SequencePanel } from "./sequence/SequencePanel";
 import { SourcesPanel } from "./sources/SourcesPanel";
 import { ProfileTools } from "./tools/ProfileTools";
 import { ThemeToggle } from "./theme/ThemeToggle";
+import { Help } from "./help/Help";
 import type { Theme } from "./theme/theme";
 import { loadTheme } from "./theme/theme";
 import { saveTheme } from "./theme/theme";
@@ -84,6 +85,7 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent): void => {
+      if (ev.target instanceof Element && ev.target.closest("dialog[open]") !== null) return;
       if (ev.key === "Escape" && !typingIn(ev.target)) {
         dispatch({ type: "deselect" });
         return;
@@ -131,13 +133,16 @@ export function App(): JSX.Element {
     >
       <header className="header">
         <h1>Molding Profile Designer</h1>
-        <ThemeToggle
-          theme={theme}
-          onChange={(next) => {
-            setTheme(next);
-            saveTheme(window.localStorage, next);
-          }}
-        />
+        <div className="header-actions">
+          <Help />
+          <ThemeToggle
+            theme={theme}
+            onChange={(next) => {
+              setTheme(next);
+              saveTheme(window.localStorage, next);
+            }}
+          />
+        </div>
       </header>
       <ProfileTools
         canUndo={state.history.past.length > 0}
