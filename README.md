@@ -7,10 +7,18 @@ A browser tool for designing wooden molding profiles. Build a profile from thirt
 - Designs a profile on one edge of a board, or on both edges, mirrored or different, with an element on the center line between them.
 - Names and codes every profile, and starts a design from a code such as `QOB`.
 - Prints a full-size template, with a mirror image for the other end of the board.
-- Saves and opens profiles as JSON, and keeps the current profile in the browser between visits.
+- Keeps your profiles in the browser as you work, and saves them as JSON files to keep or share.
 - Undo and redo.
 
 Measurements are in inches.
+
+## Using it
+
+**Starting.** On a first visit it shows a sample profile. The sample is saved as soon as you change it. New starts an empty profile and Start from a code starts one from a code such as `QOB`; each is a new saved profile, and the one you were on stays saved.
+
+**My profiles.** Profiles save in the browser as you work, so there's no Save button. A profile is first saved under its code, such as "FRF". The open profile's name shows beside the title, with Saved once your latest change is kept; click the name to rename it. My profiles lists the saved profiles, to open, rename, download or delete one. Profiles stay in this browser on this device, and clearing the browser's data deletes them, so use Back up all now and then to keep a copy in one file. Open file… opens a profile file or a backup: a profile opens as a saved profile named after the file, and a backup adds its profiles, skipping any already saved. A name that's already taken gets a number, such as "FRF (2)".
+
+**Files.** Download in My profiles saves one profile as a file named after it, such as `crown-cornice.json`, to keep or share. Back up all saves every profile in `molding-profiles.json`.
 
 ## Running it
 

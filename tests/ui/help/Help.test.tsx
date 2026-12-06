@@ -18,6 +18,10 @@ describe("Help", () => {
     expect(dialog().open).toBe(true);
     expect(screen.getByRole("heading", { name: "Editing" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Reading the drawing" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your profiles" })).toBeTruthy();
+    expect(
+      screen.getByText("Your profiles save in this browser as you work. There’s no Save button."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(dialog().open).toBe(false);
   });

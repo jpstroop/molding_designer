@@ -17,6 +17,7 @@ describe("DrawingBar", () => {
         marks
         onMarks={vi.fn()}
         actions={<button type="button">Act</button>}
+        printable
       />,
     );
     expect(screen.getByText(/grid 1″ · 1⁄2″ · 1⁄4″ · 1⁄8″ · 1⁄16″/)).toBeTruthy();
@@ -28,10 +29,33 @@ describe("DrawingBar", () => {
 
   it("shows or hides the ends, chord and numbers", () => {
     const onMarks = vi.fn();
-    render(<DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={onMarks} actions={null} />);
+    render(
+      <DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={onMarks} actions={null} printable />,
+    );
     const box = screen.getByRole("checkbox", { name: "Ends, chord and numbers" });
     expect((box as HTMLInputElement).checked).toBe(true);
     fireEvent.click(box);
     expect(onMarks).toHaveBeenCalledWith(false);
+  });
+
+  it("prints the template, unless there is nothing to print", () => {
+    const print = vi.fn();
+    Object.defineProperty(window, "print", { value: print, configurable: true });
+    const bar = (printable: boolean) => (
+      <DrawingBar
+        ppi={192}
+        onZoom={vi.fn()}
+        marks
+        onMarks={vi.fn()}
+        actions={null}
+        printable={printable}
+      />
+    );
+    const { rerender } = render(bar(true));
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Print template" });
+    fireEvent.click(button);
+    expect(print).toHaveBeenCalledOnce();
+    rerender(bar(false));
+    expect(button.disabled).toBe(true);
   });
 });

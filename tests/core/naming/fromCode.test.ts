@@ -4,7 +4,6 @@ import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
-import { codeErrorMessage } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
@@ -66,12 +65,5 @@ describe("profileFromCode", () => {
       expect(() => profileFromCode(code)).toThrow(CodeError);
       expect(() => profileFromCode(code)).toThrow(message);
     }
-  });
-});
-
-describe("codeErrorMessage", () => {
-  it("gives a code error's message and rethrows anything else", () => {
-    expect(codeErrorMessage(new CodeError("Bad."))).toBe("Bad.");
-    expect(() => codeErrorMessage(new TypeError("bug"))).toThrow(/bug/);
   });
 });

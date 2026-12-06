@@ -11,7 +11,9 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { ProfileDocument } from "../../../src/core/schema/document";
 import { DocumentError } from "../../../src/core/schema/document";
 import { exportDocument } from "../../../src/core/schema/document";
-import { importErrorMessage } from "../../../src/core/schema/document";
+import { PROFILE_FORMAT } from "../../../src/core/schema/document";
+import { parseJSON } from "../../../src/core/schema/document";
+import { readDocument } from "../../../src/core/schema/document";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { parseDocument } from "../../../src/core/schema/document";
@@ -82,7 +84,6 @@ describe("parseDocument", () => {
     const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", grecian: false };
     const doc = exported(inputs, opts);
     const back = parseDocument(serializeDocument(doc));
-    expect(back.fromVersion).toBe(3);
     expect(back.right).toEqual(ONE_SIDED);
     expect(createElements(back.elements)).toEqual(createElements(inputs));
     expect(exported(back.elements, opts).whelan.name).toBe(doc.whelan.name);
@@ -96,11 +97,7 @@ describe("parseDocument", () => {
     const old = parseDocument(
       '{"version": 2, "elements": [], "whelan": {"options": {"connectives": "x", "edge": 1}}}',
     );
-    expect(old).toEqual({
-      elements: [],
-      right: ONE_SIDED,
-      fromVersion: 2,
-    });
+    expect(old).toEqual({ elements: [], right: ONE_SIDED });
   });
 
   it("rejects what it can't read", () => {
@@ -218,7 +215,6 @@ describe("parseDocument", () => {
       ],
     });
     const r = parseDocument(v1);
-    expect(r.fromVersion).toBe(1);
     expect(r.elements).toEqual([
       { type: "quirk", mod: "", h: 0.125, w: 0.0625, step: 0 },
       { type: "ovolo", mod: "", w: 0.375, h: 0.375, step: -0.0625 },
@@ -227,9 +223,15 @@ describe("parseDocument", () => {
   });
 });
 
-describe("importErrorMessage", () => {
-  it("gives a document error's message and rethrows anything else", () => {
-    expect(importErrorMessage(new DocumentError("Bad."))).toBe("Bad.");
-    expect(() => importErrorMessage(new TypeError("bug"))).toThrow(/bug/);
+describe("parseJSON and readDocument", () => {
+  it("parse text and read a parsed document", () => {
+    expect(parseJSON('{"a": [1]}')).toEqual({ a: [1] });
+    expect(() => parseJSON("{")).toThrow(DocumentError);
+    expect(() => parseJSON("{")).toThrow(/^That is not valid JSON: /);
+    expect(readDocument({ format: PROFILE_FORMAT, version: 3, elements: [] })).toEqual({
+      elements: [],
+      right: ONE_SIDED,
+    });
+    expect(() => readDocument([])).toThrow(/No "elements" array/);
   });
 });

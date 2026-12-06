@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import { useRef } from "react";
 
 /**
- * A Help button that opens a dialog explaining how to edit a profile and how to read the
- * drawing. Escape, the Close button or a press outside the panel closes it.
+ * A Help button that opens a dialog explaining how to edit a profile, how to read the drawing and
+ * where profiles are saved. Escape, the Close button or a press outside the panel closes it.
  */
 export function Help(): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -20,14 +20,14 @@ export function Help(): JSX.Element {
       </button>
       <dialog
         ref={dialog}
-        className="help"
+        className="dialog help"
         aria-labelledby="help-title"
         onClick={(ev) => {
           if (ev.target === ev.currentTarget) ev.currentTarget.close();
         }}
       >
-        <div className="help-body">
-          <header className="help-head">
+        <div className="dialog-body">
+          <header className="dialog-head">
             <h2 id="help-title">Help</h2>
             <button
               type="button"
@@ -73,6 +73,18 @@ export function Help(): JSX.Element {
             <li>
               Faint dashed: the corner the cut removed. The dot marks 0,0, where the board edge
               meets the face, which the grid counts from.
+            </li>
+          </ul>
+          <h3>Your profiles</h3>
+          <ul>
+            <li>Your profiles save in this browser as you work. There’s no Save button.</li>
+            <li>
+              Click the profile’s name to rename it. Use My profiles to open, download or delete
+              one.
+            </li>
+            <li>
+              Profiles stay on this device and browser. Use Back up all to keep a copy or move them
+              to another computer, and Open file… to bring them back.
             </li>
           </ul>
         </div>

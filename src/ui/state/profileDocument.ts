@@ -1,0 +1,79 @@
+import type { Analysis } from "../../core/analysis";
+import { analyze } from "../../core/analysis";
+import type { Element } from "../../core/element";
+import { createElements } from "../../core/element";
+import type { Board } from "../../core/geometry/board";
+import { buildBoard } from "../../core/geometry/board";
+import { codeVariants } from "../../core/naming/codes";
+import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
+import type { ProfileDocument } from "../../core/schema/document";
+import type { ImportedProfile } from "../../core/schema/document";
+import { exportDocument } from "../../core/schema/document";
+import { parseDocument } from "../../core/schema/document";
+import { serializeDocument } from "../../core/schema/document";
+import type { RightSide } from "../../core/sides";
+import { builtRight } from "../../core/sides";
+import type { ProfileTitle } from "../summary/ProfileSummary";
+import { profileTitle } from "../summary/ProfileSummary";
+
+/** A profile as the designer edits it: the left side, and the right side with its center. */
+export interface ProfileSides {
+  readonly els: ReadonlyArray<Element>;
+  readonly right: RightSide;
+}
+
+/**
+ * Everything the app shows of a profile: its analysis, the right side's, the board, its title,
+ * its document and that document's text, and the name it is first saved under.
+ */
+export interface ProfileDescription {
+  readonly analysis: Analysis;
+  readonly rightAnalysis: Analysis;
+  readonly board: Board;
+  readonly title: ProfileTitle;
+  readonly document: ProfileDocument;
+  readonly json: string;
+  readonly defaultName: string;
+}
+
+/** The name a profile with nothing to code is first saved under. */
+export const UNCODED_NAME = "New profile";
+
+/**
+ * Derives everything shown of a profile through the core. Its default name is its code, or
+ * {@link UNCODED_NAME} when it has none.
+ */
+export function describeProfile({ els, right }: ProfileSides): ProfileDescription {
+  const twoSided = right.mirror || right.elements.length > 0;
+  const analysis = analyze(els, DEFAULT_NAMING_OPTIONS, twoSided);
+  const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, true);
+  const board = buildBoard(els, builtRight(els, right), right.center);
+  const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
+  const title = profileTitle(els, right, analysis, codes, board);
+  const document = exportDocument(els, right, title.name, title.codes);
+  const code = title.codes.withSteps;
+  return {
+    analysis,
+    rightAnalysis,
+    board,
+    title,
+    document,
+    json: serializeDocument(document),
+    defaultName: code === "none" ? UNCODED_NAME : code,
+  };
+}
+
+/** An imported profile's sides, numbering the right side's elements after the left side's. */
+export function profileSides(imported: ImportedProfile): ProfileSides {
+  const els = createElements(imported.elements);
+  const elements = createElements(imported.right.elements, els.length + 1);
+  return { els, right: { ...imported.right, elements } };
+}
+
+/**
+ * Reads a profile document's text into its sides. Throws a {@link DocumentError} with a message
+ * for the user when the document can't be read.
+ */
+export function readProfile(text: string): ProfileSides {
+  return profileSides(parseDocument(text));
+}

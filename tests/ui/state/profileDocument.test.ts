@@ -1,0 +1,59 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createElements } from "../../../src/core/element";
+import { DocumentError } from "../../../src/core/schema/document";
+import { parseDocument } from "../../../src/core/schema/document";
+import { ONE_SIDED } from "../../../src/core/sides";
+import { SAMPLE } from "../../../src/ui/state/designer";
+import { UNCODED_NAME } from "../../../src/ui/state/profileDocument";
+import { describeProfile } from "../../../src/ui/state/profileDocument";
+import { profileSides } from "../../../src/ui/state/profileDocument";
+import { readProfile } from "../../../src/ui/state/profileDocument";
+import { COVE } from "./profiles";
+
+describe("describeProfile", () => {
+  it("names, codes and writes a profile, defaulting its name to its code", () => {
+    const sample = describeProfile(SAMPLE);
+    expect(sample.title.name).toBe("FILLET and REVERSE OGEE with FILLET");
+    expect(sample.title.codes.withSteps).toBe("FRF");
+    expect(sample.defaultName).toBe("FRF");
+    expect(sample.analysis.naming.code).toBe("FRF");
+    expect(sample.rightAnalysis.profile).toBeDefined();
+    expect(sample.board).toBeDefined();
+    expect(sample.document.whelan.codes.withSteps).toBe("FRF");
+    expect(sample.json).toContain('"withSteps": "FRF"');
+  });
+
+  it("names a profile with nothing to code New profile", () => {
+    expect(UNCODED_NAME).toBe("New profile");
+    expect(describeProfile({ els: [], right: ONE_SIDED }).defaultName).toBe(UNCODED_NAME);
+  });
+
+  it("names a two-sided profile as a whole", () => {
+    const mirrored = describeProfile({ els: COVE.els, right: { ...ONE_SIDED, mirror: true } });
+    expect(mirrored.document.right?.mirror).toBe(true);
+    expect(mirrored.defaultName).toBe(mirrored.title.codes.withSteps);
+  });
+});
+
+describe("readProfile", () => {
+  it("reads a profile's text back into its sides", () => {
+    expect(readProfile(describeProfile(COVE).json)).toEqual(COVE);
+  });
+
+  it("numbers the right side's elements after the left side's", () => {
+    const text = JSON.stringify({
+      version: 3,
+      elements: [{ type: "fillet" }],
+      right: { mirror: false, elements: [{ type: "bead" }] },
+    });
+    const sides = profileSides(parseDocument(text));
+    expect(sides.els).toEqual(createElements([{ type: "fillet" }]));
+    expect(sides.right.elements.map((e) => e.id)).toEqual([2]);
+  });
+
+  it("rejects a document it can't read", () => {
+    expect(() => readProfile("{")).toThrow(DocumentError);
+  });
+});

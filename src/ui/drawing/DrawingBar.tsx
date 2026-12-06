@@ -6,7 +6,8 @@ const GRID_TEXT = [1, 0.5, 0.25, 0.125, 0.0625].map(frac).join(" · ");
 
 /**
  * The drawing's heading with its grid sizes, any actions, a checkbox that shows or hides the
- * element ends, chord and element numbers, and the scale slider.
+ * element ends, chord and element numbers, the scale slider, and Print template, disabled unless
+ * the profile is `printable`.
  */
 export function DrawingBar({
   ppi,
@@ -14,12 +15,14 @@ export function DrawingBar({
   marks,
   onMarks,
   actions,
+  printable,
 }: {
   ppi: number;
   onZoom: (ppi: number) => void;
   marks: boolean;
   onMarks: (on: boolean) => void;
   actions: ReactNode;
+  printable: boolean;
 }): JSX.Element {
   return (
     <div className="bar">
@@ -51,6 +54,16 @@ export function DrawingBar({
         />
         <span className="mono">{ppi} px/in</span>
       </label>
+      <button
+        type="button"
+        className="button"
+        disabled={!printable}
+        onClick={() => {
+          window.print();
+        }}
+      >
+        Print template
+      </button>
     </div>
   );
 }

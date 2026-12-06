@@ -118,9 +118,3 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   if (elements.length === 0) throw new CodeError("The code has no element letters.");
   return elements;
 }
-
-/** The message to show for a code that can't be read; rethrows anything else, since that's a bug. */
-export function codeErrorMessage(err: unknown): string {
-  if (err instanceof CodeError) return err.message;
-  throw err;
-}

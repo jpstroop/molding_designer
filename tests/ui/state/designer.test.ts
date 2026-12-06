@@ -1,24 +1,20 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { analyze } from "../../../src/core/analysis";
-import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
 import type { ElementPatch } from "../../../src/core/element";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import { exportDocument } from "../../../src/core/schema/document";
-import { serializeDocument } from "../../../src/core/schema/document";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { DesignerState } from "../../../src/ui/state/designer";
 import { START } from "../../../src/ui/state/designer";
 import { designerReducer } from "../../../src/ui/state/designer";
-import { initialState } from "../../../src/ui/state/designer";
+import { INITIAL_STATE } from "../../../src/ui/state/designer";
+import { SAMPLE } from "../../../src/ui/state/designer";
 
-const S0 = initialState(undefined);
+const S0 = INITIAL_STATE;
 
 function run(...actions: ReadonlyArray<DesignerAction>): DesignerState {
   return actions.reduce(designerReducer, S0);
@@ -28,21 +24,28 @@ function types(s: DesignerState): ReadonlyArray<string> {
   return s.els.map((e) => e.type);
 }
 
-describe("initialState", () => {
+describe("INITIAL_STATE", () => {
   it("starts with FILLET, REVERSE OGEE and FILLET, the ogee selected", () => {
     expect(types(S0)).toEqual(["fillet", "reverseOgee", "fillet"]);
     expect(S0.selected).toBe(START[1]?.id);
-    expect(S0).toMatchObject({ ppi: 192, message: undefined });
+    expect(S0).toMatchObject({ ppi: 192, message: undefined, right: ONE_SIDED });
+    expect(SAMPLE).toEqual({ els: START, right: ONE_SIDED });
   });
 });
 
-describe("initialState with a saved profile", () => {
-  it("restores the saved elements with nothing selected", () => {
-    const els = createElements([{ type: "bead" }]);
-    expect(initialState({ els, right: ONE_SIDED })).toMatchObject({
-      els,
-      selected: undefined,
-    });
+describe("open", () => {
+  it("shows a profile, selecting its first element and starting its history afresh", () => {
+    const changed = run({ type: "insert", side: "left", elementType: "bead", index: 0 });
+    const els = createElements([{ type: "cove" }, { type: "bead" }]);
+    const right = { ...ONE_SIDED, mirror: true };
+    const opened = designerReducer(changed, { type: "open", profile: { els, right } });
+    expect(opened.els).toBe(els);
+    expect(opened.right).toBe(right);
+    expect(opened.selected).toBe(1);
+    expect(opened.history.past).toHaveLength(0);
+    expect(designerReducer(opened, { type: "undo" })).toBe(opened);
+    const empty = designerReducer(changed, { type: "open", profile: { els: [], right } });
+    expect(empty.selected).toBeUndefined();
   });
 });
 
@@ -78,11 +81,10 @@ describe("sequence actions", () => {
     expect(designerReducer(s, { type: "deselect" })).toBe(s);
   });
 
-  it("updates, selects and clears", () => {
+  it("updates and selects", () => {
     expect(run({ type: "update", id: 2, patch: { w: 1 } }).els[1]?.w).toBe(1);
     expect(run({ type: "select", id: 3 }).selected).toBe(3);
     expect(run({ type: "select", id: S0.selected ?? 0 })).toBe(S0);
-    expect(run({ type: "clear" })).toMatchObject({ els: [], selected: undefined });
   });
 });
 
@@ -193,14 +195,6 @@ describe("two-sided profiles", () => {
     expect(right(removed)).toEqual(["cove", "cove"]);
     expect(removed.els).toBe(s.els);
   });
-
-  it("clears and starts from a code one-sided", () => {
-    const two = run({ type: "sides", mode: "mirror" });
-    const cleared = designerReducer(two, { type: "clear" });
-    expect(cleared.right).toEqual(ONE_SIDED);
-    expect(cleared.message?.text).toMatch(/^Started a new profile\. Undo brings/);
-    expect(designerReducer(two, { type: "seed", code: "QOB" }).right).toEqual(ONE_SIDED);
-  });
 });
 
 describe("settings", () => {
@@ -213,51 +207,6 @@ describe("settings", () => {
     expect(run({ type: "message", message: m }).message).toBe(m);
     const cleared = run({ type: "message", message: m }, { type: "message", message: undefined });
     expect(cleared.message).toBeUndefined();
-  });
-});
-
-describe("load", () => {
-  it("loads a document", () => {
-    const els = createElements([{ type: "quirk" }, { type: "ogee" }]);
-    const opts = DEFAULT_NAMING_OPTIONS;
-    const a = analyze(els, opts);
-    const text = serializeDocument(
-      exportDocument(els, ONE_SIDED, a.naming.name, codeVariants(els, opts, a)),
-    );
-    const s = run({ type: "load", text });
-    expect(types(s)).toEqual(["quirk", "ogee"]);
-    expect(s.selected).toBe(1);
-    expect(s.message).toEqual({ text: "Loaded 2 elements.", error: false });
-  });
-
-  it("loads a right side with ids after the left side's", () => {
-    const text = JSON.stringify({
-      version: 3,
-      elements: [{ type: "fillet" }],
-      right: {
-        mirror: false,
-        center: { type: "fillet", width: 0.25 },
-        elements: [{ type: "bead" }],
-      },
-    });
-    const s = run({ type: "load", text });
-    expect(s.right.center.w).toBe(0.25);
-    expect(s.right.elements.map((e) => e.id)).toEqual([2]);
-  });
-
-  it("says when a version 1 document was converted", () => {
-    const s = run({ type: "load", text: '{"elements": [{"type": "fillet", "width": 0.25}]}' });
-    expect(s.message?.text).toBe(
-      "Loaded 1 element (converted from version 1: steps re-based to raised/dropped).",
-    );
-  });
-
-  it("reports a document it can't read and keeps the profile", () => {
-    const s = run({ type: "load", text: "{" });
-    expect(s.els).toBe(S0.els);
-    expect(s.message?.error).toBe(true);
-    expect(s.message?.text).toMatch(/^That is not valid JSON/);
-    expect(run({ type: "load", text: "{}" }).message?.text).toBe('No "elements" array found.');
   });
 });
 
@@ -302,26 +251,5 @@ describe("undo and redo", () => {
   it("doesn't record the view or a change that changes nothing", () => {
     expect(run({ type: "zoom", ppi: 64 }).history.past).toHaveLength(0);
     expect(run({ type: "move", side: "left", from: 9, to: 0 }).history.past).toHaveLength(0);
-  });
-});
-
-describe("seed", () => {
-  it("replaces the profile from a code and can be undone", () => {
-    const s = run({ type: "seed", code: " left eQOB " });
-    expect(types(s)).toEqual(["quirk", "ogee", "bead"]);
-    expect(s.selected).toBe(1);
-    expect(s.message?.text).toBe(
-      "Started from left eQOB: 3 elements at default sizes. Undo brings back the last profile.",
-    );
-    expect(designerReducer(s, { type: "undo" }).els).toBe(S0.els);
-  });
-
-  it("reports a code it can't read and keeps the profile", () => {
-    const s = run({ type: "seed", code: "QxB" });
-    expect(s.els).toBe(S0.els);
-    expect(s.message).toEqual({
-      text: 'Position 2: "x" isn\'t an element letter or a modifier.',
-      error: true,
-    });
   });
 });

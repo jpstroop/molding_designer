@@ -1,3 +1,4 @@
+import { attempt } from "../attempt";
 import type { Element } from "../element";
 import type { ElementInput } from "../element";
 import type { ElementType } from "../element";
@@ -6,6 +7,7 @@ import { allowedModifiers } from "../element";
 import { ELEMENT_TYPES } from "../element";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
+import { isJSONArray } from "../json";
 import { isJSONObject } from "../json";
 import type { CodeVariants } from "../naming/codes";
 import type { RightSide } from "../sides";
@@ -17,6 +19,9 @@ import { centerSpecs } from "../params";
 import { paramSpecs } from "../params";
 import type { V1Quirk } from "./migrate-v1";
 import { migrateV1 } from "./migrate-v1";
+
+/** The `format` every profile document names. */
+export const PROFILE_FORMAT = "molding-profile";
 
 /** The profile's name and codes in Whelan's systematic naming. */
 export interface WhelanNaming {
@@ -41,7 +46,7 @@ export interface ExportedRightSide {
  * something on its right side.
  */
 export interface ProfileDocument {
-  readonly format: "molding-profile";
+  readonly format: typeof PROFILE_FORMAT;
   readonly version: 3;
   readonly units: "in";
   readonly whelan: WhelanNaming;
@@ -60,7 +65,6 @@ export interface ImportedRightSide {
 export interface ImportedProfile {
   readonly elements: ReadonlyArray<ElementInput>;
   readonly right: ImportedRightSide;
-  readonly fromVersion: 1 | 2 | 3;
 }
 
 const NO_RIGHT: ImportedRightSide = { elements: [], mirror: false, center: NO_CENTER };
@@ -95,7 +99,7 @@ export function exportDocument(
   codes: CodeVariants,
 ): ProfileDocument {
   const doc: ProfileDocument = {
-    format: "molding-profile",
+    format: PROFILE_FORMAT,
     version: 3,
     units: "in",
     whelan: { name, codes },
@@ -170,9 +174,9 @@ function readRight(doc: JSONObject): ImportedRightSide {
   if (raw === undefined) return NO_RIGHT;
   if (!isJSONObject(raw)) throw new DocumentError('"right" should be an object.');
   const list = raw["elements"] ?? [];
-  if (!Array.isArray(list)) throw new DocumentError('Right side: "elements" should be a list.');
+  if (!isJSONArray(list)) throw new DocumentError('Right side: "elements" should be a list.');
   return {
-    elements: (list as ReadonlyArray<JSONValue>).map((item, i) => readElement(item, i, true)),
+    elements: list.map((item, i) => readElement(item, i, true)),
     mirror: readBoolean(raw, "mirror", "Right side") ?? false,
     center: readCenter(raw["center"]),
   };
@@ -190,43 +194,41 @@ function readCenter(raw: JSONValue | undefined): Element {
   return patchCenter(fresh, { mod, w: w ?? fresh.w, h: h ?? fresh.h });
 }
 
-/**
- * Reads a profile document of version 1, 2 or 3. Only `elements` and `right` are read
- *. Throws a {@link DocumentError} with a message for the user when the
- * document can't be read.
- */
-export function parseDocument(text: string): ImportedProfile {
-  let doc: JSONValue;
-  try {
-    doc = JSON.parse(text) as JSONValue;
-  } catch (err) {
-    throw new DocumentError(`That is not valid JSON: ${(err as Error).message}`);
+/** Parses JSON text, throwing a {@link DocumentError} with a message for the user when it isn't JSON. */
+export function parseJSON(text: string): JSONValue {
+  const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
+  if (parsed instanceof SyntaxError) {
+    throw new DocumentError(`That is not valid JSON: ${parsed.message}`);
   }
-  const list = isJSONObject(doc) ? doc["elements"] : undefined;
-  if (!isJSONObject(doc) || !Array.isArray(list))
-    throw new DocumentError('No "elements" array found.');
-  const version = doc["version"];
-  const v1 = !(typeof version === "number" && version >= 2);
-  const items = list as ReadonlyArray<JSONValue>;
-  const elements = items.map((item, i) => readElement(item, i, false));
-  if (!v1) return { elements, right: readRight(doc), fromVersion: version >= 3 ? 3 : 2 };
-  const quirks = items.map((item, i): V1Quirk | undefined => {
-    const o = item as JSONObject;
-    const where = `Element ${i + 1}`;
-    return o["type"] === "quirk"
-      ? { depth: readNumber(o, "depth", where), width: readNumber(o, "width", where) }
-      : undefined;
-  });
-  return { elements: migrateV1(elements, quirks), right: NO_RIGHT, fromVersion: 1 };
+  return parsed as JSONValue;
 }
 
 /**
- * The message to show for a failed import. Rethrows anything that isn't a {@link DocumentError},
- * since that is a bug and not a bad document.
+ * Reads a parsed profile document of version 1, 2 or 3. Only `elements` and `right` are read.
+ * Throws a {@link DocumentError} with a message for the user when the document can't be read.
  */
-export function importErrorMessage(err: unknown): string {
-  if (err instanceof DocumentError) return err.message;
-  throw err;
+export function readDocument(doc: JSONValue): ImportedProfile {
+  const list = isJSONObject(doc) ? doc["elements"] : undefined;
+  if (!isJSONObject(doc) || !isJSONArray(list)) {
+    throw new DocumentError('No "elements" array found.');
+  }
+  const version = doc["version"];
+  const elements = list.map((item, i) => readElement(item, i, false));
+  if (typeof version === "number" && version >= 2) return { elements, right: readRight(doc) };
+  const quirks = list.map((item, i): V1Quirk | undefined =>
+    isJSONObject(item) && item["type"] === "quirk"
+      ? {
+          depth: readNumber(item, "depth", `Element ${i + 1}`),
+          width: readNumber(item, "width", `Element ${i + 1}`),
+        }
+      : undefined,
+  );
+  return { elements: migrateV1(elements, quirks), right: NO_RIGHT };
+}
+
+/** Reads a profile document's text, as {@link readDocument} does. */
+export function parseDocument(text: string): ImportedProfile {
+  return readDocument(parseJSON(text));
 }
 
 /** Serializes a document as the tool exports it: two-space indented JSON. */

@@ -65,7 +65,9 @@ const storage = new MemoryStorage();
 Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
 Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
 
-afterEach(() => {
+/** Saves left waiting when a test's app unmounts finish before storage is cleared for the next. */
+afterEach(async () => {
   cleanup();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   window.localStorage.clear();
 });

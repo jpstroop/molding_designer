@@ -2,10 +2,6 @@ import type { Element } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import { createElements } from "../../core/element";
-import { codeErrorMessage } from "../../core/naming/fromCode";
-import { profileFromCode } from "../../core/naming/fromCode";
-import { importErrorMessage } from "../../core/schema/document";
-import { parseDocument } from "../../core/schema/document";
 import type { SequenceEdit } from "../../core/sequence";
 import { duplicateElement } from "../../core/sequence";
 import { insertElement } from "../../core/sequence";
@@ -32,10 +28,9 @@ import { checkpoint } from "./history";
 import { record } from "./history";
 import { redo } from "./history";
 import { undo } from "./history";
-import type { SavedProfile } from "./profileStorage";
-import { plural } from "../plural";
+import type { ProfileSides } from "./profileDocument";
 
-/** A status line shown under the page, green or red. */
+/** A message shown at the top of the page, green or red. */
 export interface StatusMessage {
   readonly text: string;
   readonly error: boolean;
@@ -70,10 +65,8 @@ export type DesignerAction =
   | { readonly type: "update"; readonly id: number; readonly patch: ElementPatch }
   | { readonly type: "select"; readonly id: number }
   | { readonly type: "deselect" }
-  | { readonly type: "clear" }
   | { readonly type: "zoom"; readonly ppi: number }
-  | { readonly type: "load"; readonly text: string }
-  | { readonly type: "seed"; readonly code: string }
+  | { readonly type: "open"; readonly profile: ProfileSides }
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
   | { readonly type: "undo" }
   | { readonly type: "redo" }
@@ -86,18 +79,18 @@ export const START: ReadonlyArray<Element> = createElements([
   { type: "fillet", w: 0.1875, step: -0.0625 },
 ]);
 
-/** The starting state: the profile saved in this browser, or the starting profile. */
-export function initialState(saved: SavedProfile | undefined): DesignerState {
-  const els = saved?.els ?? START;
-  return {
-    els,
-    right: saved?.right ?? ONE_SIDED,
-    selected: saved === undefined ? START[1]?.id : undefined,
-    ppi: 192,
-    message: undefined,
-    history: EMPTY_HISTORY,
-  };
-}
+/** The sample shown until a saved profile opens or the sample is first changed. */
+export const SAMPLE: ProfileSides = { els: START, right: ONE_SIDED };
+
+/** The starting state: the sample, with its middle element selected. */
+export const INITIAL_STATE: DesignerState = {
+  els: START,
+  right: ONE_SIDED,
+  selected: START[1]?.id,
+  ppi: 192,
+  message: undefined,
+  history: EMPTY_HISTORY,
+};
 
 function sideEls(state: DesignerState, side: Side): ReadonlyArray<Element> {
   return side === "left" ? state.els : state.right.elements;
@@ -118,34 +111,6 @@ function freeId(state: DesignerState): number {
   return nextId(state.els, state.right.elements);
 }
 
-function ok(text: string): StatusMessage {
-  return { text, error: false };
-}
-
-function load(state: DesignerState, text: string): DesignerState {
-  try {
-    const doc = parseDocument(text);
-    const els = createElements(doc.elements);
-    const right: RightSide = {
-      ...doc.right,
-      elements: createElements(doc.right.elements, els.length + 1),
-    };
-    const converted =
-      doc.fromVersion === 1
-        ? " (converted from version 1: steps re-based to raised/dropped)."
-        : ".";
-    return {
-      ...state,
-      els,
-      right,
-      selected: els[0]?.id,
-      message: ok(`Loaded ${plural(els.length, "element")}${converted}`),
-    };
-  } catch (err) {
-    return { ...state, message: { text: importErrorMessage(err), error: true } };
-  }
-}
-
 function snapshotOf(state: DesignerState): Snapshot {
   return { els: state.els, right: state.right, selected: state.selected };
 }
@@ -153,23 +118,6 @@ function snapshotOf(state: DesignerState): Snapshot {
 function restore(state: DesignerState, travel: Travel | undefined): DesignerState {
   if (travel === undefined) return state;
   return { ...state, ...travel.snapshot, history: travel.history };
-}
-
-function seed(state: DesignerState, code: string): DesignerState {
-  try {
-    const els = createElements(profileFromCode(code));
-    return {
-      ...state,
-      els,
-      right: ONE_SIDED,
-      selected: els[0]?.id,
-      message: ok(
-        `Started from ${code.trim()}: ${plural(els.length, "element")} at default sizes. Undo brings back the last profile.`,
-      ),
-    };
-  } catch (err) {
-    return { ...state, message: { text: codeErrorMessage(err), error: true } };
-  }
 }
 
 /**
@@ -200,9 +148,15 @@ function groupOf(action: DesignerAction): string | undefined {
 }
 
 /**
- * Applies an action to the designer's state. Changes to the profile are recorded for undo; the view and the selection are not.
+ * Applies an action to the designer's state. Changes to the profile are recorded for undo; the
+ * view and the selection are not. Opening a profile selects its first element and starts its
+ * history afresh.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
+  if (action.type === "open") {
+    const { els, right } = action.profile;
+    return { ...state, els, right, selected: els[0]?.id, history: EMPTY_HISTORY };
+  }
   if (action.type === "undo") return restore(state, undo(state.history, snapshotOf(state)));
   if (action.type === "redo") return restore(state, redo(state.history, snapshotOf(state)));
   if (action.type === "checkpoint") return { ...state, history: checkpoint(state.history) };
@@ -225,7 +179,7 @@ function apply(
   state: DesignerState,
   action: Exclude<
     DesignerAction,
-    { readonly type: "undo" | "redo" | "checkpoint" | "select" | "deselect" }
+    { readonly type: "open" | "undo" | "redo" | "checkpoint" | "select" | "deselect" }
   >,
 ): DesignerState {
   switch (action.type) {
@@ -284,20 +238,8 @@ function apply(
         ? state
         : { ...state, els: s.left, right: s.right, selected: CENTER_ID };
     }
-    case "clear":
-      return {
-        ...state,
-        els: [],
-        right: ONE_SIDED,
-        selected: undefined,
-        message: ok("Started a new profile. Undo brings the last one back."),
-      };
     case "zoom":
       return { ...state, ppi: action.ppi };
-    case "load":
-      return load(state, action.text);
-    case "seed":
-      return seed(state, action.code);
     case "message":
       return { ...state, message: action.message };
   }

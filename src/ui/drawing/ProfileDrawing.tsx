@@ -395,6 +395,7 @@ export function ProfileDrawing({
         }}
         marks={marks}
         onMarks={setMarks}
+        printable={els.length > 0}
       />
       {summary}
       <div className="canvas">

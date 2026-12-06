@@ -78,14 +78,18 @@ test("moves an element by dragging it along the profile", async ({ page }) => {
   await expect(cardTitles(page).nth(2)).toHaveText("REVERSE OGEE R");
 });
 
-test("opens a JSON file and reports a bad document", async ({ page }) => {
-  const picker = page.getByLabel("Open JSON");
+test("opens a profile file and reports a file that isn't one", async ({ page }) => {
+  await page.getByRole("button", { name: "My profiles" }).click();
+  const dialog = page.getByRole("dialog", { name: "My profiles" });
+  const picker = dialog.getByLabel("Open file…");
   await picker.setInputFiles({
     name: "bad.json",
     mimeType: "application/json",
     buffer: Buffer.from("{ not json"),
   });
-  await expect(page.locator("p.status")).toHaveText(/^That is not valid JSON/);
+  await expect(dialog.getByRole("status")).toHaveText(
+    "That file isn’t a molding profile or backup.",
+  );
   await picker.setInputFiles({
     name: "QO.json",
     mimeType: "application/json",
@@ -93,7 +97,8 @@ test("opens a JSON file and reports a bad document", async ({ page }) => {
       '{"format": "molding-profile", "version": 2, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
     ),
   });
-  await expect(page.locator("p.status")).toHaveText("Loaded 2 elements.");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("p.status")).toHaveText("Opened QO.json.");
   await expect(cardTitles(page)).toHaveText(["QUIRK Q", "OGEE O"]);
 });
 
@@ -113,6 +118,7 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
   await sides.getByRole("radio", { name: "Two-sided" }).click();
   await expect(right.getByRole("article")).toHaveCount(3);
   await expect(page.locator(".drawing path.hit")).toHaveCount(7);
+  await expect(page.locator(".save-status")).toHaveText("Saved");
   await page.reload();
   const reloaded = page.getByRole("region", { name: /Right side/ });
   await expect(reloaded.getByRole("article")).toHaveCount(3);
@@ -136,6 +142,7 @@ test("drops a card on the Center card to make it the center element", async ({ p
 
 test("keeps the profile in this browser", async ({ page }) => {
   await page.getByRole("button", { name: "Bead B" }).click();
+  await expect(page.getByRole("button", { name: "Rename FRBF" })).toBeVisible();
   await page.reload();
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "BEAD B", "FILLET F"]);
 });
@@ -214,13 +221,10 @@ test("resizes the selected element with its width handle", async ({ page }) => {
   await expect(page.locator(".card").nth(1).locator("output").first()).toHaveText("1″");
 });
 
-test("saves the profile as JSON named after its code", async ({ page }) => {
-  const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save JSON" }).click();
-  expect((await download).suggestedFilename()).toBe("FRF.json");
-});
-
 test("prints only the full-size template", async ({ page }) => {
+  await expect(
+    page.locator(".drawing").getByRole("button", { name: "Print template" }),
+  ).toBeEnabled();
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("region", { name: "Printable template" })).toBeVisible();
   await expect(page.locator(".drawing")).toBeHidden();

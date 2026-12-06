@@ -4,23 +4,24 @@ import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
-import { analyze } from "../core/analysis";
-import { buildBoard } from "../core/geometry/board";
-import { builtRight } from "../core/sides";
-import { codeVariants } from "../core/naming/codes";
-import { DEFAULT_NAMING_OPTIONS } from "../core/naming/whelan";
-import { exportDocument } from "../core/schema/document";
-import { serializeDocument } from "../core/schema/document";
+import { attempt } from "../core/attempt";
+import { createElements } from "../core/element";
+import { CodeError } from "../core/naming/fromCode";
+import { profileFromCode } from "../core/naming/fromCode";
+import { ONE_SIDED } from "../core/sides";
 import type { DragSource } from "./drag";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ProfileSummary } from "./summary/ProfileSummary";
-import { profileTitle } from "./summary/ProfileSummary";
 import { SidesSwitch } from "./drawing/SidesSwitch";
 import { printTitle } from "./export/download";
 import { PrintTemplate } from "./export/PrintTemplate";
 import { Palette } from "./palette/Palette";
+import { plural } from "./plural";
+import { MyProfiles } from "./profiles/MyProfiles";
+import { ProfileName } from "./profiles/ProfileName";
 import { SequencePanel } from "./sequence/SequencePanel";
 import { SourcesPanel } from "./sources/SourcesPanel";
+import { MessageBar } from "./status/MessageBar";
 import { ProfileTools } from "./tools/ProfileTools";
 import { ThemeToggle } from "./theme/ThemeToggle";
 import { Help } from "./help/Help";
@@ -28,43 +29,66 @@ import type { Theme } from "./theme/theme";
 import { loadTheme } from "./theme/theme";
 import { saveTheme } from "./theme/theme";
 import { designerReducer } from "./state/designer";
-import { initialState } from "./state/designer";
+import { INITIAL_STATE } from "./state/designer";
+import type { StatusMessage } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
 import { typingIn } from "./state/historyKeys";
-import { loadProfile } from "./state/profileStorage";
-import { saveProfile } from "./state/profileStorage";
+import { localProfileStore } from "./state/localProfileStore";
+import type { ProfileSides } from "./state/profileDocument";
+import { describeProfile } from "./state/profileDocument";
+import { useSavedProfiles } from "./state/savedProfiles";
 import { keepsSelection } from "./state/keepsSelection";
 
-const MESSAGE_MS = 6000;
-
-/** The molding profile designer: every view derives from the state through the core. */
+/**
+ * The molding profile designer: every view derives from the state through the core. Profiles are
+ * saved in this browser as they change; it opens the one last worked on, or shows the sample
+ * until it changes.
+ */
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
-  const [state, dispatch] = useReducer(designerReducer, window.localStorage, (storage) =>
-    initialState(loadProfile(storage)),
-  );
+  const [store] = useState(() => localProfileStore(window.localStorage));
+  const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const drag = useRef<DragSource | undefined>(undefined);
   const { els, right, selected, message } = state;
 
-  const twoSided = right.mirror || right.elements.length > 0;
-  const analysis = useMemo(() => analyze(els, DEFAULT_NAMING_OPTIONS, twoSided), [els, twoSided]);
-  const codes = useMemo(() => codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis), [els, analysis]);
-  const rightAnalysis = useMemo(
-    () => analyze(right.elements, DEFAULT_NAMING_OPTIONS, true),
-    [right.elements],
-  );
-  const board = useMemo(() => buildBoard(els, builtRight(els, right), right.center), [els, right]);
-  const title = useMemo(
-    () => profileTitle(els, right, analysis, codes, board),
-    [els, right, analysis, codes, board],
-  );
-  const json = useMemo(
-    () => serializeDocument(exportDocument(els, right, title.name, title.codes)),
-    [els, right, title],
-  );
+  const described = useMemo(() => describeProfile({ els, right }), [els, right]);
+  const { analysis, rightAnalysis, board, title, json } = described;
+  const report = (next: StatusMessage): void => {
+    dispatch({ type: "message", message: next });
+  };
+  const profiles = useSavedProfiles({
+    store,
+    storage: window.localStorage,
+    json,
+    defaultName: described.defaultName,
+    show: (profile) => {
+      dispatch({ type: "open", profile });
+    },
+    report,
+  });
+  const { problem } = profiles;
   useEffect(() => {
-    saveProfile(window.localStorage, json);
-  }, [json]);
+    if (problem !== undefined)
+      dispatch({ type: "message", message: { text: problem, error: true } });
+  }, [problem]);
+
+  const start = (profile: ProfileSides, text: string): void => {
+    void profiles.create(profile, describeProfile(profile).defaultName).then(() => {
+      report({ text, error: false });
+    });
+  };
+  const seed = (typed: string): void => {
+    const inputs = attempt(() => profileFromCode(typed), CodeError);
+    if (inputs instanceof CodeError) {
+      report({ text: inputs.message, error: true });
+      return;
+    }
+    const seeded = createElements(inputs);
+    start(
+      { els: seeded, right: ONE_SIDED },
+      `Started from ${typed.trim()}: ${plural(seeded.length, "element")} at default sizes.`,
+    );
+  };
 
   const code = title.codes.withSteps;
   useEffect(() => {
@@ -107,16 +131,6 @@ export function App(): JSX.Element {
     };
   }, []);
 
-  useEffect(() => {
-    if (message === undefined) return;
-    const t = window.setTimeout(() => {
-      dispatch({ type: "message", message: undefined });
-    }, MESSAGE_MS);
-    return () => {
-      window.clearTimeout(t);
-    };
-  }, [message]);
-
   const rightIndex = right.mirror ? -1 : right.elements.findIndex((e) => e.id === selected);
   const target =
     rightIndex >= 0
@@ -132,8 +146,20 @@ export function App(): JSX.Element {
       }}
     >
       <header className="header">
-        <h1>Molding Profile Designer</h1>
+        <div className="header-title">
+          <h1>Molding Profile Designer</h1>
+          {profiles.ready && (
+            <ProfileName
+              name={profiles.name}
+              saving={profiles.saving}
+              onRename={(name) => {
+                void profiles.renameOpen(name);
+              }}
+            />
+          )}
+        </div>
         <div className="header-actions">
+          <MyProfiles profiles={profiles} />
           <Help />
           <ThemeToggle
             theme={theme}
@@ -144,65 +170,73 @@ export function App(): JSX.Element {
           />
         </div>
       </header>
-      <ProfileTools
-        canUndo={state.history.past.length > 0}
-        canRedo={state.history.future.length > 0}
-        dispatch={dispatch}
-        json={json}
-        code={code}
-        empty={els.length === 0}
-      />
-      <Palette
-        drag={drag}
-        onAdd={(type) => {
-          dispatch({
-            type: "insert",
-            side: target.side,
-            elementType: type,
-            index: target.index < 0 ? target.els.length : target.index + 1,
-          });
+      {profiles.ready && (
+        <>
+          <ProfileTools
+            canUndo={state.history.past.length > 0}
+            canRedo={state.history.future.length > 0}
+            dispatch={dispatch}
+            onNew={() => {
+              start({ els: [], right: ONE_SIDED }, "Started a new profile.");
+            }}
+            onSeed={seed}
+          />
+          <Palette
+            drag={drag}
+            onAdd={(type) => {
+              dispatch({
+                type: "insert",
+                side: target.side,
+                elementType: type,
+                index: target.index < 0 ? target.els.length : target.index + 1,
+              });
+            }}
+          />
+          <div className="row">
+            <main className="main">
+              <ProfileDrawing
+                els={els}
+                analysis={analysis}
+                right={right}
+                rightAnalysis={rightAnalysis}
+                selected={selected}
+                ppi={state.ppi}
+                dispatch={dispatch}
+                drag={drag}
+                actions={<SidesSwitch right={right} dispatch={dispatch} />}
+                summary={<ProfileSummary title={title} />}
+                name={title.name}
+              />
+              <SourcesPanel />
+            </main>
+            <aside className="side">
+              <SequencePanel
+                els={els}
+                analysis={analysis}
+                right={right}
+                rightAnalysis={rightAnalysis}
+                selected={selected}
+                dispatch={dispatch}
+                drag={drag}
+              />
+            </aside>
+          </div>
+          <PrintTemplate
+            els={els}
+            analysis={analysis}
+            right={right}
+            rightAnalysis={rightAnalysis}
+            board={board}
+            title={title}
+          />
+        </>
+      )}
+      <MessageBar
+        message={message}
+        onDismiss={() => {
+          dispatch({ type: "message", message: undefined });
         }}
       />
-      <div className="row">
-        <main className="main">
-          <ProfileDrawing
-            els={els}
-            analysis={analysis}
-            right={right}
-            rightAnalysis={rightAnalysis}
-            selected={selected}
-            ppi={state.ppi}
-            dispatch={dispatch}
-            drag={drag}
-            actions={<SidesSwitch right={right} dispatch={dispatch} />}
-            summary={<ProfileSummary title={title} />}
-            name={title.name}
-          />
-          <SourcesPanel />
-        </main>
-        <aside className="side">
-          <SequencePanel
-            els={els}
-            analysis={analysis}
-            right={right}
-            rightAnalysis={rightAnalysis}
-            selected={selected}
-            dispatch={dispatch}
-            drag={drag}
-          />
-        </aside>
-      </div>
-      <PrintTemplate
-        els={els}
-        analysis={analysis}
-        right={right}
-        rightAnalysis={rightAnalysis}
-        board={board}
-        title={title}
-      />
-      <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">
-        {message?.text}
-      </p>
     </div>
   );
 }

@@ -4,22 +4,22 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { downloadJson } from "../../../src/ui/export/download";
-import { jsonName } from "../../../src/ui/export/download";
+import { profileFileName } from "../../../src/ui/export/download";
 import { printTitle } from "../../../src/ui/export/download";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("jsonName", () => {
-  it("names the file after the code without spaces", () => {
-    expect(jsonName("QOB")).toBe("QOB.json");
-    expect(jsonName("Q O B")).toBe("QOB.json");
+describe("profileFileName", () => {
+  it("slugifies the profile's name", () => {
+    expect(profileFileName("Crown, Café (2)")).toBe("crown-cafe-2.json");
+    expect(profileFileName("QOB")).toBe("qob.json");
   });
 
-  it("falls back to molding when nothing is cited", () => {
-    expect(jsonName("none")).toBe("molding.json");
-    expect(jsonName("")).toBe("molding.json");
+  it("falls back to molding-profile when nothing is left", () => {
+    expect(profileFileName("“”")).toBe("molding-profile.json");
+    expect(profileFileName("")).toBe("molding-profile.json");
   });
 });
 
@@ -28,6 +28,7 @@ describe("printTitle", () => {
     expect(printTitle("FRCdF")).toBe("FRCdF_profile");
     expect(printTitle("Q O B")).toBe("QOB_profile");
     expect(printTitle("none")).toBe("molding_profile");
+    expect(printTitle("")).toBe("molding_profile");
   });
 });
 
