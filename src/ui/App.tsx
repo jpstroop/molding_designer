@@ -20,9 +20,9 @@ import { plural } from "./plural";
 import { MyProfiles } from "./profiles/MyProfiles";
 import { ProfileName } from "./profiles/ProfileName";
 import { SequencePanel } from "./sequence/SequencePanel";
-import { SourcesPanel } from "./sources/SourcesPanel";
 import { MessageBar } from "./status/MessageBar";
 import { ProfileTools } from "./tools/ProfileTools";
+import { NamingFootnote } from "./sources/NamingFootnote";
 import { ThemeToggle } from "./theme/ThemeToggle";
 import { Help } from "./help/Help";
 import type { Theme } from "./theme/theme";
@@ -207,7 +207,7 @@ export function App(): JSX.Element {
                 summary={<ProfileSummary title={title} />}
                 name={title.name}
               />
-              <SourcesPanel />
+              <NamingFootnote />
             </main>
             <aside className="side">
               <SequencePanel

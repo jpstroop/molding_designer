@@ -56,7 +56,7 @@ Its styles and its light and dark themes are scoped to its own container.
 
 ## Sources
 
-`BIBLIOGRAPHY.md` lists the sources, which the app also shows.
+`BIBLIOGRAPHY.md` lists the sources.
 
 ## License
 
