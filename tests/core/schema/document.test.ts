@@ -9,10 +9,11 @@ import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/document";
+import { DocumentError } from "../../../src/core/schema/fields";
 import { exportDocument } from "../../../src/core/schema/document";
 import { PROFILE_FORMAT } from "../../../src/core/schema/document";
-import { parseJSON } from "../../../src/core/schema/document";
+import { PROFILE_SCHEMA_ID } from "../../../src/core/schema/document";
+import { PROFILE_VERSION } from "../../../src/core/schema/document";
 import { readDocument } from "../../../src/core/schema/document";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
@@ -45,7 +46,11 @@ describe("exportDocument", () => {
         { type: "ogee", modifier: "back", width: 0.5, rise: 0.5, step: 0.0625 },
       ],
     });
-    expect(serializeDocument(doc)).toContain('\n  "format": "molding-profile"');
+    const text = serializeDocument(doc);
+    expect(
+      text.startsWith(`{\n  "$schema": "${PROFILE_SCHEMA_ID}",\n  "format": "molding-profile"`),
+    ).toBe(true);
+    expect(JSON.parse(text)).toEqual({ $schema: PROFILE_SCHEMA_ID, ...doc });
   });
 
   it("writes the code with and without step letters, whichever option is on", () => {
@@ -73,6 +78,12 @@ describe("exportDocument", () => {
   });
 });
 
+const V3 = '"format": "molding-profile", "version": 3';
+
+function read(rest: string): ReturnType<typeof parseDocument> {
+  return parseDocument(`{${V3}, ${rest}}`);
+}
+
 describe("parseDocument", () => {
   it("round-trips a one-sided export", () => {
     const inputs: ReadonlyArray<ElementInput> = [
@@ -89,35 +100,126 @@ describe("parseDocument", () => {
     expect(exported(back.elements, opts).whelan.name).toBe(doc.whelan.name);
   });
 
-  it("drops modifiers it can't use and ignores naming options", () => {
-    const r = parseDocument('{"version": 2, "elements": [{"type": "bead", "modifier": "raised"}]}');
-    expect(r.elements).toEqual([{ type: "bead", mod: "" }]);
-    const astragal = parseDocument('{"version": 2, "elements": [{"type": "astragal"}]}');
-    expect(astragal.elements).toEqual([{ type: "astragal", mod: "", fi: true }]);
-    const old = parseDocument(
-      '{"version": 2, "elements": [], "whelan": {"options": {"connectives": "x", "edge": 1}}}',
-    );
-    expect(old).toEqual({ elements: [], right: ONE_SIDED });
+  it("reads the naming and units it is given, and recomputes them", () => {
+    expect(
+      read(
+        '"units": "in", "whelan": {"name": "X", "codes": {"withSteps": "X", "withoutSteps": "Y"}}, "elements": []',
+      ),
+    ).toEqual({ elements: [], right: ONE_SIDED });
+    expect(read('"whelan": {}, "elements": []')).toEqual({ elements: [], right: ONE_SIDED });
+    expect(read('"whelan": {"codes": {}}, "elements": []').elements).toEqual([]);
+    expect(read('"elements": [{"type": "astragal"}]').elements).toEqual([
+      { type: "astragal", mod: "", fi: true },
+    ]);
   });
 
-  it("rejects what it can't read", () => {
-    expect(() => parseDocument("{")).toThrow(/not valid JSON/);
-    expect(() => parseDocument("[]")).toThrow(/No "elements" array/);
-    expect(() => parseDocument('{"elements": 3}')).toThrow(/No "elements" array/);
-    expect(() => parseDocument('{"elements": [{"type": "torus"}]}')).toThrow(
-      /Unknown element type at position 1: "torus"/,
+  it("allows a $schema key at the top of a file only", () => {
+    const bead = { format: PROFILE_FORMAT, version: PROFILE_VERSION, elements: [{ type: "bead" }] };
+    const plain = readDocument(bead);
+    expect(parseDocument(JSON.stringify({ $schema: PROFILE_SCHEMA_ID, ...bead }))).toEqual(plain);
+    expect(parseDocument(JSON.stringify({ $schema: "https://example.com/x", ...bead }))).toEqual(
+      plain,
     );
-    expect(() => parseDocument('{"elements": [{}]}')).toThrow(/position 1: null/);
-    expect(() => parseDocument('{"elements": [7]}')).toThrow(/position 1: 7/);
-    expect(() =>
-      parseDocument('{"version": 2, "elements": [{"type": "bead", "width": "wide"}]}'),
-    ).toThrow(/Element 1: "width" should be a number/);
-    expect(() =>
-      parseDocument('{"version": 2, "elements": [{"type": "bead", "cite": 1}]}'),
-    ).toThrow(/"cite" should be true or false/);
-    expect(() => parseDocument('{"elements": [{"type": "quirk", "width": "x"}]}')).toThrow(
-      /"width"/,
+    expect(() => parseDocument(JSON.stringify({ $schema: 3, ...bead }))).toThrow(
+      /^"\$schema" should be text\.$/,
     );
+    expect(() => readDocument({ $schema: PROFILE_SCHEMA_ID, ...bead })).toThrow(
+      /^Unknown field "\$schema"\.$/,
+    );
+  });
+
+  it("rejects what it can't read, naming the field at fault", () => {
+    const cases: ReadonlyArray<readonly [string, RegExp]> = [
+      ["{", /^That is not valid JSON: /],
+      ["[]", /^A profile should be a JSON object\.$/],
+      ['{"elements": []}', /^"format" should be "molding-profile"\.$/],
+      ['{"format": "molding-profile", "elements": []}', /^"version" should be 3\.$/],
+      ['{"format": "molding-profile", "version": "3"}', /^"version" should be 3\.$/],
+      [
+        '{"format": "molding-profile", "version": 2, "elements": []}',
+        /^This profile file is version 2; only version 3 can be opened\.$/,
+      ],
+      [
+        '{"format": "molding-profile", "version": 1, "elements": []}',
+        /^This profile file is version 1; only version 3 can be opened\.$/,
+      ],
+      [`{${V3}}`, /^"elements" should be a list\.$/],
+      [`{${V3}, "elements": 3}`, /^"elements" should be a list\.$/],
+      [`{${V3}, "elements": [], "listedUnder": "x"}`, /^Unknown field "listedUnder"\.$/],
+      [`{${V3}, "elements": [], "units": "mm"}`, /^"units" should be "in"\.$/],
+      [`{${V3}, "elements": [], "whelan": "QOB"}`, /^"whelan" should be an object\.$/],
+      [
+        `{${V3}, "elements": [], "whelan": {"options": {}}}`,
+        /^Whelan naming: unknown field "options"\.$/,
+      ],
+      [
+        `{${V3}, "elements": [], "whelan": {"name": 1}}`,
+        /^Whelan naming: "name" should be text\.$/,
+      ],
+      [
+        `{${V3}, "elements": [], "whelan": {"codes": []}}`,
+        /^Whelan naming: "codes" should be an object\.$/,
+      ],
+      [
+        `{${V3}, "elements": [], "whelan": {"codes": {"withSteps": 1}}}`,
+        /^Whelan codes: "withSteps" should be text\.$/,
+      ],
+      [
+        `{${V3}, "elements": [], "whelan": {"codes": {"withoutSteps": 1}}}`,
+        /^Whelan codes: "withoutSteps" should be text\.$/,
+      ],
+      [
+        `{${V3}, "elements": [], "whelan": {"codes": {"plain": "F"}}}`,
+        /^Whelan codes: unknown field "plain"\.$/,
+      ],
+      [`{${V3}, "elements": [{"type": "torus"}]}`, /^Unknown element type at position 1: "torus"$/],
+      [`{${V3}, "elements": [{}]}`, /position 1: null/],
+      [`{${V3}, "elements": [7]}`, /position 1: 7/],
+      [
+        `{${V3}, "elements": [{"type": "fillet"}, {"type": "bead", "widht": 0.25}]}`,
+        /^Element 2: unknown field "widht"\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "fillet", "innerFillet": true}]}`,
+        /^Element 1: unknown field "innerFillet"\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "bead", "width": "wide"}]}`,
+        /^Element 1: "width" should be a number\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "bead", "cite": 1}]}`,
+        /^Element 1: "cite" should be true or false\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "quirk", "depth": "x"}]}`,
+        /^Element 1: "depth" should be a number\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "astragal", "innerFillet": 0}]}`,
+        /^Element 1: "innerFillet" should be true or false\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "bead", "modifier": 1}]}`,
+        /^Element 1: "modifier" should be text\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "bead", "modifier": "back"}]}`,
+        /^Element 1: a bead can't be "back"\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "fillet"}, {"type": "ovolo", "modifier": "raised"}]}`,
+        /^Element 2: an ovolo can't be "raised"\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "reverseOgee", "modifier": "soft"}]}`,
+        /^Element 1: a reverse ogee can't be "soft"\.$/,
+      ],
+    ];
+    for (const [text, message] of cases) {
+      expect(() => parseDocument(text)).toThrow(DocumentError);
+      expect(() => parseDocument(text)).toThrow(message);
+    }
   });
 
   it("writes and reads the right side of a two-sided profile", () => {
@@ -162,76 +264,70 @@ describe("parseDocument", () => {
   });
 
   it("defaults a right side's missing fields and rejects a bad one", () => {
-    expect(parseDocument('{"version": 3, "elements": [], "right": {}}').right).toEqual(ONE_SIDED);
+    expect(read('"elements": [], "right": {}').right).toEqual(ONE_SIDED);
+    expect(read('"elements": [], "right": {"center": {"type": "bead"}}').right.center).toEqual(
+      patchCenter(NO_CENTER, { type: "bead" }),
+    );
     expect(
-      parseDocument('{"version": 3, "elements": [], "right": {"center": {"type": "bead"}}}').right
+      read('"elements": [], "right": {"center": {"type": "astragal", "innerFillet": true}}').right
         .center,
-    ).toEqual(patchCenter(NO_CENTER, { type: "bead" }));
-    expect(
-      parseDocument(
-        '{"version": 3, "elements": [], "right": {"center": {"type": "fillet", "width": 0, "step": 1}}}',
-      ).right.center,
-    ).toEqual(NO_CENTER);
-    expect(() => parseDocument('{"version": 3, "elements": [], "right": {"center": 1}}')).toThrow(
-      /Right side: "center" should be an object/,
-    );
-    expect(() =>
-      parseDocument('{"version": 3, "elements": [], "right": {"center": {"type": "ogee"}}}'),
-    ).toThrow(/Not an element for the center line: "ogee"/);
-    expect(() => parseDocument('{"version": 3, "elements": [], "right": {"center": {}}}')).toThrow(
-      /center line: null/,
-    );
-    expect(() =>
-      parseDocument(
-        '{"version": 3, "elements": [], "right": {"center": {"type": "bead", "height": "x"}}}',
-      ),
-    ).toThrow(/Center: "height" should be a number/);
-    expect(() => parseDocument('{"version": 3, "elements": [], "right": 1}')).toThrow(
-      /"right" should be an object/,
-    );
-    expect(() => parseDocument('{"version": 3, "elements": [], "right": {"elements": 1}}')).toThrow(
-      /Right side: "elements" should be a list/,
-    );
-    expect(() =>
-      parseDocument('{"version": 3, "elements": [], "right": {"elements": [{"type": "x"}]}}'),
-    ).toThrow(/Unknown element type at right side position 1/);
-    expect(() =>
-      parseDocument('{"version": 3, "elements": [], "right": {"mirror": "yes"}}'),
-    ).toThrow(/Right side: "mirror" should be true or false/);
-    expect(() =>
-      parseDocument(
-        '{"version": 3, "elements": [], "right": {"elements": [{"type": "bead", "width": "x"}]}}',
-      ),
-    ).toThrow(/Right side, element 1: "width" should be a number/);
-  });
-
-  it("migrates version 1", () => {
-    const v1 = JSON.stringify({
-      version: 1,
-      elements: [
-        { type: "quirk", depth: 0.125, width: 0.25, step: 0.0625 },
-        { type: "ovolo", modifier: "dropped", width: 0.375, rise: 0.375, step: 0.125 },
-        { type: "fillet", width: 0.125, step: 0.5 },
+    ).toEqual(patchCenter(NO_CENTER, { type: "astragal" }));
+    const cases: ReadonlyArray<readonly [string, RegExp]> = [
+      ['"right": 1', /^"right" should be an object\.$/],
+      ['"right": {"left": []}', /^Right side: unknown field "left"\.$/],
+      ['"right": {"elements": 1}', /^Right side: "elements" should be a list\.$/],
+      ['"right": {"elements": [{"type": "x"}]}', /^Unknown element type at right side position 1/],
+      ['"right": {"mirror": "yes"}', /^Right side: "mirror" should be true or false\.$/],
+      [
+        '"right": {"elements": [{"type": "bead", "width": "x"}]}',
+        /^Right side, element 1: "width" should be a number\.$/,
       ],
-    });
-    const r = parseDocument(v1);
-    expect(r.elements).toEqual([
-      { type: "quirk", mod: "", h: 0.125, w: 0.0625, step: 0 },
-      { type: "ovolo", mod: "", w: 0.375, h: 0.375, step: -0.0625 },
-      { type: "fillet", mod: "", w: 0.125, step: -0.125 },
-    ]);
+      [
+        '"right": {"elements": [{"type": "bead", "size": 1}]}',
+        /^Right side, element 1: unknown field "size"\.$/,
+      ],
+      ['"right": {"center": 1}', /^Right side: "center" should be an object\.$/],
+      ['"right": {"center": {"type": "ogee"}}', /^Not an element for the center line: "ogee"$/],
+      ['"right": {"center": {}}', /center line: null/],
+      [
+        '"right": {"center": {"type": "bead", "height": "x"}}',
+        /^Center: "height" should be a number\.$/,
+      ],
+      [
+        '"right": {"center": {"type": "fillet", "width": 0, "step": 1}}',
+        /^Center: unknown field "step"\.$/,
+      ],
+      [
+        '"right": {"center": {"type": "fillet", "cite": false}}',
+        /^Center: unknown field "cite"\.$/,
+      ],
+      [
+        '"right": {"center": {"type": "bead", "modifier": "soft"}}',
+        /^Center: a bead can't be "soft"\.$/,
+      ],
+      [
+        '"right": {"center": {"type": "astragal", "innerFillet": false}}',
+        /^Center: an astragal on the center line has both fillets, so "innerFillet" should be true\.$/,
+      ],
+      [
+        '"right": {"center": {"type": "astragal", "innerFillet": 1}}',
+        /^Center: "innerFillet" should be true or false\.$/,
+      ],
+    ];
+    for (const [right, message] of cases) {
+      expect(() => read(`"elements": [], ${right}`)).toThrow(message);
+    }
   });
 });
 
-describe("parseJSON and readDocument", () => {
-  it("parse text and read a parsed document", () => {
-    expect(parseJSON('{"a": [1]}')).toEqual({ a: [1] });
-    expect(() => parseJSON("{")).toThrow(DocumentError);
-    expect(() => parseJSON("{")).toThrow(/^That is not valid JSON: /);
-    expect(readDocument({ format: PROFILE_FORMAT, version: 3, elements: [] })).toEqual({
+describe("readDocument", () => {
+  it("reads a parsed document", () => {
+    expect(
+      readDocument({ format: PROFILE_FORMAT, version: PROFILE_VERSION, elements: [] }),
+    ).toEqual({
       elements: [],
       right: ONE_SIDED,
     });
-    expect(() => readDocument([])).toThrow(/No "elements" array/);
+    expect(() => readDocument([])).toThrow(/^A profile should be a JSON object\.$/);
   });
 });

@@ -91,10 +91,18 @@ test("opens a profile file and reports a file that isn't one", async ({ page }) 
     "That file isn’t a molding profile or backup.",
   );
   await picker.setInputFiles({
+    name: "old.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"format": "molding-profile", "version": 2, "elements": []}'),
+  });
+  await expect(dialog.getByRole("status")).toHaveText(
+    "Could not open old.json: This profile file is version 2; only version 3 can be opened.",
+  );
+  await picker.setInputFiles({
     name: "QO.json",
     mimeType: "application/json",
     buffer: Buffer.from(
-      '{"format": "molding-profile", "version": 2, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
+      '{"format": "molding-profile", "version": 3, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
     ),
   });
   await expect(dialog).toBeHidden();

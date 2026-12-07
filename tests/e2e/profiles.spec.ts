@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const DOCUMENTS = {
   "astragal.json": {
@@ -88,7 +89,11 @@ test("saves the sample on its first change and keeps it through a reload", async
   await expect(only.getByRole("button", { name: "Opened" })).toBeDisabled();
   const download = page.waitForEvent("download");
   await only.getByRole("button", { name: "Download" }).click();
-  expect((await download).suggestedFilename()).toBe("crown-cornice.json");
+  const saved = await download;
+  expect(saved.suggestedFilename()).toBe("crown-cornice.json");
+  expect(await readFile(await saved.path(), "utf8")).toMatch(
+    /^\{\n {2}"\$schema": "https:\/\/jopast\.io\/dtaw\/schemas\/molding-profile\.schema\.json",/,
+  );
 });
 
 test("opens, renames and deletes saved profiles", async ({ page }) => {
@@ -155,6 +160,9 @@ test("backs up every profile and opens the backup in another browser", async ({
   const file = await download;
   expect(file.suggestedFilename()).toBe("molding-profiles.json");
   const path = await file.path();
+  expect(await readFile(path, "utf8")).toMatch(
+    /^\{\n {2}"\$schema": "https:\/\/jopast\.io\/dtaw\/schemas\/molding-profiles\.schema\.json",/,
+  );
 
   const context = await browser.newContext();
   const fresh = await context.newPage();

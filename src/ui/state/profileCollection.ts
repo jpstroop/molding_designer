@@ -2,7 +2,8 @@ import { attempt } from "../../core/attempt";
 import type { CollectionEntry } from "../../core/schema/collection";
 import { parseCollection } from "../../core/schema/collection";
 import { serializeCollection } from "../../core/schema/collection";
-import { DocumentError } from "../../core/schema/document";
+import { DocumentError } from "../../core/schema/fields";
+import type { ProfileDescription } from "./profileDocument";
 import { describeProfile } from "./profileDocument";
 import { profileSides } from "./profileDocument";
 import { readProfile } from "./profileDocument";
@@ -39,18 +40,32 @@ async function everySaved(store: ProfileStore): Promise<ReadonlyArray<Saved>> {
   );
 }
 
+function described(name: string, text: string): ProfileDescription {
+  const sides = attempt(() => readProfile(text), DocumentError);
+  if (sides instanceof DocumentError) {
+    throw new DocumentError(`“${name}” can’t be read: ${sides.message}`);
+  }
+  return describeProfile(sides);
+}
+
+/**
+ * A saved profile as a file's text, written afresh so it is in the current version and names its
+ * schema. Throws a {@link DocumentError} naming the profile when it can't be read.
+ */
+export async function exportProfile(store: ProfileStore, listing: ProfileListing): Promise<string> {
+  return described(listing.name, await store.load(listing.id)).json;
+}
+
 /**
  * Every saved profile as one file's text, the most recently changed first. Throws a
  * {@link DocumentError} naming a saved profile that can't be read.
  */
 export async function exportProfiles(store: ProfileStore): Promise<string> {
-  const entries = (await everySaved(store)).map(({ name, updated, text }): CollectionEntry => {
-    const sides = attempt(() => readProfile(text), DocumentError);
-    if (sides instanceof DocumentError) {
-      throw new DocumentError(`“${name}” can’t be read: ${sides.message}`);
-    }
-    return { name, updated, document: describeProfile(sides).document };
-  });
+  const entries = (await everySaved(store)).map(({ name, updated, text }): CollectionEntry => ({
+    name,
+    updated,
+    document: described(name, text).document,
+  }));
   return serializeCollection(entries);
 }
 

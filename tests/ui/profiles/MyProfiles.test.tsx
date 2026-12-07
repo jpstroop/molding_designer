@@ -309,6 +309,10 @@ describe("MyProfiles", () => {
   it("downloads a profile under a file name from its name", async () => {
     const saved = downloads();
     const { storage } = await setUp(["Blanket chest corners"]);
+    storage.items.set(
+      "molding-designer-profile:id-1",
+      JSON.stringify(describeProfile(small).document),
+    );
     fireEvent.click(
       within(await row("Blanket chest corners")).getByRole("button", { name: "Download" }),
     );
@@ -316,6 +320,13 @@ describe("MyProfiles", () => {
       expect(saved.map(({ name }) => name)).toEqual(["blanket-chest-corners.json"]);
     });
     expect(await saved[0]?.blob.text()).toBe(textOf(small));
+    storage.items.set("molding-designer-profile:id-1", "{}");
+    fireEvent.click(
+      within(await row("Blanket chest corners")).getByRole("button", { name: "Download" }),
+    );
+    expect((await within(dialog()).findByRole("status")).textContent).toMatch(
+      /^Could not download: “Blanket chest corners” can’t be read/,
+    );
     storage.refuse("SecurityError");
     fireEvent.click(
       within(await row("Blanket chest corners")).getByRole("button", { name: "Download" }),

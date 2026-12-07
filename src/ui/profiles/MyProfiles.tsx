@@ -2,12 +2,13 @@ import type { JSX } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { attemptAsync } from "../../core/attempt";
-import { DocumentError } from "../../core/schema/document";
+import { DocumentError } from "../../core/schema/fields";
 import { downloadJson } from "../export/download";
 import { profileFileName } from "../export/download";
 import { OpenFile } from "../export/OpenFile";
 import { unreadable } from "../export/OpenFile";
 import { COLLECTION_FILE_NAME } from "../state/profileCollection";
+import { exportProfile } from "../state/profileCollection";
 import { exportProfiles } from "../state/profileCollection";
 import type { StatusMessage } from "../state/designer";
 import type { ProfileListing } from "../state/profileStore";
@@ -119,8 +120,13 @@ export function MyProfiles({ profiles }: { readonly profiles: SavedProfiles }): 
                     void profiles.rename(listing.id, name).then(refresh);
                   }}
                   onDownload={() => {
-                    void run(() => store.load(listing.id), false).then((text) => {
-                      if (text !== undefined) {
+                    void run(
+                      () => attemptAsync(() => exportProfile(store, listing), DocumentError),
+                      false,
+                    ).then((text) => {
+                      if (text instanceof DocumentError) {
+                        show({ text: `Could not download: ${text.message}`, error: true });
+                      } else if (text !== undefined) {
                         downloadJson(text, profileFileName(listing.name));
                       }
                     });

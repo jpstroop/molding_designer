@@ -100,7 +100,7 @@ describe("App", () => {
   it("opens the profile saved last time", async () => {
     await store().save({
       name: "Quirked",
-      text: '{"version": 2, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
+      text: '{"format": "molding-profile", "version": 3, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
     });
     await ready();
     expect(titles()).toEqual(["01 QUIRK Q", "02 OGEE O"]);
@@ -192,7 +192,10 @@ describe("App", () => {
   });
 
   it("lists the saved profiles under My profiles", async () => {
-    await store().save({ name: "Cove", text: '{"version": 2, "elements": [{"type": "cove"}]}' });
+    await store().save({
+      name: "Cove",
+      text: '{"format": "molding-profile", "version": 3, "elements": [{"type": "cove"}]}',
+    });
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "My profiles" }));
     const dialog = screen.getByRole("dialog", { name: "My profiles" });
@@ -267,6 +270,7 @@ describe("App", () => {
     await store().save({
       name: "Strip",
       text: JSON.stringify({
+        format: "molding-profile",
         version: 3,
         elements: [{ type: "fillet" }],
         right: { mirror: false, elements: [{ type: "cove" }] },

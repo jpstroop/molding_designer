@@ -2,11 +2,12 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { COLLECTION_FORMAT } from "../../../src/core/schema/collection";
+import { COLLECTION_SCHEMA_ID } from "../../../src/core/schema/collection";
 import { COLLECTION_VERSION } from "../../../src/core/schema/collection";
 import { parseCollection } from "../../../src/core/schema/collection";
 import { serializeCollection } from "../../../src/core/schema/collection";
 import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/document";
+import { DocumentError } from "../../../src/core/schema/fields";
 import { ONE_SIDED } from "../../../src/core/sides";
 
 const cove: ProfileDocument = {
@@ -27,11 +28,12 @@ describe("serializeCollection", () => {
       { name: "Cove", updated: "2026-12-01T10:00:00.000Z", document: cove },
     ]);
     expect(JSON.parse(text)).toEqual({
+      $schema: COLLECTION_SCHEMA_ID,
       format: "molding-profiles",
       version: 1,
       profiles: [{ name: "Cove", updated: "2026-12-01T10:00:00.000Z", document: cove }],
     });
-    expect(text).toContain('\n  "format": "molding-profiles"');
+    expect(text.startsWith(`{\n  "$schema": "${COLLECTION_SCHEMA_ID}",\n  "format"`)).toBe(true);
   });
 });
 
@@ -51,6 +53,8 @@ describe("parseCollection", () => {
       },
     ]);
     expect(parseCollection(file([]))).toEqual([]);
+    const other = { $schema: "https://example.com/x", format: COLLECTION_FORMAT, version: 1 };
+    expect(parseCollection(JSON.stringify({ ...other, profiles: [] }))).toEqual([]);
   });
 
   it("rejects a malformed file, naming the field at fault", () => {
@@ -58,6 +62,23 @@ describe("parseCollection", () => {
       ["{", /^That is not valid JSON: /],
       ["[]", /^A backup should be a JSON object\.$/],
       ["{}", /^"format" should be "molding-profiles"\.$/],
+      [JSON.stringify({ $schema: 1 }), /^"\$schema" should be text\.$/],
+      [
+        JSON.stringify({ format: COLLECTION_FORMAT, version: 1, profiles: [], note: "x" }),
+        /^Unknown field "note"\.$/,
+      ],
+      [
+        file([{ name: "A", updated: "2026-12-01", document: cove, size: 1 }]),
+        /^Profile 1: unknown field "size"\.$/,
+      ],
+      [
+        file([{ name: "A", updated: "2026-12-01", document: { $schema: "x", ...cove } }]),
+        /^Profile 1: Unknown field "\$schema"\.$/,
+      ],
+      [
+        file([{ name: "A", updated: "2026-12-01", document: { ...cove, version: 2 } }]),
+        /^Profile 1: This profile file is version 2; only version 3 can be opened\.$/,
+      ],
       [JSON.stringify({ format: COLLECTION_FORMAT, version: 2 }), /^"version" should be 1\.$/],
       [
         JSON.stringify({ format: COLLECTION_FORMAT, version: 1 }),
@@ -77,7 +98,11 @@ describe("parseCollection", () => {
       [
         file([
           { name: "A", updated: "2026-12-01", document: cove },
-          { name: "B", updated: "2026-12-01", document: { elements: [{ type: "torus" }] } },
+          {
+            name: "B",
+            updated: "2026-12-01",
+            document: { ...cove, elements: [{ type: "torus" }] },
+          },
         ]),
         /^Profile 2: Unknown element type at position 1: "torus"$/,
       ],

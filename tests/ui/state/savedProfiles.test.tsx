@@ -112,7 +112,9 @@ describe("useSavedProfiles", () => {
     const { store, opens } = setUp();
     await store.save({ name: "Bad", text: "{}" });
     const { result, reports } = await ready(store, opens);
-    expect(reports[0]?.text).toMatch(/^Could not open “Bad”: No "elements"/);
+    expect(reports[0]?.text).toMatch(
+      /^Could not open “Bad”: "format" should be "molding-profile"\.$/,
+    );
     expect(reports[0]?.error).toBe(true);
     expect(result.current.profile).toBe(SAMPLE);
   });
@@ -190,11 +192,13 @@ describe("useSavedProfiles", () => {
     const { storage, store, opens } = setUp();
     const { result } = await ready(store, opens);
     const bad = await act(() =>
-      result.current.saved.openFile('{"format":"molding-profile"}', "bad.json"),
+      result.current.saved.openFile('{"format":"molding-profile","version":2}', "bad.json"),
     );
     expect(bad.opened).toBe(false);
     expect(bad.message?.error).toBe(true);
-    expect(bad.message?.text).toMatch(/^Could not open bad\.json: No "elements"/);
+    expect(bad.message?.text).toMatch(
+      /^Could not open bad\.json: This profile file is version 2; only version 3 can be opened\.$/,
+    );
     const wrong = await act(() => result.current.saved.openFile("{}", "other.json"));
     expect(wrong.message).toEqual({ text: WRONG_FILE, error: true });
     expect(WRONG_FILE).toBe("That file isn’t a molding profile or backup.");

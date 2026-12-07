@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jopast.io/dtaw/schemas/molding-profiles.schema.json",
+  "title": "Molding profiles backup",
+  "description": "A backup of several molding profiles from the Molding Profile Designer, version 1: each profile's name, when it last changed and its profile document. No other keys are allowed.",
+  "type": "object",
+  "required": ["format", "version", "profiles"],
+  "properties": {
+    "$schema": {
+      "description": "The URL of this schema, so editors can check the file. Ignored when the file is opened.",
+      "type": "string"
+    },
+    "format": {
+      "description": "Names the file as a backup of molding profiles.",
+      "const": "molding-profiles"
+    },
+    "version": { "description": "The version of the format.", "const": 1 },
+    "profiles": {
+      "description": "The profiles, most recently changed first.",
+      "type": "array",
+      "items": {
+        "title": "Saved profile",
+        "type": "object",
+        "required": ["name", "updated", "document"],
+        "properties": {
+          "name": { "description": "The profile's name in the designer.", "type": "string" },
+          "updated": {
+            "description": "When the profile last changed, as an ISO 8601 date and time.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "document": {
+            "description": "The profile itself, without a $schema key of its own.",
+            "$ref": "https://jopast.io/dtaw/schemas/molding-profile.schema.json",
+            "type": "object",
+            "properties": { "$schema": false }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

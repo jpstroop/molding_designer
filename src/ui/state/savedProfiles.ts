@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useState } from "react";
 import { attempt } from "../../core/attempt";
 import { attemptAsync } from "../../core/attempt";
-import { DocumentError } from "../../core/schema/document";
+import { DocumentError } from "../../core/schema/fields";
 import { documentKind } from "../../core/schema/documentKind";
 import { autoSave } from "./autoSave";
 import type { StatusMessage } from "./designer";

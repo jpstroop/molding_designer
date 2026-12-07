@@ -1,0 +1,65 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { DocumentError } from "../../../src/core/schema/fields";
+import { checkFields } from "../../../src/core/schema/fields";
+import { parseJSON } from "../../../src/core/schema/fields";
+import { readBoolean } from "../../../src/core/schema/fields";
+import { readList } from "../../../src/core/schema/fields";
+import { readNumber } from "../../../src/core/schema/fields";
+import { readObject } from "../../../src/core/schema/fields";
+import { readText } from "../../../src/core/schema/fields";
+import { withoutSchemaKey } from "../../../src/core/schema/fields";
+
+describe("parseJSON", () => {
+  it("parses text, rejecting what isn't JSON", () => {
+    expect(parseJSON('{"a": [1]}')).toEqual({ a: [1] });
+    expect(() => parseJSON("{")).toThrow(DocumentError);
+    expect(() => parseJSON("{")).toThrow(/^That is not valid JSON: /);
+  });
+});
+
+describe("checkFields", () => {
+  it("names the first field it doesn't know, after where it is", () => {
+    expect(() => {
+      checkFields({ a: 1, b: 2 }, ["a", "b"], "Here");
+    }).not.toThrow();
+    expect(() => {
+      checkFields({ a: 1, "b c": 2 }, ["a"], "Here");
+    }).toThrow(/^Here: unknown field "b c"\.$/);
+    expect(() => {
+      checkFields({ b: 2 }, [], undefined);
+    }).toThrow(/^Unknown field "b"\.$/);
+  });
+});
+
+describe("withoutSchemaKey", () => {
+  it("drops a $schema of any text, and rejects anything else there", () => {
+    expect(withoutSchemaKey({ $schema: "", a: 1 })).toEqual({ a: 1 });
+    expect(withoutSchemaKey({ a: 1 })).toEqual({ a: 1 });
+    expect(() => withoutSchemaKey({ $schema: null })).toThrow(/^"\$schema" should be text\.$/);
+  });
+});
+
+describe("the field readers", () => {
+  it("read a field of the right type, or nothing, and reject anything else", () => {
+    expect(readNumber({ n: 1.5 }, "n", "Here")).toBe(1.5);
+    expect(readNumber({}, "n", "Here")).toBeUndefined();
+    expect(() => readNumber({ n: "1" }, "n", "Here")).toThrow(/^Here: "n" should be a number\.$/);
+    expect(readBoolean({ b: false }, "b", "Here")).toBe(false);
+    expect(readBoolean({}, "b", "Here")).toBeUndefined();
+    expect(() => readBoolean({ b: 0 }, "b", "Here")).toThrow(/should be true or false/);
+    expect(() => {
+      readText({ t: "x" }, "t", "Here");
+      readText({}, "t", "Here");
+    }).not.toThrow();
+    expect(() => {
+      readText({ t: 1 }, "t", "Here");
+    }).toThrow(/^Here: "t" should be text\.$/);
+    expect(readObject({ a: 1 }, "no")).toEqual({ a: 1 });
+    expect(readObject(undefined, "no")).toBeUndefined();
+    expect(() => readObject([], "no")).toThrow(/^no$/);
+    expect(readList([1], "no")).toEqual([1]);
+    expect(() => readList({}, "no")).toThrow(/^no$/);
+  });
+});

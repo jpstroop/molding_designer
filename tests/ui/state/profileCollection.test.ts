@@ -3,8 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { parseCollection } from "../../../src/core/schema/collection";
 import { serializeCollection } from "../../../src/core/schema/collection";
-import { DocumentError } from "../../../src/core/schema/document";
+import { DocumentError } from "../../../src/core/schema/fields";
 import { COLLECTION_FILE_NAME } from "../../../src/ui/state/profileCollection";
+import { exportProfile } from "../../../src/ui/state/profileCollection";
 import { exportProfiles } from "../../../src/ui/state/profileCollection";
 import { findSaved } from "../../../src/ui/state/profileCollection";
 import { importProfiles } from "../../../src/ui/state/profileCollection";
@@ -25,6 +26,24 @@ function emptyStore() {
   return localProfileStore(memoryStorage(), fixedClock());
 }
 
+describe("exportProfile", () => {
+  it("writes a saved profile afresh, naming its schema", async () => {
+    const store = emptyStore();
+    const listing = await store.save({ name: "Small", text: JSON.stringify(small) });
+    const text = await exportProfile(store, listing);
+    expect(text).toBe(textOf(COVE));
+    expect(text.startsWith('{\n  "$schema": ')).toBe(true);
+  });
+
+  it("names a saved profile it can't read", async () => {
+    const store = emptyStore();
+    const listing = await store.save({ name: "Bad", text: "{}" });
+    await expect(exportProfile(store, listing)).rejects.toThrow(
+      /^“Bad” can’t be read: "format" should be "molding-profile"\./,
+    );
+  });
+});
+
 describe("exportProfiles", () => {
   it("writes every saved profile to one file, the most recently changed first", async () => {
     const store = emptyStore();
@@ -43,7 +62,7 @@ describe("exportProfiles", () => {
   it("names a saved profile it can't read", async () => {
     const store = emptyStore();
     await store.save({ name: "Bad", text: "{}" });
-    await expect(exportProfiles(store)).rejects.toThrow(/^“Bad” can’t be read: No "elements"/);
+    await expect(exportProfiles(store)).rejects.toThrow(/^“Bad” can’t be read: "format" should/);
     await expect(exportProfiles(store)).rejects.toThrow(DocumentError);
   });
 });

@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jopast.io/dtaw/schemas/molding-profile.schema.json",
+  "title": "Molding profile",
+  "description": "One molding profile from the Molding Profile Designer, version 3. Sizes are in inches. Elements are listed innermost first, so the last one sits at the board edge. Omitted settings take the defaults shown. No other keys are allowed.",
+  "type": "object",
+  "required": ["format", "version", "elements"],
+  "properties": {
+    "$schema": {
+      "description": "The URL of this schema, so editors can check the file. Ignored when the file is opened.",
+      "type": "string"
+    },
+    "format": {
+      "description": "Names the file as a molding profile.",
+      "const": "molding-profile"
+    },
+    "version": { "description": "The version of the format.", "const": 3 },
+    "units": { "description": "Every size is in inches.", "const": "in" },
+    "whelan": {
+      "description": "The profile's name and code in Whelan's systematic naming, for people reading the file. Worked out again from the elements when the file is opened.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The profile's name, such as QUIRK OGEE with BEAD.",
+          "type": "string"
+        },
+        "codes": {
+          "description": "The profile's code with and without the letters for raised and dropped elements.",
+          "type": "object",
+          "properties": {
+            "withSteps": {
+              "description": "The code with the letters for raised and dropped elements, such as FRrF.",
+              "type": "string"
+            },
+            "withoutSteps": {
+              "description": "The code without them, such as FRF.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "elements": {
+      "description": "The profile's elements, innermost first. For a two-sided profile, the left side.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/element" }
+    },
+    "right": {
+      "description": "The right side of a two-sided profile. Left out for a one-sided profile.",
+      "type": "object",
+      "properties": {
+        "mirror": {
+          "description": "True when the right side is the left side's mirror image. Its own elements are kept but not used.",
+          "type": "boolean",
+          "default": false
+        },
+        "center": { "$ref": "#/$defs/centerElement", "default": { "type": "fillet", "width": 0 } },
+        "elements": {
+          "description": "The right side's own elements, innermost first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/element" },
+          "default": []
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "element": {
+      "title": "Element",
+      "description": "One element of the profile: its type, any modifier, its sizes and its step. Which sizes it has depends on its type.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "description": "The element's type.",
+          "enum": [
+            "bevel",
+            "fillet",
+            "quirk",
+            "ovolo",
+            "bead",
+            "astragal",
+            "cove",
+            "flute",
+            "scotia",
+            "ogee",
+            "reverseOgee",
+            "beak",
+            "gothicBead"
+          ]
+        },
+        "modifier": {
+          "description": "A modifier that changes the shape: back for an ovolo, cove, scotia, ogee, reverse ogee or beak; lying for an ogee or reverse ogee; soft for an astragal.",
+          "enum": ["back", "lying", "soft"]
+        },
+        "step": {
+          "description": "How far the element's inner end is raised (positive) or dropped (negative) from the next element inward. On the innermost element, how far it sits below the board face.",
+          "type": "number",
+          "default": 0
+        },
+        "cite": {
+          "description": "False leaves a fillet or bevel out of the name.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "fillet" } } },
+          "then": { "$ref": "#/$defs/fillet" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "bevel" } } },
+          "then": { "$ref": "#/$defs/bevel" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "quirk" } } },
+          "then": { "$ref": "#/$defs/quirk" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "ovolo" } } },
+          "then": { "$ref": "#/$defs/ovolo" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "cove" } } },
+          "then": { "$ref": "#/$defs/cove" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "ogee" } } },
+          "then": { "$ref": "#/$defs/ogee" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "reverseOgee" } } },
+          "then": { "$ref": "#/$defs/reverseOgee" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "bead" } } },
+          "then": { "$ref": "#/$defs/bead" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "beak" } } },
+          "then": { "$ref": "#/$defs/beak" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "gothicBead" } } },
+          "then": { "$ref": "#/$defs/gothicBead" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "flute" } } },
+          "then": { "$ref": "#/$defs/flute" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "scotia" } } },
+          "then": { "$ref": "#/$defs/scotia" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "astragal" } } },
+          "then": { "$ref": "#/$defs/astragal" }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "centerElement": {
+      "title": "Center element",
+      "description": "The symmetric element on the center line between the two sides: a fillet, bead, astragal, flute or gothic bead. It has no step, and an astragal there always has both fillets. Left out, it is a fillet of no width, which puts the sides back to back.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "description": "The center element's type.",
+          "enum": ["fillet", "bead", "astragal", "flute", "gothicBead"]
+        },
+        "modifier": { "description": "Soft, for an astragal.", "enum": ["soft"] }
+      },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "fillet" } } },
+          "then": {
+            "type": "object",
+            "properties": {
+              "modifier": false,
+              "width": {
+                "description": "The width of the flat between the sides.",
+                "type": "number",
+                "default": 0
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "bead" } } },
+          "then": { "$ref": "#/$defs/bead" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "astragal" } } },
+          "then": {
+            "$ref": "#/$defs/astragal",
+            "type": "object",
+            "properties": {
+              "innerFillet": {
+                "description": "Always true on the center line, which has both fillets.",
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "flute" } } },
+          "then": { "$ref": "#/$defs/flute" }
+        },
+        {
+          "if": { "type": "object", "properties": { "type": { "const": "gothicBead" } } },
+          "then": { "$ref": "#/$defs/gothicBead" }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "fillet": {
+      "title": "Fillet settings",
+      "type": "object",
+      "properties": { "modifier": false, "width": { "$ref": "#/$defs/width", "default": 0.125 } }
+    },
+    "bevel": {
+      "title": "Bevel settings",
+      "type": "object",
+      "properties": {
+        "modifier": false,
+        "width": { "$ref": "#/$defs/width", "default": 0.25 },
+        "rise": {
+          "description": "How far the inner end rises above the edge-side end, or falls below it when negative.",
+          "type": "number",
+          "default": 0.25
+        }
+      }
+    },
+    "quirk": {
+      "title": "Quirk settings",
+      "type": "object",
+      "properties": {
+        "modifier": false,
+        "depth": { "$ref": "#/$defs/depth", "default": 0.125 },
+        "bottomWidth": {
+          "description": "The width across the bottom of the quirk.",
+          "type": "number",
+          "default": 0.03125
+        }
+      }
+    },
+    "ovolo": {
+      "title": "Ovolo settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["back"] },
+        "width": { "$ref": "#/$defs/width", "default": 0.375 },
+        "rise": { "$ref": "#/$defs/rise", "default": 0.375 }
+      }
+    },
+    "cove": {
+      "title": "Cove settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["back"] },
+        "width": { "$ref": "#/$defs/width", "default": 0.375 },
+        "rise": { "$ref": "#/$defs/rise", "default": 0.375 }
+      }
+    },
+    "ogee": {
+      "title": "Ogee settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["back", "lying"] },
+        "width": { "$ref": "#/$defs/width", "default": 0.5 },
+        "rise": { "$ref": "#/$defs/ogeeRise", "default": 0.5 }
+      }
+    },
+    "reverseOgee": {
+      "title": "Reverse ogee settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["back", "lying"] },
+        "width": { "$ref": "#/$defs/width", "default": 0.5 },
+        "rise": { "$ref": "#/$defs/ogeeRise", "default": 0.5 }
+      }
+    },
+    "bead": {
+      "title": "Bead settings",
+      "type": "object",
+      "properties": {
+        "modifier": false,
+        "width": { "$ref": "#/$defs/width", "default": 0.25 },
+        "height": { "$ref": "#/$defs/height", "default": 0.125 }
+      }
+    },
+    "beak": {
+      "title": "Beak settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["back"] },
+        "width": { "$ref": "#/$defs/width", "default": 0.5 },
+        "height": { "$ref": "#/$defs/height", "default": 0.375 }
+      }
+    },
+    "gothicBead": {
+      "title": "Gothic bead settings",
+      "type": "object",
+      "properties": {
+        "modifier": false,
+        "width": { "$ref": "#/$defs/width", "default": 0.375 },
+        "height": { "$ref": "#/$defs/height", "default": 0.375 }
+      }
+    },
+    "flute": {
+      "title": "Flute settings",
+      "type": "object",
+      "properties": {
+        "modifier": false,
+        "width": { "$ref": "#/$defs/width", "default": 0.375 },
+        "depth": { "$ref": "#/$defs/depth", "default": 0.1875 }
+      }
+    },
+    "scotia": {
+      "title": "Scotia settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["back"] },
+        "width": { "$ref": "#/$defs/width", "default": 0.5 },
+        "depth": { "$ref": "#/$defs/depth", "default": 0.1875 },
+        "innerRise": {
+          "description": "How much higher the inner end is than the edge-side end.",
+          "type": "number",
+          "default": 0.25
+        }
+      }
+    },
+    "astragal": {
+      "title": "Astragal settings",
+      "type": "object",
+      "properties": {
+        "modifier": { "enum": ["soft"] },
+        "diameter": {
+          "description": "The diameter of the bead.",
+          "type": "number",
+          "default": 0.25
+        },
+        "filletWidth": {
+          "description": "The width of each fillet beside the bead.",
+          "type": "number",
+          "default": 0.0625
+        },
+        "innerFillet": {
+          "description": "False leaves out the fillet on the bead's inner side.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "width": { "description": "The element's width.", "type": "number" },
+    "rise": {
+      "description": "How far the inner end rises above the edge-side end.",
+      "type": "number"
+    },
+    "ogeeRise": {
+      "description": "How far the inner end rises above the edge-side end; for a lying ogee, from crest to trough.",
+      "type": "number"
+    },
+    "height": { "description": "The element's height.", "type": "number" },
+    "depth": { "description": "The element's depth.", "type": "number" }
+  }
+}

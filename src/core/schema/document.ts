@@ -1,13 +1,12 @@
-import { attempt } from "../attempt";
 import type { Element } from "../element";
 import type { ElementInput } from "../element";
 import type { ElementType } from "../element";
 import type { ShapeModifier } from "../element";
 import { allowedModifiers } from "../element";
 import { ELEMENT_TYPES } from "../element";
+import { TYPE_INFO } from "../element";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
-import { isJSONArray } from "../json";
 import { isJSONObject } from "../json";
 import type { CodeVariants } from "../naming/codes";
 import type { RightSide } from "../sides";
@@ -17,11 +16,24 @@ import { patchCenter } from "../sides";
 import type { ParamSpec } from "../params";
 import { centerSpecs } from "../params";
 import { paramSpecs } from "../params";
-import type { V1Quirk } from "./migrate-v1";
-import { migrateV1 } from "./migrate-v1";
+import { DocumentError } from "./fields";
+import { checkFields } from "./fields";
+import { parseJSON } from "./fields";
+import { readBoolean } from "./fields";
+import { readList } from "./fields";
+import { readNumber } from "./fields";
+import { readObject } from "./fields";
+import { readText } from "./fields";
+import { withoutSchemaKey } from "./fields";
 
 /** The `format` every profile document names. */
 export const PROFILE_FORMAT = "molding-profile";
+
+/** The version of a profile document written and read. */
+export const PROFILE_VERSION = 3;
+
+/** The `$id` of the JSON Schema for a profile document, named by `$schema` in each file written. */
+export const PROFILE_SCHEMA_ID = "https://jopast.io/dtaw/schemas/molding-profile.schema.json";
 
 /** The profile's name and codes in Whelan's systematic naming. */
 export interface WhelanNaming {
@@ -41,13 +53,13 @@ export interface ExportedRightSide {
 }
 
 /**
- * The version 3 JSON document: what the tool needs to rebuild the profile,
+ * The JSON document: what the tool needs to rebuild the profile,
  * plus its name and code for people reading the file. `right` appears only for a profile with
  * something on its right side.
  */
 export interface ProfileDocument {
   readonly format: typeof PROFILE_FORMAT;
-  readonly version: 3;
+  readonly version: typeof PROFILE_VERSION;
   readonly units: "in";
   readonly whelan: WhelanNaming;
   readonly elements: ReadonlyArray<ExportedElement>;
@@ -69,11 +81,6 @@ export interface ImportedProfile {
 
 const NO_RIGHT: ImportedRightSide = { elements: [], mirror: false, center: NO_CENTER };
 
-/** A document that can't be imported, with a message for the user. */
-export class DocumentError extends Error {
-  override readonly name = "DocumentError";
-}
-
 function exportSide(els: ReadonlyArray<Element>): ReadonlyArray<ExportedElement> {
   return els.map((e, k) => exportElement(e, paramSpecs(e, k === 0)));
 }
@@ -88,7 +95,7 @@ function exportElement(e: Element, specs: ReadonlyArray<ParamSpec>): ExportedEle
 }
 
 /**
- * The version 3 document for a profile with its name and both codes, with and without the raised
+ * The document for a profile with its name and both codes, with and without the raised
  * and dropped letters: naming steps (Whelan p. 395) is the only option that changes the code. The
  * right side is written when it mirrors the left or has elements of its own.
  */
@@ -100,7 +107,7 @@ export function exportDocument(
 ): ProfileDocument {
   const doc: ProfileDocument = {
     format: PROFILE_FORMAT,
-    version: 3,
+    version: PROFILE_VERSION,
     units: "in",
     whelan: { name, codes },
     elements: exportSide(els),
@@ -120,21 +127,36 @@ function isElementType(v: JSONValue | undefined): v is ElementType {
   return typeof v === "string" && (ELEMENT_TYPES as ReadonlyArray<string>).includes(v);
 }
 
-function readNumber(item: JSONObject, key: string, where: string): number | undefined {
-  const v = item[key];
-  if (v === undefined) return undefined;
-  if (typeof v !== "number" || !Number.isFinite(v)) {
-    throw new DocumentError(`${where}: "${key}" should be a number.`);
-  }
-  return v;
+function readModifier(item: JSONObject, type: ElementType, where: string): ShapeModifier {
+  const v = item["modifier"];
+  if (v === undefined) return "";
+  if (typeof v !== "string") throw new DocumentError(`${where}: "modifier" should be text.`);
+  const mod = allowedModifiers(type).find((m) => m === v);
+  if (mod !== undefined) return mod;
+  const name = TYPE_INFO[type].name.toLowerCase();
+  const article = /^[aeiou]/.test(name) ? "an" : "a";
+  throw new DocumentError(`${where}: ${article} ${name} can't be ${JSON.stringify(v)}.`);
 }
 
-function readBoolean(obj: JSONObject, key: string, where: string): boolean | undefined {
-  const v = obj[key];
-  if (v === undefined) return undefined;
-  if (typeof v !== "boolean")
-    throw new DocumentError(`${where}: "${key}" should be true or false.`);
-  return v;
+type Shape = { -readonly [K in keyof ElementInput]: ElementInput[K] } & { mod: ShapeModifier };
+
+function readShape(
+  item: JSONObject,
+  type: ElementType,
+  where: string,
+  specsFor: (e: Pick<Element, "type" | "mod">) => ReadonlyArray<ParamSpec>,
+  more: ReadonlyArray<string>,
+): Shape {
+  const mod = readModifier(item, type, where);
+  const specs = specsFor({ type, mod });
+  const astragal = type === "astragal" ? ["innerFillet"] : [];
+  checkFields(item, ["type", "modifier", ...specs.map((s) => s.json), ...astragal, ...more], where);
+  const out: Shape = { type, mod };
+  for (const s of specs) {
+    const v = readNumber(item, s.json, where);
+    if (v !== undefined) out[s.key] = v;
+  }
+  return out;
 }
 
 function readElement(item: JSONValue, i: number, right: boolean): ElementInput {
@@ -144,25 +166,8 @@ function readElement(item: JSONValue, i: number, right: boolean): ElementInput {
     const at = right ? `right side position ${i + 1}` : `position ${i + 1}`;
     throw new DocumentError(`Unknown element type at ${at}: ${type}`);
   }
-  return readFields(item, item["type"], i === 0, where);
-}
-
-function readFields(
-  item: JSONObject,
-  type: ElementType,
-  innermost: boolean,
-  where: string,
-): ElementInput & { readonly mod: ShapeModifier } {
-  const modifier = item["modifier"];
-  const mod: ShapeModifier = allowedModifiers(type).find((m) => m === modifier) ?? "";
-  const out: { -readonly [K in keyof ElementInput]: ElementInput[K] } & { mod: ShapeModifier } = {
-    type,
-    mod,
-  };
-  for (const s of paramSpecs({ type, mod }, innermost)) {
-    const v = readNumber(item, s.json, where);
-    if (v !== undefined) out[s.key] = v;
-  }
+  const type = item["type"];
+  const out = readShape(item, type, where, (e) => paramSpecs(e, i === 0), ["cite"]);
   const cite = readBoolean(item, "cite", where);
   if (cite !== undefined) out.cite = cite;
   if (type === "astragal") out.fi = readBoolean(item, "innerFillet", where) ?? true;
@@ -170,11 +175,10 @@ function readFields(
 }
 
 function readRight(doc: JSONObject): ImportedRightSide {
-  const raw = doc["right"];
+  const raw = readObject(doc["right"], '"right" should be an object.');
   if (raw === undefined) return NO_RIGHT;
-  if (!isJSONObject(raw)) throw new DocumentError('"right" should be an object.');
-  const list = raw["elements"] ?? [];
-  if (!isJSONArray(list)) throw new DocumentError('Right side: "elements" should be a list.');
+  checkFields(raw, ["mirror", "center", "elements"], "Right side");
+  const list = readList(raw["elements"] ?? [], 'Right side: "elements" should be a list.');
   return {
     elements: list.map((item, i) => readElement(item, i, true)),
     mirror: readBoolean(raw, "mirror", "Right side") ?? false,
@@ -182,56 +186,79 @@ function readRight(doc: JSONObject): ImportedRightSide {
   };
 }
 
-function readCenter(raw: JSONValue | undefined): Element {
+function readCenter(value: JSONValue | undefined): Element {
+  const raw = readObject(value, 'Right side: "center" should be an object.');
   if (raw === undefined) return NO_CENTER;
-  if (!isJSONObject(raw)) throw new DocumentError('Right side: "center" should be an object.');
   const type = raw["type"];
   if (!isElementType(type) || !CENTER_TYPES.includes(type)) {
     throw new DocumentError(`Not an element for the center line: ${JSON.stringify(type ?? null)}`);
   }
-  const { mod, w, h } = readFields(raw, type, false, "Center");
+  const { mod, w, h } = readShape(raw, type, "Center", centerSpecs, []);
+  if (readBoolean(raw, "innerFillet", "Center") === false) {
+    throw new DocumentError(
+      'Center: an astragal on the center line has both fillets, so "innerFillet" should be true.',
+    );
+  }
   const fresh = patchCenter(NO_CENTER, { type });
   return patchCenter(fresh, { mod, w: w ?? fresh.w, h: h ?? fresh.h });
 }
 
-/** Parses JSON text, throwing a {@link DocumentError} with a message for the user when it isn't JSON. */
-export function parseJSON(text: string): JSONValue {
-  const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
-  if (parsed instanceof SyntaxError) {
-    throw new DocumentError(`That is not valid JSON: ${parsed.message}`);
+function readWhelan(value: JSONValue | undefined): void {
+  const raw = readObject(value, '"whelan" should be an object.');
+  if (raw === undefined) return;
+  checkFields(raw, ["name", "codes"], "Whelan naming");
+  readText(raw, "name", "Whelan naming");
+  const codes = readObject(raw["codes"], 'Whelan naming: "codes" should be an object.');
+  if (codes === undefined) return;
+  checkFields(codes, ["withSteps", "withoutSteps"], "Whelan codes");
+  readText(codes, "withSteps", "Whelan codes");
+  readText(codes, "withoutSteps", "Whelan codes");
+}
+
+const DOCUMENT_FIELDS = ["format", "version", "units", "whelan", "elements", "right"];
+
+/**
+ * Reads a parsed profile document of the current version, rejecting any other version, unknown
+ * fields, fields of the wrong type and modifiers an element can't take. Only `elements` and
+ * `right` are kept; the name and codes are recomputed. Throws a {@link DocumentError} with a
+ * message for the user when the document can't be read.
+ */
+export function readDocument(doc: JSONValue): ImportedProfile {
+  if (!isJSONObject(doc)) throw new DocumentError("A profile should be a JSON object.");
+  if (doc["format"] !== PROFILE_FORMAT) {
+    throw new DocumentError(`"format" should be "${PROFILE_FORMAT}".`);
   }
-  return parsed as JSONValue;
+  const version = doc["version"];
+  if (typeof version !== "number") {
+    throw new DocumentError(`"version" should be ${PROFILE_VERSION}.`);
+  }
+  if (version !== PROFILE_VERSION) {
+    throw new DocumentError(
+      `This profile file is version ${version}; only version ${PROFILE_VERSION} can be opened.`,
+    );
+  }
+  checkFields(doc, DOCUMENT_FIELDS, undefined);
+  if (doc["units"] !== undefined && doc["units"] !== "in") {
+    throw new DocumentError('"units" should be "in".');
+  }
+  readWhelan(doc["whelan"]);
+  const list = readList(doc["elements"], '"elements" should be a list.');
+  return { elements: list.map((item, i) => readElement(item, i, false)), right: readRight(doc) };
 }
 
 /**
- * Reads a parsed profile document of version 1, 2 or 3. Only `elements` and `right` are read.
- * Throws a {@link DocumentError} with a message for the user when the document can't be read.
+ * Reads a profile file's text, as {@link readDocument} does, allowing the `$schema` key a file
+ * starts with.
  */
-export function readDocument(doc: JSONValue): ImportedProfile {
-  const list = isJSONObject(doc) ? doc["elements"] : undefined;
-  if (!isJSONObject(doc) || !isJSONArray(list)) {
-    throw new DocumentError('No "elements" array found.');
-  }
-  const version = doc["version"];
-  const elements = list.map((item, i) => readElement(item, i, false));
-  if (typeof version === "number" && version >= 2) return { elements, right: readRight(doc) };
-  const quirks = list.map((item, i): V1Quirk | undefined =>
-    isJSONObject(item) && item["type"] === "quirk"
-      ? {
-          depth: readNumber(item, "depth", `Element ${i + 1}`),
-          width: readNumber(item, "width", `Element ${i + 1}`),
-        }
-      : undefined,
-  );
-  return { elements: migrateV1(elements, quirks), right: NO_RIGHT };
-}
-
-/** Reads a profile document's text, as {@link readDocument} does. */
 export function parseDocument(text: string): ImportedProfile {
-  return readDocument(parseJSON(text));
+  const parsed = parseJSON(text);
+  return readDocument(isJSONObject(parsed) ? withoutSchemaKey(parsed) : parsed);
 }
 
-/** Serializes a document as the tool exports it: two-space indented JSON. */
+/**
+ * Serializes a document as the tool exports it: two-space indented JSON, starting with a `$schema`
+ * key naming its JSON Schema.
+ */
 export function serializeDocument(doc: ProfileDocument): string {
-  return JSON.stringify(doc, null, 2);
+  return JSON.stringify({ $schema: PROFILE_SCHEMA_ID, ...doc }, null, 2);
 }
