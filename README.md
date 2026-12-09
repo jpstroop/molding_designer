@@ -1,5 +1,7 @@
 # Molding Profile Designer
 
+[![CI](https://github.com/jpstroop/molding_designer/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/molding_designer/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/jpstroop/molding_designer/graph/badge.svg)](https://codecov.io/gh/jpstroop/molding_designer) [![License](https://img.shields.io/github/license/jpstroop/molding_designer)](LICENSE) [![Latest release](https://img.shields.io/github/v/tag/jpstroop/molding_designer?sort=semver&label=release)](https://github.com/jpstroop/molding_designer/tags)
+
 A browser tool for designing molding profiles. Build a profile from thirteen elements, such as fillets, beads, coves and ogees, arrange and resize them on a grid, and the designer names and codes the result using John Whelan's systematic naming from *The Wooden Plane* (1993).
 
 ## What it does
