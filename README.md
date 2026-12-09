@@ -1,6 +1,6 @@
 # Molding Profile Designer
 
-A browser tool for designing wooden molding profiles. Build a profile from thirteen elements, such as fillets, beads, coves and ogees, arrange and resize them on a 1⁄16″ grid, and the designer names and codes the result using John Whelan's systematic naming from *The Wooden Plane* (1993).
+A browser tool for designing molding profiles. Build a profile from thirteen elements, such as fillets, beads, coves and ogees, arrange and resize them on a grid, and the designer names and codes the result using John Whelan's systematic naming from *The Wooden Plane* (1993).
 
 ## What it does
 
@@ -12,7 +12,7 @@ A browser tool for designing wooden molding profiles. Build a profile from thirt
 
 Measurements are in inches.
 
-## Using it
+## Use
 
 **Starting.** On a first visit it shows a sample profile. The sample is saved as soon as you change it. New starts an empty profile and Start from a code starts one from a code such as `QOB`; each is a new saved profile, and the one you were on stays saved.
 
@@ -22,9 +22,9 @@ Measurements are in inches.
 
 **File formats.** Both kinds of file are JSON, described by JSON Schemas that list each field, what it means and its default: [`molding-profile.schema.json`](https://jopast.io/dtaw/schemas/molding-profile.schema.json) for one profile and [`molding-profiles.schema.json`](https://jopast.io/dtaw/schemas/molding-profiles.schema.json) for a backup. Files the designer saves name their schema in a `$schema` key, so editors such as VS Code check them and suggest fields as you type. The schemas are in `schema/`, and in the package as `molding-designer/schema/molding-profile.schema.json` and `molding-designer/schema/molding-profiles.schema.json`.
 
-## Running it
+## Running Locally
 
-It needs Node.js. To start it locally:
+Requires Node.js. To start it locally:
 
 ```bash
 npm install
@@ -39,7 +39,7 @@ Other commands:
 - `npm run build:lib`: the React component, in `lib/`.
 - `npm run e2e`: browser smoke tests in Chrome, WebKit and Firefox (run `npx playwright install webkit firefox` once first).
 
-## Using it in another site
+## Deployment in another site
 
 The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside:
 
@@ -54,11 +54,9 @@ import { MoldingDesigner } from "molding-designer";
 <MoldingDesigner />;
 ```
 
-Its styles and its light and dark themes are scoped to its own container.
-
 ## Sources
 
-`BIBLIOGRAPHY.md` lists the sources.
+See `BIBLIOGRAPHY.md`.
 
 ## License
 
