@@ -111,15 +111,17 @@ export function grid(v: Viewport): {
     const w = weight(i);
     const x = X(i / 16);
     lines.push({ weight: w, x1: x, y1: Y(v.yt), x2: x, y2: Y(v.yb) });
-    if (w === "gIn" || w === "g2")
+    if (w === "gIn" || w === "g2") {
       labels.push({ x, y: Y(v.yb) + 18, text: frac(i / 16), anchor: "middle" });
+    }
   }
   for (let j = Math.ceil(v.yb * 16); j <= Math.floor(v.yt * 16); j++) {
     const w = weight(j);
     const y = Y(j / 16);
     lines.push({ weight: w, x1: X(v.xl), y1: y, x2: X(v.xr), y2: y });
-    if ((w === "gIn" || w === "g2") && j <= 0)
+    if ((w === "gIn" || w === "g2") && j <= 0) {
       labels.push({ x: GUTTER - 4, y: y + 4, text: frac(-j / 16), anchor: "end" });
+    }
   }
   lines.sort((a, b) => RANK[a.weight] - RANK[b.weight]);
   return { lines, labels };

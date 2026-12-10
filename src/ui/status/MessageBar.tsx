@@ -19,10 +19,10 @@ export function MessageBar({
   useEffect(() => {
     if (message === undefined || message.error) return;
     const timer = setTimeout(onDismiss, MESSAGE_MS);
-    return () => {
+    return (): void => {
       clearTimeout(timer);
     };
-  }, [message]);
+  }, [message, onDismiss]);
   return (
     <div className="message-bar">
       <p className={`status ${message?.error === true ? "level-err" : "level-ok"}`} role="status">

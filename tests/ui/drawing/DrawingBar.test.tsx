@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -41,7 +42,7 @@ describe("DrawingBar", () => {
   it("prints the template, unless there is nothing to print", () => {
     const print = vi.fn();
     Object.defineProperty(window, "print", { value: print, configurable: true });
-    const bar = (printable: boolean) => (
+    const bar = (printable: boolean): JSX.Element => (
       <DrawingBar
         ppi={192}
         onZoom={vi.fn()}

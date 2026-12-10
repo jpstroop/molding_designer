@@ -63,7 +63,8 @@ export function objectAt(
     if (!isJSONObject(value)) throw new Error("Not an object.");
     return value;
   }
-  if (typeof key === "number")
+  if (typeof key === "number") {
     return objectAt(isJSONArray(value) ? value[key] : undefined, ...rest);
+  }
   return objectAt(isJSONObject(value) ? value[key] : undefined, ...rest);
 }

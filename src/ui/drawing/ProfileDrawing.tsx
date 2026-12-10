@@ -138,15 +138,15 @@ export function ProfileDrawing({
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const [marks, setMarks] = useState(true);
+  const committed = useMemo(
+    () => buildBoard(els, builtRight(els, right), right.center),
+    [els, right],
+  );
   const elementAt = (side: Place, k: number): Element | undefined =>
     side === "center" ? right.center : (side === "left" ? els : right.elements)[k];
   const specsOf = (side: Place, e: Element, k: number): ReadonlyArray<ParamSpec> =>
     side === "center" ? centerSpecs(e) : paramSpecs(e, k === 0 && committed.right === undefined);
 
-  const committed = useMemo(
-    () => buildBoard(els, builtRight(els, right), right.center),
-    [els, right],
-  );
   const pv = useMemo(() => preview(els, right, draft), [els, right, draft]);
   const leftEls = pv?.left ?? els;
   const ownEls = pv?.own ?? right.elements;
@@ -198,8 +198,9 @@ export function ProfileDrawing({
       });
     };
     const out = [...sideItems("left", leftEls, board.left, leftA, true)];
-    if (board.right !== undefined && rightA !== undefined)
+    if (board.right !== undefined && rightA !== undefined) {
       out.push(...sideItems("right", rightEls, board.right, rightA, !right.mirror));
+    }
     if (board.center.length > 0) {
       const b = bounds(board.center);
       out.push({
@@ -261,7 +262,7 @@ export function ProfileDrawing({
 
   const pressOf = (x: Drawn): ((ev: PointerEvent<SVGElement>) => void) | undefined =>
     x.editable
-      ? (ev) => {
+      ? (ev): void => {
           if (ev.button !== 0) return;
           pointer.current = {
             kind: "element",

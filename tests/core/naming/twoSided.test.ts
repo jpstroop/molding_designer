@@ -77,9 +77,9 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("halves an astragal into an ovolo and fillet, a flute into a back cove", () => {
-    const side: ReadonlyArray<ElementInput> = [{ type: "cove", w: 0.5, h: 0.5, step: -0.0625 }];
-    expect(named(side, { mirror: true, center: center({ type: "astragal" }) }).code).toBe("DVFC");
-    expect(named(side, { mirror: true, center: center({ type: "gothicBead" }) }).code).toBe("DVC");
+    const cove: ReadonlyArray<ElementInput> = [{ type: "cove", w: 0.5, h: 0.5, step: -0.0625 }];
+    expect(named(cove, { mirror: true, center: center({ type: "astragal" }) }).code).toBe("DVFC");
+    expect(named(cove, { mirror: true, center: center({ type: "gothicBead" }) }).code).toBe("DVC");
     const low: ReadonlyArray<ElementInput> = [{ type: "fillet", step: -0.25 }];
     const flute = named(low, { mirror: true, center: center({ type: "flute" }) });
     expect(flute).toMatchObject({

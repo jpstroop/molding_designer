@@ -4,7 +4,7 @@
 
 Try it at [jopast.io/dtaw/moldings](https://jopast.io/dtaw/moldings/).
 
-A browser tool for designing molding profiles. Build a profile from thirteen elements, such as fillets, beads, coves and ogees, arrange and resize them on a grid, and the designer names and codes the result using John Whelan's systematic naming from *The Wooden Plane* (1993).
+A browser tool for designing molding profiles. Build a profile from thirteen elements, such as fillets, beads, coves and ogees, arrange and resize them on a grid, and the designer names and codes the result using John Whelan's systematic naming from _The Wooden Plane_ (1993).
 
 ## What it does
 
@@ -28,7 +28,7 @@ Measurements are in inches.
 
 ## Running Locally
 
-Requires Node.js. To start it locally:
+Requires Node.js 24 or later. To start it locally:
 
 ```bash
 npm install

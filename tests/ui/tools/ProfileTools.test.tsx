@@ -5,9 +5,13 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
 
-function setup(canUndo = true, canRedo = false) {
+function setup(
+  canUndo = true,
+  canRedo = false,
+): { readonly dispatch: Mock; readonly onSeed: Mock } {
   const dispatch = vi.fn();
   const onSeed = vi.fn();
   render(

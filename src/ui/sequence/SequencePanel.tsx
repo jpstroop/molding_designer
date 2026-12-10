@@ -13,6 +13,35 @@ import { CenterCard } from "./CenterCard";
 import { RightSidePanel } from "./RightSidePanel";
 import { SideList } from "./SideList";
 
+function CenterSection({
+  els,
+  right,
+  selected,
+  dispatch,
+  drag,
+}: {
+  els: ReadonlyArray<Element>;
+  right: RightSide;
+  selected: number | undefined;
+  dispatch: Dispatch<DesignerAction>;
+  drag: RefObject<DragSource | undefined>;
+}): JSX.Element {
+  return (
+    <section className="center-side" aria-labelledby="center-heading">
+      <h2 className="heading" id="center-heading">
+        Center <span className="aside">· on the center line, between the sides</span>
+      </h2>
+      <CenterCard
+        c={right.center}
+        selected={selected === CENTER_ID}
+        dispatch={dispatch}
+        drag={drag}
+        accepts={(source) => toCenter(els, right, source) !== undefined}
+      />
+    </section>
+  );
+}
+
 /**
  * One card per element, innermost first: the left side, then for a two-sided
  * profile the center element and the right side. `rightAnalysis` is of the right side's own elements.
@@ -74,18 +103,13 @@ export function SequencePanel({
         drag={drag}
       />
       {(right.mirror || right.elements.length > 0) && (
-        <section className="center-side" aria-labelledby="center-heading">
-          <h2 className="heading" id="center-heading">
-            Center <span className="aside">· on the center line, between the sides</span>
-          </h2>
-          <CenterCard
-            c={right.center}
-            selected={selected === CENTER_ID}
-            dispatch={dispatch}
-            drag={drag}
-            accepts={(source) => toCenter(els, right, source) !== undefined}
-          />
-        </section>
+        <CenterSection
+          els={els}
+          right={right}
+          selected={selected}
+          dispatch={dispatch}
+          drag={drag}
+        />
       )}
       <RightSidePanel
         right={right}
