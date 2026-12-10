@@ -77,18 +77,29 @@ export function Help(): JSX.Element {
           </ul>
           <h3>Your profiles</h3>
           <ul>
-            <li>Your profiles save in this browser as you work. There’s no Save button.</li>
             <li>
-              Save as new saves a copy under a new name and opens it. The original keeps every
-              change up to then, and later changes go to the copy.
+              The file actions are in the profile tools. Save saves your changes to the open
+              profile. A dot beside the name means there are changes not yet saved, and New, Open,
+              Delete and Start from a code ask before losing them.
+            </li>
+            <li>Turn on Autosave to save changes as you work, with no need to press Save.</li>
+            <li>
+              New asks for a name and starts an empty profile. A profile not yet saved is
+              “Untitled”; its first Save asks for a name, offering its code.
             </li>
             <li>
-              Click the profile’s name to rename it. Use My profiles to open, download or delete
-              one.
+              Save as saves a copy of the profile under a new name and opens it. The original keeps
+              what it had when you last saved it.
+            </li>
+            <li>Click the profile’s name, or use Rename, to rename it.</li>
+            <li>
+              Open lists your saved profiles, to open, download or delete one. Delete in the profile
+              tools deletes the open profile and goes back to the sample, untitled.
             </li>
             <li>
-              Profiles stay on this device and browser. Use Back up all to keep a copy or move them
-              to another computer, and Open file… to bring them back.
+              Profiles stay on this device and browser. In Open, use Back up to keep a copy of them
+              all in one file or move them to another computer, Restore… to bring them back, and
+              Open file… to open a profile file.
             </li>
           </ul>
         </div>
