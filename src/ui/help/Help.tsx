@@ -79,6 +79,10 @@ export function Help(): JSX.Element {
           <ul>
             <li>Your profiles save in this browser as you work. There’s no Save button.</li>
             <li>
+              Save as new saves a copy under a new name and opens it. The original keeps every
+              change up to then, and later changes go to the copy.
+            </li>
+            <li>
               Click the profile’s name to rename it. Use My profiles to open, download or delete
               one.
             </li>

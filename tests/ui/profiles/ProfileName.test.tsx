@@ -48,6 +48,16 @@ describe("ProfileName", () => {
     expect(onRename).toHaveBeenLastCalledWith("Lid");
   });
 
+  it("starts as the field with the name selected when asked", () => {
+    const onRename = vi.fn();
+    render(<ProfileName name="Box (2)" saving="saved" startRenaming onRename={onRename} />);
+    expect(document.activeElement).toBe(field());
+    expect([field().selectionStart, field().selectionEnd]).toEqual([0, 7]);
+    fireEvent.change(field(), { target: { value: "Lid" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(onRename).toHaveBeenCalledWith("Lid");
+  });
+
   it("cancels with Escape, and refuses an empty or unchanged name", () => {
     const onRename = vi.fn();
     render(<ProfileName name="Box" saving="saved" onRename={onRename} />);

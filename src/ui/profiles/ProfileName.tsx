@@ -26,18 +26,21 @@ function Pencil(): JSX.Element {
 /**
  * The open profile's name beside the title, and whether its latest change is saved. Clicking the
  * name turns it into a field: Enter or leaving the field renames the profile, Escape cancels, and
- * an empty name is refused. A profile not yet saved shows as the sample, not saved.
+ * an empty name is refused. With `startRenaming`, it starts as that field. A profile not yet saved
+ * shows as the sample, not saved.
  */
 export function ProfileName({
   name,
   saving,
+  startRenaming = false,
   onRename,
 }: {
   readonly name: string | undefined;
   readonly saving: SaveStatus;
+  readonly startRenaming?: boolean;
   readonly onRename: (name: string) => void;
 }): JSX.Element {
-  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const [draft, setDraft] = useState(startRenaming ? name : undefined);
   const cancelled = useRef(false);
   const finish = (value: string): void => {
     const trimmed = value.trim();

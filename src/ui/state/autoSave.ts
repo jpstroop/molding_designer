@@ -14,8 +14,11 @@ export type SaveStatus = "saving" | "saved" | "failed";
  * whether the latest change is kept.
  */
 export interface AutoSaveEvents {
-  /** The open profile was saved for the first time and given this id. */
-  readonly created: (summary: ProfileListing) => void;
+  /**
+   * The open profile was saved for the first time and given this id; `copied` when it was saved
+   * by {@link AutoSave.copy}.
+   */
+  readonly created: (summary: ProfileListing, copied: boolean) => void;
   /** A save finished: undefined when it worked, else why it didn't. */
   readonly settled: (problem: StoreError | undefined) => void;
   /** Whether the latest change is kept, each time that changes. */
@@ -38,9 +41,16 @@ export interface AutoSave {
   readonly rename: (id: string, name: string) => void;
   /** Saves any waiting change now, resolving once every save so far has finished. */
   readonly flush: () => Promise<void>;
+  /**
+   * Saves this document text as a new profile under this name, numbered if another profile has it,
+   * and follows it, after saving any waiting change to the profile open before. Resolves to
+   * whether it was saved; when it wasn't, later changes go to the profile open before.
+   */
+  readonly copy: (text: string, name: string) => Promise<boolean>;
 }
 
 interface Open {
+  readonly copied: boolean;
   id: string | undefined;
   name: string;
   text: string;
@@ -53,7 +63,7 @@ interface Change {
 
 /** An auto-save writing to the store and telling `events` how it went. */
 export function autoSave(store: ProfileStore, events: AutoSaveEvents): AutoSave {
-  let open: Open = { id: undefined, name: "", text: "" };
+  let open: Open = { copied: false, id: undefined, name: "", text: "" };
   let waiting: Change | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue: Promise<void> = Promise.resolve();
@@ -89,7 +99,7 @@ export function autoSave(store: ProfileStore, events: AutoSaveEvents): AutoSave 
         events.settled(undefined);
         if (target.id === undefined) {
           target.id = summary.id;
-          if (target === open) events.created(summary);
+          if (target === open) events.created(summary, target.copied);
         }
         kept();
       })
@@ -104,7 +114,7 @@ export function autoSave(store: ProfileStore, events: AutoSaveEvents): AutoSave 
   return {
     follow: (id, name, text) => {
       write();
-      open = { id, name, text };
+      open = { copied: false, id, name, text };
     },
     change: (text, defaultName) => {
       stopTimer();
@@ -124,6 +134,20 @@ export function autoSave(store: ProfileStore, events: AutoSaveEvents): AutoSave 
     flush: () => {
       write();
       return queue;
+    },
+    copy: (text, name) => {
+      write();
+      events.status("saving");
+      const before = open;
+      const target: Open = { copied: true, id: undefined, name: "", text: "" };
+      open = target;
+      waiting = { text, defaultName: name };
+      write();
+      return queue.then(() => {
+        if (target.id !== undefined) return true;
+        if (open === target) open = before;
+        return false;
+      });
     },
   };
 }

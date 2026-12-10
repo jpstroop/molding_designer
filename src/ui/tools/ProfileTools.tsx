@@ -6,19 +6,22 @@ import type { DesignerAction } from "../state/designer";
 
 /**
  * The profile tools, in their own box under the title: New and Start from a code, which each
- * start a new saved profile, then Undo and Redo on their own.
+ * start a new saved profile, and Save as new, which saves a copy of the open one; then Undo and
+ * Redo on their own.
  */
 export function ProfileTools({
   canUndo,
   canRedo,
   dispatch,
   onNew,
+  onSaveAsNew,
   onSeed,
 }: {
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   readonly dispatch: Dispatch<DesignerAction>;
   readonly onNew: () => void;
+  readonly onSaveAsNew: () => void;
   readonly onSeed: (code: string) => void;
 }): JSX.Element {
   const [code, setCode] = useState("");
@@ -26,6 +29,14 @@ export function ProfileTools({
     <section className="panel tools" aria-label="Profile tools">
       <button type="button" className="button" title="Start a new, empty profile" onClick={onNew}>
         New
+      </button>
+      <button
+        type="button"
+        className="button"
+        title="Save a copy under a new name and open it"
+        onClick={onSaveAsNew}
+      >
+        Save as new
       </button>
       <form
         className="seed"

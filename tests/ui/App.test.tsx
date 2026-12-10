@@ -178,6 +178,45 @@ describe("App", () => {
     ).toBeTruthy();
   });
 
+  it("saves the sample as new and opens its name to type over", async () => {
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    const field = await within(header()).findByRole<HTMLInputElement>("textbox", {
+      name: "Profile name",
+    });
+    expect(field.value).toBe("FRF");
+    expect(document.activeElement).toBe(field);
+    expect(messageLine().textContent).toBe("");
+    fireEvent.change(field, { target: { value: "Cornice" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await within(header()).findByRole("button", { name: "Rename Cornice" });
+    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    expect((await within(header()).findByRole<HTMLInputElement>("textbox")).value).toBe(
+      "Cornice (2)",
+    );
+    fireEvent.keyDown(within(header()).getByRole("textbox"), { key: "Enter" });
+    await within(header()).findByRole("button", { name: "Rename Cornice (2)" });
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    expect((await within(header()).findByRole<HTMLInputElement>("textbox")).value).toBe(
+      "Cornice (3)",
+    );
+    expect([...(await savedNames())].sort()).toEqual(["Cornice", "Cornice (2)", "Cornice (3)"]);
+  });
+
+  it("leaves the name as it was when Save as new can't save", async () => {
+    await ready();
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    await waitFor(() => {
+      expect(messageLine().textContent).toMatch(/storage is full/);
+    });
+    expect(within(header()).getByText("Sample")).toBeTruthy();
+    expect(within(header()).queryByRole("textbox")).toBeNull();
+  });
+
   it("shows storage that is full as an error", async () => {
     await ready();
     vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {

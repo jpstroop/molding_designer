@@ -46,7 +46,7 @@ test("edits the sequence from the cards", async ({ page }) => {
     .getByRole("button", { name: "Move toward the inner side" })
     .click();
   await expect(cardTitles(page).first()).toHaveText("REVERSE OGEE R");
-  await page.getByRole("button", { name: "New" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
   await expect(page.getByText("Empty. Add an element from the palette.")).toBeVisible();
   await expect(name(page)).toHaveText("(empty profile) (none)");
 });
