@@ -21,144 +21,227 @@ function code(page: Page): Locator {
   return page.locator(".profile-summary .code");
 }
 
+function header(page: Page): Locator {
+  return page.locator(".header-title");
+}
+
+function tools(page: Page): Locator {
+  return page.getByRole("region", { name: "Profile tools" });
+}
+
+function tool(page: Page, name: string): Locator {
+  return tools(page).getByRole("button", { name, exact: true });
+}
+
 async function start(page: Page): Promise<void> {
   await page.goto("/");
   await expect(code(page)).toHaveText("(FRF)");
 }
 
-function profilesDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: "My profiles" });
+function openDialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Open profile" });
 }
 
-async function myProfiles(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "My profiles" }).click();
-  await expect(profilesDialog(page)).toBeVisible();
+async function open(page: Page): Promise<void> {
+  await tool(page, "Open").click();
+  await expect(openDialog(page)).toBeVisible();
 }
 
-async function openFile(page: Page, name: keyof typeof DOCUMENTS): Promise<void> {
-  await myProfiles(page);
-  await profilesDialog(page)
+async function name(page: Page, dialog: string, value: string, submit: string): Promise<void> {
+  const shown = page.getByRole("dialog", { name: dialog });
+  await shown.getByRole("textbox", { name: "Name" }).fill(value);
+  await shown.getByRole("button", { name: submit }).click();
+  await expect(shown).toBeHidden();
+}
+
+async function openFile(page: Page, file: keyof typeof DOCUMENTS): Promise<void> {
+  await open(page);
+  await openDialog(page)
     .getByLabel("Open file…")
     .setInputFiles({
-      name,
+      name: file,
       mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(DOCUMENTS[name])),
+      buffer: Buffer.from(JSON.stringify(DOCUMENTS[file])),
     });
-  await expect(profilesDialog(page)).toBeHidden();
-  await expect(page.locator("p.status")).toHaveText(`Opened ${name}.`);
+  await expect(openDialog(page)).toBeHidden();
+  const base = file.replace(/\.json$/, "");
+  await expect(header(page).getByRole("button", { name: `Rename ${base}` })).toBeVisible();
 }
 
-function row(page: Page, name: string): Locator {
-  return profilesDialog(page)
+function item(page: Page, saved: string): Locator {
+  return openDialog(page)
     .getByRole("listitem")
-    .filter({ has: page.locator(".profile-name", { hasText: new RegExp(`^${name}$`) }) });
+    .filter({ has: page.locator(".dtaw-saved-name", { hasText: new RegExp(`^${saved}$`) }) });
 }
 
-test("saves the sample on its first change and keeps it through a reload", async ({ page }) => {
+test("saves the sample under a name on its first Save and keeps it through a reload", async ({
+  page,
+}) => {
   await start(page);
-  const header = page.locator(".header-title");
-  await expect(header.getByText("Sample")).toBeVisible();
-  await expect(header.getByRole("status")).toHaveText("Not saved");
-  await expect(header.getByRole("button")).toHaveCount(0);
+  await expect(header(page).getByRole("button", { name: "Rename Untitled" })).toBeVisible();
+  await expect(header(page).getByRole("status")).toHaveText("Not saved");
+  await expect(tool(page, "Save")).toBeDisabled();
   await page.getByRole("button", { name: "Bead B" }).click();
-  const name = header.getByRole("button", { name: "Rename FRBF" });
-  await expect(name).toBeVisible();
-  await expect(name).toHaveText("FRBF");
-  await expect(header.getByRole("status")).toHaveText("Saved");
-  await expect(page.locator("p.status")).toHaveText(
-    "Saved as “FRBF”. Click the name to rename it.",
-  );
-  await page.getByRole("button", { name: "Cove C" }).click();
-  await expect(header.getByRole("status")).toHaveText("Saved");
-  await expect(name).toHaveText("FRBF");
+  await expect(header(page).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
+  await tool(page, "Save").click();
+  const naming = page.getByRole("dialog", { name: "Save profile as" });
+  await expect(naming.getByRole("textbox", { name: "Name" })).toHaveValue("FRBF");
+  await naming.getByRole("button", { name: "Save" }).click();
+  const saved = header(page).getByRole("button", { name: "Rename FRBF" });
+  await expect(saved).toHaveText("FRBF");
+  await expect(header(page).getByRole("status")).toHaveText("Saved");
 
-  await name.click();
-  const field = header.getByRole("textbox", { name: "Profile name" });
+  await saved.click();
+  const field = header(page).getByRole("textbox", { name: "Profile name" });
   await expect(field).toBeFocused();
   await field.fill("Crown cornice");
   await field.press("Enter");
-  await expect(header.getByRole("button", { name: "Rename Crown cornice" })).toBeVisible();
+  await expect(header(page).getByRole("button", { name: "Rename Crown cornice" })).toBeVisible();
+  await page.getByRole("button", { name: "Cove C" }).click();
+  await tool(page, "Save").click();
+  await expect(header(page).getByRole("status")).toHaveText("Saved");
 
   await page.reload();
-  await expect(header.getByRole("status")).toHaveText("Saved");
+  await expect(header(page).getByRole("status")).toHaveText("Saved");
   await expect(code(page)).toHaveText("(FRB-CdF)");
-  await myProfiles(page);
-  const only = profilesDialog(page).getByRole("listitem");
+  await open(page);
+  const only = openDialog(page).getByRole("listitem");
   await expect(only).toHaveCount(1);
   await expect(only).toContainText("Crown cornice");
-  await expect(only.getByRole("button", { name: "Opened" })).toBeDisabled();
+  await expect(only.getByRole("button", { name: "Open “Crown cornice”" })).toBeDisabled();
   const download = page.waitForEvent("download");
-  await only.getByRole("button", { name: "Download" }).click();
-  const saved = await download;
-  expect(saved.suggestedFilename()).toBe("crown-cornice.json");
-  expect(await readFile(await saved.path(), "utf8")).toMatch(
+  await only.getByRole("button", { name: "Download “Crown cornice”" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("crown-cornice.json");
+  expect(await readFile(await file.path(), "utf8")).toMatch(
     /^\{\n {2}"\$schema": "https:\/\/jopast\.io\/dtaw\/schemas\/molding-profile\.schema\.json",/,
   );
+});
+
+test("saves changes as you work with Autosave on", async ({ page }) => {
+  await start(page);
+  const autosave = tools(page).getByRole("checkbox", { name: "Autosave" });
+  await expect(autosave).not.toBeChecked();
+  await autosave.check();
+  await expect(tool(page, "Save")).toBeDisabled();
+  await page.getByRole("button", { name: "Bead B" }).click();
+  await expect(header(page).getByRole("button", { name: "Rename FRBF" })).toBeVisible();
+  await expect(header(page).getByRole("status")).toHaveText("Saved");
+  await page.reload();
+  await expect(code(page)).toHaveText("(FRBF)");
+  await expect(autosave).toBeChecked();
 });
 
 test("opens, renames and deletes saved profiles", async ({ page }) => {
   await start(page);
   await openFile(page, "astragal.json");
   await openFile(page, "cornice.json");
-  await myProfiles(page);
-  await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(2);
-  await expect(profilesDialog(page).getByRole("listitem").first()).toContainText("cornice");
-  await expect(row(page, "cornice")).toHaveAttribute("aria-current", "true");
+  await open(page);
+  await expect(openDialog(page).getByRole("listitem")).toHaveCount(2);
+  await expect(openDialog(page).getByRole("listitem").first()).toContainText("cornice");
+  await expect(item(page, "cornice")).toHaveAttribute("aria-current", "true");
 
-  await row(page, "astragal").getByRole("button", { name: "Open" }).click();
-  await expect(profilesDialog(page)).toBeHidden();
+  await item(page, "astragal").getByRole("button", { name: "Open “astragal”" }).click();
+  await expect(openDialog(page)).toBeHidden();
   await expect(code(page)).toHaveText("(A)");
 
-  await myProfiles(page);
-  await row(page, "astragal").getByRole("button", { name: "Rename" }).click();
-  const field = profilesDialog(page).getByRole("textbox", { name: "New name for “astragal”" });
-  await field.fill("cornice");
-  await field.press("Enter");
-  await expect(row(page, "cornice \\(2\\)")).toHaveAttribute("aria-current", "true");
-  await expect(page.getByRole("button", { name: "Rename cornice (2)" })).toBeAttached();
+  await tool(page, "Rename").click();
+  const taken = page.getByRole("dialog", { name: "Rename profile" });
+  await taken.getByRole("textbox", { name: "Name" }).fill("cornice");
+  await taken.getByRole("button", { name: "Rename" }).click();
+  await expect(taken).toContainText("There’s already a profile named “cornice”.");
+  await taken.getByRole("button", { name: "Keep both" }).click();
+  await expect(header(page).getByRole("button", { name: "Rename cornice (2)" })).toBeVisible();
 
-  await row(page, "cornice \\(2\\)").getByRole("button", { name: "Delete" }).click();
-  await expect(
-    profilesDialog(page).getByText("Delete “cornice (2)”? This can’t be undone."),
-  ).toBeVisible();
-  await row(page, "cornice \\(2\\)").getByRole("button", { name: "Delete" }).click();
-  await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(1);
-  await expect(row(page, "cornice")).toHaveAttribute("aria-current", "true");
-  await profilesDialog(page).getByRole("button", { name: "Close" }).click();
-  await expect(code(page)).toHaveText("(QOB)");
+  await tool(page, "Delete").click();
+  const deleting = page.getByRole("dialog", { name: "Delete profile" });
+  await expect(deleting).toContainText("Delete “cornice (2)”? This can’t be undone.");
+  await deleting.getByRole("button", { name: "Delete" }).click();
+  await expect(header(page).getByRole("button", { name: "Rename Untitled" })).toBeVisible();
+  await expect(code(page)).toHaveText("(FRF)");
 
-  await page.reload();
-  await expect(code(page)).toHaveText("(QOB)");
+  await open(page);
+  await expect(openDialog(page).getByRole("listitem")).toHaveCount(1);
+  await item(page, "cornice").getByRole("button", { name: "Delete “cornice”" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete profile" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(openDialog(page).getByText("No saved profiles yet.")).toBeVisible();
+  await openDialog(page).getByRole("button", { name: "Close" }).click();
+  await expect(openDialog(page)).toBeHidden();
 });
 
-test("starts new profiles with New and from a code, keeping the one before", async ({ page }) => {
+test("starts new profiles with New and from a code, asking before losing changes", async ({
+  page,
+}) => {
   await start(page);
-  await page.getByRole("button", { name: "New", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Rename New profile" })).toBeVisible();
+  await tool(page, "New").click();
+  await name(page, "New profile", "Blank", "Create");
+  await expect(header(page).getByRole("button", { name: "Rename Blank" })).toBeVisible();
+  await expect(code(page)).toHaveText("(none)");
+
   await page.getByLabel("Start from a code").fill("QOB");
   await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByRole("button", { name: "Rename QOB" })).toBeVisible();
-  await expect(page.locator("p.status")).toHaveText(
-    "Started from QOB: 3 elements at default sizes.",
-  );
+  await expect(header(page).getByRole("button", { name: "Rename QOB" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
-  await myProfiles(page);
-  await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Cove C" }).click();
+  const changed = (await code(page).textContent()) ?? "";
+  expect(changed).not.toBe("(QOB)");
+  await tool(page, "New").click();
+  const unsaved = page.getByRole("dialog", { name: "Unsaved changes" });
+  await expect(unsaved).toContainText("Save your changes to “QOB” first?");
+  await unsaved.getByRole("button", { name: "Cancel" }).click();
+  await expect(code(page)).toHaveText(changed);
+  await tool(page, "New").click();
+  await unsaved.getByRole("button", { name: "Save", exact: true }).click();
+  await name(page, "New profile", "Second", "Create");
+  await expect(header(page).getByRole("button", { name: "Rename Second" })).toBeVisible();
+  await open(page);
+  await expect(openDialog(page).getByRole("listitem")).toHaveCount(3);
+  await item(page, "QOB").getByRole("button", { name: "Open “QOB”" }).click();
+  await expect(code(page)).toHaveText(changed);
 });
 
-test("backs up every profile and opens the backup in another browser", async ({
+test("saves a copy under a new name, leaving the original as last saved", async ({ page }) => {
+  await start(page);
+  await tool(page, "Save as").click();
+  await name(page, "Save profile as", "Crown", "Save");
+  await expect(header(page).getByRole("button", { name: "Rename Crown" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Bead B" }).click();
+  await expect(code(page)).toHaveText("(FRBF)");
+  await tool(page, "Save as").click();
+  await expect(
+    page.getByRole("dialog", { name: "Save profile as" }).getByRole("textbox", { name: "Name" }),
+  ).toHaveValue("Crown");
+  await name(page, "Save profile as", "Crown beaded", "Save");
+  await expect(header(page).getByRole("button", { name: "Rename Crown beaded" })).toBeVisible();
+  await expect(header(page).getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  await open(page);
+  await expect(openDialog(page).getByRole("listitem")).toHaveCount(2);
+  await item(page, "Crown").getByRole("button", { name: "Open “Crown”" }).click();
+  await expect(code(page)).toHaveText("(FRF)");
+  await page.reload();
+  await expect(header(page).getByRole("button", { name: "Rename Crown" })).toBeVisible();
+});
+
+test("backs up every profile and restores the backup in another browser", async ({
   page,
   browser,
 }) => {
   await start(page);
   await openFile(page, "astragal.json");
   await openFile(page, "cornice.json");
-  await myProfiles(page);
-  await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(2);
+  await open(page);
+  await expect(openDialog(page).getByRole("listitem")).toHaveCount(2);
   const download = page.waitForEvent("download");
-  await profilesDialog(page).getByRole("button", { name: "Back up all" }).click();
+  await openDialog(page).getByRole("button", { name: "Back up" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe("molding-profiles.json");
+  expect(file.suggestedFilename()).toBe("molding-designer-backup.json");
   const path = await file.path();
   expect(await readFile(path, "utf8")).toMatch(
     /^\{\n {2}"\$schema": "https:\/\/jopast\.io\/dtaw\/schemas\/molding-profiles\.schema\.json",/,
@@ -168,84 +251,45 @@ test("backs up every profile and opens the backup in another browser", async ({
   const fresh = await context.newPage();
   await start(fresh);
   await openFile(fresh, "astragal.json");
-  await myProfiles(fresh);
-  await profilesDialog(fresh).getByLabel("Open file…").setInputFiles(path);
-  await expect(profilesDialog(fresh).getByRole("status")).toHaveText(
+  await open(fresh);
+  await openDialog(fresh).getByLabel("Restore…").setInputFiles(path);
+  await expect(openDialog(fresh).getByRole("status")).toHaveText(
     "Added 1 profile: “cornice”. Skipped 1 profile already saved: “astragal”.",
   );
-  await expect(profilesDialog(fresh).getByRole("listitem")).toHaveCount(2);
+  await expect(openDialog(fresh).getByRole("listitem")).toHaveCount(2);
 
-  await profilesDialog(fresh)
-    .getByLabel("Open file…")
+  await openDialog(fresh)
+    .getByLabel("Restore…")
     .setInputFiles({
       name: "notes.json",
       mimeType: "application/json",
       buffer: Buffer.from("{}"),
     });
-  await expect(profilesDialog(fresh).getByRole("status")).toHaveText(
-    "That file isn’t a molding profile or backup.",
+  await expect(openDialog(fresh).getByRole("alert")).toHaveText(
+    'Could not restore notes.json: "format" should be "molding-profiles".',
   );
   await context.close();
 });
 
-test("opens a backup in a browser with nothing saved", async ({ page, browser }) => {
+test("restores a backup in a browser with nothing saved and opens it", async ({
+  page,
+  browser,
+}) => {
   await start(page);
   await openFile(page, "cornice.json");
-  await myProfiles(page);
+  await open(page);
   const download = page.waitForEvent("download");
-  await profilesDialog(page).getByRole("button", { name: "Back up all" }).click();
+  await openDialog(page).getByRole("button", { name: "Back up" }).click();
   const path = await (await download).path();
 
   const context = await browser.newContext();
   const fresh = await context.newPage();
   await start(fresh);
-  await myProfiles(fresh);
-  await profilesDialog(fresh).getByLabel("Open file…").setInputFiles(path);
-  await expect(profilesDialog(fresh).getByRole("status")).toHaveText("Added 1 profile: “cornice”.");
-  await profilesDialog(fresh).getByRole("button", { name: "Close" }).click();
-  await expect(fresh.getByRole("button", { name: "Rename cornice" })).toBeVisible();
+  await open(fresh);
+  await openDialog(fresh).getByLabel("Restore…").setInputFiles(path);
+  await expect(openDialog(fresh).getByRole("status")).toHaveText("Added 1 profile: “cornice”.");
+  await openDialog(fresh).getByRole("button", { name: "Close" }).click();
+  await expect(header(fresh).getByRole("button", { name: "Rename cornice" })).toBeVisible();
   await expect(code(fresh)).toHaveText("(QOB)");
   await context.close();
-});
-
-test("saves the original with every change so far, then a copy that takes later changes", async ({
-  page,
-}) => {
-  await start(page);
-  const header = page.locator(".header-title");
-  await page.getByRole("button", { name: "Save as new" }).click();
-  const field = header.getByRole("textbox", { name: "Profile name" });
-  await expect(field).toBeFocused();
-  await expect(field).toHaveValue("FRF");
-  await expect(page.locator("p.status")).toHaveText("");
-  await field.pressSequentially("Crown");
-  await field.press("Enter");
-  await expect(header.getByRole("button", { name: "Rename Crown" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Bead B" }).click();
-  await expect(code(page)).toHaveText("(FRBF)");
-  await page.getByRole("button", { name: "Save as new" }).click();
-  await expect(field).toBeFocused();
-  await expect(field).toHaveValue("Crown (2)");
-  await field.press("Enter");
-  await expect(header.getByRole("button", { name: "Rename Crown (2)" })).toBeVisible();
-  await page.getByRole("button", { name: "Cove C" }).click();
-  await expect(code(page)).toHaveText("(FRB-CdF)");
-  await expect(header.getByRole("status")).toHaveText("Saved");
-  await page.getByRole("button", { name: "Save as new" }).click();
-  await expect(field).toHaveValue("Crown (3)");
-  await field.press("Escape");
-  await expect(header.getByRole("button", { name: "Rename Crown (3)" })).toBeVisible();
-
-  await myProfiles(page);
-  await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(3);
-  await expect(row(page, "Crown \\(3\\)")).toHaveAttribute("aria-current", "true");
-  await row(page, "Crown").getByRole("button", { name: "Open" }).click();
-  await expect(code(page)).toHaveText("(FRBF)");
-  await myProfiles(page);
-  await row(page, "Crown \\(2\\)").getByRole("button", { name: "Open" }).click();
-  await expect(code(page)).toHaveText("(FRB-CdF)");
-  await page.reload();
-  await expect(header.getByRole("button", { name: "Rename Crown (2)" })).toBeVisible();
-  await expect(code(page)).toHaveText("(FRB-CdF)");
 });

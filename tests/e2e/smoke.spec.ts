@@ -47,6 +47,13 @@ test("edits the sequence from the cards", async ({ page }) => {
     .click();
   await expect(cardTitles(page).first()).toHaveText("REVERSE OGEE R");
   await page.getByRole("button", { name: "New", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Unsaved changes" })
+    .getByRole("button", { name: "Don’t save" })
+    .click();
+  const naming = page.getByRole("dialog", { name: "New profile" });
+  await naming.getByRole("textbox", { name: "Name" }).fill("Empty");
+  await naming.getByRole("button", { name: "Create" }).click();
   await expect(page.getByText("Empty. Add an element from the palette.")).toBeVisible();
   await expect(name(page)).toHaveText("(empty profile) (none)");
 });
@@ -79,34 +86,29 @@ test("moves an element by dragging it along the profile", async ({ page }) => {
 });
 
 test("opens a profile file and reports a file that isn't one", async ({ page }) => {
-  await page.getByRole("button", { name: "My profiles" }).click();
-  const dialog = page.getByRole("dialog", { name: "My profiles" });
-  const picker = dialog.getByLabel("Open file…");
-  await picker.setInputFiles({
-    name: "bad.json",
-    mimeType: "application/json",
-    buffer: Buffer.from("{ not json"),
-  });
-  await expect(dialog.getByRole("status")).toHaveText(
-    "That file isn’t a molding profile or backup.",
-  );
-  await picker.setInputFiles({
-    name: "old.json",
-    mimeType: "application/json",
-    buffer: Buffer.from('{"format": "molding-profile", "version": 2, "elements": []}'),
-  });
-  await expect(dialog.getByRole("status")).toHaveText(
+  const tools = page.getByRole("region", { name: "Profile tools" });
+  const dialog = page.getByRole("dialog", { name: "Open profile" });
+  const pick = async (file: string, text: string): Promise<void> => {
+    await tools.getByRole("button", { name: "Open", exact: true }).click();
+    await dialog.getByLabel("Open file…").setInputFiles({
+      name: file,
+      mimeType: "application/json",
+      buffer: Buffer.from(text),
+    });
+    await expect(dialog).toBeHidden();
+  };
+  await pick("bad.json", "{ not json");
+  await expect(tools.getByRole("alert")).toHaveText(/^Could not open bad\.json: /);
+  await pick("old.json", '{"format": "molding-profile", "version": 2, "elements": []}');
+  await expect(tools.getByRole("alert")).toHaveText(
     "Could not open old.json: This profile file is version 2; only version 3 can be opened.",
   );
-  await picker.setInputFiles({
-    name: "QO.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(
-      '{"format": "molding-profile", "version": 3, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
-    ),
-  });
-  await expect(dialog).toBeHidden();
-  await expect(page.locator("p.status")).toHaveText("Opened QO.json.");
+  await pick(
+    "QO.json",
+    '{"format": "molding-profile", "version": 3, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
+  );
+  await expect(page.getByRole("button", { name: "Rename QO" })).toBeVisible();
+  await expect(tools.getByRole("alert")).toHaveCount(0);
   await expect(cardTitles(page)).toHaveText(["QUIRK Q", "OGEE O"]);
 });
 
@@ -126,7 +128,13 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
   await sides.getByRole("radio", { name: "Two-sided" }).click();
   await expect(right.getByRole("article")).toHaveCount(3);
   await expect(page.locator(".drawing path.hit")).toHaveCount(7);
-  await expect(page.locator(".save-status")).toHaveText("Saved");
+  await page
+    .getByRole("region", { name: "Profile tools" })
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  const naming = page.getByRole("dialog", { name: "Save profile as" });
+  await naming.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".dtaw-status")).toHaveText("Saved");
   await page.reload();
   const reloaded = page.getByRole("region", { name: /Right side/ });
   await expect(reloaded.getByRole("article")).toHaveCount(3);
@@ -149,6 +157,7 @@ test("drops a card on the Center card to make it the center element", async ({ p
 });
 
 test("keeps the profile in this browser", async ({ page }) => {
+  await page.getByRole("checkbox", { name: "Autosave" }).check();
   await page.getByRole("button", { name: "Bead B" }).click();
   await expect(page.getByRole("button", { name: "Rename FRBF" })).toBeVisible();
   await page.reload();
