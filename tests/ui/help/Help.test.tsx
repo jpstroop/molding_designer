@@ -20,11 +20,11 @@ describe("Help", () => {
     expect(screen.getByRole("heading", { name: "Reading the drawing" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Your profiles" })).toBeTruthy();
     expect(
-      screen.getByText("Your profiles save in this browser as you work. There’s no Save button."),
+      screen.getByText("Turn on Autosave to save changes as you work, with no need to press Save."),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Save as new saves a copy under a new name and opens it. The original keeps every change up to then, and later changes go to the copy.",
+        "Save as saves a copy of the profile under a new name and opens it. The original keeps what it had when you last saved it.",
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));

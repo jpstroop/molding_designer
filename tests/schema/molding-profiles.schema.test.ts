@@ -40,7 +40,7 @@ describe("the backup schema", () => {
     expect(SCHEMAS.profiles.$id).toBe(COLLECTION_SCHEMA_ID);
   });
 
-  it("accepts what Back up all writes", () => {
+  it("accepts what Back up writes", () => {
     const profiles = [
       { els: SAMPLE.els, right: ONE_SIDED },
       ...NAMING_CASES.map((c) => ({ els: createElements(c.elements), right: ONE_SIDED })),
@@ -57,7 +57,7 @@ describe("the backup schema", () => {
     const text = serializeCollection(
       profiles.map((p, i) => ({
         name: `Profile ${i + 1}`,
-        updated: UPDATED,
+        saved: UPDATED,
         document: describeProfile(p).document,
       })),
     );

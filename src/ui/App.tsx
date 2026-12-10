@@ -4,6 +4,9 @@ import { useMemo } from "react";
 import { useReducer } from "react";
 import { useRef } from "react";
 import { useState } from "react";
+import { DesignStatus } from "dtaw-storage";
+import { Toolbar } from "dtaw-storage";
+import { useDesignStorage } from "dtaw-storage";
 import { attempt } from "../core/attempt";
 import { createElements } from "../core/element";
 import { CodeError } from "../core/naming/fromCode";
@@ -13,12 +16,11 @@ import type { DragSource } from "./drag";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ProfileSummary } from "./summary/ProfileSummary";
 import { SidesSwitch } from "./drawing/SidesSwitch";
-import { printTitle } from "./export/download";
+import { printTitle } from "./export/printTitle";
 import { PrintTemplate } from "./export/PrintTemplate";
 import { Palette } from "./palette/Palette";
-import { plural } from "./plural";
-import { MyProfiles } from "./profiles/MyProfiles";
 import { ProfileName } from "./profiles/ProfileName";
+import { PROFILE_APP } from "./profiles/profileApp";
 import { SequencePanel } from "./sequence/SequencePanel";
 import { MessageBar } from "./status/MessageBar";
 import { ProfileTools } from "./tools/ProfileTools";
@@ -33,50 +35,32 @@ import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
 import { typingIn } from "./state/historyKeys";
-import { localProfileStore } from "./state/localProfileStore";
 import type { ProfileSides } from "./state/profileDocument";
 import { describeProfile } from "./state/profileDocument";
-import { useSavedProfiles } from "./state/savedProfiles";
 import { keepsSelection } from "./state/keepsSelection";
 
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are
- * saved in this browser as they change; it opens the one last worked on, or shows the sample
- * until it changes.
+ * saved in this browser with the file actions in the profile tools; it opens the profile open on
+ * the last visit, or the sample, untitled.
  */
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
-  const [store] = useState(() => localProfileStore(window.localStorage));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
-  const [copies, setCopies] = useState(0);
   const drag = useRef<DragSource | undefined>(undefined);
   const { els, right, selected, message } = state;
 
-  const described = useMemo(() => describeProfile({ els, right }), [els, right]);
-  const { analysis, rightAnalysis, board, title, json } = described;
+  const profile = useMemo<ProfileSides>(() => ({ els, right }), [els, right]);
+  const { analysis, rightAnalysis, board, title } = describeProfile(profile);
+  const storage = useDesignStorage({
+    app: PROFILE_APP,
+    document: profile,
+    setDocument: (next: ProfileSides) => {
+      dispatch({ type: "open", profile: next });
+    },
+  });
   const report = (next: StatusMessage): void => {
     dispatch({ type: "message", message: next });
-  };
-  const profiles = useSavedProfiles({
-    store,
-    storage: window.localStorage,
-    json,
-    defaultName: described.defaultName,
-    show: (profile) => {
-      dispatch({ type: "open", profile });
-    },
-    report,
-  });
-  const { problem } = profiles;
-  useEffect(() => {
-    if (problem !== undefined)
-      dispatch({ type: "message", message: { text: problem, error: true } });
-  }, [problem]);
-
-  const start = (profile: ProfileSides, text: string): void => {
-    void profiles.create(profile, describeProfile(profile).defaultName).then(() => {
-      report({ text, error: false });
-    });
   };
   const seed = (typed: string): void => {
     const inputs = attempt(() => profileFromCode(typed), CodeError);
@@ -84,11 +68,10 @@ export function App(): JSX.Element {
       report({ text: inputs.message, error: true });
       return;
     }
-    const seeded = createElements(inputs);
-    start(
-      { els: seeded, right: ONE_SIDED },
-      `Started from ${typed.trim()}: ${plural(seeded.length, "element")} at default sizes.`,
-    );
+    const seeded: ProfileSides = { els: createElements(inputs), right: ONE_SIDED };
+    void storage.guard().then((go) => {
+      if (go) void storage.create(describeProfile(seeded).defaultName, seeded);
+    });
   };
 
   const code = title.codes.withSteps;
@@ -149,20 +132,22 @@ export function App(): JSX.Element {
       <header className="header">
         <div className="header-title">
           <h1>Molding Profile Designer</h1>
-          {profiles.ready && (
-            <ProfileName
-              key={copies}
-              startRenaming={copies > 0}
-              name={profiles.name}
-              saving={profiles.saving}
-              onRename={(name) => {
-                void profiles.renameOpen(name);
-              }}
+          {storage.ready && (
+            <DesignStatus
+              storage={storage}
+              name={
+                <ProfileName
+                  key={storage.id}
+                  name={storage.name}
+                  onRename={(name) => {
+                    void storage.rename(name);
+                  }}
+                />
+              }
             />
           )}
         </div>
         <div className="header-actions">
-          <MyProfiles profiles={profiles} />
           <Help />
           <ThemeToggle
             theme={theme}
@@ -173,20 +158,13 @@ export function App(): JSX.Element {
           />
         </div>
       </header>
-      {profiles.ready && (
+      {storage.ready && (
         <>
           <ProfileTools
             canUndo={state.history.past.length > 0}
             canRedo={state.history.future.length > 0}
             dispatch={dispatch}
-            onNew={() => {
-              start({ els: [], right: ONE_SIDED }, "Started a new profile.");
-            }}
-            onSaveAsNew={() => {
-              void profiles.saveAsNew().then((saved) => {
-                if (saved) setCopies((count) => count + 1);
-              });
-            }}
+            files={<Toolbar storage={storage} />}
             onSeed={seed}
           />
           <Palette

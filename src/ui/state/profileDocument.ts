@@ -39,11 +39,21 @@ export interface ProfileDescription {
 /** The name a profile with nothing to code is first saved under. */
 export const UNCODED_NAME = "New profile";
 
+const DESCRIBED = new WeakMap<ProfileSides, ProfileDescription>();
+
 /**
- * Derives everything shown of a profile through the core. Its default name is its code, or
- * {@link UNCODED_NAME} when it has none.
+ * Derives everything shown of a profile through the core, once for each profile object. Its
+ * default name is its code, or {@link UNCODED_NAME} when it has none.
  */
-export function describeProfile({ els, right }: ProfileSides): ProfileDescription {
+export function describeProfile(profile: ProfileSides): ProfileDescription {
+  const known = DESCRIBED.get(profile);
+  if (known !== undefined) return known;
+  const described = describe(profile);
+  DESCRIBED.set(profile, described);
+  return described;
+}
+
+function describe({ els, right }: ProfileSides): ProfileDescription {
   const twoSided = right.mirror || right.elements.length > 0;
   const analysis = analyze(els, DEFAULT_NAMING_OPTIONS, twoSided);
   const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, true);

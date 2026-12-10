@@ -11,18 +11,18 @@ A browser tool for designing molding profiles. Build a profile from thirteen ele
 - Designs a profile on one edge of a board, or on both edges, mirrored or different, with an element on the center line between them.
 - Names and codes every profile, and starts a design from a code such as `QOB`.
 - Prints a full-size template, with a mirror image for the other end of the board.
-- Keeps your profiles in the browser as you work, and saves them as JSON files to keep or share.
+- Saves profiles in the browser with New, Open, Save, Save as, Rename and Delete, and opens and downloads them as JSON files.
 - Undo and redo.
 
 Measurements are in inches.
 
 ## Use
 
-**Starting.** On a first visit it shows a sample profile. The sample is saved as soon as you change it. New starts an empty profile and Start from a code starts one from a code such as `QOB`; each is a new saved profile, and the one you were on stays saved.
+**Starting.** On a first visit it shows a sample profile, "Untitled" until you save it; its first Save asks for a name, offering its code, such as "FRF". Start from a code starts a new saved profile from a code such as `QOB`, named after the code.
 
-**My profiles.** Profiles save in the browser as you work, so there's no Save button. A profile is first saved under its code, such as "FRF". The open profile's name shows beside the title, with Saved once your latest change is kept; click the name to rename it. Save as new saves a copy of what's open under a new name and opens it; the original keeps every change up to then, and later changes go to the copy. My profiles lists the saved profiles, to open, rename, download or delete one. Profiles stay in this browser on this device, and clearing the browser's data deletes them, so use Back up all now and then to keep a copy in one file. Open file… opens a profile file or a backup: a profile opens as a saved profile named after the file, and a backup adds its profiles, skipping any already saved. A name that's already taken gets the next free number, such as "FRF (2)", and a taken "FRF (2)" becomes "FRF (3)".
+**Your profiles.** The profile tools hold the file actions. Save saves your changes to the open profile; a dot beside its name marks changes not yet saved, and New, Open, Delete and Start from a code ask before losing them, as does closing the page. Autosave, off until you turn it on, saves changes as you work instead. New asks for a name and starts an empty profile. Save as saves a copy under a new name and opens it, leaving the original as it was last saved. Click the name, or use Rename, to rename the profile. Delete deletes the open profile and goes back to the sample, untitled. Open lists the saved profiles, to open, download or delete one, and opens a profile file, saved under the file's name. Profiles stay in this browser on this device, and clearing the browser's data deletes them, so use Back up in Open now and then to keep a copy in one file; Restore… adds a backup's profiles, skipping any already saved. A name that's already taken asks whether to replace the other profile or keep both, which numbers the new name, such as "FRF (2)". It reopens the profile you had open on your next visit.
 
-**Files.** Download in My profiles saves one profile as a file named after it, such as `crown-cornice.json`, to keep or share. Back up all saves every profile in `molding-profiles.json`.
+**Files.** Download in Open saves one profile as a file named after it, such as `crown-cornice.json`, to keep or share. Back up saves every profile in `molding-designer-backup.json`.
 
 **File formats.** Both kinds of file are JSON, described by JSON Schemas that list each field, what it means and its default: [`molding-profile.schema.json`](https://jopast.io/dtaw/schemas/molding-profile.schema.json) for one profile and [`molding-profiles.schema.json`](https://jopast.io/dtaw/schemas/molding-profiles.schema.json) for a backup. Files the designer saves name their schema in a `$schema` key, so editors such as VS Code check them and suggest fields as you type. The schemas are in `schema/`, and in the package as `molding-designer/schema/molding-profile.schema.json` and `molding-designer/schema/molding-profiles.schema.json`.
 
@@ -45,7 +45,7 @@ Other commands:
 
 ## Deployment in another site
 
-The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside:
+The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside. It saves profiles with [`dtaw-storage`](https://github.com/jpstroop/dtaw-storage), which installs with it:
 
 ```bash
 npm install github:jpstroop/molding_designer#<tag>

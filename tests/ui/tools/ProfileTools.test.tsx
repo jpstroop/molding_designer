@@ -8,9 +8,18 @@ import { vi } from "vitest";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
 
 function setup(canUndo = true, canRedo = false) {
-  const handlers = { dispatch: vi.fn(), onNew: vi.fn(), onSaveAsNew: vi.fn(), onSeed: vi.fn() };
-  render(<ProfileTools canUndo={canUndo} canRedo={canRedo} {...handlers} />);
-  return handlers;
+  const dispatch = vi.fn();
+  const onSeed = vi.fn();
+  render(
+    <ProfileTools
+      canUndo={canUndo}
+      canRedo={canRedo}
+      dispatch={dispatch}
+      files={<button type="button">Open</button>}
+      onSeed={onSeed}
+    />,
+  );
+  return { dispatch, onSeed };
 }
 
 describe("ProfileTools", () => {
@@ -21,29 +30,20 @@ describe("ProfileTools", () => {
     expect(onSeed).toHaveBeenCalledWith("QOB");
   });
 
-  it("puts New, Save as new and Start first, then undo and redo", () => {
+  it("puts the file actions and Start first, then undo and redo", () => {
     setup();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "New",
-      "Save as new",
+      "Open",
       "Start",
       "Undo",
       "Redo",
     ]);
-    expect(screen.getByRole("button", { name: "New" }).title).toBe("Start a new, empty profile");
-    expect(screen.getByRole("button", { name: "Save as new" }).title).toBe(
-      "Save a copy under a new name and open it",
-    );
   });
 
-  it("undoes, starts a new profile and saves as new, and disables what can't be done", () => {
-    const { dispatch, onNew, onSaveAsNew } = setup();
+  it("undoes, and disables what can't be done", () => {
+    const { dispatch } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "undo" });
-    fireEvent.click(screen.getByRole("button", { name: "New" }));
-    expect(onNew).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
-    expect(onSaveAsNew).toHaveBeenCalledOnce();
     const redo = screen.getByRole("button", { name: "Redo" });
     expect(redo.hasAttribute("disabled")).toBe(true);
     fireEvent.click(redo);
