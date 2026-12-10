@@ -341,7 +341,7 @@ describe("useSavedProfiles", () => {
     expect(result.current.saved.name).toBeUndefined();
   });
 
-  it("saves what is open as a new profile, leaving the one before as last saved", async () => {
+  it("saves what is open to the open profile and as a new one, then changes only the new one", async () => {
     const { store, opens } = setUp();
     const one = await store.save({ name: "Box", text: textOf(small) });
     const { result, reports } = await ready(store, opens);
@@ -356,7 +356,7 @@ describe("useSavedProfiles", () => {
     expect(copy).not.toBe(one.id);
     expect(opens.getItem(OPEN_PROFILE_KEY)).toBe(copy);
     expect(reports).toEqual([]);
-    await expect(store.load(one.id)).resolves.toBe(textOf(small));
+    await expect(store.load(one.id)).resolves.toBe(textOf(other));
     await expect(store.load(copy)).resolves.toBe(textOf(other));
     act(() => {
       result.current.setProfile(large);
@@ -365,7 +365,7 @@ describe("useSavedProfiles", () => {
     await waitFor(async () => {
       await expect(store.load(copy)).resolves.toBe(textOf(large));
     });
-    await expect(store.load(one.id)).resolves.toBe(textOf(small));
+    await expect(store.load(one.id)).resolves.toBe(textOf(other));
   });
 
   it("saves the sample as new under the name it is first saved under", async () => {

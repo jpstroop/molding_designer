@@ -129,22 +129,22 @@ describe("autoSave", () => {
     expect(await store.list()).toHaveLength(1);
   });
 
-  it("copies the open profile under a numbered name, leaving the original as last saved", async () => {
+  it("saves a waiting change to the open profile, then copies it under a numbered name", async () => {
     const { store, saver, created, statuses } = setUp();
     const first = await store.save({ name: "Box", text: "1" });
     saver.follow(first.id, "Box", "1");
     saver.change("1b", NAME);
     await expect(saver.copy("1b", "Box")).resolves.toBe(true);
-    expect(statuses).toEqual(["saving", "saved"]);
-    await expect(store.load(first.id)).resolves.toBe("1");
+    expect(statuses).toEqual(["saving", "saving", "saved"]);
+    await expect(store.load(first.id)).resolves.toBe("1b");
     expect(created.map(({ name }) => name)).toEqual(["Box (2)"]);
     const [copy] = created;
     saver.change("1c", NAME);
     await saver.flush();
     await expect(store.load(copy?.id ?? "")).resolves.toBe("1c");
-    await expect(store.load(first.id)).resolves.toBe("1");
+    await expect(store.load(first.id)).resolves.toBe("1b");
     await expect(saver.copy("1c", "Box")).resolves.toBe(true);
-    expect(statuses).toEqual(["saving", "saved", "saving", "saved", "saving", "saved"]);
+    expect(statuses).toEqual(["saving", "saving", "saved", "saving", "saved", "saving", "saved"]);
     expect(created.map(({ name, copied }) => [name, copied])).toEqual([
       ["Box (2)", true],
       ["Box (3)", true],

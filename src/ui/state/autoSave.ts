@@ -43,8 +43,8 @@ export interface AutoSave {
   readonly flush: () => Promise<void>;
   /**
    * Saves this document text as a new profile under this name, numbered if another profile has it,
-   * and follows it, leaving the profile open before as last saved. Resolves to whether it was
-   * saved; when it wasn't, later changes go to the profile open before.
+   * and follows it, after saving any waiting change to the profile open before. Resolves to
+   * whether it was saved; when it wasn't, later changes go to the profile open before.
    */
   readonly copy: (text: string, name: string) => Promise<boolean>;
 }
@@ -136,8 +136,8 @@ export function autoSave(store: ProfileStore, events: AutoSaveEvents): AutoSave 
       return queue;
     },
     copy: (text, name) => {
-      stopTimer();
-      if (waiting === undefined) events.status("saving");
+      write();
+      events.status("saving");
       const before = open;
       const target: Open = { copied: true, id: undefined, name: "", text: "" };
       open = target;

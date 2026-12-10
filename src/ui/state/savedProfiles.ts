@@ -63,7 +63,7 @@ export interface SavedProfiles extends Library {
   readonly rename: (id: string, name: string) => Promise<void>;
   /**
    * Saves what is open as a new profile under the open one's name, or the sample's default name,
-   * numbered as names are, and opens it, leaving the one open before as last saved. Resolves to
+   * numbered as names are, and opens it, after saving any waiting change to the one open before. Resolves to
    * whether it was saved.
    */
   readonly saveAsNew: () => Promise<boolean>;

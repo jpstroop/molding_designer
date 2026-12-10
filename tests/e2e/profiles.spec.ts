@@ -208,7 +208,9 @@ test("opens a backup in a browser with nothing saved", async ({ page, browser })
   await context.close();
 });
 
-test("saves a copy as new, leaving the original as it was", async ({ page }) => {
+test("saves the original with every change so far, then a copy that takes later changes", async ({
+  page,
+}) => {
   await start(page);
   const header = page.locator(".header-title");
   await page.getByRole("button", { name: "Save as new" }).click();
@@ -220,13 +222,15 @@ test("saves a copy as new, leaving the original as it was", async ({ page }) => 
   await field.press("Enter");
   await expect(header.getByRole("button", { name: "Rename Crown" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Bead B" }).click();
+  await expect(code(page)).toHaveText("(FRBF)");
   await page.getByRole("button", { name: "Save as new" }).click();
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("Crown (2)");
   await field.press("Enter");
   await expect(header.getByRole("button", { name: "Rename Crown (2)" })).toBeVisible();
-  await page.getByRole("button", { name: "Bead B" }).click();
-  await expect(code(page)).toHaveText("(FRBF)");
+  await page.getByRole("button", { name: "Cove C" }).click();
+  await expect(code(page)).toHaveText("(FRB-CdF)");
   await expect(header.getByRole("status")).toHaveText("Saved");
   await page.getByRole("button", { name: "Save as new" }).click();
   await expect(field).toHaveValue("Crown (3)");
@@ -237,8 +241,11 @@ test("saves a copy as new, leaving the original as it was", async ({ page }) => 
   await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(3);
   await expect(row(page, "Crown \\(3\\)")).toHaveAttribute("aria-current", "true");
   await row(page, "Crown").getByRole("button", { name: "Open" }).click();
-  await expect(code(page)).toHaveText("(FRF)");
+  await expect(code(page)).toHaveText("(FRBF)");
+  await myProfiles(page);
+  await row(page, "Crown \\(2\\)").getByRole("button", { name: "Open" }).click();
+  await expect(code(page)).toHaveText("(FRB-CdF)");
   await page.reload();
-  await expect(header.getByRole("button", { name: "Rename Crown" })).toBeVisible();
-  await expect(code(page)).toHaveText("(FRF)");
+  await expect(header.getByRole("button", { name: "Rename Crown (2)" })).toBeVisible();
+  await expect(code(page)).toHaveText("(FRB-CdF)");
 });
