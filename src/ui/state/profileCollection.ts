@@ -63,7 +63,7 @@ export async function exportProfile(store: ProfileStore, listing: ProfileListing
 export async function exportProfiles(store: ProfileStore): Promise<string> {
   const entries = (await everySaved(store)).map(({ name, updated, text }): CollectionEntry => ({
     name,
-    updated,
+    saved: updated,
     document: described(name, text).document,
   }));
   return serializeCollection(entries);
@@ -91,8 +91,8 @@ export async function importProfiles(store: ProfileStore, source: string): Promi
   const taken = everything.map(({ name }) => name);
   const added: Array<string> = [];
   const skipped: Array<string> = [];
-  for (const { name, updated, profile } of entries) {
-    const text = describeProfile(profileSides(profile)).json;
+  for (const { name, saved: updated, document } of entries) {
+    const text = describeProfile(profileSides(document)).json;
     if (saved.has(sameKey(name, text))) {
       skipped.push(name);
       continue;

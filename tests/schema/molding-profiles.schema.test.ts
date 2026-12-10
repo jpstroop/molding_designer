@@ -57,7 +57,7 @@ describe("the backup schema", () => {
     const text = serializeCollection(
       profiles.map((p, i) => ({
         name: `Profile ${i + 1}`,
-        updated: UPDATED,
+        saved: UPDATED,
         document: describeProfile(p).document,
       })),
     );

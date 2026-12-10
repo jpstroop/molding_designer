@@ -19,20 +19,20 @@ export const COLLECTION_SCHEMA_ID = "https://jopast.io/dtaw/schemas/molding-prof
 /** The version of a file of several profiles written and read. */
 export const COLLECTION_VERSION = 1;
 
-/** One profile to write to a file of several: its name, when it last changed and its document. */
+/** One profile to write to a file of several: its name, when it was saved and its document. */
 export interface CollectionEntry {
   readonly name: string;
-  /** When the profile last changed, as an ISO 8601 time. */
-  readonly updated: string;
+  /** When the profile was last saved, as an ISO 8601 time; `updated` in the file. */
+  readonly saved: string;
   readonly document: ProfileDocument;
 }
 
-/** One profile read from a file of several: its name, when it last changed and the profile. */
+/** One profile read from a file of several: its name, when it was saved and the profile. */
 export interface ImportedEntry {
   readonly name: string;
-  /** When the profile last changed, as an ISO 8601 time. */
-  readonly updated: string;
-  readonly profile: ImportedProfile;
+  /** When the profile was last saved, as an ISO 8601 time; `updated` in the file. */
+  readonly saved: string;
+  readonly document: ImportedProfile;
 }
 
 /** A file of several profiles as written. */
@@ -40,7 +40,11 @@ export interface ProfileCollection {
   readonly $schema: typeof COLLECTION_SCHEMA_ID;
   readonly format: typeof COLLECTION_FORMAT;
   readonly version: typeof COLLECTION_VERSION;
-  readonly profiles: ReadonlyArray<CollectionEntry>;
+  readonly profiles: ReadonlyArray<{
+    readonly name: string;
+    readonly updated: string;
+    readonly document: ProfileDocument;
+  }>;
 }
 
 function readTime(value: JSONValue | undefined, where: string): string {
@@ -55,14 +59,14 @@ function readEntry(item: JSONValue, index: number): ImportedEntry {
   checkFields(item, ["name", "updated", "document"], where);
   const name = item["name"];
   if (typeof name !== "string") throw new DocumentError(`${where}: "name" should be text.`);
-  const updated = readTime(item["updated"], where);
+  const saved = readTime(item["updated"], where);
   const document = item["document"];
   if (!isJSONObject(document)) {
     throw new DocumentError(`${where}: "document" should be an object.`);
   }
   const profile = attempt(() => readDocument(document), DocumentError);
   if (profile instanceof DocumentError) throw new DocumentError(`${where}: ${profile.message}`);
-  return { name, updated, profile };
+  return { name, saved, document: profile };
 }
 
 /**
@@ -74,7 +78,7 @@ export function serializeCollection(entries: ReadonlyArray<CollectionEntry>): st
     $schema: COLLECTION_SCHEMA_ID,
     format: COLLECTION_FORMAT,
     version: COLLECTION_VERSION,
-    profiles: entries.map(({ name, updated, document }) => ({ name, updated, document })),
+    profiles: entries.map(({ name, saved, document }) => ({ name, updated: saved, document })),
   };
   return JSON.stringify(file, null, 2);
 }

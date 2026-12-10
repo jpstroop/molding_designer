@@ -25,7 +25,7 @@ function file(profiles: unknown): string {
 describe("serializeCollection", () => {
   it("writes a header, then each profile's name, time and document", () => {
     const text = serializeCollection([
-      { name: "Cove", updated: "2026-12-01T10:00:00.000Z", document: cove },
+      { name: "Cove", saved: "2026-12-01T10:00:00.000Z", document: cove },
     ]);
     expect(JSON.parse(text)).toEqual({
       $schema: COLLECTION_SCHEMA_ID,
@@ -40,13 +40,13 @@ describe("serializeCollection", () => {
 describe("parseCollection", () => {
   it("reads every profile, making each time an ISO 8601 time", () => {
     const text = serializeCollection([
-      { name: "Cove", updated: "2026-12-01T10:00:00Z", document: cove },
+      { name: "Cove", saved: "2026-12-01T10:00:00Z", document: cove },
     ]);
     expect(parseCollection(text)).toEqual([
       {
         name: "Cove",
-        updated: "2026-12-01T10:00:00.000Z",
-        profile: {
+        saved: "2026-12-01T10:00:00.000Z",
+        document: {
           elements: [{ type: "cove", mod: "", w: 0.5, h: 0.5, step: 0 }],
           right: ONE_SIDED,
         },

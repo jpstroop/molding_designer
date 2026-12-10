@@ -229,12 +229,12 @@ describe("MyProfiles", () => {
         serializeCollection([
           {
             name: "Small",
-            updated: "2020-01-01T00:00:00.000Z",
+            saved: "2020-01-01T00:00:00.000Z",
             document: describeProfile(small).document,
           },
           {
             name: "New",
-            updated: "2020-01-01T00:00:00.000Z",
+            saved: "2020-01-01T00:00:00.000Z",
             document: describeProfile(small).document,
           },
         ]),

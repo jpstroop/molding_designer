@@ -51,7 +51,7 @@ describe("exportProfiles", () => {
     const two = await store.save({ name: "Large", text: textOf(QOB) });
     const entries = parseCollection(await exportProfiles(store));
     expect(
-      entries.map(({ name, updated, profile }) => [name, updated, profileSides(profile)]),
+      entries.map(({ name, saved, document }) => [name, saved, profileSides(document)]),
     ).toEqual([
       ["Large", two.updated, QOB],
       ["Small", one.updated, COVE],
@@ -72,10 +72,10 @@ describe("importProfiles", () => {
     const store = emptyStore();
     await store.save({ name: "Small", text: textOf(COVE) });
     const file = serializeCollection([
-      { name: "Small", updated: "2020-01-01T00:00:00.000Z", document: small },
-      { name: "Small", updated: "2020-01-01T00:00:00.000Z", document: large },
-      { name: "Other", updated: "2020-01-02T00:00:00.000Z", document: small },
-      { name: "Other", updated: "2020-01-02T00:00:00.000Z", document: small },
+      { name: "Small", saved: "2020-01-01T00:00:00.000Z", document: small },
+      { name: "Small", saved: "2020-01-01T00:00:00.000Z", document: large },
+      { name: "Other", saved: "2020-01-02T00:00:00.000Z", document: small },
+      { name: "Other", saved: "2020-01-02T00:00:00.000Z", document: small },
     ]);
     expect(await importProfiles(store, file)).toEqual({
       added: ["Small (2)", "Other"],
