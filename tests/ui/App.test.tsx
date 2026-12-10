@@ -8,9 +8,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { browserPreferences } from "dtaw-storage";
+import { browserStore } from "dtaw-storage";
+import { localStorageArea } from "dtaw-storage";
 import { App } from "../../src/ui/App";
-import { localProfileStore } from "../../src/ui/state/localProfileStore";
-import { OPEN_PROFILE_KEY } from "../../src/ui/state/openProfile";
+import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
 import { THEME_STORAGE_KEY } from "../../src/ui/theme/theme";
 
 afterEach(() => {
@@ -25,14 +27,50 @@ function titles(): ReadonlyArray<string> {
   return screen.getAllByRole("article").map((a) => a.getAttribute("aria-label") ?? "");
 }
 
-function store() {
-  return localProfileStore(window.localStorage);
+const SAMPLE_NAME = "FILLET and REVERSE OGEE with FILLET (FRF)";
+
+const store = browserStore(localStorageArea, PROFILE_APP);
+
+async function keep(name: string, text: string): Promise<void> {
+  const record = await store.save({ name, text });
+  browserPreferences(localStorageArea, PROFILE_APP).setOpenId(record.id);
+}
+
+function profileText(elements: ReadonlyArray<string>): string {
+  return JSON.stringify({
+    format: "molding-profile",
+    version: 3,
+    elements: elements.map((type) => ({ type })),
+  });
 }
 
 function header(): HTMLElement {
   const found = document.querySelector(".header-title");
   if (!(found instanceof HTMLElement)) throw new Error("No header title.");
   return found;
+}
+
+function tools() {
+  return within(screen.getByRole("region", { name: "Profile tools" }));
+}
+
+function status(): string | null {
+  return within(header()).getByRole("status").textContent;
+}
+
+function undoable(): boolean {
+  return !screen.getByRole<HTMLButtonElement>("button", { name: "Undo" }).disabled;
+}
+
+async function named(dialog: string, name: string, submit: string): Promise<void> {
+  const shown = within(await screen.findByRole("dialog", { name: dialog }));
+  fireEvent.change(shown.getByRole("textbox", { name: "Name" }), { target: { value: name } });
+  fireEvent.click(shown.getByRole("button", { name: submit }));
+}
+
+async function choose(dialog: string, choice: string): Promise<void> {
+  const shown = within(await screen.findByRole("dialog", { name: dialog }));
+  fireEvent.click(shown.getByRole("button", { name: choice }));
 }
 
 function messageLine(): HTMLElement {
@@ -47,38 +85,45 @@ async function ready(): Promise<void> {
 }
 
 async function savedNames(): Promise<ReadonlyArray<string>> {
-  return (await store().list()).map(({ name: saved }) => saved);
+  return (await store.list()).map(({ name: saved }) => saved);
 }
 
 describe("App", () => {
-  it("shows the sample, not saved, until its first change saves it under its code", async () => {
+  it("opens the sample untitled, and its first Save asks for a name, offering its code", async () => {
     await ready();
-    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
-    expect(within(header()).getByText("Sample")).toBeTruthy();
-    expect(within(header()).getByRole("status").textContent).toBe("Not saved");
-    expect(within(header()).queryByRole("button")).toBeNull();
-    expect(await savedNames()).toEqual([]);
+    expect(name()).toBe(SAMPLE_NAME);
+    expect(within(header()).getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+    expect(status()).toBe("Not saved");
+    expect(tools().getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
+    expect(within(header()).getByRole("img", { name: "Unsaved changes" })).toBeTruthy();
+    fireEvent.click(tools().getByRole("button", { name: "Save" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Save profile as" }));
+    expect(dialog.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("FRBF");
+    fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(await within(header()).findByRole("button", { name: "Rename FRBF" })).toBeTruthy();
-    expect(within(header()).getByRole("status").textContent).toBe("Saved");
-    expect(messageLine().textContent).toBe("Saved as “FRBF”. Click the name to rename it.");
+    expect(status()).toBe("Saved");
     expect(await savedNames()).toEqual(["FRBF"]);
-    expect(window.localStorage.getItem(OPEN_PROFILE_KEY)).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Cove C" }));
-    await waitFor(async () => {
-      expect((await store().list())[0]?.name).toBe("FRBF");
-    });
+    expect(undoable()).toBe(true);
   });
 
   it("renames the open profile from its name in the header", async () => {
+    await keep("Cove", profileText(["cove"]));
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
-    fireEvent.click(await within(header()).findByRole("button", { name: "Rename FRBF" }));
+    fireEvent.click(within(header()).getByRole("button", { name: "Rename Cove" }));
     const field = within(header()).getByRole("textbox", { name: "Profile name" });
     fireEvent.change(field, { target: { value: "Cornice" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(await within(header()).findByRole("button", { name: "Rename Cornice" })).toBeTruthy();
     expect(await savedNames()).toEqual(["Cornice"]);
+  });
+
+  it("renames with the Rename button too", async () => {
+    await keep("Cove", profileText(["cove"]));
+    await ready();
+    fireEvent.click(tools().getByRole("button", { name: "Rename" }));
+    await named("Rename profile", "Cornice", "Rename");
+    expect(await within(header()).findByRole("button", { name: "Rename Cornice" })).toBeTruthy();
   });
 
   it("sets its theme on its own root, switches it and remembers it", async () => {
@@ -90,6 +135,7 @@ describe("App", () => {
     expect(root?.getAttribute("data-theme")).toBe("light");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
     expect(document.documentElement.dataset["theme"]).toBeUndefined();
+    await screen.findByRole("region", { name: "Profile tools" });
     unmount();
     render(<App />);
     expect(screen.getByRole("button", { name: "Dark mode" })).toBeTruthy();
@@ -97,16 +143,13 @@ describe("App", () => {
     await screen.findByRole("region", { name: "Profile tools" });
   });
 
-  it("opens the profile saved last time", async () => {
-    await store().save({
-      name: "Quirked",
-      text: '{"format": "molding-profile", "version": 3, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
-    });
+  it("opens the profile open on the last visit", async () => {
+    await keep("Quirked", profileText(["quirk", "ogee"]));
     await ready();
     expect(titles()).toEqual(["01 QUIRK Q", "02 OGEE O"]);
     expect(within(header()).getByRole("button", { name: "Rename Quirked" })).toBeTruthy();
-    expect(within(header()).getByRole("status").textContent).toBe("Saved");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Undo" }).disabled).toBe(true);
+    expect(status()).toBe("Saved");
+    expect(undoable()).toBe(false);
   });
 
   it("adds palette elements after the selection, or at the edge with nothing selected", async () => {
@@ -120,17 +163,17 @@ describe("App", () => {
 
   it("undoes and redoes with the buttons and the keyboard, but not while typing", async () => {
     await ready();
-    const sample = "FILLET and REVERSE OGEE with FILLET (FRF)";
+
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
     const changed = name();
-    expect(changed).not.toBe(sample);
+    expect(changed).not.toBe(SAMPLE_NAME);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(name()).toBe(sample);
+    expect(name()).toBe(SAMPLE_NAME);
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(name()).toBe(changed);
     fireEvent.keyDown(window, { key: "z", metaKey: true });
-    expect(name()).toBe(sample);
+    expect(name()).toBe(SAMPLE_NAME);
     fireEvent.keyDown(window, { key: "z", metaKey: true, shiftKey: true });
     expect(name()).toBe(changed);
     fireEvent.keyDown(window, { key: "a", metaKey: true });
@@ -138,17 +181,25 @@ describe("App", () => {
     expect(name()).toBe(changed);
   });
 
-  it("starts a new saved profile from a code, keeping the one before", async () => {
+  it("starts a new saved profile from a code, asking about unsaved changes first", async () => {
+    await keep("Cove", profileText(["cove"]));
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
-    await within(header()).findByRole("button", { name: "Rename FRBF" });
     fireEvent.change(screen.getByLabelText("Start from a code"), { target: { value: " QOB " } });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await choose("Unsaved changes", "Cancel");
+    expect(within(header()).getByRole("button", { name: "Rename Cove" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await choose("Unsaved changes", "Don’t save");
     expect(await within(header()).findByRole("button", { name: "Rename QOB" })).toBeTruthy();
     expect(name()).toBe("QUIRK OGEE with BEAD (QOB)");
-    expect(messageLine().textContent).toBe("Started from QOB: 3 elements at default sizes.");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Undo" }).disabled).toBe(true);
-    expect([...(await savedNames())].sort()).toEqual(["FRBF", "QOB"]);
+    expect(status()).toBe("Saved");
+    expect(undoable()).toBe(false);
+    expect([...(await savedNames())].sort()).toEqual(["Cove", "QOB"]);
+    const cove = (await store.list()).find((record) => record.name === "Cove");
+    expect(cove === undefined ? undefined : (await store.load(cove.id)).text).toBe(
+      profileText(["cove"]),
+    );
   });
 
   it("shows a code it can't read as an error until dismissed", async () => {
@@ -161,60 +212,60 @@ describe("App", () => {
     expect(messageLine().className).toBe("status level-err");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(messageLine().textContent).toBe("");
-    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
+    expect(name()).toBe(SAMPLE_NAME);
   });
 
-  it("starts a new, empty saved profile", async () => {
+  it("starts a new, empty profile under the name New asks for", async () => {
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "New" }));
-    expect(
-      await within(header()).findByRole("button", { name: "Rename New profile" }),
-    ).toBeTruthy();
+    fireEvent.click(tools().getByRole("button", { name: "New" }));
+    await named("New profile", "Blank", "Create");
+    expect(await within(header()).findByRole("button", { name: "Rename Blank" })).toBeTruthy();
     expect(name()).toBe("(empty profile) (none)");
-    expect(messageLine().textContent).toBe("Started a new profile.");
-    fireEvent.click(screen.getByRole("button", { name: "New" }));
-    expect(
-      await within(header()).findByRole("button", { name: "Rename New profile (2)" }),
-    ).toBeTruthy();
+    expect(await savedNames()).toEqual(["Blank"]);
   });
 
-  it("saves the sample as new and opens its name to type over", async () => {
+  it("saves a copy under a new name, leaving the original as last saved", async () => {
+    await keep("Cove", profileText(["cove"]));
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
-    const field = await within(header()).findByRole<HTMLInputElement>("textbox", {
-      name: "Profile name",
-    });
-    expect(field.value).toBe("FRF");
-    expect(document.activeElement).toBe(field);
-    expect(messageLine().textContent).toBe("");
-    fireEvent.change(field, { target: { value: "Cornice" } });
-    fireEvent.keyDown(field, { key: "Enter" });
-    await within(header()).findByRole("button", { name: "Rename Cornice" });
     fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
-    expect((await within(header()).findByRole<HTMLInputElement>("textbox")).value).toBe(
-      "Cornice (2)",
+    fireEvent.click(tools().getByRole("button", { name: "Save as" }));
+    await named("Save profile as", "Cove and bead", "Save");
+    expect(
+      await within(header()).findByRole("button", { name: "Rename Cove and bead" }),
+    ).toBeTruthy();
+    expect(status()).toBe("Saved");
+    expect(undoable()).toBe(true);
+    const texts = await Promise.all(
+      (await store.list()).map(async ({ id, name: saved }) => [saved, (await store.load(id)).text]),
     );
-    fireEvent.keyDown(within(header()).getByRole("textbox"), { key: "Enter" });
-    await within(header()).findByRole("button", { name: "Rename Cornice (2)" });
-    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
-    expect((await within(header()).findByRole<HTMLInputElement>("textbox")).value).toBe(
-      "Cornice (3)",
-    );
-    expect([...(await savedNames())].sort()).toEqual(["Cornice", "Cornice (2)", "Cornice (3)"]);
+    expect(texts.map(([saved]) => saved)).toEqual(["Cove and bead", "Cove"]);
+    expect(texts[1]?.[1]).not.toContain("BEAD");
   });
 
-  it("leaves the name as it was when Save as new can't save", async () => {
+  it("deletes the open profile and goes back to the sample, untitled", async () => {
+    await keep("Cove", profileText(["cove"]));
     await ready();
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
-    await waitFor(() => {
-      expect(messageLine().textContent).toMatch(/storage is full/);
-    });
-    expect(within(header()).getByText("Sample")).toBeTruthy();
-    expect(within(header()).queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
+    fireEvent.click(tools().getByRole("button", { name: "Delete" }));
+    await choose("Delete profile", "Delete");
+    await choose("Unsaved changes", "Don’t save");
+    expect(await within(header()).findByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+    expect(name()).toBe(SAMPLE_NAME);
+    expect(undoable()).toBe(false);
+    expect(await savedNames()).toEqual([]);
+  });
+
+  it("opens a saved profile from Open, starting its history afresh", async () => {
+    await store.save({ name: "Quirked", text: profileText(["quirk", "ogee"]) });
+    await keep("Cove", profileText(["cove"]));
+    await ready();
+    fireEvent.click(tools().getByRole("button", { name: "Open" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Open profile" }));
+    expect(await dialog.findByRole("button", { name: "Open “Cove”" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Open “Quirked”" }));
+    expect(await within(header()).findByRole("button", { name: "Rename Quirked" })).toBeTruthy();
+    expect(titles()).toEqual(["01 QUIRK Q", "02 OGEE O"]);
+    expect(undoable()).toBe(false);
   });
 
   it("shows storage that is full as an error", async () => {
@@ -222,23 +273,12 @@ describe("App", () => {
     vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
     });
-    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
+    fireEvent.click(tools().getByRole("button", { name: "Save as" }));
+    await named("Save profile as", "Cornice", "Save");
     await waitFor(() => {
-      expect(messageLine().textContent).toMatch(/storage is full/);
+      expect(tools().getByRole("alert").textContent).toMatch(/storage is full/);
     });
-    expect(messageLine().className).toBe("status level-err");
-    expect(within(header()).getByRole("status").textContent).toBe("Not saved");
-  });
-
-  it("lists the saved profiles under My profiles", async () => {
-    await store().save({
-      name: "Cove",
-      text: '{"format": "molding-profile", "version": 3, "elements": [{"type": "cove"}]}',
-    });
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "My profiles" }));
-    const dialog = screen.getByRole("dialog", { name: "My profiles" });
-    expect(await within(dialog).findByRole("button", { name: "Opened" })).toBeTruthy();
+    expect(status()).toBe("Not saved");
   });
 
   it("deselects with Escape, except while typing", async () => {
@@ -268,7 +308,7 @@ describe("App", () => {
     fireEvent.keyDown(help, { key: "Delete" });
     fireEvent.keyDown(help, { key: "Escape" });
     fireEvent.pointerDown(help, { button: 0 });
-    expect(name()).toBe("FILLET and REVERSE OGEE with FILLET (FRF)");
+    expect(name()).toBe(SAMPLE_NAME);
     expect(document.querySelector(".card.selected")).not.toBeNull();
   });
 
@@ -306,15 +346,15 @@ describe("App", () => {
   });
 
   it("adds palette elements to the side of the selected element", async () => {
-    await store().save({
-      name: "Strip",
-      text: JSON.stringify({
+    await keep(
+      "Strip",
+      JSON.stringify({
         format: "molding-profile",
         version: 3,
         elements: [{ type: "fillet" }],
         right: { mirror: false, elements: [{ type: "cove" }] },
       }),
-    });
+    );
     await ready();
     const right = screen.getByRole("region", { name: /Right side/ });
     fireEvent.click(within(right).getByRole("article", { name: "01 COVE C" }));

@@ -25,6 +25,13 @@ describe("describeProfile", () => {
     expect(sample.json).toContain('"withSteps": "FRF"');
   });
 
+  it("describes each profile object once", () => {
+    const sample = describeProfile(SAMPLE);
+    expect(describeProfile(SAMPLE)).toBe(sample);
+    expect(describeProfile({ ...SAMPLE })).not.toBe(sample);
+    expect(describeProfile({ ...SAMPLE })).toEqual(sample);
+  });
+
   it("names a profile with nothing to code New profile", () => {
     expect(UNCODED_NAME).toBe("New profile");
     expect(describeProfile({ els: [], right: ONE_SIDED }).defaultName).toBe(UNCODED_NAME);

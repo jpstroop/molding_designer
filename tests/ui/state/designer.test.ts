@@ -47,6 +47,18 @@ describe("open", () => {
     const empty = designerReducer(changed, { type: "open", profile: { els: [], right } });
     expect(empty.selected).toBeUndefined();
   });
+
+  it("keeps the selection when the profile shown opens again, starting its history afresh", () => {
+    const edited = run({ type: "zoom", ppi: 96 }, { type: "select", id: 3 });
+    const reopened = designerReducer(edited, { type: "open", profile: SAMPLE });
+    expect(reopened.selected).toBe(3);
+    const mirrored = { ...ONE_SIDED, mirror: true };
+    const other = designerReducer(edited, {
+      type: "open",
+      profile: { els: START, right: mirrored },
+    });
+    expect(other.selected).toBe(START[0]?.id);
+  });
 });
 
 describe("sequence actions", () => {

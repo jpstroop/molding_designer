@@ -79,7 +79,7 @@ export const START: ReadonlyArray<Element> = createElements([
   { type: "fillet", w: 0.1875, step: -0.0625 },
 ]);
 
-/** The sample shown until a saved profile opens or the sample is first changed. */
+/** The sample, shown untitled when there is no profile to reopen. */
 export const SAMPLE: ProfileSides = { els: START, right: ONE_SIDED };
 
 /** The starting state: the sample, with its middle element selected. */
@@ -149,13 +149,20 @@ function groupOf(action: DesignerAction): string | undefined {
 
 /**
  * Applies an action to the designer's state. Changes to the profile are recorded for undo; the
- * view and the selection are not. Opening a profile selects its first element and starts its
- * history afresh.
+ * view and the selection are not. Opening a profile starts its history afresh and selects its
+ * first element, unless it is the profile already shown.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "open") {
     const { els, right } = action.profile;
-    return { ...state, els, right, selected: els[0]?.id, history: EMPTY_HISTORY };
+    const shown = els === state.els && right === state.right;
+    return {
+      ...state,
+      els,
+      right,
+      selected: shown ? state.selected : els[0]?.id,
+      history: EMPTY_HISTORY,
+    };
   }
   if (action.type === "undo") return restore(state, undo(state.history, snapshotOf(state)));
   if (action.type === "redo") return restore(state, redo(state.history, snapshotOf(state)));
