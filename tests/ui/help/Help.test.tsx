@@ -22,6 +22,11 @@ describe("Help", () => {
     expect(
       screen.getByText("Your profiles save in this browser as you work. There’s no Save button."),
     ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Save as new saves a copy under a new name and opens it, leaving the one you had as it was.",
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(dialog().open).toBe(false);
   });

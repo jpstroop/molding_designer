@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
 
 function setup(canUndo = true, canRedo = false) {
-  const handlers = { dispatch: vi.fn(), onNew: vi.fn(), onSeed: vi.fn() };
+  const handlers = { dispatch: vi.fn(), onNew: vi.fn(), onSaveAsNew: vi.fn(), onSeed: vi.fn() };
   render(<ProfileTools canUndo={canUndo} canRedo={canRedo} {...handlers} />);
   return handlers;
 }
@@ -21,23 +21,29 @@ describe("ProfileTools", () => {
     expect(onSeed).toHaveBeenCalledWith("QOB");
   });
 
-  it("puts New and Start first, then undo and redo", () => {
+  it("puts New, Save as new and Start first, then undo and redo", () => {
     setup();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "New",
+      "Save as new",
       "Start",
       "Undo",
       "Redo",
     ]);
     expect(screen.getByRole("button", { name: "New" }).title).toBe("Start a new, empty profile");
+    expect(screen.getByRole("button", { name: "Save as new" }).title).toBe(
+      "Save a copy under a new name and open it",
+    );
   });
 
-  it("undoes and starts a new profile, and disables what can't be done", () => {
-    const { dispatch, onNew } = setup();
+  it("undoes, starts a new profile and saves as new, and disables what can't be done", () => {
+    const { dispatch, onNew, onSaveAsNew } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "undo" });
     fireEvent.click(screen.getByRole("button", { name: "New" }));
     expect(onNew).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Save as new" }));
+    expect(onSaveAsNew).toHaveBeenCalledOnce();
     const redo = screen.getByRole("button", { name: "Redo" });
     expect(redo.hasAttribute("disabled")).toBe(true);
     fireEvent.click(redo);

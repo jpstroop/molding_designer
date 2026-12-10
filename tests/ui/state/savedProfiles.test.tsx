@@ -341,6 +341,43 @@ describe("useSavedProfiles", () => {
     expect(result.current.saved.name).toBeUndefined();
   });
 
+  it("saves what is open as a new profile, leaving the one before as last saved", async () => {
+    const { store, opens } = setUp();
+    const one = await store.save({ name: "Box", text: textOf(small) });
+    const { result, reports } = await ready(store, opens);
+    act(() => {
+      result.current.setProfile(other);
+    });
+    await act(async () => {
+      await expect(result.current.saved.saveAsNew()).resolves.toBe(true);
+    });
+    expect(result.current.saved.name).toBe("Box (2)");
+    const copy = result.current.saved.openId ?? "";
+    expect(copy).not.toBe(one.id);
+    expect(opens.getItem(OPEN_PROFILE_KEY)).toBe(copy);
+    expect(reports).toEqual([]);
+    await expect(store.load(one.id)).resolves.toBe(textOf(small));
+    await expect(store.load(copy)).resolves.toBe(textOf(other));
+    act(() => {
+      result.current.setProfile(large);
+    });
+    flush();
+    await waitFor(async () => {
+      await expect(store.load(copy)).resolves.toBe(textOf(large));
+    });
+    await expect(store.load(one.id)).resolves.toBe(textOf(small));
+  });
+
+  it("saves the sample as new under the name it is first saved under", async () => {
+    const { store, opens } = setUp();
+    const { result } = await ready(store, opens);
+    await act(async () => {
+      await expect(result.current.saved.saveAsNew()).resolves.toBe(true);
+    });
+    expect(result.current.saved.name).toBe(describeProfile(SAMPLE).defaultName);
+    expect(result.current.profile).toBe(SAMPLE);
+  });
+
   it("names a sample once it is first saved", async () => {
     const { store, opens } = setUp();
     const { result } = await ready(store, opens);

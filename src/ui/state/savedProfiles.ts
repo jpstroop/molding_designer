@@ -61,6 +61,12 @@ export interface SavedProfiles extends Library {
   readonly open: (listing: ProfileListing) => Promise<void>;
   /** Renames a saved profile, numbering the name if another profile has it. */
   readonly rename: (id: string, name: string) => Promise<void>;
+  /**
+   * Saves what is open as a new profile under the open one's name, or the sample's default name,
+   * numbered as names are, and opens it, leaving the one open before as last saved. Resolves to
+   * whether it was saved.
+   */
+  readonly saveAsNew: () => Promise<boolean>;
   /** Renames the open profile as {@link SavedProfiles.rename} does; the sample has no name. */
   readonly renameOpen: (name: string) => Promise<void>;
   /**
@@ -110,10 +116,12 @@ export function useSavedProfiles({
   };
   const [saver] = useState(() => {
     const made = autoSave(store, {
-      created: ({ id, name }) => {
+      created: ({ id, name }, copied) => {
         openId.current = id;
         dispatch({ type: "opened", id, name });
-        report({ text: `Saved as “${name}”. Click the name to rename it.`, error: false });
+        if (!copied) {
+          report({ text: `Saved as “${name}”. Click the name to rename it.`, error: false });
+        }
         remember(id);
       },
       status: (saving) => {
@@ -262,6 +270,7 @@ export function useSavedProfiles({
       }
     },
     rename,
+    saveAsNew: () => saver.copy(json, library.name ?? defaultName),
     renameOpen: (name) =>
       openId.current === undefined ? Promise.resolve() : rename(openId.current, name),
     remove: (id) =>

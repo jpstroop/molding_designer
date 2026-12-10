@@ -133,7 +133,7 @@ test("opens, renames and deletes saved profiles", async ({ page }) => {
 
 test("starts new profiles with New and from a code, keeping the one before", async ({ page }) => {
   await start(page);
-  await page.getByRole("button", { name: "New" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
   await expect(page.getByRole("button", { name: "Rename New profile" })).toBeVisible();
   await page.getByLabel("Start from a code").fill("QOB");
   await page.getByRole("button", { name: "Start" }).click();
@@ -206,4 +206,39 @@ test("opens a backup in a browser with nothing saved", async ({ page, browser })
   await expect(fresh.getByRole("button", { name: "Rename cornice" })).toBeVisible();
   await expect(code(fresh)).toHaveText("(QOB)");
   await context.close();
+});
+
+test("saves a copy as new, leaving the original as it was", async ({ page }) => {
+  await start(page);
+  const header = page.locator(".header-title");
+  await page.getByRole("button", { name: "Save as new" }).click();
+  const field = header.getByRole("textbox", { name: "Profile name" });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("FRF");
+  await expect(page.locator("p.status")).toHaveText("");
+  await field.pressSequentially("Crown");
+  await field.press("Enter");
+  await expect(header.getByRole("button", { name: "Rename Crown" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Save as new" }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Crown (2)");
+  await field.press("Enter");
+  await expect(header.getByRole("button", { name: "Rename Crown (2)" })).toBeVisible();
+  await page.getByRole("button", { name: "Bead B" }).click();
+  await expect(code(page)).toHaveText("(FRBF)");
+  await expect(header.getByRole("status")).toHaveText("Saved");
+  await page.getByRole("button", { name: "Save as new" }).click();
+  await expect(field).toHaveValue("Crown (3)");
+  await field.press("Escape");
+  await expect(header.getByRole("button", { name: "Rename Crown (3)" })).toBeVisible();
+
+  await myProfiles(page);
+  await expect(profilesDialog(page).getByRole("listitem")).toHaveCount(3);
+  await expect(row(page, "Crown \\(3\\)")).toHaveAttribute("aria-current", "true");
+  await row(page, "Crown").getByRole("button", { name: "Open" }).click();
+  await expect(code(page)).toHaveText("(FRF)");
+  await page.reload();
+  await expect(header.getByRole("button", { name: "Rename Crown" })).toBeVisible();
+  await expect(code(page)).toHaveText("(FRF)");
 });

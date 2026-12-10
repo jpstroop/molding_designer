@@ -48,6 +48,7 @@ export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
   const [store] = useState(() => localProfileStore(window.localStorage));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
+  const [copies, setCopies] = useState(0);
   const drag = useRef<DragSource | undefined>(undefined);
   const { els, right, selected, message } = state;
 
@@ -150,6 +151,8 @@ export function App(): JSX.Element {
           <h1>Molding Profile Designer</h1>
           {profiles.ready && (
             <ProfileName
+              key={copies}
+              startRenaming={copies > 0}
               name={profiles.name}
               saving={profiles.saving}
               onRename={(name) => {
@@ -178,6 +181,11 @@ export function App(): JSX.Element {
             dispatch={dispatch}
             onNew={() => {
               start({ els: [], right: ONE_SIDED }, "Started a new profile.");
+            }}
+            onSaveAsNew={() => {
+              void profiles.saveAsNew().then((saved) => {
+                if (saved) setCopies((count) => count + 1);
+              });
             }}
             onSeed={seed}
           />

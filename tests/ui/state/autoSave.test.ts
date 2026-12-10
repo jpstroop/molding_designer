@@ -19,11 +19,11 @@ const NAME = "FRF";
 function setUp() {
   const storage = memoryStorage();
   const store = localProfileStore(storage, fixedClock());
-  const created: Array<ProfileListing> = [];
+  const created: Array<ProfileListing & { readonly copied: boolean }> = [];
   const settled: Array<StoreError | undefined> = [];
   const statuses: Array<SaveStatus> = [];
   const saver = autoSave(store, {
-    created: (summary) => created.push(summary),
+    created: (summary, copied) => created.push({ ...summary, copied }),
     settled: (problem) => settled.push(problem),
     status: (status) => statuses.push(status),
   });
@@ -50,7 +50,7 @@ describe("autoSave", () => {
     await vi.advanceTimersByTimeAsync(1);
     const list = await store.list();
     expect(list.map(({ name }) => name)).toEqual([NAME]);
-    expect(created).toEqual(list);
+    expect(created).toEqual(list.map((listing) => ({ ...listing, copied: false })));
     expect(settled).toEqual([undefined]);
     await expect(store.load("id-1")).resolves.toBe("b");
     saver.change("c", NAME);
@@ -127,6 +127,67 @@ describe("autoSave", () => {
     await saver.flush();
     expect(settled.at(-1)).toBeUndefined();
     expect(await store.list()).toHaveLength(1);
+  });
+
+  it("copies the open profile under a numbered name, leaving the original as last saved", async () => {
+    const { store, saver, created, statuses } = setUp();
+    const first = await store.save({ name: "Box", text: "1" });
+    saver.follow(first.id, "Box", "1");
+    saver.change("1b", NAME);
+    await expect(saver.copy("1b", "Box")).resolves.toBe(true);
+    expect(statuses).toEqual(["saving", "saved"]);
+    await expect(store.load(first.id)).resolves.toBe("1");
+    expect(created.map(({ name }) => name)).toEqual(["Box (2)"]);
+    const [copy] = created;
+    saver.change("1c", NAME);
+    await saver.flush();
+    await expect(store.load(copy?.id ?? "")).resolves.toBe("1c");
+    await expect(store.load(first.id)).resolves.toBe("1");
+    await expect(saver.copy("1c", "Box")).resolves.toBe(true);
+    expect(statuses).toEqual(["saving", "saved", "saving", "saved", "saving", "saved"]);
+    expect(created.map(({ name, copied }) => [name, copied])).toEqual([
+      ["Box (2)", true],
+      ["Box (3)", true],
+    ]);
+  });
+
+  it("saves a profile not yet saved under the name it is given", async () => {
+    const { store, saver, created } = setUp();
+    saver.follow(undefined, "", "start");
+    await expect(saver.copy("start", NAME)).resolves.toBe(true);
+    expect(created.map(({ name }) => name)).toEqual([NAME]);
+    await expect(store.load(created[0]?.id ?? "")).resolves.toBe("start");
+  });
+
+  it("goes back to the profile open before when a copy fails", async () => {
+    const { storage, store, saver, created, statuses } = setUp();
+    const first = await store.save({ name: "Box", text: "1" });
+    saver.follow(first.id, "Box", "1");
+    storage.refuse("QuotaExceededError");
+    await expect(saver.copy("1b", "Box")).resolves.toBe(false);
+    expect(statuses).toEqual(["saving", "failed"]);
+    storage.refuse(undefined);
+    saver.change("1c", NAME);
+    await saver.flush();
+    expect(created).toEqual([]);
+    await expect(store.load(first.id)).resolves.toBe("1c");
+    expect(await store.list()).toHaveLength(1);
+  });
+
+  it("keeps a profile opened while a failed copy was saving", async () => {
+    const { storage, store, saver } = setUp();
+    const first = await store.save({ name: "Box", text: "1" });
+    const second = await store.save({ name: "Lid", text: "2" });
+    saver.follow(first.id, "Box", "1");
+    storage.refuse("QuotaExceededError");
+    const copied = saver.copy("1b", "Box");
+    saver.follow(second.id, "Lid", "2");
+    await expect(copied).resolves.toBe(false);
+    storage.refuse(undefined);
+    saver.change("2b", NAME);
+    await saver.flush();
+    await expect(store.load(second.id)).resolves.toBe("2b");
+    await expect(store.load(first.id)).resolves.toBe("1");
   });
 
   it("lets any other error through", async () => {
