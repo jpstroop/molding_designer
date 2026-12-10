@@ -56,5 +56,8 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "dtaw-storage": "github:jpstroop/dtaw-storage#v0.2.0"
   }
 }
