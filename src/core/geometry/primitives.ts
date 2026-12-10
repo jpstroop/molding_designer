@@ -121,8 +121,9 @@ export function mirrorRun(run: ReadonlyArray<Primitive>): ReadonlyArray<Primitiv
   if (last === undefined) return run;
   const [w, ye] = endPoint(last);
   return [...run].reverse().map((p): Primitive => {
-    if (p.kind === "line")
+    if (p.kind === "line") {
       return line([w - p.to[0], p.to[1] - ye], [w - p.from[0], p.from[1] - ye]);
+    }
     return arc(w - p.cx, p.cy - ye, p.rx, p.ry, Math.PI - p.t1, Math.PI - p.t0);
   });
 }

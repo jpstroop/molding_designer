@@ -47,7 +47,7 @@ async function open(page: Page): Promise<void> {
   await expect(openDialog(page)).toBeVisible();
 }
 
-async function name(page: Page, dialog: string, value: string, submit: string): Promise<void> {
+async function enterName(page: Page, dialog: string, value: string, submit: string): Promise<void> {
   const shown = page.getByRole("dialog", { name: dialog });
   await shown.getByRole("textbox", { name: "Name" }).fill(value);
   await shown.getByRole("button", { name: submit }).click();
@@ -177,7 +177,7 @@ test("starts new profiles with New and from a code, asking before losing changes
 }) => {
   await start(page);
   await tool(page, "New").click();
-  await name(page, "New profile", "Blank", "Create");
+  await enterName(page, "New profile", "Blank", "Create");
   await expect(header(page).getByRole("button", { name: "Rename Blank" })).toBeVisible();
   await expect(code(page)).toHaveText("(none)");
 
@@ -196,7 +196,7 @@ test("starts new profiles with New and from a code, asking before losing changes
   await expect(code(page)).toHaveText(changed);
   await tool(page, "New").click();
   await unsaved.getByRole("button", { name: "Save", exact: true }).click();
-  await name(page, "New profile", "Second", "Create");
+  await enterName(page, "New profile", "Second", "Create");
   await expect(header(page).getByRole("button", { name: "Rename Second" })).toBeVisible();
   await open(page);
   await expect(openDialog(page).getByRole("listitem")).toHaveCount(3);
@@ -207,7 +207,7 @@ test("starts new profiles with New and from a code, asking before losing changes
 test("saves a copy under a new name, leaving the original as last saved", async ({ page }) => {
   await start(page);
   await tool(page, "Save as").click();
-  await name(page, "Save profile as", "Crown", "Save");
+  await enterName(page, "Save profile as", "Crown", "Save");
   await expect(header(page).getByRole("button", { name: "Rename Crown" })).toBeVisible();
 
   await page.getByRole("button", { name: "Bead B" }).click();
@@ -216,7 +216,7 @@ test("saves a copy under a new name, leaving the original as last saved", async 
   await expect(
     page.getByRole("dialog", { name: "Save profile as" }).getByRole("textbox", { name: "Name" }),
   ).toHaveValue("Crown");
-  await name(page, "Save profile as", "Crown beaded", "Save");
+  await enterName(page, "Save profile as", "Crown beaded", "Save");
   await expect(header(page).getByRole("button", { name: "Rename Crown beaded" })).toBeVisible();
   await expect(header(page).getByRole("status")).toHaveText("Saved");
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();

@@ -37,6 +37,40 @@ function Walls({ f, profile }: { f: Frame; profile: Profile }): JSX.Element {
   );
 }
 
+function GridMarks({
+  lines,
+  labels,
+}: {
+  lines: ReadonlyArray<GridLine>;
+  labels: ReadonlyArray<GridLabel>;
+}): JSX.Element {
+  return (
+    <>
+      {lines.map((l) => (
+        <line
+          key={`${l.x1} ${l.y1} ${l.x2} ${l.y2}`}
+          className={l.weight}
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+        />
+      ))}
+      {labels.map((l) => (
+        <text
+          key={`${l.anchor} ${l.x} ${l.y}`}
+          className="glab"
+          x={l.x}
+          y={l.y}
+          textAnchor={l.anchor}
+        >
+          {l.text}
+        </text>
+      ))}
+    </>
+  );
+}
+
 function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | null {
   if (profile.chord <= MIN_CHORD) return null;
   const [c0x, c0y] = toScreen(f, profile.start);
@@ -99,27 +133,7 @@ export function Board({
   ].join(" ");
   return (
     <>
-      {lines.map((l) => (
-        <line
-          key={`${l.x1} ${l.y1} ${l.x2} ${l.y2}`}
-          className={l.weight}
-          x1={l.x1}
-          y1={l.y1}
-          x2={l.x2}
-          y2={l.y2}
-        />
-      ))}
-      {labels.map((l) => (
-        <text
-          key={`${l.anchor} ${l.x} ${l.y}`}
-          className="glab"
-          x={l.x}
-          y={l.y}
-          textAnchor={l.anchor}
-        >
-          {l.text}
-        </text>
-      ))}
+      <GridMarks lines={lines} labels={labels} />
       {!empty && <path className="uncut" d={polylineData(f, uncut)} />}
       <path className="wood" d={wood} />
       <path className="edge" d={polylineData(f, [[start[0], base], start])} />

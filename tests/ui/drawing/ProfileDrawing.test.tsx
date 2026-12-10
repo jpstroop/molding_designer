@@ -68,7 +68,7 @@ function setup(o: Options = {}): Props & {
     ...p,
     svg,
     hits: () => [...svg.querySelectorAll<SVGPathElement>("path.hit")],
-    rerender: (next) => {
+    rerender: (next): void => {
       rerender(<ProfileDrawing {...next} />);
     },
   };

@@ -5,8 +5,7 @@
     "declaration": true,
     "emitDeclarationOnly": true,
     "outDir": "lib/types",
-    "rootDir": "src",
-    "types": ["vite/client"]
+    "rootDir": "src"
   },
   "include": ["src"],
   "exclude": ["src/main.tsx"]

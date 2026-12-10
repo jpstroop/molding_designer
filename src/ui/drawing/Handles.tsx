@@ -55,8 +55,9 @@ function name(g: HandleGrip): string {
 }
 
 function title(g: HandleGrip): string {
-  if (g.sx !== 0 && g.sy !== 0)
+  if (g.sx !== 0 && g.sy !== 0) {
     return "Drag out to enlarge or in to shrink, keeping the proportions";
+  }
   const what = g.sx !== 0 ? "width" : "height";
   return `Drag out or in to change the ${what}; hold Shift or ⌘ to keep the proportions`;
 }

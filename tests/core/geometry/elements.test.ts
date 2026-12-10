@@ -32,8 +32,9 @@ function every(): ReadonlyArray<Element> {
   const out: Array<Element> = [];
   for (const type of ELEMENT_TYPES) {
     for (const mod of ["", ...allowedModifiers(type)] as const) {
-      for (const w of GRID)
+      for (const w of GRID) {
         for (const h of GRID) out.push(createElement({ type, mod, w, h, r: h / 2 }, 1));
+      }
     }
   }
   return out;

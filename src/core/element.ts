@@ -51,7 +51,7 @@ export const ELEMENT_TYPES: ReadonlyArray<ElementType> = [
   "gothicBead",
 ];
 
-// Whelan p. 405: the letters.
+/** Each element type's name, label, code letter (Whelan p. 405) and default parameters. */
 export const TYPE_INFO: Readonly<Record<ElementType, ElementTypeInfo>> = {
   bevel: { name: "BEVEL", label: "Bevel", code: "L", defaults: { w: 0.25, h: 0.25 } },
   fillet: { name: "FILLET", label: "Fillet", code: "F", defaults: { w: 0.125 } },
@@ -78,7 +78,7 @@ export const TYPE_INFO: Readonly<Record<ElementType, ElementTypeInfo>> = {
   },
 };
 
-// Whelan p. 405: modifier letters, in the order they precede the element letter.
+/** The modifier letters, which precede the element letter in this order (Whelan p. 405). */
 export const MODIFIER_CODE: Readonly<Record<NameModifier, string>> = {
   raised: "r",
   dropped: "d",

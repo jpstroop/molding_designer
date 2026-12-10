@@ -3,6 +3,8 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
+import type { BoundFunctions } from "@testing-library/react";
+import type { queries } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -31,8 +33,8 @@ const SAMPLE_NAME = "FILLET and REVERSE OGEE with FILLET (FRF)";
 
 const store = browserStore(localStorageArea, PROFILE_APP);
 
-async function keep(name: string, text: string): Promise<void> {
-  const record = await store.save({ name, text });
+async function keep(saved: string, text: string): Promise<void> {
+  const record = await store.save({ name: saved, text });
   browserPreferences(localStorageArea, PROFILE_APP).setOpenId(record.id);
 }
 
@@ -50,7 +52,7 @@ function header(): HTMLElement {
   return found;
 }
 
-function tools() {
+function tools(): BoundFunctions<typeof queries> {
   return within(screen.getByRole("region", { name: "Profile tools" }));
 }
 
@@ -62,9 +64,9 @@ function undoable(): boolean {
   return !screen.getByRole<HTMLButtonElement>("button", { name: "Undo" }).disabled;
 }
 
-async function named(dialog: string, name: string, submit: string): Promise<void> {
+async function named(dialog: string, value: string, submit: string): Promise<void> {
   const shown = within(await screen.findByRole("dialog", { name: dialog }));
-  fireEvent.change(shown.getByRole("textbox", { name: "Name" }), { target: { value: name } });
+  fireEvent.change(shown.getByRole("textbox", { name: "Name" }), { target: { value } });
   fireEvent.click(shown.getByRole("button", { name: submit }));
 }
 

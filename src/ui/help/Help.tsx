@@ -39,71 +39,79 @@ export function Help(): JSX.Element {
               Close
             </button>
           </header>
-          <h3>Editing</h3>
-          <ul>
-            <li>
-              Add an element by dragging it onto the profile or the sequence, or by clicking it in
-              the palette, which puts it after the selected element.
-            </li>
-            <li>Drag an element sideways to move it along its side of the profile.</li>
-            <li>Drag an element up or down to raise or drop it.</li>
-            <li>
-              The selected element has handles on the sides that move as it grows. Drag one out to
-              enlarge it or in to shrink it. Dragging the corner keeps its proportions, as does
-              holding Shift or ⌘ while dragging a side.
-            </li>
-            <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
-            <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>
-            <li>
-              On a two-sided profile, drops right of the middle go to the right side. Drop a
-              symmetrical element (fillet, bead, astragal, flute or gothic bead) on the center line
-              to make it the center element.
-            </li>
-            <li>A mirrored right side is edited through the left.</li>
-          </ul>
-          <h3>Reading the drawing</h3>
-          <ul>
-            <li>
-              Dots: where one element ends and the next begins, so an astragal’s fillets show as
-              part of it.
-            </li>
-            <li>Purple dashed: the chord from the board edge to the face.</li>
-            <li>Plain dashed: the board face.</li>
-            <li>Dotted: the center line of a two-sided profile.</li>
-            <li>
-              Faint dashed: the corner the cut removed. The dot marks 0,0, where the board edge
-              meets the face, which the grid counts from.
-            </li>
-          </ul>
-          <h3>Your profiles</h3>
-          <ul>
-            <li>
-              The file actions are in the profile tools. Save saves your changes to the open
-              profile. A dot beside the name means there are changes not yet saved, and New, Open,
-              Delete and Start from a code ask before losing them.
-            </li>
-            <li>Turn on Autosave to save changes as you work, with no need to press Save.</li>
-            <li>
-              New asks for a name and starts an empty profile. A profile not yet saved is
-              “Untitled”; its first Save asks for a name, offering its code.
-            </li>
-            <li>
-              Save as saves a copy of the profile under a new name and opens it. The original keeps
-              what it had when you last saved it.
-            </li>
-            <li>Click the profile’s name, or use Rename, to rename it.</li>
-            <li>
-              Open lists your saved profiles, to open, download or delete one. Delete in the profile
-              tools deletes the open profile and goes back to the sample, untitled.
-            </li>
-            <li>
-              Profiles stay on this device and browser. In Open, use Back up to keep a copy of them
-              all in one file or move them to another computer, Restore… to bring them back, and
-              Open file… to open a profile file.
-            </li>
-          </ul>
+          <HelpText />
         </div>
       </dialog>
+    </>
+  );
+}
+
+function HelpText(): JSX.Element {
+  return (
+    <>
+      <h3>Editing</h3>
+      <ul>
+        <li>
+          Add an element by dragging it onto the profile or the sequence, or by clicking it in the
+          palette, which puts it after the selected element.
+        </li>
+        <li>Drag an element sideways to move it along its side of the profile.</li>
+        <li>Drag an element up or down to raise or drop it.</li>
+        <li>
+          The selected element has handles on the sides that move as it grows. Drag one out to
+          enlarge it or in to shrink it. Dragging the corner keeps its proportions, as does holding
+          Shift or ⌘ while dragging a side.
+        </li>
+        <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
+        <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>
+        <li>
+          On a two-sided profile, drops right of the middle go to the right side. Drop a symmetrical
+          element (fillet, bead, astragal, flute or gothic bead) on the center line to make it the
+          center element.
+        </li>
+        <li>A mirrored right side is edited through the left.</li>
+      </ul>
+      <h3>Reading the drawing</h3>
+      <ul>
+        <li>
+          Dots: where one element ends and the next begins, so an astragal’s fillets show as part of
+          it.
+        </li>
+        <li>Purple dashed: the chord from the board edge to the face.</li>
+        <li>Plain dashed: the board face.</li>
+        <li>Dotted: the center line of a two-sided profile.</li>
+        <li>
+          Faint dashed: the corner the cut removed. The dot marks 0,0, where the board edge meets
+          the face, which the grid counts from.
+        </li>
+      </ul>
+      <h3>Your profiles</h3>
+      <ul>
+        <li>
+          The file actions are in the profile tools. Save saves your changes to the open profile. A
+          dot beside the name means there are changes not yet saved, and New, Open, Delete and Start
+          from a code ask before losing them.
+        </li>
+        <li>Turn on Autosave to save changes as you work, with no need to press Save.</li>
+        <li>
+          New asks for a name and starts an empty profile. A profile not yet saved is “Untitled”;
+          its first Save asks for a name, offering its code.
+        </li>
+        <li>
+          Save as saves a copy of the profile under a new name and opens it. The original keeps what
+          it had when you last saved it.
+        </li>
+        <li>Click the profile’s name, or use Rename, to rename it.</li>
+        <li>
+          Open lists your saved profiles, to open, download or delete one. Delete in the profile
+          tools deletes the open profile and goes back to the sample, untitled.
+        </li>
+        <li>
+          Profiles stay on this device and browser. In Open, use Back up to keep a copy of them all
+          in one file or move them to another computer, Restore… to bring them back, and Open file…
+          to open a profile file.
+        </li>
+      </ul>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useCallback } from "react";
 import { useEffect } from "react";
 import { useMemo } from "react";
 import { useReducer } from "react";
@@ -47,6 +48,9 @@ import { keepsSelection } from "./state/keepsSelection";
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
+  const dismissMessage = useCallback(() => {
+    dispatch({ type: "message", message: undefined });
+  }, []);
   const drag = useRef<DragSource | undefined>(undefined);
   const { els, right, selected, message } = state;
 
@@ -76,16 +80,16 @@ export function App(): JSX.Element {
 
   const code = title.codes.withSteps;
   useEffect(() => {
-    const title = document.title;
+    const original = document.title;
     const before = (): void => {
       document.title = printTitle(code);
     };
     const after = (): void => {
-      document.title = title;
+      document.title = original;
     };
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
-    return () => {
+    return (): void => {
       window.removeEventListener("beforeprint", before);
       window.removeEventListener("afterprint", after);
     };
@@ -110,7 +114,7 @@ export function App(): JSX.Element {
       dispatch(action);
     };
     window.addEventListener("keydown", onKey);
-    return () => {
+    return (): void => {
       window.removeEventListener("keydown", onKey);
     };
   }, []);
@@ -217,12 +221,7 @@ export function App(): JSX.Element {
           />
         </>
       )}
-      <MessageBar
-        message={message}
-        onDismiss={() => {
-          dispatch({ type: "message", message: undefined });
-        }}
-      />
+      <MessageBar message={message} onDismiss={dismissMessage} />
     </div>
   );
 }

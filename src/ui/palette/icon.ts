@@ -4,8 +4,9 @@ import { elementShape } from "../../core/geometry/elements";
 import { bounds } from "../../core/geometry/primitives";
 import { pathData } from "../../core/geometry/svgPath";
 
-/** The icon box, in viewBox units. */
+/** The icon box's width, in viewBox units. */
 export const ICON_WIDTH = 56;
+/** The icon box's height, in viewBox units. */
 export const ICON_HEIGHT = 28;
 
 /** Path data for a palette icon: the type's default shape, fitted to a 56 × 28 box. */

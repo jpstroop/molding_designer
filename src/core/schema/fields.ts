@@ -61,8 +61,9 @@ export function readNumber(item: JSONObject, key: string, where: string): number
 export function readBoolean(obj: JSONObject, key: string, where: string): boolean | undefined {
   const v = obj[key];
   if (v === undefined) return undefined;
-  if (typeof v !== "boolean")
+  if (typeof v !== "boolean") {
     throw new DocumentError(`${where}: "${key}" should be true or false.`);
+  }
   return v;
 }
 
