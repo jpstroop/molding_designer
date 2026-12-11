@@ -5,9 +5,8 @@ import { bounds } from "../../core/geometry/primitives";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
+import { SIXTEENTH } from "../../core/units";
 import { elementSpans } from "./insertion";
-
-const GROW = 1 / 16;
 
 interface ScreenBox {
   readonly y0: number;
@@ -62,7 +61,7 @@ export function growsDown(
     k,
   );
   const tall = boxOf(
-    grown(els, right, place, k, (e) => ({ ...e, h: e.h + GROW })),
+    grown(els, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH })),
     place,
     k,
   );

@@ -5,8 +5,7 @@ import { ELEMENT_TYPES } from "../../core/element";
 import { TYPE_INFO } from "../../core/element";
 import type { DragSource } from "../drag";
 import { GripIcon } from "../GripIcon";
-import { ICON_HEIGHT } from "./icon";
-import { ICON_WIDTH } from "./icon";
+import { ICON_LAYOUT } from "./icon";
 import { iconPath } from "./icon";
 
 const ICONS: ReadonlyMap<ElementType, string> = new Map(ELEMENT_TYPES.map((t) => [t, iconPath(t)]));
@@ -51,9 +50,9 @@ export function Palette({
             >
               <GripIcon />
               <svg
-                width="34"
-                height="21"
-                viewBox={`0 0 ${ICON_WIDTH} ${ICON_HEIGHT}`}
+                width={ICON_LAYOUT.shownWidth}
+                height={ICON_LAYOUT.shownHeight}
+                viewBox={`0 0 ${ICON_LAYOUT.width} ${ICON_LAYOUT.height}`}
                 aria-hidden="true"
               >
                 <path className="icon" d={ICONS.get(type)} />

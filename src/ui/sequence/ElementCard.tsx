@@ -24,6 +24,9 @@ type NoteLevel = NamingNote["level"];
 
 const MARK: Readonly<Record<NoteLevel, string>> = { warn: "!", info: "i" };
 
+/** Where the pointer holds a dragged card, in pixels right of and below its top left corner. */
+const DRAG_IMAGE_HOLD = 16;
+
 /** Where a card sits in a drag over the list. */
 export interface CardDragState {
   readonly over: boolean;
@@ -168,8 +171,8 @@ export function ElementCard({
             ev.dataTransfer.effectAllowed = "move";
             ev.dataTransfer.setDragImage(
               ev.currentTarget.closest("article") ?? ev.currentTarget,
-              16,
-              16,
+              DRAG_IMAGE_HOLD,
+              DRAG_IMAGE_HOLD,
             );
             onDragStart();
           }}

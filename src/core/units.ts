@@ -1,3 +1,5 @@
+import { CONFIG } from "./config";
+
 /** One sixteenth of an inch, the display and slider resolution. */
 export const SIXTEENTH = 0.0625;
 
@@ -11,7 +13,7 @@ export const THIRTY_SECOND = 0.03125;
 export function frac(v: number): string {
   const a = Math.abs(v);
   const n = Math.round(a * 16);
-  const exact = Math.abs(a * 16 - n) < 0.02;
+  const exact = Math.abs(a * 16 - n) < CONFIG.exactSixteenth;
   const whole = Math.floor(n / 16);
   let r = n % 16;
   let d = 16;

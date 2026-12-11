@@ -145,7 +145,9 @@ function continuation(prev: Primitive | undefined, d: number): Primitive | undef
   const t0 = Math.atan2(-cy / prev.ry, -cx / prev.rx);
   const target = (-d - cy) / prev.ry;
   const tStop = Math.max(target <= -1 ? -PI / 2 : Math.asin(Math.min(1, target)), 0);
-  return tStop < t0 - 1e-6 ? arc(cx, cy, prev.rx, prev.ry, t0, tStop) : undefined;
+  return tStop < t0 - CONFIG.minContinuationRad
+    ? arc(cx, cy, prev.rx, prev.ry, t0, tStop)
+    : undefined;
 }
 
 /**

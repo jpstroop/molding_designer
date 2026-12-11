@@ -3,6 +3,7 @@ import type { PointerEvent } from "react";
 import type { Span } from "./insertion";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
+import { SCREEN_LAYOUT } from "./viewport";
 
 /**
  * One element on the drawing: its outline, blue when selected, a wide invisible stroke to press,
@@ -33,7 +34,7 @@ export function ElementPath({
         <text
           className={selected ? "elabel selected" : onPress ? "elabel" : "elabel mirror"}
           x={lx}
-          y={ly - 10}
+          y={ly - SCREEN_LAYOUT.elementLabelLift}
         >
           {label}
         </text>

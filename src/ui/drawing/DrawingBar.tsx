@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { frac } from "../../core/units";
+import { ZOOM } from "./viewport";
 
 const GRID_TEXT = [1, 0.5, 0.25, 0.125, 0.0625].map(frac).join(" · ");
 
@@ -44,9 +45,9 @@ export function DrawingBar({
         Scale
         <input
           type="range"
-          min={64}
-          max={384}
-          step={16}
+          min={ZOOM.min}
+          max={ZOOM.max}
+          step={ZOOM.step}
           value={ppi}
           onChange={(ev) => {
             onZoom(Number(ev.target.value));

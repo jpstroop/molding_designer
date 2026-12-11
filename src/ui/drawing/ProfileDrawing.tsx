@@ -56,10 +56,7 @@ import { toScreen } from "../../core/geometry/svgPath";
 import { grid } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
-
-const BOX_PAD_PX = 6;
-const HIT_PAD_PX = 6;
-const CENTER_REACH_PX = 8;
+import { SCREEN_LAYOUT } from "./viewport";
 
 /** Where a drawn element is: on one side, or on the center line between them. */
 type Place = Side | "center";
@@ -226,7 +223,8 @@ export function ProfileDrawing({
     const seen = new Map<string, readonly [number, number]>();
     for (const p of pts) {
       const s = toScreen(f, p);
-      seen.set(`${s[0].toFixed(1)},${s[1].toFixed(1)}`, s);
+      const digits = SCREEN_LAYOUT.endPrecision;
+      seen.set(`${s[0].toFixed(digits)},${s[1].toFixed(digits)}`, s);
     }
     return [...seen];
   }, [board, f]);
@@ -251,7 +249,7 @@ export function ProfileDrawing({
     const s = toCenter(els, right, source);
     if (s === undefined) return undefined;
     const b = bounds(elementShape(s.right.center, undefined));
-    const width = Math.max(b.maxX - b.minX, (2 * CENTER_REACH_PX) / ppi);
+    const width = Math.max(b.maxX - b.minX, (2 * SCREEN_LAYOUT.centerReach) / ppi);
     return Math.abs(x - zoneMid) < width / 2 ? { kind: "center", source, width } : undefined;
   };
   const show = (d: Draft): void => {
@@ -380,10 +378,10 @@ export function ProfileDrawing({
   const [bx0, by0] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.lo, sel.span.top]);
   const [bx1, by1] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.hi, sel.span.bottom]);
   const box = {
-    x0: bx0 - BOX_PAD_PX,
-    y0: by0 - BOX_PAD_PX,
-    x1: bx1 + BOX_PAD_PX,
-    y1: by1 + BOX_PAD_PX,
+    x0: bx0 - SCREEN_LAYOUT.boxPad,
+    y0: by0 - SCREEN_LAYOUT.boxPad,
+    x1: bx1 + SCREEN_LAYOUT.boxPad,
+    y1: by1 + SCREEN_LAYOUT.boxPad,
   };
 
   return (
@@ -434,9 +432,9 @@ export function ProfileDrawing({
                 key={`box ${x.side} ${x.e.id}`}
                 className="hit-box"
                 x={hx0}
-                y={hy0 - HIT_PAD_PX}
+                y={hy0 - SCREEN_LAYOUT.hitPad}
                 width={hx1 - hx0}
-                height={hy1 - hy0 + 2 * HIT_PAD_PX}
+                height={hy1 - hy0 + 2 * SCREEN_LAYOUT.hitPad}
                 onPointerDown={press}
               />
             );
@@ -454,7 +452,7 @@ export function ProfileDrawing({
           ))}
           {marks &&
             ends.map(([key, [x, y]]) => (
-              <circle key={key} className="element-end" cx={x} cy={y} r={3} />
+              <circle key={key} className="element-end" cx={x} cy={y} r={SCREEN_LAYOUT.endRadius} />
             ))}
           {draft?.kind === "center" && (
             <rect

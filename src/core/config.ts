@@ -1,6 +1,8 @@
+import { toRadians } from "./geometry/angles";
+
 /**
- * Every angle and size threshold the core uses, in one place.
- * Angles are in degrees and sizes in inches.
+ * Every angle and size threshold the designer uses, in one place. Angles are in degrees and
+ * sizes in inches unless a name says otherwise.
  */
 export const CONFIG = {
   /** Matching radii, and deciding whether an arc is circular. */
@@ -29,4 +31,24 @@ export const CONFIG = {
   softRhoMax: 0.3,
   /** Fillet blends of a soft astragal: at most this fraction of the room the fillet leaves. */
   softRhoRoom: 0.95,
+  /** The shortest turn, in radians, of a neighbor's arc that a quirk carries on. */
+  minContinuationRad: 1e-6,
+  /** How far from a whole sixteenth, in sixteenths, a size still shows as exact. */
+  exactSixteenth: 0.02,
+  /** Two element ends closer than this are drawn as one. */
+  sameEnd: 1e-6,
+  /** The shortest chord the drawing shows. */
+  minChord: 0.05,
 } as const;
+
+/** The angle thresholds of {@link CONFIG} in radians, and the sines compared against them. */
+export const ANGLES = Object.freeze({
+  /** {@link CONFIG.smoothJoinDeg} in radians. */
+  smoothJoin: toRadians(CONFIG.smoothJoinDeg),
+  /** The sine of {@link CONFIG.smoothJoinDeg}: an end this close to horizontal is level. */
+  smoothJoinSine: Math.sin(toRadians(CONFIG.smoothJoinDeg)),
+  /** The sine of {@link CONFIG.nearHorizontalDeg}. */
+  nearHorizontalSine: Math.sin(toRadians(CONFIG.nearHorizontalDeg)),
+  /** {@link CONFIG.continuationDeg} in radians. */
+  continuation: toRadians(CONFIG.continuationDeg),
+});

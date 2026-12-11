@@ -1,5 +1,6 @@
 import { CONFIG } from "./config";
 import { SIXTEENTH } from "./units";
+import { THIRTY_SECOND } from "./units";
 
 /** The thirteen profile elements (Whelan p. 405). */
 export type ElementType =
@@ -55,10 +56,10 @@ export const ELEMENT_TYPES: ReadonlyArray<ElementType> = [
 export const TYPE_INFO: Readonly<Record<ElementType, ElementTypeInfo>> = {
   bevel: { name: "BEVEL", label: "Bevel", code: "L", defaults: { w: 0.25, h: 0.25 } },
   fillet: { name: "FILLET", label: "Fillet", code: "F", defaults: { w: 0.125 } },
-  quirk: { name: "QUIRK", label: "Quirk", code: "Q", defaults: { h: 0.125, w: 0.03125 } },
+  quirk: { name: "QUIRK", label: "Quirk", code: "Q", defaults: { h: 0.125, w: THIRTY_SECOND } },
   ovolo: { name: "OVOLO", label: "Ovolo", code: "V", defaults: { w: 0.375, h: 0.375 } },
   bead: { name: "BEAD", label: "Bead", code: "B", defaults: { w: 0.25, h: 0.125 } },
-  astragal: { name: "ASTRAGAL", label: "Astragal", code: "A", defaults: { w: 0.25, h: 0.0625 } },
+  astragal: { name: "ASTRAGAL", label: "Astragal", code: "A", defaults: { w: 0.25, h: SIXTEENTH } },
   cove: { name: "COVE", label: "Cove", code: "C", defaults: { w: 0.375, h: 0.375 } },
   flute: { name: "FLUTE", label: "Flute", code: "H", defaults: { w: 0.375, h: 0.1875 } },
   scotia: { name: "SCOTIA", label: "Scotia", code: "S", defaults: { w: 0.5, h: 0.1875, r: 0.25 } },

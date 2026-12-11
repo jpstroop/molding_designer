@@ -1,5 +1,6 @@
 import { CONFIG } from "../config";
 import type { Element } from "../element";
+import { toDegrees } from "./angles";
 import { elementShape } from "./elements";
 import type { EndInfo } from "./primitives";
 import type { Point } from "./primitives";
@@ -113,7 +114,7 @@ export function buildProfile(els: ReadonlyArray<Element>, open = false): Profile
     endX: x + sx,
     endY: face + sy,
     chord: Math.hypot(x, face),
-    chordAngleDeg: (Math.atan2(face, x) * 180) / Math.PI,
+    chordAngleDeg: toDegrees(Math.atan2(face, x)),
     faceGap: face - faceBase,
     raisedInner: !open && step0 > CONFIG.eps,
   };
