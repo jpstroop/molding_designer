@@ -34,6 +34,12 @@ export const DEFAULT_NAMING_OPTIONS: NamingOptions = {
   stepMods: true,
 };
 
+/** The code of a profile with nothing in its name: empty, or with nothing cited. */
+export const NO_CODE = "none";
+
+/** The name of a profile whose elements are all left out of the name. */
+export const NOTHING_CITED = "(nothing cited)";
+
 /** A one-click fix offered with a note. */
 export interface Fix {
   readonly label: string;
@@ -51,6 +57,8 @@ export interface NamingNote {
 export interface NamingResult {
   readonly name: string;
   readonly code: string;
+  /** Whether anything is named: false for an empty profile or one with nothing cited. */
+  readonly cited: boolean;
   /** Where the profile falls in Whelan's chapter 11 list. */
   readonly listing: string;
   readonly notes: ReadonlyArray<ReadonlyArray<NamingNote>>;
@@ -125,6 +133,14 @@ function elementNotes(e: Element): ReadonlyArray<NamingNote> {
   return out;
 }
 
+/**
+ * True when an end at a step, with tangent `phi` in walking order, runs straight on along the
+ * step's wall: a raised step's wall runs down, a dropped one's up.
+ */
+export function runsOnFromStep(phi: number, step: number): boolean {
+  return angleBetween(phi, step > 0 ? -Math.PI / 2 : Math.PI / 2) < CONFIG.continuationDeg * DEG;
+}
+
 /** Whether the step at element k (k ≥ 1) is named raised or dropped (Whelan p. 395). */
 function stepModifier(
   k: number,
@@ -132,18 +148,11 @@ function stepModifier(
   b: Profile,
 ): "" | "raised" | "dropped" {
   const st = (els[k] as Element).step;
-  const dir = st > 0 ? -Math.PI / 2 : Math.PI / 2;
   const edgeEnd = (b.ends[k] as Profile["ends"][number]).end;
   const innerStart = (b.ends[k - 1] as Profile["ends"][number]).start;
-  const continuation = CONFIG.continuationDeg * DEG;
   // INTERPRETATION: a step that runs straight on from a vertical end isn't named; the modifiers
   // are optional (Whelan p. 395).
-  if (
-    angleBetween(edgeEnd.phi, dir) < continuation ||
-    angleBetween(innerStart.phi, dir) < continuation
-  ) {
-    return "";
-  }
+  if (runsOnFromStep(edgeEnd.phi, st) || runsOnFromStep(innerStart.phi, st)) return "";
   // Whelan p. 400: a step between two curves that would otherwise join smoothly is implied.
   if (
     edgeEnd.curved &&
@@ -207,7 +216,8 @@ export function nameProfile(
   if (n === 0) {
     return {
       name: "(empty profile)",
-      code: "none",
+      code: NO_CODE,
+      cited: false,
       listing: "",
       notes: [],
       labels: [],
@@ -371,12 +381,13 @@ export function nameProfile(
     code += it.code;
   });
   if (items.length === 0) {
-    name = "(nothing cited)";
-    code = "none";
+    name = NOTHING_CITED;
+    code = NO_CODE;
   }
   return {
     name,
     code,
+    cited: items.length > 0,
     listing: items.map((it) => it.keys.join(" › ")).join(" › "),
     notes,
     labels: els.map((_, k) => words(mods(k)) + quirkWord(quirked[k]) + TYPE_INFO[typeOf(k)].name),

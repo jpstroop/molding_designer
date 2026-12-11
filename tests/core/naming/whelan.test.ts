@@ -9,6 +9,7 @@ import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { angleBetween } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
+import { runsOnFromStep } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
 import { NAMING_OPTIONS } from "../fixtures";
 
@@ -37,11 +38,21 @@ describe("angleBetween", () => {
   });
 });
 
+describe("runsOnFromStep", () => {
+  it("runs on along a raised step's wall going down and a dropped one's going up", () => {
+    expect(runsOnFromStep(-Math.PI / 2, 0.0625)).toBe(true);
+    expect(runsOnFromStep(Math.PI / 2, -0.0625)).toBe(true);
+    expect(runsOnFromStep(Math.PI / 2, 0.0625)).toBe(false);
+    expect(runsOnFromStep(Math.PI / 4, -0.0625)).toBe(false);
+  });
+});
+
 describe("nameProfile", () => {
   it("names an empty profile", () => {
     const r = nameOf([]);
     expect(r.name).toBe("(empty profile)");
     expect(r.code).toBe("none");
+    expect(r.cited).toBe(false);
     expect(r.listing).toBe("");
   });
 
@@ -49,6 +60,8 @@ describe("nameProfile", () => {
     const r = nameOf([{ type: "fillet", cite: false }]);
     expect(r.name).toBe("(nothing cited)");
     expect(r.code).toBe("none");
+    expect(r.cited).toBe(false);
+    expect(nameOf([{ type: "fillet" }]).cited).toBe(true);
     expect(r.notes[0]).toEqual([]);
   });
 

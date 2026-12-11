@@ -6,6 +6,7 @@ import type { Board } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import { codeVariants } from "../../core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
+import { NO_CODE } from "../../core/naming/whelan";
 import type { ProfileDocument } from "../../core/schema/document";
 import type { ImportedProfile } from "../../core/schema/document";
 import { exportDocument } from "../../core/schema/document";
@@ -69,7 +70,7 @@ function describe({ els, right }: ProfileSides): ProfileDescription {
     title,
     document,
     json: serializeDocument(document),
-    defaultName: code === "none" ? UNCODED_NAME : code,
+    defaultName: code === NO_CODE ? UNCODED_NAME : code,
   };
 }
 

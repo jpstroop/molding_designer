@@ -14,6 +14,8 @@ import type { CodeVariants } from "./codes";
 import type { NamingOptions } from "./whelan";
 import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
+import { NO_CODE } from "./whelan";
+import { NOTHING_CITED } from "./whelan";
 import { nameProfile } from "./whelan";
 
 /**
@@ -38,14 +40,17 @@ export interface TwoSidedNaming extends TwoSidedName {
 interface Part {
   readonly name: string;
   readonly code: string;
+  readonly count: number;
 }
 
-const NOTHING: Part = { name: "nothing", code: "" };
+// Whelan p. 277: a side with nothing on it is "nothing", with a bare + in the code.
+const NOTHING: Part = { name: "nothing", code: "", count: 0 };
 
+/** Elements named as one molding, or nothing when none of them is cited. */
 function named(els: ReadonlyArray<Element>, opts: NamingOptions): Part {
   if (els.length === 0) return NOTHING;
   const r = nameProfile(els, buildProfile(els), opts);
-  return { name: r.name, code: r.code };
+  return r.cited ? { name: r.name, code: r.code, count: els.length } : NOTHING;
 }
 
 function sameElements(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boolean {
@@ -90,24 +95,40 @@ function halfCenter(c: Element): ReadonlyArray<ElementInput> {
   return [{ type: "fillet", w: c.w / 2 }];
 }
 
-/** An element seen from the other side: facing the other way, with the given step. */
-function turned(e: Element, step: number): Element {
-  if (isLyingOgee(e)) return { ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step };
-  if (e.type === "bevel") return { ...e, h: -e.h, step };
-  if (!allowedModifiers(e.type).includes("back")) return { ...e, step };
-  return { ...e, mod: e.mod === "back" ? "" : "back", step };
+/**
+ * An element seen from the other side: facing the other way, with the given step. An astragal
+ * without its inner fillet has its one fillet on the inner side once turned, so it is a fillet and
+ * a bead (Whelan p. 396). A soft astragal turns the same way, into a plain fillet and bead: soft
+ * is an astragal's modifier, and whether a straight line running smoothly out of an arc is cited
+ * (p. 395) is the fillet's own choice, kept from the astragal.
+ */
+function turned(e: Element, step: number): ReadonlyArray<Element> {
+  // Whelan p. 396: an astragal without its outer fillet is a bead.
+  if (e.type === "astragal" && !e.fi && e.h >= CONFIG.tol) {
+    return [
+      { ...e, type: "fillet", mod: "", w: e.h, h: 0, step },
+      { ...e, type: "bead", mod: "", h: e.w / 2, step: 0 },
+    ];
+  }
+  if (isLyingOgee(e)) return [{ ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step }];
+  if (e.type === "bevel") return [{ ...e, h: -e.h, step }];
+  if (!allowedModifiers(e.type).includes("back")) return [{ ...e, step }];
+  return [{ ...e, mod: e.mod === "back" ? "" : "back", step }];
 }
 
 /**
  * A side of a facing plane's profile as an ordinary molding whose edge is the center line (Whelan
  * p. 402): its elements from the outer face to the center, each turned to face the center, and
- * each step reversed, since it now reads from the other end.
+ * each step reversed, since it now reads from the other end. The elements are numbered afresh,
+ * since turning an astragal can make two of one.
  */
 function fromCenter(els: ReadonlyArray<Element>): ReadonlyArray<Element> {
   const n = els.length;
-  return els.map((_, i) =>
-    turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
-  );
+  return els
+    .flatMap((_, i) =>
+      turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
+    )
+    .map((e, i) => ({ ...e, id: i + 1 }));
 }
 
 /** Whether a side's first element runs smoothly out of the element inward of it. */
@@ -145,9 +166,12 @@ function pluralLast(name: string): string {
  * stand higher, it is cut down from the center as by a facing plane: the center element, JOINING
  * (J) and a side from its edge inward, its last element plural when the sides match, otherwise
  * FACING (+) and the other side from its edge inward, each side named as a molding whose edge is
- * the center line. With no center element the sides meet back to back, which is a strip. An empty
- * side is "nothing", and a smooth join across the center line is hyphenated, in the name and the code. The more complex side
- * has more elements, or the longer name, or else is the left.
+ * the center line. With no center element the sides meet back to back, which is a strip. A side
+ * that is empty, or has nothing cited, is "nothing"; a facing profile with nothing on either side
+ * is named by its center element alone, and with no center element and nothing on either side,
+ * nothing is cited. A smooth join across the center line is hyphenated, in the name and the code.
+ * The more complex side has more elements, or the longer name, or else is the left; a side with
+ * nothing on it has none.
  */
 export function nameTwoSided(
   left: ReadonlyArray<Element>,
@@ -164,19 +188,33 @@ export function nameTwoSided(
   const sideB = named(strip ? other : fromCenter(other), opts);
   const rightFirst =
     !symmetrical &&
-    (other.length > left.length ||
-      (other.length === left.length && sideB.name.length > sideA.name.length));
+    (sideB.count > sideA.count ||
+      (sideB.count === sideA.count && sideB.name.length > sideA.name.length));
   const [a, b] = rightFirst ? [other, left] : [left, other];
   const [first, second] = rightFirst ? [sideB, sideA] : [sideA, sideB];
+  const form: TwoSidedForm = strip
+    ? symmetrical
+      ? "symmetrical"
+      : "opposite"
+    : symmetrical
+      ? "joining"
+      : "facing";
+  if (first === NOTHING && !centered) return { form, name: NOTHING_CITED, code: NO_CODE };
+  if (first === NOTHING && !strip) {
+    // INTERPRETATION: a name lists only what is there, so a facing profile with nothing on either
+    // side (Whelan p. 277) is named by its center element alone.
+    const only = named([c], opts);
+    return { form, name: only.name, code: only.code };
+  }
   if (strip && symmetrical) {
     const half = named([...createElements(centered ? halfCenter(c) : []), ...a], opts);
-    return { form: "symmetrical", name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
+    return { form, name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
   }
   if (strip) {
     const inner = centered ? named([c, ...a], opts) : first;
     const join = (centered ? smoothFrom(c, b) : smoothBackToBack(a, b)) ? "-" : "";
     return {
-      form: "opposite",
+      form,
       name: `${inner.name} OPPOSITE${join === "" ? " " : join}${second.name}`,
       code: `${inner.code}+${join}${second.code}`,
     };
@@ -186,13 +224,13 @@ export function nameTwoSided(
   const joining = `${center.name}${join === "" ? " " : join}JOINING`;
   if (symmetrical) {
     return {
-      form: "joining",
+      form,
       name: `${joining} ${pluralLast(first.name)}`,
       code: `${center.code}${join}J${first.code}`,
     };
   }
   return {
-    form: "facing",
+    form,
     name: `${joining} ${first.name} FACING ${second.name}`,
     code: `${center.code}${join}J${first.code}+${second.code}`,
   };

@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Element } from "../../../src/core/element";
 import type { ElementInput } from "../../../src/core/element";
+import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import type { TwoSidedNaming } from "../../../src/core/naming/twoSided";
@@ -10,10 +11,13 @@ import { nameTwoSided } from "../../../src/core/naming/twoSided";
 import { nameTwoSidedWithCodes } from "../../../src/core/naming/twoSided";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { RightSide } from "../../../src/core/sides";
+import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
+import { NAMING_OPTIONS } from "../fixtures";
+import { TWO_SIDED_NAMING_CASES } from "../fixtures";
 
 const FRF: ReadonlyArray<ElementInput> = [
   { type: "fillet", w: 0.1875, step: -0.0625 },
@@ -46,6 +50,23 @@ function named(
 }
 
 const center = (patch: Partial<Element>): Element => patchCenter(NO_CENTER, patch);
+
+describe("two-sided naming fixtures", () => {
+  for (const c of TWO_SIDED_NAMING_CASES) {
+    it(`${c.expectedCode}: ${c.expectedName}`, () => {
+      const left = side(c.left);
+      const r: RightSide = {
+        elements: side(c.right, left.length + 1),
+        mirror: c.mirror,
+        center: createElement(c.center, CENTER_ID),
+      };
+      const board = buildBoard(left, builtRight(left, r), r.center);
+      const n = nameTwoSided(left, r, board, NAMING_OPTIONS);
+      expect(n.code).toBe(c.expectedCode);
+      expect(n.name).toBe(c.expectedName);
+    });
+  }
+});
 
 describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", () => {
   it("SYMMETRICAL BEVEL and BEAD (DLB): sides back to back at a point", () => {
@@ -142,6 +163,39 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     });
   });
 
+  it("names a side with nothing cited as nothing, never more complex than the other", () => {
+    const opposite = named([{ type: "fillet", cite: false }], { own: [{ type: "cove" }] });
+    expect(opposite).toMatchObject({ name: "COVE OPPOSITE nothing", code: "C+" });
+  });
+
+  it("names only the center element of a facing profile when neither side has anything cited", () => {
+    const high: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false, step: 0.25 }];
+    const highBevel: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false, step: 0.25 }];
+    const low: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false }];
+    const lowBevel: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false, h: -0.0625 }];
+    const cases: ReadonlyArray<readonly [TwoSidedNaming, string, string, string]> = [
+      [named(high, { mirror: true, center: FLUTE }), "joining", "FLUTE", "H"],
+      [named(high, { own: highBevel, center: FLUTE }), "facing", "FLUTE", "H"],
+      [named(low, { mirror: true, center: BEAD }), "symmetrical", "SYMMETRICAL OVOLO", "DV"],
+      [named(low, { mirror: true, center: FLUTE }), "symmetrical", "SYMMETRICAL back COVE", "DbC"],
+      [named(low, { own: lowBevel, center: BEAD }), "opposite", "BEAD OPPOSITE nothing", "B+"],
+    ];
+    for (const [n, form, name, code] of cases) expect(n).toMatchObject({ form, name, code });
+  });
+
+  it("says nothing is cited when neither side, back to back, has anything cited", () => {
+    const uncited: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false }];
+    expect(named(uncited, { mirror: true })).toMatchObject({
+      form: "symmetrical",
+      name: "(nothing cited)",
+      code: "none",
+    });
+    expect(named(uncited, { own: [{ type: "fillet", cite: false }] })).toMatchObject({
+      form: "opposite",
+      code: "none",
+    });
+  });
+
   it("BEAD JOINING COVES (BJC): each side named as a molding edged at the center", () => {
     const n = named([{ type: "cove", mod: "back", w: 0.5, h: 0.5 }], {
       mirror: true,
@@ -188,6 +242,33 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       { mirror: true, center: center({ type: "flute", w: 0.5 }) },
     );
     expect(n.code).toMatch(/^HJbC.*lO$/);
+  });
+
+  it("turns an astragal without its inner fillet into a fillet and a bead (p. 396)", () => {
+    const flute = center({ type: "flute", w: 0.5 });
+    const astragal = named([{ type: "astragal", fi: false, w: 0.25, h: 0.0625 }], {
+      mirror: true,
+      center: flute,
+    });
+    const beadFillet = named(
+      [
+        { type: "bead", w: 0.25, h: 0.125 },
+        { type: "fillet", w: 0.0625 },
+      ],
+      { mirror: true, center: flute },
+    );
+    expect(astragal).toEqual(beadFillet);
+    expect(astragal.name).toBe("FLUTE-JOINING FILLET and BEADS");
+    const plain = named([{ type: "astragal", fi: false, w: 0.25, h: 0 }], {
+      mirror: true,
+      center: flute,
+    });
+    expect(plain.name).toBe("FLUTE-JOINING BEADS");
+    const soft = named([{ type: "astragal", mod: "soft", fi: false, w: 0.25, h: 0.0625 }], {
+      mirror: true,
+      center: flute,
+    });
+    expect(soft).toEqual(beadFillet);
   });
 
   it("reverses each step, since a side reads from its outer face to the center", () => {

@@ -2,15 +2,61 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
+import { ELEMENT_TYPES } from "../../../src/core/element";
+import { MODIFIER_CODE } from "../../../src/core/element";
+import { TYPE_INFO } from "../../../src/core/element";
+import { allowedModifiers } from "../../../src/core/element";
+import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
+import { ROUND_TRIP_EXCEPTIONS } from "../fixtures";
 
 function codeOf(code: string): string {
   return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS).naming.code;
 }
+
+/** Every element letter with each of its shape modifiers: `V`, `bV`. */
+const SINGLES: ReadonlyArray<string> = ELEMENT_TYPES.flatMap((t) => [
+  TYPE_INFO[t].code,
+  ...allowedModifiers(t).map((m) => MODIFIER_CODE[m] + TYPE_INFO[t].code),
+]);
+
+/**
+ * Every single and every pair of singles: side by side, raised, dropped and hyphenated, and a
+ * QUIRK BEAD with each single raised or dropped beside it. A hyphen marks a smooth join, which has
+ * no step, so none is written before `r` or `d`, which is rejected.
+ */
+const CODES: ReadonlyArray<string> = [
+  ...SINGLES,
+  ...SINGLES.flatMap((a) => SINGLES.flatMap((b) => ["", "r", "d", "-"].map((j) => a + j + b))),
+  ...SINGLES.flatMap((b) => ["r", "d"].map((j) => `QB${j}${b}`)),
+];
+
+/**
+ * The choices a seed can make for an element: a bead, flute or lying ogee as a half circle or low,
+ * an astragal with or without its inner fillet.
+ */
+function seedChoices(e: ElementInput): ReadonlyArray<ElementInput> {
+  if (e.type === "astragal") return [e, { ...e, fi: false }];
+  if (e.type === "bead" || e.type === "flute" || e.mod === "lying") {
+    return [e, { ...e, w: 0.3125, h: 0.0625 }];
+  }
+  return [e];
+}
+
+/** The code of each profile a seed of `code` could start as, over every seed choice. */
+function codesOfChoices(code: string): ReadonlyArray<string> {
+  const seeds = profileFromCode(code).reduce<ReadonlyArray<ReadonlyArray<ElementInput>>>(
+    (acc, e) => acc.flatMap((els) => seedChoices(e).map((c) => [...els, c])),
+    [[]],
+  );
+  return seeds.map((els) => analyze(createElements(els), DEFAULT_NAMING_OPTIONS).naming.code);
+}
+
+const EXCEPTIONS: ReadonlySet<string> = new Set(ROUND_TRIP_EXCEPTIONS.flatMap((g) => g.codes));
 
 describe("profileFromCode", () => {
   it("reads elements innermost first at their default sizes", () => {
@@ -45,6 +91,81 @@ describe("profileFromCode", () => {
     expect(profileFromCode("C-V")[1]?.step).toBe(0);
   });
 
+  it("adds the understood fillet or step only where an ovolo and cove would join smoothly", () => {
+    for (const code of ["VrC", "bVC", "VbC", "bVrC", "bVbC", "CbV", "bCV", "bCbV", "VCV", "CVC"]) {
+      expect(codeOf(code)).toBe(code);
+    }
+    expect(profileFromCode("VrC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(profileFromCode("bVC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(profileFromCode("bVbC")[1]?.step).toBe(0.0625);
+    expect(profileFromCode("CbV")[1]?.step).toBe(0);
+  });
+
+  it("seeds VdC with no fillet, its drop understood where it runs on from the vertical ends", () => {
+    expect(profileFromCode("VdC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(codeOf("VdC")).toBe("VC");
+  });
+
+  it("seeds a dropped bead low enough to stay a dropped bead (Whelan's CdB, p. 231)", () => {
+    for (const code of ["CdB", "FdB", "LdB", "AdB", "HdB"]) expect(codeOf(code)).toBe(code);
+    expect(profileFromCode("CdB")[1]).toEqual({
+      type: "bead",
+      mod: "",
+      step: -0.0625,
+      w: 0.3125,
+      h: 0.0625,
+    });
+    expect(profileFromCode("QB")[1]).toEqual({ type: "bead", mod: "", step: 0 });
+  });
+
+  it("seeds a bead, flute or lying ogee low where its half circle would hide a step", () => {
+    const codes = ["CrB", "BdB", "FrB", "HrB", "FdH", "HrF", "FrlO", "FdlR", "lOrV", "lRdV"];
+    for (const code of codes) expect(codeOf(code)).toBe(code);
+    const low = { w: 0.3125, h: 0.0625 };
+    expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625, ...low });
+    expect(profileFromCode("BdB")[0]).toEqual({ type: "bead", mod: "", step: 0, ...low });
+    expect(profileFromCode("BrB")[0]).toEqual({ type: "bead", mod: "", step: 0 });
+  });
+
+  it("keeps any two curves written side by side from joining smoothly", () => {
+    for (const code of ["BC", "VH", "VS", "CO", "GS", "bKK"]) expect(codeOf(code)).toBe(code);
+    const types = (code: string): ReadonlyArray<string> => profileFromCode(code).map((e) => e.type);
+    expect(types("BC")).toEqual(["bead", "fillet", "cove"]);
+    expect(types("VS")).toEqual(["ovolo", "fillet", "scotia"]);
+    expect(types("B-C")).toEqual(["bead", "cove"]);
+    expect(codeOf("B-C")).toBe("B-C");
+  });
+
+  it("seeds an astragal hyphenated to the element inward of it without its inner fillet", () => {
+    expect(profileFromCode("H-A")[1]).toEqual({ type: "astragal", mod: "", step: 0, fi: false });
+    expect(profileFromCode("HA")[1]).toEqual({ type: "astragal", mod: "", step: 0 });
+    for (const code of ["H-A", "bC-sA", "lO-A"]) expect(codeOf(code)).toBe(code);
+  });
+
+  it("names every code of one or two elements back to itself, but the known exceptions", () => {
+    expect(CODES.filter((c) => !EXCEPTIONS.has(c) && codeOf(c) !== c)).toEqual([]);
+  });
+
+  it("lists as exceptions only generated codes that don't name back", () => {
+    const generated = new Set(CODES);
+    const stale = [...EXCEPTIONS].filter((c) => !generated.has(c) || codeOf(c) === c);
+    expect(stale).toEqual([]);
+  });
+
+  it("lists as exceptions only codes that no choice the seed makes would name back", () => {
+    expect([...EXCEPTIONS].filter((c) => codesOfChoices(c).includes(c))).toEqual([]);
+  });
+
+  it("leaves a quirk bead a half circle, even where its end would hide a step", () => {
+    expect(profileFromCode("QBdF")[1]).toEqual({ type: "bead", mod: "", step: 0 });
+    expect(codeOf("QBdF")).toBe("QBF");
+  });
+
+  it("leaves the half circle where something else at the step runs on from it too", () => {
+    expect(profileFromCode("QrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625 });
+    expect(codeOf("QrB")).toBe("QB");
+  });
+
   it("reads a hyphenated code (Whelan's LO-B, p. 228)", () => {
     expect(profileFromCode("LO-B").map((e) => e.type)).toEqual(["bevel", "ogee", "bead"]);
   });
@@ -60,6 +181,23 @@ describe("profileFromCode", () => {
       ["", /^The code has no element letters\.$/],
       ["left ", /^The code has no element letters\.$/],
       ["eeF", /^Position 2: "e" isn't an element letter/],
+      [
+        "V-dC",
+        /^Position 3: a hyphen joins two elements smoothly, with no step, so "d" can't follow it\.$/,
+      ],
+      [
+        "V- rC",
+        /^Position 4: a hyphen joins two elements smoothly, with no step, so "r" can't follow it\.$/,
+      ],
+      ["Vr-C", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["Vd-C", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["Fr-F", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["Cd-B", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["-V", /^Position 1: a hyphen has to come between two elements\.$/],
+      [" left -V", /^Position 7: a hyphen has to come between two elements\.$/],
+      ["V-", /^Position 2: a hyphen has to come between two elements\.$/],
+      ["V- ", /^Position 2: a hyphen has to come between two elements\.$/],
+      ["V--C", /^Position 3: only one hyphen can join two elements\.$/],
     ];
     for (const [code, message] of cases) {
       expect(() => profileFromCode(code)).toThrow(CodeError);
