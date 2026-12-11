@@ -47,10 +47,10 @@ interface Part {
 const NOTHING: Part = { name: "nothing", code: "", count: 0 };
 
 /** Elements named as one molding, or nothing when none of them is cited. */
-function named(els: ReadonlyArray<ProfileElement>, opts: NamingOptions): Part {
-  if (els.length === 0) return NOTHING;
-  const r = nameProfile(els, buildProfile(els), opts);
-  return r.cited ? { name: r.name, code: r.code, count: els.length } : NOTHING;
+function named(elements: ReadonlyArray<ProfileElement>, opts: NamingOptions): Part {
+  if (elements.length === 0) return NOTHING;
+  const r = nameProfile(elements, buildProfile(elements), opts);
+  return r.cited ? { name: r.name, code: r.code, count: elements.length } : NOTHING;
 }
 
 function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<ProfileElement>): boolean {
@@ -122,11 +122,14 @@ function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> 
  * each step reversed, since it now reads from the other end. The elements are numbered afresh,
  * since turning an astragal can make two of one.
  */
-function fromCenter(els: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> {
-  const n = els.length;
-  return els
+function fromCenter(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> {
+  const n = elements.length;
+  return elements
     .flatMap((_, i) =>
-      turned(els[n - 1 - i] as ProfileElement, i === 0 ? 0 : -(els[n - i] as ProfileElement).step),
+      turned(
+        elements[n - 1 - i] as ProfileElement,
+        i === 0 ? 0 : -(elements[n - i] as ProfileElement).step,
+      ),
     )
     .map((e, i) => ({ ...e, id: i + 1 }));
 }
@@ -145,8 +148,8 @@ function smoothBackToBack(
 ): boolean {
   const [ea, eb] = [a[0], b[0]];
   if (ea === undefined || eb === undefined || ea.step !== 0 || eb.step !== 0) return false;
-  const end = (els: ReadonlyArray<ProfileElement>): Profile["ends"][number]["end"] =>
-    (buildProfile(els).ends[0] as Profile["ends"][number]).end;
+  const end = (elements: ReadonlyArray<ProfileElement>): Profile["ends"][number]["end"] =>
+    (buildProfile(elements).ends[0] as Profile["ends"][number]).end;
   return endsLevel(end(a)) && endsLevel(end(b));
 }
 

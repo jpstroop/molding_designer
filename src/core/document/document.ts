@@ -83,8 +83,8 @@ export interface ImportedProfile {
 
 const NO_RIGHT: ImportedRightSide = { elements: [], mirror: false, center: NO_CENTER };
 
-function exportSide(els: ReadonlyArray<ProfileElement>): ReadonlyArray<ExportedElement> {
-  return els.map((e, k) => exportElement(e, paramSpecs(e, { innermost: k === 0 })));
+function exportSide(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ExportedElement> {
+  return elements.map((e, k) => exportElement(e, paramSpecs(e, { innermost: k === 0 })));
 }
 
 function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): ExportedElement {
@@ -102,7 +102,7 @@ function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): Expo
  * right side is written when it mirrors the left or has elements of its own.
  */
 export function exportDocument(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   name: string,
   codes: CodeVariants,
@@ -112,7 +112,7 @@ export function exportDocument(
     version: PROFILE_VERSION,
     units: "in",
     whelan: { name, codes },
-    elements: exportSide(els),
+    elements: exportSide(left),
   };
   if (!right.mirror && right.elements.length === 0) return doc;
   return {

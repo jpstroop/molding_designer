@@ -76,9 +76,9 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
 
 /** An imported profile's sides, numbering the right side's elements after the left side's. */
 export function profileSides(imported: ImportedProfile): ProfileSides {
-  const els = createElements(imported.left);
-  const elements = createElements(imported.right.elements, els.length + 1);
-  return { left: els, right: { ...imported.right, elements } };
+  const left = createElements(imported.left);
+  const elements = createElements(imported.right.elements, left.length + 1);
+  return { left, right: { ...imported.right, elements } };
 }
 
 /**

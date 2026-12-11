@@ -38,18 +38,18 @@ export interface Preview {
  * the drawing only marks the target.
  */
 export function preview(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   draft: Draft | undefined,
 ): Preview | undefined {
   if (draft === undefined || draft.kind === "center") return undefined;
-  const list = draft.side === "left" ? els : right.elements;
+  const list = draft.side === "left" ? left : right.elements;
   const e =
     draft.kind === "place"
       ? placeElement(list, draft.from, draft.slot)
-      : insertElement(list, draft.elementType, draft.slot, nextId(els, right.elements));
+      : insertElement(list, draft.elementType, draft.slot, nextId(left, right.elements));
   return {
-    left: draft.side === "left" ? e.elements : els,
+    left: draft.side === "left" ? e.elements : left,
     rightElements: draft.side === "right" ? e.elements : right.elements,
     selected: e.selected,
   };

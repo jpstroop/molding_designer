@@ -17,10 +17,10 @@ export interface Analysis {
  * a two-sided board, built as `buildProfile` describes.
  */
 export function analyze(
-  els: ReadonlyArray<ProfileElement>,
+  elements: ReadonlyArray<ProfileElement>,
   opts: NamingOptions,
   build: BuildOptions = {},
 ): Analysis {
-  const profile = buildProfile(els, build);
-  return { profile, naming: nameProfile(els, profile, opts) };
+  const profile = buildProfile(elements, build);
+  return { profile, naming: nameProfile(elements, profile, opts) };
 }

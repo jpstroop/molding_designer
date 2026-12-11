@@ -71,10 +71,10 @@ export interface BuildOptions {
  * the center, raised or dropped, with no face wall up to its highest point.
  */
 export function buildProfile(
-  els: ReadonlyArray<ProfileElement>,
+  elements: ReadonlyArray<ProfileElement>,
   { open = false }: BuildOptions = {},
 ): Profile {
-  const n = els.length;
+  const n = elements.length;
   const segments: Array<ReadonlyArray<Primitive>> = new Array<ReadonlyArray<Primitive>>(n);
   const ends: Array<ElementEnds> = new Array<ElementEnds>(n);
   const path: Array<Primitive> = [];
@@ -83,7 +83,7 @@ export function buildProfile(
   let y = 0;
   let prev: Primitive | undefined;
   for (let k = n - 1; k >= 0; k--) {
-    const e = els[k] as ProfileElement;
+    const e = elements[k] as ProfileElement;
     const local = elementShape(e, prev);
     const first = local[0] as Primitive;
     const last = local[local.length - 1] as Primitive;
@@ -103,7 +103,7 @@ export function buildProfile(
     }
   }
   const box = bounds(path, [[0, 0]]);
-  const step0 = els[0]?.step ?? 0;
+  const step0 = elements[0]?.step ?? 0;
   const faceBase = y - (open ? step0 : Math.min(step0, 0));
   const face = open ? faceBase : Math.max(faceBase, box.maxY);
   if (n > 0 && Math.abs(face - y) > CONFIG.eps) {

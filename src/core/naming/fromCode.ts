@@ -60,12 +60,12 @@ function seedsAsHalfCircles(e: ProfileElement): boolean {
  * its inner neighbor quirks with no step between, which low would turn from a QUIRK BEAD into a
  * QUIRK OVOLO (Whelan p. 397).
  */
-function lowerable(els: ReadonlyArray<ProfileElement>, j: number): boolean {
-  const e = els[j];
+function lowerable(elements: ReadonlyArray<ProfileElement>, j: number): boolean {
+  const e = elements[j];
   if (e === undefined || !seedsAsHalfCircles(e)) return false;
   // INTERPRETATION: a step modifier is optional (Whelan p. 395), so rather than change a cited
   // QUIRK BEAD to show one, the seed leaves the step understood and names less.
-  return !(e.type === "bead" && e.step === 0 && els[j - 1]?.type === "quirk");
+  return !(e.type === "bead" && e.step === 0 && elements[j - 1]?.type === "quirk");
 }
 
 function low(e: ProfileElementInput): ProfileElementInput {
@@ -121,10 +121,10 @@ function element(type: ElementType, pending: Pending, index: number): ProfileEle
 function stepsShown(
   inputs: ReadonlyArray<ProfileElementInput>,
 ): ReadonlyArray<ProfileElementInput> {
-  const els = createElements(inputs);
-  const profile = buildProfile(els);
+  const elements = createElements(inputs);
+  const profile = buildProfile(elements);
   const lowered = new Set<number>();
-  els.forEach(({ step }, k) => {
+  elements.forEach(({ step }, k) => {
     const outer = profile.ends[k];
     const inner = profile.ends[k - 1];
     if (step === 0 || outer === undefined || inner === undefined) return;
@@ -133,7 +133,7 @@ function stepsShown(
       [k - 1, inner.start],
     ] as const;
     const running = ends.filter(([, t]) => runsOnFromStep(t.phi, step));
-    if (running.every(([j]) => lowerable(els, j))) {
+    if (running.every(([j]) => lowerable(elements, j))) {
       for (const [j] of running) lowered.add(j);
     }
   });
@@ -145,9 +145,9 @@ function stepsShown(
  * anyway, otherwise a fillet where they would meet steeply and a step where they would meet level.
  */
 function separator(inner: ProfileElementInput, outer: ProfileElementInput): Separator {
-  const els = createElements([inner, outer]);
-  const profile = buildProfile(els);
-  if (!joinsSmoothly(els, profile, 1)) return undefined;
+  const elements = createElements([inner, outer]);
+  const profile = buildProfile(elements);
+  if (!joinsSmoothly(elements, profile, 1)) return undefined;
   const outerEnds = profile.ends[1];
   return outerEnds !== undefined && endsLevel(outerEnds.end) ? "step" : "fillet";
 }

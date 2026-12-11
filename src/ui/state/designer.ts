@@ -96,19 +96,19 @@ export const INITIAL_STATE: DesignerState = {
   history: EMPTY_HISTORY,
 };
 
-function sideEls(state: DesignerState, side: Side): ReadonlyArray<ProfileElement> {
+function sideElements(state: DesignerState, side: Side): ReadonlyArray<ProfileElement> {
   return side === "left" ? state.left : state.right.elements;
 }
 
 function withSide(
   state: DesignerState,
   side: Side,
-  els: ReadonlyArray<ProfileElement>,
+  elements: ReadonlyArray<ProfileElement>,
 ): DesignerState {
-  if (els === sideEls(state, side)) return state;
+  if (elements === sideElements(state, side)) return state;
   return side === "left"
-    ? { ...state, left: els }
-    : { ...state, right: { ...state.right, elements: els } };
+    ? { ...state, left: elements }
+    : { ...state, right: { ...state.right, elements } };
 }
 
 function edit(state: DesignerState, side: Side, e: SequenceEdit): DesignerState {
@@ -210,28 +210,28 @@ function apply(
 ): DesignerState {
   switch (action.type) {
     case "insert": {
-      const els = sideEls(state, action.side);
+      const elements = sideElements(state, action.side);
       return edit(
         state,
         action.side,
-        insertElement(els, action.elementType, action.index, freeId(state)),
+        insertElement(elements, action.elementType, action.index, freeId(state)),
       );
     }
     case "move": {
-      const els = moveElement(sideEls(state, action.side), action.from, action.to);
-      return withSide(state, action.side, els);
+      const elements = moveElement(sideElements(state, action.side), action.from, action.to);
+      return withSide(state, action.side, elements);
     }
     case "place":
       return edit(
         state,
         action.side,
-        placeElement(sideEls(state, action.side), action.from, action.slot),
+        placeElement(sideElements(state, action.side), action.from, action.slot),
       );
     case "duplicate":
       return edit(
         state,
         action.side,
-        duplicateElement(sideEls(state, action.side), action.index, freeId(state)),
+        duplicateElement(sideElements(state, action.side), action.index, freeId(state)),
       );
     case "removeSelected":
       return state.selected === undefined

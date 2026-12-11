@@ -19,7 +19,7 @@ function spanIn(board: BoardLayout, place: Side | "center", k: number): Span | u
 }
 
 function grown(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
@@ -27,14 +27,14 @@ function grown(
 ): BoardLayout {
   const swap = (list: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> =>
     list.map((e, i) => (i === k ? patch(e) : e));
-  const left = place === "left" ? swap(els) : els;
+  const grownLeft = place === "left" ? swap(left) : left;
   const r: RightSide =
     place === "right"
       ? { ...right, elements: swap(right.elements) }
       : place === "center"
         ? { ...right, center: patch(right.center) }
         : right;
-  return buildBoard(left, builtRight(left, r), r.center);
+  return buildBoard(grownLeft, builtRight(grownLeft, r), r.center);
 }
 
 /** Where an element sits on the drawing: its span, and the height of the face it hangs from. */
@@ -60,13 +60,13 @@ function screenBox(span: Span, endY: number): ScreenBox {
  * elements beside it. Undefined when there is no such element.
  */
 export function growsDown(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
   at: DrawnAt,
 ): boolean | undefined {
-  const board = grown(els, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH }));
+  const board = grown(left, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH }));
   const span = spanIn(board, place, k);
   if (span === undefined) return undefined;
   const from = screenBox(at.span, at.endY);

@@ -25,15 +25,15 @@ function riseAt(profile: Profile, k: number): number {
  */
 export function quirkedBead(
   k: number,
-  els: ReadonlyArray<ProfileElement>,
+  elements: ReadonlyArray<ProfileElement>,
   profile: Profile,
 ): QuirkedBead | undefined {
-  const e = els[k] as ProfileElement;
+  const e = elements[k] as ProfileElement;
   if (e.type !== "bead") return undefined;
   const phi = (profile.ends[k] as Profile["ends"][number]).end.phi;
   const slope = toDegrees(Math.atan2(Math.abs(Math.sin(phi)), Math.abs(Math.cos(phi))));
   if (slope < CONFIG.quirkSlopeDeg - CONFIG.eps) return undefined;
-  const inner = els[k - 1];
+  const inner = elements[k - 1];
   // INTERPRETATION: an arc is quirked only where it starts below the surface, at a drop from the
   // next element inward or from a dropped fillet narrow enough to be a quirk's bottom, not at the
   // wall up to the board face (Whelan pp. 396–97).

@@ -123,8 +123,8 @@ export function App(): JSX.Element {
   const rightIndex = right.mirror ? -1 : right.elements.findIndex((e) => e.id === selected);
   const target =
     rightIndex >= 0
-      ? { side: "right" as const, els: right.elements, index: rightIndex }
-      : { side: "left" as const, els: left, index: left.findIndex((e) => e.id === selected) };
+      ? { side: "right" as const, elements: right.elements, index: rightIndex }
+      : { side: "left" as const, elements: left, index: left.findIndex((e) => e.id === selected) };
 
   return (
     <div
@@ -179,7 +179,7 @@ export function App(): JSX.Element {
                 type: "insert",
                 side: target.side,
                 elementType: type,
-                index: target.index < 0 ? target.els.length : target.index + 1,
+                index: target.index < 0 ? target.elements.length : target.index + 1,
               });
             }}
           />

@@ -24,22 +24,22 @@ export interface ProfileTitle {
  * one, Whelan's name for the whole molding and the board's width and depth.
  */
 export function profileTitle(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   analysis: Analysis,
   codes: CodeVariants,
   board: BoardLayout,
 ): ProfileTitle {
-  const other = builtRight(els, right);
+  const other = builtRight(left, right);
   if (other === undefined) {
     return {
       name: analysis.naming.name,
       codes,
-      measures: dimensionsText(analysis.profile, els.length),
+      measures: dimensionsText(analysis.profile, left.length),
     };
   }
-  const n = nameTwoSidedWithCodes(els, right, board, DEFAULT_NAMING_OPTIONS);
-  const count = els.length + other.length + (hasCenter(right.center) ? 1 : 0);
+  const n = nameTwoSidedWithCodes(left, right, board, DEFAULT_NAMING_OPTIONS);
+  const count = left.length + other.length + (hasCenter(right.center) ? 1 : 0);
   return { name: n.name, codes: n.codes, measures: boardDimensionsText(board, count) };
 }
 
