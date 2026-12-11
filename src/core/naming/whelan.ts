@@ -133,6 +133,14 @@ function elementNotes(e: Element): ReadonlyArray<NamingNote> {
   return out;
 }
 
+/**
+ * True when an end at a step, with tangent `phi` in walking order, runs straight on along the
+ * step's wall: a raised step's wall runs down, a dropped one's up.
+ */
+export function runsOnFromStep(phi: number, step: number): boolean {
+  return angleBetween(phi, step > 0 ? -Math.PI / 2 : Math.PI / 2) < CONFIG.continuationDeg * DEG;
+}
+
 /** Whether the step at element k (k ≥ 1) is named raised or dropped (Whelan p. 395). */
 function stepModifier(
   k: number,
@@ -140,18 +148,11 @@ function stepModifier(
   b: Profile,
 ): "" | "raised" | "dropped" {
   const st = (els[k] as Element).step;
-  const dir = st > 0 ? -Math.PI / 2 : Math.PI / 2;
   const edgeEnd = (b.ends[k] as Profile["ends"][number]).end;
   const innerStart = (b.ends[k - 1] as Profile["ends"][number]).start;
-  const continuation = CONFIG.continuationDeg * DEG;
   // INTERPRETATION: a step that runs straight on from a vertical end isn't named; the modifiers
   // are optional (Whelan p. 395).
-  if (
-    angleBetween(edgeEnd.phi, dir) < continuation ||
-    angleBetween(innerStart.phi, dir) < continuation
-  ) {
-    return "";
-  }
+  if (runsOnFromStep(edgeEnd.phi, st) || runsOnFromStep(innerStart.phi, st)) return "";
   // Whelan p. 400: a step between two curves that would otherwise join smoothly is implied.
   if (
     edgeEnd.curved &&

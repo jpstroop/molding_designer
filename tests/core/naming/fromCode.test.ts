@@ -69,7 +69,21 @@ describe("profileFromCode", () => {
       w: 0.3125,
       h: 0.0625,
     });
-    expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625 });
+    expect(profileFromCode("QB")[1]).toEqual({ type: "bead", mod: "", step: 0 });
+  });
+
+  it("seeds a bead, flute or lying ogee low where its half circle would hide a step", () => {
+    const codes = ["CrB", "BdB", "FrB", "HrB", "FdH", "HrF", "FrlO", "FdlR", "lOrV", "lRdV"];
+    for (const code of codes) expect(codeOf(code)).toBe(code);
+    const low = { w: 0.3125, h: 0.0625 };
+    expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625, ...low });
+    expect(profileFromCode("BdB")[0]).toEqual({ type: "bead", mod: "", step: 0, ...low });
+    expect(profileFromCode("BrB")[0]).toEqual({ type: "bead", mod: "", step: 0 });
+  });
+
+  it("leaves the half circle where something else at the step runs on from it too", () => {
+    expect(profileFromCode("QrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625 });
+    expect(codeOf("QrB")).toBe("QB");
   });
 
   it("reads a hyphenated code (Whelan's LO-B, p. 228)", () => {

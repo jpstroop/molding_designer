@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import type { Element } from "../element";
 import type { ElementInput } from "../element";
 import { createElements } from "../element";
 import type { ElementType } from "../element";
@@ -6,10 +7,14 @@ import type { ShapeModifier } from "../element";
 import { ELEMENT_TYPES } from "../element";
 import { TYPE_INFO } from "../element";
 import { allowedModifiers } from "../element";
+import { isLyingOgee } from "../element";
+import type { Profile } from "../geometry/build";
 import { buildProfile } from "../geometry/build";
+import type { EndInfo } from "../geometry/primitives";
 import { SIXTEENTH } from "../units";
 import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
+import { runsOnFromStep } from "./whelan";
 
 /** A code that can't be read, with the position (1-based) and the reason. */
 export class CodeError extends Error {
@@ -31,10 +36,20 @@ const SHAPE: Readonly<Record<string, Exclude<ShapeModifier, "">>> = {
 type Separator = "fillet" | "step" | undefined;
 
 // Whelan pp. 231, 397: a dropped bead rising under the quirk slope stays a BEAD, as in COVE and
-// dropped BEAD, so it is seeded a sixteenth high and just wide enough to rise under that slope.
-const DROPPED_BEAD_W =
+// dropped BEAD, so it is seeded a sixteenth high and just wide enough to rise under that slope; a
+// half circle hiding a step is seeded the same.
+const LOW_ARC_W =
   (Math.floor((2 * SIXTEENTH) / Math.tan((CONFIG.quirkSlopeDeg * Math.PI) / 360) / SIXTEENTH) + 1) *
   SIXTEENTH;
+
+/** A bead, flute or lying ogee: arcs that seed as half circles, with vertical ends. */
+function seedsAsHalfCircles(e: Element): boolean {
+  return e.type === "bead" || e.type === "flute" || isLyingOgee(e);
+}
+
+function low(e: ElementInput): ElementInput {
+  return { ...e, w: LOW_ARC_W, h: SIXTEENTH };
+}
 
 interface Pending {
   readonly letters: string;
@@ -69,9 +84,30 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
     }
     mod = shape;
   }
-  return type === "bead" && step < 0
-    ? { type, mod, step, w: DROPPED_BEAD_W, h: SIXTEENTH }
-    : { type, mod, step };
+  return type === "bead" && step < 0 ? low({ type, mod, step }) : { type, mod, step };
+}
+
+/**
+ * The elements with each bead, flute or lying ogee lowered where its half circle's vertical end
+ * would run straight on from a step beside it, leaving the step unnamed (Whelan p. 395), unless
+ * something else at the step runs on from it too.
+ */
+function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementInput> {
+  const els = createElements(inputs);
+  const b = buildProfile(els);
+  const lowered = new Set<number>();
+  for (let k = 1; k < els.length; k++) {
+    const step = (els[k] as Element).step;
+    const ends: ReadonlyArray<readonly [number, EndInfo]> = [
+      [k, (b.ends[k] as Profile["ends"][number]).end],
+      [k - 1, (b.ends[k - 1] as Profile["ends"][number]).start],
+    ];
+    const running = ends.filter(([, t]) => step !== 0 && runsOnFromStep(t.phi, step));
+    if (running.every(([j]) => seedsAsHalfCircles(els[j] as Element))) {
+      for (const [j] of running) lowered.add(j);
+    }
+  }
+  return inputs.map((e, k) => (lowered.has(k) ? low(e) : e));
 }
 
 /**
@@ -89,14 +125,15 @@ function separator(inner: ElementInput, outer: ElementInput): Separator {
 }
 
 /**
- * Reads a code such as `QOB` or `left eFrRF` into elements at their default sizes.
- * Capitals are elements, innermost first; lower-case letters before a capital are its modifiers;
- * `r` and `d` set a raised or dropped step of 1⁄16″, and a dropped bead is seeded low enough to stay
- * a bead rather than a quirk bead. An ovolo and cove written side by side, with no
- * hyphen, are kept from joining smoothly into an ogee or reverse ogee: where nothing else keeps them
- * apart, OVOLO and COVE gets an understood fillet between them, COVE and OVOLO an understood step.
- * A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything
- * it can't read.
+ * Reads a code such as `QOB` or `left eFrRF` into elements at their default sizes. Capitals are
+ * elements, innermost first; lower-case letters before a capital are its modifiers; `r` and `d` set
+ * a raised or dropped step of 1⁄16″. A dropped bead is seeded low enough to stay a bead rather than
+ * a quirk bead, and a bead, flute or lying ogee whose half circle would run straight on from a step
+ * beside it is seeded as low, so the step shows. An ovolo and cove written side by side, with no
+ * hyphen, are kept from joining smoothly into an ogee or reverse ogee: where nothing else keeps
+ * them apart, OVOLO and COVE gets an understood fillet between them, COVE and OVOLO an understood
+ * step. A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are
+ * ignored. Throws a {@link CodeError} for anything it can't read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   let text = code.trim();
@@ -141,5 +178,5 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);
   }
   if (elements.length === 0) throw new CodeError("The code has no element letters.");
-  return elements;
+  return stepsShown(elements);
 }

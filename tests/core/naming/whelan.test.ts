@@ -9,6 +9,7 @@ import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { angleBetween } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
+import { runsOnFromStep } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
 import { NAMING_OPTIONS } from "../fixtures";
 
@@ -34,6 +35,15 @@ describe("angleBetween", () => {
   it("wraps around a full turn", () => {
     expect(angleBetween(0.1, 2 * Math.PI - 0.1)).toBeCloseTo(0.2);
     expect(angleBetween(0, Math.PI)).toBeCloseTo(Math.PI);
+  });
+});
+
+describe("runsOnFromStep", () => {
+  it("runs on along a raised step's wall going down and a dropped one's going up", () => {
+    expect(runsOnFromStep(-Math.PI / 2, 0.0625)).toBe(true);
+    expect(runsOnFromStep(Math.PI / 2, -0.0625)).toBe(true);
+    expect(runsOnFromStep(Math.PI / 2, 0.0625)).toBe(false);
+    expect(runsOnFromStep(Math.PI / 4, -0.0625)).toBe(false);
   });
 });
 

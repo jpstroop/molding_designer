@@ -292,6 +292,42 @@
           "step": -0.0625
         }
       ]
+    },
+    {
+      "expectedCode": "CrB",
+      "expectedName": "COVE with raised BEAD",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 395",
+      "elements": [
+        {
+          "type": "cove",
+          "w": 0.375,
+          "h": 0.375
+        },
+        {
+          "type": "bead",
+          "w": 0.375,
+          "h": 0.125,
+          "step": 0.125
+        }
+      ]
+    },
+    {
+      "expectedCode": "BdB",
+      "expectedName": "BEAD and dropped BEAD",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 395",
+      "elements": [
+        {
+          "type": "bead",
+          "w": 0.375,
+          "h": 0.125
+        },
+        {
+          "type": "bead",
+          "w": 0.5,
+          "h": 0.0625,
+          "step": -0.0625
+        }
+      ]
     }
   ],
   "twoSidedCases": [
