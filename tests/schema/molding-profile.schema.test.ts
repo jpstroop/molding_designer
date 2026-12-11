@@ -10,11 +10,12 @@ import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
 import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
-import { DocumentError } from "../../src/core/schema/fields";
+import { DocumentError } from "../../src/core/schema/documentError";
 import type { ImportedProfile } from "../../src/core/schema/document";
 import { PROFILE_SCHEMA_ID } from "../../src/core/schema/document";
 import { parseJSON } from "../../src/core/schema/fields";
 import { parseDocument } from "../../src/core/schema/document";
+import type { CenterType } from "../../src/core/sides";
 import type { RightSide } from "../../src/core/sides";
 import { CENTER_ID } from "../../src/core/sides";
 import { CENTER_TYPES } from "../../src/core/sides";
@@ -54,7 +55,7 @@ function variants(type: ElementType): ReadonlyArray<ElementInput> {
   ]);
 }
 
-const center = (type: ElementType, mod: ShapeModifier = ""): RightSide => ({
+const center = (type: CenterType, mod: ShapeModifier = ""): RightSide => ({
   elements: [],
   mirror: true,
   center: patchCenter(patchCenter(NO_CENTER, { type }), { mod }),

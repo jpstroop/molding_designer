@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
-import { DocumentError } from "../../../src/core/schema/fields";
+import { DocumentError } from "../../../src/core/schema/documentError";
 import { parseDocument } from "../../../src/core/schema/document";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { SAMPLE } from "../../../src/ui/state/designer";

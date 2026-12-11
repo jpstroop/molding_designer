@@ -8,13 +8,24 @@ import { patchElement } from "./element";
 export type Side = "left" | "right";
 
 /** The element types that can sit on the center line: symmetric, with both ends level. */
-export const CENTER_TYPES: ReadonlyArray<ElementType> = [
+export const CENTER_TYPES = [
   "fillet",
   "bead",
   "astragal",
   "flute",
   "gothicBead",
-];
+] as const satisfies ReadonlyArray<ElementType>;
+
+/** An element type that can sit on the center line. */
+export type CenterType = (typeof CENTER_TYPES)[number];
+
+/** True when a type can sit on the center line. */
+export function isCenterType(type: string): type is CenterType {
+  return CENTER_TYPES.some((t) => t === type);
+}
+
+/** A change to the center element: any field but the id, and only a type that can sit there. */
+export type CenterPatch = Omit<ElementPatch, "type"> & { readonly type?: CenterType };
 
 /** The center element's id, which no side's element has. */
 export const CENTER_ID = 0;
@@ -42,12 +53,10 @@ function symmetric(e: Element): Element {
 
 /**
  * The center element after a change: a new type starts from that type's defaults, and the result
- * stays symmetric (no step, an astragal with both fillets). Throws for a type that can't be
- * centerd.
+ * stays symmetric (no step, an astragal with both fillets).
  */
-export function patchCenter(c: Element, patch: ElementPatch): Element {
+export function patchCenter(c: Element, patch: CenterPatch): Element {
   const type = patch.type ?? c.type;
-  if (!CENTER_TYPES.includes(type)) throw new Error(`"${type}" can't sit on the center line.`);
   if (type !== c.type) return symmetric(createElement({ type }, CENTER_ID));
   const next = symmetric(patchElement(c, patch));
   return next.w === c.w && next.h === c.h && next.mod === c.mod ? c : next;
@@ -106,7 +115,7 @@ export function toCenter(
   source: CenterSource,
 ): Sides | undefined {
   if (source.kind === "new") {
-    if (!CENTER_TYPES.includes(source.type)) return undefined;
+    if (!isCenterType(source.type)) return undefined;
     return {
       left,
       right: { ...right, center: centered(createElement({ type: source.type }, CENTER_ID)) },
@@ -115,7 +124,7 @@ export function toCenter(
   if (source.side === "right" && right.mirror) return undefined;
   const list = source.side === "left" ? left : right.elements;
   const e = list[source.index];
-  if (e === undefined || list.length < 2 || !CENTER_TYPES.includes(e.type)) return undefined;
+  if (e === undefined || list.length < 2 || !isCenterType(e.type)) return undefined;
   const rest = list.filter((_, k) => k !== source.index);
   const center = centered(e);
   return source.side === "left"

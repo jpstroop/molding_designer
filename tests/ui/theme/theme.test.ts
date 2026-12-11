@@ -5,14 +5,19 @@ import { loadTheme } from "../../../src/ui/theme/theme";
 import { saveTheme } from "../../../src/ui/theme/theme";
 import { THEME_STORAGE_KEY } from "../../../src/ui/theme/theme";
 
-const blocked = {
-  getItem: (): string | null => {
-    throw new Error("blocked");
-  },
-  setItem: (): void => {
-    throw new Error("blocked");
-  },
-};
+function refusing(err: Error): Pick<Storage, "getItem" | "setItem"> {
+  return {
+    getItem: (): string | null => {
+      throw err;
+    },
+    setItem: (): void => {
+      throw err;
+    },
+  };
+}
+
+const blocked = refusing(new DOMException("The operation is insecure.", "SecurityError"));
+const full = refusing(new DOMException("The quota has been exceeded.", "QuotaExceededError"));
 
 describe("theme storage", () => {
   it("defaults to dark and reads a saved light theme", () => {
@@ -36,5 +41,19 @@ describe("theme storage", () => {
     expect(() => {
       saveTheme(blocked, "light");
     }).not.toThrow();
+  });
+
+  it("leaves the theme unsaved when storage is full", () => {
+    expect(() => {
+      saveTheme(full, "light");
+    }).not.toThrow();
+  });
+
+  it("rethrows anything storage doesn't refuse with", () => {
+    const broken = refusing(new TypeError("not storage"));
+    expect(() => loadTheme(broken)).toThrow(/not storage/);
+    expect(() => {
+      saveTheme(broken, "light");
+    }).toThrow(/not storage/);
   });
 });

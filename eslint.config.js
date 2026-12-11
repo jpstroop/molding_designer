@@ -183,7 +183,6 @@ export default defineConfig(
       "src/core/schema/fields.ts",
       "src/ui/drawing/ProfileDrawing.tsx",
       "src/ui/drawing/elementEnds.ts",
-      "src/ui/sequence/CenterCard.tsx",
       "tests/core/geometry/build.test.ts",
       "tests/core/geometry/elements.test.ts",
       "tests/core/geometry/primitives.test.ts",

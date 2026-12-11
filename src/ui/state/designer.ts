@@ -10,6 +10,7 @@ import { placeElement } from "../../core/sequence";
 import { removeElement } from "../../core/sequence";
 import { updateElement } from "../../core/sequence";
 import { nextId } from "../../core/sequence";
+import type { CenterPatch } from "../../core/sides";
 import type { CenterSource } from "../../core/sides";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
@@ -65,6 +66,7 @@ export type DesignerAction =
   | { readonly type: "remove"; readonly id: number }
   | { readonly type: "removeSelected" }
   | { readonly type: "update"; readonly id: number; readonly patch: ElementPatch }
+  | { readonly type: "updateCenter"; readonly patch: CenterPatch }
   | { readonly type: "select"; readonly id: number }
   | { readonly type: "deselect" }
   | { readonly type: "zoom"; readonly ppi: number }
@@ -152,9 +154,12 @@ function sides(state: DesignerState, mode: SidesMode): DesignerState {
 
 /** The undo group of an action: one per element and set of fields, so a drag is one step. */
 function groupOf(action: DesignerAction): string | undefined {
-  return action.type === "update"
-    ? `update ${action.id} ${Object.keys(action.patch).sort().join(" ")}`
-    : undefined;
+  if (action.type === "update") return updateGroup(action.id, action.patch);
+  return action.type === "updateCenter" ? updateGroup(CENTER_ID, action.patch) : undefined;
+}
+
+function updateGroup(id: number, patch: object): string {
+  return `update ${id} ${Object.keys(patch).sort().join(" ")}`;
 }
 
 /**
@@ -236,13 +241,13 @@ function apply(
       const right = removeElement(state.right.elements, action.id).els;
       return { ...withSide(withSide(state, "left", left), "right", right), selected: undefined };
     }
+    case "updateCenter": {
+      const center = patchCenter(state.right.center, action.patch);
+      return center === state.right.center
+        ? state
+        : { ...state, right: { ...state.right, center } };
+    }
     case "update": {
-      if (action.id === CENTER_ID) {
-        const center = patchCenter(state.right.center, action.patch);
-        return center === state.right.center
-          ? state
-          : { ...state, right: { ...state.right, center } };
-      }
       const left = updateElement(state.els, action.id, action.patch);
       const right = updateElement(state.right.elements, action.id, action.patch);
       return withSide(withSide(state, "left", left), "right", right);

@@ -15,7 +15,10 @@ import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
 import { runsOnFromStep } from "./whelan";
 
-/** A code that can't be read, with the position (1-based) and the reason. */
+/**
+ * A code that can't be read. Its message gives the reason and, where there is one, the position
+ * (1-based) where reading stopped.
+ */
 export class CodeError extends Error {
   override readonly name = "CodeError";
 }

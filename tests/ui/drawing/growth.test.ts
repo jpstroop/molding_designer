@@ -6,7 +6,15 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { RightSide } from "../../../src/core/sides";
+import type { Element } from "../../../src/core/element";
+import { buildBoard } from "../../../src/core/geometry/board";
+import { bounds } from "../../../src/core/geometry/primitives";
+import { builtRight } from "../../../src/core/sides";
+import type { Side } from "../../../src/core/sides";
+import type { DrawnAt } from "../../../src/ui/drawing/growth";
 import { growsDown } from "../../../src/ui/drawing/growth";
+import { elementSpans } from "../../../src/ui/drawing/insertion";
+import { nth } from "../../support/queries";
 
 const OGEE = createElements([{ type: "ogee" }]);
 
@@ -18,26 +26,59 @@ function twoSided(type: "bead" | "ogee"): RightSide {
   };
 }
 
+function drawnAt(
+  els: ReadonlyArray<Element>,
+  right: RightSide,
+  place: Side | "center",
+  k: number,
+): DrawnAt {
+  const board = buildBoard(els, builtRight(els, right), right.center);
+  if (place === "center") {
+    const b = bounds(board.center);
+    const span = {
+      lo: b.minX,
+      hi: b.maxX,
+      mid: (b.minX + b.maxX) / 2,
+      top: b.maxY,
+      bottom: b.minY,
+    };
+    return { span, endY: board.endY };
+  }
+  const profile = place === "left" ? board.left : board.right;
+  if (profile === undefined) throw new Error(`No ${place} side.`);
+  return { span: nth(elementSpans(profile), k), endY: board.endY };
+}
+
+function down(
+  els: ReadonlyArray<Element>,
+  right: RightSide,
+  place: Side | "center",
+  k: number,
+): boolean | undefined {
+  return growsDown(els, right, place, k, drawnAt(els, right, place, k));
+}
+
 describe("growsDown", () => {
   it("grows a one-sided element down from the face", () => {
-    expect(growsDown(OGEE, ONE_SIDED, "left", 0)).toBe(true);
+    expect(down(OGEE, ONE_SIDED, "left", 0)).toBe(true);
   });
 
   it("grows an element on the right side of a two-sided board down", () => {
-    expect(growsDown(OGEE, twoSided("ogee"), "right", 1)).toBe(true);
+    expect(down(OGEE, twoSided("ogee"), "right", 1)).toBe(true);
   });
 
   it("grows a bead standing on a two-sided board up", () => {
-    expect(growsDown(OGEE, twoSided("bead"), "right", 1)).toBe(false);
+    expect(down(OGEE, twoSided("bead"), "right", 1)).toBe(false);
   });
 
   it("grows a center bead up", () => {
     const right = { ...twoSided("ogee"), center: patchCenter(NO_CENTER, { type: "bead" }) };
-    expect(growsDown(OGEE, right, "center", 0)).toBe(false);
+    expect(down(OGEE, right, "center", 0)).toBe(false);
   });
 
-  it("rejects an element that isn't there", () => {
-    expect(() => growsDown(OGEE, ONE_SIDED, "left", 3)).toThrow(/No element 4 on the left side/);
-    expect(() => growsDown(OGEE, ONE_SIDED, "right", 0)).toThrow(/No element 1 on the right/);
+  it("has no answer for an element that isn't there", () => {
+    const at = drawnAt(OGEE, ONE_SIDED, "left", 0);
+    expect(growsDown(OGEE, ONE_SIDED, "left", 3, at)).toBeUndefined();
+    expect(growsDown(OGEE, ONE_SIDED, "right", 0, at)).toBeUndefined();
   });
 });

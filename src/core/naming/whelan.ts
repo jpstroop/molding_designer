@@ -229,23 +229,24 @@ export function nameProfile(
   const implied = els.map((_, k) => isImpliedFillet(k, els, b));
   // Whelan p. 396: a quirk wider at the bottom than half its rise is coded as a fillet.
   const asFillet = els.map((e) => e.type === "quirk" && e.w > e.h / 2 + CONFIG.eps);
-  const notes: Array<Array<NamingNote>> = els.map((e) => [...elementNotes(e)]);
-  const first = notes[0] as Array<NamingNote>;
-  if (b.raisedInner) {
-    first.push({
-      level: "warn",
-      text: "The innermost element can’t be raised above the board face; that step is ignored.",
-    });
-  }
+  const raisedInner: ReadonlyArray<NamingNote> = b.raisedInner
+    ? [
+        {
+          level: "warn",
+          text: "The innermost element can’t be raised above the board face; that step is ignored.",
+        },
+      ]
+    : [];
+  const notes = els.map((e, k) =>
+    k === 0 ? [...elementNotes(e), ...raisedInner] : elementNotes(e),
+  );
   const quirked = els.map((_, k) => quirkedBead(k, els, b));
   // Whelan p. 397: the drop beside a quirked bead, or below its quirk's bottom, is the quirk.
   const inQuirk = (k: number): boolean =>
     quirked[k]?.via === "drop" || quirked[k + 1]?.via === "fillet";
-  const stepMod: Array<"" | "raised" | "dropped"> = els.map(() => "");
-  for (let k = 1; k < n; k++) {
-    if (isZero((els[k] as Element).step) || !opts.stepMods || inQuirk(k)) continue;
-    stepMod[k] = stepModifier(k, els, b);
-  }
+  const stepMod = els.map((e, k): "" | "raised" | "dropped" =>
+    k === 0 || isZero(e.step) || !opts.stepMods || inQuirk(k) ? "" : stepModifier(k, els, b),
+  );
 
   const mods = (k: number): ReadonlyArray<NameModifier> => {
     const sm = stepMod[k] as "" | "raised" | "dropped";

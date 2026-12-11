@@ -38,11 +38,7 @@ describe("CenterCard", () => {
       "Gothic bead",
     ]);
     fireEvent.change(select, { target: { value: "flute" } });
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: CENTER_ID,
-      patch: { type: "flute" },
-    });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "updateCenter", patch: { type: "flute" } });
     const calls = dispatch.mock.calls.length;
     fireEvent.change(select, { target: { value: "ogee" } });
     expect(dispatch.mock.calls.length).toBe(calls);
@@ -56,11 +52,7 @@ describe("CenterCard", () => {
     fireEvent.pointerDown(width);
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
     fireEvent.change(width, { target: { value: "0.5" } });
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: CENTER_ID,
-      patch: { w: 0.5 },
-    });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "updateCenter", patch: { w: 0.5 } });
     expect(screen.queryByLabelText(/soft/)).toBeNull();
   });
 
@@ -70,11 +62,7 @@ describe("CenterCard", () => {
     expect(article.getAttribute("aria-current")).toBe("true");
     expect(screen.getByLabelText("Fillet width")).toBeTruthy();
     fireEvent.click(screen.getByLabelText(/soft/));
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: CENTER_ID,
-      patch: { mod: "soft" },
-    });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "updateCenter", patch: { mod: "soft" } });
     fireEvent.click(article);
     expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: CENTER_ID });
   });
@@ -86,7 +74,7 @@ describe("CenterCard", () => {
     const article = screen.getByRole("article", { name: "Center Astragal" });
     expect(article.getAttribute("aria-current")).toBeNull();
     fireEvent.click(screen.getByLabelText(/soft/));
-    expect(dispatch).toHaveBeenCalledWith({ type: "update", id: CENTER_ID, patch: { mod: "" } });
+    expect(dispatch).toHaveBeenCalledWith({ type: "updateCenter", patch: { mod: "" } });
     fireEvent.focus(article);
     expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: CENTER_ID });
   });
