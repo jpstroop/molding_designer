@@ -71,7 +71,8 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
     if (m === "r" || m === "d") {
       if (index === 0) {
         throw new CodeError(
-          `Position ${at}: the innermost element can't be raised or dropped; it sets the board face.`,
+          `Position ${at}: the innermost element can't be raised or dropped; ` +
+            "it sets the board face.",
         );
       }
       // Whelan p. 395: raised stands above the next element inward, dropped below it.
@@ -147,9 +148,11 @@ function keptApart(
  * beside it is seeded as low, so the step shows. Two curves written side by side, with no hyphen,
  * are kept from joining smoothly, as into an ogee or reverse ogee: where nothing else keeps them
  * apart, they get an understood fillet between them where they would meet steeply, as in OVOLO and
- * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A hyphen, which
- * joins two elements smoothly, can't come before a raised or dropped step. A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are
- * ignored. Throws a {@link CodeError} for anything it can't read.
+ * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A hyphen joins
+ * two elements smoothly, so it stands alone between two elements, never before a raised or dropped
+ * step or between modifiers and their element. A leading `left` or `e` describes the plane, not the
+ * moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything it can't
+ * read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   let text = code.trim();
@@ -159,14 +162,24 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   const elements: Array<ElementInput> = [];
   const joined: Array<boolean> = [];
   let skippedE = false;
-  let hyphen = false;
+  let hyphenAt = 0;
   let pending: Pending = { letters: "", at: 0 };
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     const at = offset + i + 1;
     if (c === " ") continue;
+    const hyphen = hyphenAt > 0;
     if (c === "-") {
-      hyphen = true;
+      if (hyphen) throw new CodeError(`Position ${at}: only one hyphen can join two elements.`);
+      if (pending.letters !== "") {
+        throw new CodeError(
+          `Position ${at}: a hyphen can't come between modifiers and their element.`,
+        );
+      }
+      if (elements.length === 0) {
+        throw new CodeError(`Position ${at}: a hyphen has to come between two elements.`);
+      }
+      hyphenAt = at;
       continue;
     }
     if (c === "e" && elements.length === 0 && pending.letters === "" && !skippedE) {
@@ -178,7 +191,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
       elements.push(element(type, pending, elements.length));
       joined.push(hyphen);
       pending = { letters: "", at: 0 };
-      hyphen = false;
+      hyphenAt = 0;
       continue;
     }
     if (MODIFIER_RANK[c] === undefined) {
@@ -187,10 +200,14 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     // Whelan p. 400: a hyphen marks a smooth join, which has no step between.
     if (hyphen && (c === "r" || c === "d")) {
       throw new CodeError(
-        `Position ${at}: a hyphen joins two elements smoothly, with no step, so "${c}" can't follow it.`,
+        `Position ${at}: a hyphen joins two elements smoothly, with no step, ` +
+          `so "${c}" can't follow it.`,
       );
     }
     pending = { letters: pending.letters + c, at: pending.letters === "" ? at : pending.at };
+  }
+  if (hyphenAt > 0) {
+    throw new CodeError(`Position ${hyphenAt}: a hyphen has to come between two elements.`);
   }
   if (pending.letters !== "") {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);

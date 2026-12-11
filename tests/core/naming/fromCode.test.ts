@@ -150,6 +150,15 @@ describe("profileFromCode", () => {
         "V- rC",
         /^Position 4: a hyphen joins two elements smoothly, with no step, so "r" can't follow it\.$/,
       ],
+      ["Vr-C", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["Vd-C", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["Fr-F", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["Cd-B", /^Position 3: a hyphen can't come between modifiers and their element\.$/],
+      ["-V", /^Position 1: a hyphen has to come between two elements\.$/],
+      [" left -V", /^Position 7: a hyphen has to come between two elements\.$/],
+      ["V-", /^Position 2: a hyphen has to come between two elements\.$/],
+      ["V- ", /^Position 2: a hyphen has to come between two elements\.$/],
+      ["V--C", /^Position 3: only one hyphen can join two elements\.$/],
     ];
     for (const [code, message] of cases) {
       expect(() => profileFromCode(code)).toThrow(CodeError);
