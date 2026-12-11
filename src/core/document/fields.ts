@@ -4,6 +4,7 @@ import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import { isJSONArray } from "../json";
 import { isJSONObject } from "../json";
+import { asJSONValue } from "../json";
 import { DocumentError } from "./documentError";
 
 /**
@@ -15,7 +16,7 @@ export function parseJSON(text: string): JSONValue {
   if (parsed instanceof SyntaxError) {
     throw new DocumentError(`That is not valid JSON: ${parsed.message}`);
   }
-  return parsed as JSONValue;
+  return asJSONValue(parsed);
 }
 
 /**
@@ -84,4 +85,21 @@ export function readObject(raw: JSONValue | undefined, message: string): JSONObj
 export function readList(raw: JSONValue | undefined, message: string): JSONArray {
   if (isJSONArray(raw)) return raw;
   throw new DocumentError(message);
+}
+
+/**
+ * Checks a file's `format` and `version`, throwing a {@link DocumentError} when the format isn't
+ * `format`, when the version isn't a number, and with `otherVersion`'s message when it is another
+ * version.
+ */
+export function readHeader(
+  file: JSONObject,
+  format: string,
+  version: number,
+  otherVersion: (found: number) => string,
+): void {
+  if (file["format"] !== format) throw new DocumentError(`"format" should be "${format}".`);
+  const found = file["version"];
+  if (typeof found !== "number") throw new DocumentError(`"version" should be ${version}.`);
+  if (found !== version) throw new DocumentError(otherVersion(found));
 }

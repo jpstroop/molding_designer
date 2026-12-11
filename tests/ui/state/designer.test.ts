@@ -36,10 +36,10 @@ describe("INITIAL_STATE", () => {
 describe("open", () => {
   it("shows a profile, selecting its first element and starting its history afresh", () => {
     const changed = run({ type: "insert", side: "left", elementType: "bead", index: 0 });
-    const els = createElements([{ type: "cove" }, { type: "bead" }]);
+    const left = createElements([{ type: "cove" }, { type: "bead" }]);
     const right = { ...ONE_SIDED, mirror: true };
-    const opened = designerReducer(changed, { type: "open", profile: { left: els, right } });
-    expect(opened.left).toBe(els);
+    const opened = designerReducer(changed, { type: "open", profile: { left, right } });
+    expect(opened.left).toBe(left);
     expect(opened.right).toBe(right);
     expect(opened.selected).toBe(1);
     expect(opened.history.past).toHaveLength(0);
@@ -165,12 +165,12 @@ describe("two-sided profiles", () => {
   });
 
   it("keeps the right side's own elements when switching to and from the mirror", () => {
-    const own = run({ type: "sides", mode: "two" }, { type: "remove", id: 5 });
-    const back = designerReducer(designerReducer(own, { type: "sides", mode: "mirror" }), {
+    const twoSided = run({ type: "sides", mode: "two" }, { type: "remove", id: 5 });
+    const back = designerReducer(designerReducer(twoSided, { type: "sides", mode: "mirror" }), {
       type: "sides",
       mode: "two",
     });
-    expect(back.right.elements).toBe(own.right.elements);
+    expect(back.right.elements).toBe(twoSided.right.elements);
   });
 
   it("drops the right side when made one-sided, keeping a selection on the left", () => {

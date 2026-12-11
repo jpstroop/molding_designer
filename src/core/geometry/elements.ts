@@ -8,6 +8,8 @@ import { endPoint } from "./primitives";
 import { flipY } from "./primitives";
 import { line } from "./primitives";
 import { mirrorRun } from "./primitives";
+import type { Run } from "./primitives";
+import { runEndingWith } from "./primitives";
 import { translate } from "./primitives";
 
 const PI = Math.PI;
@@ -45,7 +47,7 @@ function chordArc(w: number, h: number): Primitive {
 }
 
 /** Whelan p. 398: a lying ogee is a bead and a flute joined smoothly, both ends level. */
-function lying(w: number, h: number, concaveFirst: boolean): ReadonlyArray<Primitive> {
+function lying(w: number, h: number, concaveFirst: boolean): Run {
   const c = w / 2;
   const bump = chordArc(c, lyingSagitta(w, h));
   const dip = flipY(bump);
@@ -54,40 +56,33 @@ function lying(w: number, h: number, concaveFirst: boolean): ReadonlyArray<Primi
 }
 
 /** Whelan p. 397: an astragal is a half circle with fillets; soft means curved into them. */
-function astragal(
-  d: number,
-  f: number,
-  innerFillet: boolean,
-  soft: boolean,
-): ReadonlyArray<Primitive> {
+function astragal(d: number, f: number, innerFillet: boolean, soft: boolean): Run {
   const r = d / 2;
   const cx = f + r;
   if (!soft || f <= CONFIG.minSoftFillet) {
-    const out: Array<Primitive> = [];
-    if (f > 0) out.push(line([0, 0], [f, 0]));
-    out.push(arc(cx, 0, r, r, PI, 0));
-    if (innerFillet && f > 0) out.push(line([f + d, 0], [f + d + f, 0]));
-    return out;
+    const bead = runEndingWith(f > 0 ? [line([0, 0], [f, 0])] : [], arc(cx, 0, r, r, PI, 0));
+    return innerFillet && f > 0 ? [...bead, line([f + d, 0], [f + d + f, 0])] : bead;
   }
   const rho = softBlendRadius(r, f);
   const s = Math.sqrt(r * r + 2 * r * rho) - r;
   const bx = cx - r - s;
   const a0 = Math.atan2(rho, bx - cx);
-  const out: Array<Primitive> = [
+  const blended: Run = [
     line([0, 0], [bx, 0]),
     arc(bx, rho, rho, rho, -PI / 2, Math.atan2(-rho, cx - bx)),
     arc(cx, 0, r, r, a0, innerFillet ? PI - a0 : 0),
   ];
-  if (innerFillet) {
-    const bx2 = cx + r + s;
-    out.push(arc(bx2, rho, rho, rho, Math.atan2(-rho, cx - bx2), -PI / 2));
-    out.push(line([bx2, 0], [f + d + f, 0]));
-  }
-  return out;
+  if (!innerFillet) return blended;
+  const bx2 = cx + r + s;
+  return [
+    ...blended,
+    arc(bx2, rho, rho, rho, Math.atan2(-rho, cx - bx2), -PI / 2),
+    line([bx2, 0], [f + d + f, 0]),
+  ];
 }
 
 /** An element drawn from its edge-side end at (0, 0) to its inner end, before any mirroring. */
-function baseShape(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+function baseShape(e: ProfileElement, prev: Primitive | undefined): Run {
   const w = elementWidth(e);
   const h = e.h;
   const rise = Math.max(h, CONFIG.minDimension);
@@ -159,7 +154,7 @@ function continuation(prev: Primitive | undefined, d: number): Primitive | undef
  * Whelan pp. 395–96: a quirk carries the edge-side arc on below the surface, then returns by a
  * vertical step; beside anything else it is a plain groove.
  */
-function quirk(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+function quirk(e: ProfileElement, prev: Primitive | undefined): Run {
   const d = Math.max(e.h !== 0 ? e.h : SIXTEENTH, CONFIG.minDimension);
   const b = Math.max(e.w, 0);
   const out: Array<Primitive> = [];
@@ -174,8 +169,7 @@ function quirk(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Pr
     out.push(line([x, y], [x + b, y]));
     x += b;
   }
-  out.push(line([x, y], [x, 0]));
-  return out;
+  return runEndingWith(out, line([x, y], [x, 0]));
 }
 
 /**
@@ -183,10 +177,7 @@ function quirk(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Pr
  * (0, 0) to its inner end. `prev` is the last primitive of the element on its edge side,
  * translated so it ends at (0, 0), when the two meet with no step; a quirk continues it.
  */
-export function elementShape(
-  e: ProfileElement,
-  prev: Primitive | undefined,
-): ReadonlyArray<Primitive> {
+export function elementShape(e: ProfileElement, prev: Primitive | undefined): Run {
   const base = baseShape(e, prev);
   return hasModifier(e, "back") ? mirrorRun(base) : base;
 }

@@ -121,20 +121,40 @@ export function flipY(p: Primitive): Primitive {
   return arc(p.cx, -p.cy, p.rx, p.ry, -p.t0, -p.t1);
 }
 
+/** A run of one or more primitives, as every element's shape is. */
+export type Run = readonly [Primitive, ...Primitive[]];
+
+/** The last primitive of a run. */
+export function lastOf(run: Run): Primitive {
+  return run.slice(-1).reduce((_, p) => p, run[0]);
+}
+
+/** A run of the primitives `before`, then `last`. */
+export function runEndingWith(before: ReadonlyArray<Primitive>, last: Primitive): Run {
+  const [head, ...rest] = before;
+  return head === undefined ? [last] : [head, ...rest, last];
+}
+
+/** A run with `f` applied to each primitive. */
+export function mapRun(run: Run, f: (p: Primitive) => Primitive): Run {
+  const [head, ...rest] = run;
+  return [f(head), ...rest.map(f)];
+}
+
 /**
  * Turns a run of primitives to face the other way ("back"): reverses the order and
  * maps (x, y) to (W − x, y − Ye), where (W, Ye) is the run's end point.
  */
-export function mirrorRun(run: ReadonlyArray<Primitive>): ReadonlyArray<Primitive> {
-  const last = run[run.length - 1];
-  if (last === undefined) return run;
+export function mirrorRun(run: Run): Run {
+  const last = lastOf(run);
   const [w, ye] = endPoint(last);
-  return [...run].reverse().map((p): Primitive => {
+  const turn = (p: Primitive): Primitive => {
     if (p.kind === "line") {
       return line([w - p.to[0], p.to[1] - ye], [w - p.from[0], p.from[1] - ye]);
     }
     return arc(w - p.cx, p.cy - ye, p.rx, p.ry, Math.PI - p.t1, Math.PI - p.t0);
-  });
+  };
+  return [turn(last), ...run.slice(0, -1).reverse().map(turn)];
 }
 
 /** Angles of the form k·step strictly between a and b, in travel order. */

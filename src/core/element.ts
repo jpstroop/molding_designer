@@ -52,6 +52,11 @@ export const ELEMENT_TYPES: ReadonlyArray<ElementType> = [
   "gothicBead",
 ];
 
+/** True when a value is the name of an element type. */
+export function isElementType(value: unknown): value is ElementType {
+  return typeof value === "string" && ELEMENT_TYPES.some((t) => t === value);
+}
+
 /** Each element type's name, label, code letter (Whelan p. 405) and default parameters. */
 export const TYPE_INFO: Readonly<Record<ElementType, ElementTypeInfo>> = {
   bevel: { name: "BEVEL", label: "Bevel", code: "L", defaults: { w: 0.25, h: 0.25 } },

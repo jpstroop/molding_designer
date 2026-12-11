@@ -17,7 +17,7 @@ function checked(): ReadonlyArray<string> {
 
 describe("SidesSwitch", () => {
   it("checks the mode the right side is in", () => {
-    const own: RightSide = { ...ONE_SIDED, elements: createElements([{ type: "cove" }]) };
+    const twoSidedRight: RightSide = { ...ONE_SIDED, elements: createElements([{ type: "cove" }]) };
     const { rerender } = render(<SidesSwitch right={ONE_SIDED} dispatch={vi.fn()} />);
     expect(screen.getByRole("radiogroup", { name: "Sides" })).toBeTruthy();
     expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
@@ -28,7 +28,7 @@ describe("SidesSwitch", () => {
     expect(checked()).toEqual(["One-sided"]);
     rerender(<SidesSwitch right={{ ...ONE_SIDED, mirror: true }} dispatch={vi.fn()} />);
     expect(checked()).toEqual(["Mirrored"]);
-    rerender(<SidesSwitch right={own} dispatch={vi.fn()} />);
+    rerender(<SidesSwitch right={twoSidedRight} dispatch={vi.fn()} />);
     expect(checked()).toEqual(["Two-sided"]);
   });
 

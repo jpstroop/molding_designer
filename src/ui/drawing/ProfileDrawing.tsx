@@ -23,7 +23,6 @@ import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { toCenter } from "../../core/sides";
-import type { Primitive } from "../../core/geometry/primitives";
 import { bounds } from "../../core/geometry/primitives";
 import { endPoint } from "../../core/geometry/primitives";
 import { startPoint } from "../../core/geometry/primitives";
@@ -46,6 +45,8 @@ import { gestureFor } from "./gesture";
 import { growsDown } from "./growth";
 import type { Span } from "./spans";
 import { elementSpans } from "./spans";
+import { pairUp } from "../../core/pairs";
+import { spanOf } from "./spans";
 import { slotAt } from "./spans";
 import type { DragStart } from "./resize";
 import { resizePatch } from "./resize";
@@ -139,6 +140,13 @@ export function ProfileDrawing({
     () => buildBoard(left, builtRight(left, right), right.center),
     [left, right],
   );
+  const committedSpans = useMemo(
+    () => ({
+      left: elementSpans(committed.left),
+      right: committed.right === undefined ? [] : elementSpans(committed.right),
+    }),
+    [committed],
+  );
   const elementAt = (side: Place, k: number): ProfileElement | undefined =>
     side === "center" ? right.center : (side === "left" ? left : right.elements)[k];
 
@@ -185,15 +193,14 @@ export function ProfileDrawing({
       a: Analysis,
       editable: boolean,
     ): ReadonlyArray<Drawn> => {
-      const spans = elementSpans(profile);
-      return list.map((e, k): Drawn => {
+      return pairUp(list, profile.segments).map(([e, segment], k): Drawn => {
         const code = a.naming.codes[k];
         return {
           e,
           side,
           k,
-          d: runData(frame, profile.segments[k] as ReadonlyArray<Primitive>),
-          span: spans[k] as Span,
+          d: runData(frame, segment),
+          span: spanOf(segment),
           label: code === undefined ? String(k + 1) : `${k + 1} ${code}`,
           editable,
         };
@@ -204,13 +211,12 @@ export function ProfileDrawing({
       out.push(...sideItems("right", drawnRight, board.right, drawnRightAnalysis, !right.mirror));
     }
     if (board.center.length > 0) {
-      const b = bounds(board.center);
       out.push({
         e: right.center,
         side: "center",
         k: 0,
         d: runData(frame, board.center),
-        span: { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY },
+        span: spanOf(board.center),
         label: `℄ ${TYPE_INFO[right.center.type].code}`,
         editable: true,
       });
@@ -244,10 +250,8 @@ export function ProfileDrawing({
 
   const xAt = (ev: PointerEvent<SVGSVGElement> | DragEvent<SVGSVGElement>): number =>
     inchesAt(view, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
-  const slotOn = (side: Side, x: number, exclude: number): number => {
-    const profile = (side === "left" ? committed.left : committed.right) as Profile;
-    return slotAt(elementSpans(profile), x, exclude, { mirrored: side === "right" });
-  };
+  const slotOn = (side: Side, x: number, exclude: number): number =>
+    slotAt(committedSpans[side], x, exclude, { mirrored: side === "right" });
   const dropSide = (x: number): Side => {
     const r = committed.right;
     if (r === undefined || right.mirror) return "left";
@@ -441,7 +445,7 @@ export function ProfileDrawing({
           onDragLeave={onDragLeave}
         >
           <Board
-            v={view}
+            view={view}
             lines={gridMarks.lines}
             labels={gridMarks.labels}
             board={board}

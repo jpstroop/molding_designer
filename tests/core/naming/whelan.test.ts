@@ -4,6 +4,8 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
+import { joints } from "../../../src/core/naming/joints";
+import { joinsSmoothly } from "../../../src/core/naming/whelan";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -17,8 +19,8 @@ function nameOf(
   inputs: ReadonlyArray<ProfileElementInput>,
   opts: Partial<NamingOptions> = {},
 ): NamingResult {
-  const els = createElements(inputs);
-  return nameProfile(els, buildProfile(els), { ...DEFAULT_NAMING_OPTIONS, ...opts });
+  const elements = createElements(inputs);
+  return nameProfile(elements, buildProfile(elements), { ...DEFAULT_NAMING_OPTIONS, ...opts });
 }
 
 describe("naming fixtures", () => {
@@ -66,24 +68,24 @@ describe("nameProfile", () => {
   });
 
   it("uses a connective at every join with the every option", () => {
-    const els: ReadonlyArray<ProfileElementInput> = [
+    const elements: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875 },
       { type: "bead", w: 0.375, h: 0.125 },
       { type: "scotia", w: 0.625, h: 0.1875, r: 0.25 },
       { type: "bevel", w: 0.25, h: 0.125 },
       { type: "bead", w: 0.375, h: 0.125 },
     ];
-    expect(nameOf(els, { connectives: "every" }).name).toBe(
+    expect(nameOf(elements, { connectives: "every" }).name).toBe(
       "FILLET and BEAD and SCOTIA with BEVEL and BEAD",
     );
   });
 
   it("leaves raised and dropped out when the option is off", () => {
-    const els: ReadonlyArray<ProfileElementInput> = [
+    const elements: ReadonlyArray<ProfileElementInput> = [
       { type: "astragal" },
       { type: "astragal", step: -0.125 },
     ];
-    expect(nameOf(els, { stepMods: false }).code).toBe("AA");
+    expect(nameOf(elements, { stepMods: false }).code).toBe("AA");
   });
 
   it("codes a wide quirk as a fillet", () => {
@@ -232,5 +234,16 @@ describe("hyphens in codes", () => {
     ]);
     expect(r.name).toBe("COVE with FILLET and REVERSE OGEE-COVE");
     expect(r.code).toBe("CFR-C");
+  });
+});
+
+describe("joinsSmoothly", () => {
+  it("is false without both elements of a join", () => {
+    const [cove] = joints(
+      createElements([{ type: "cove" }]),
+      buildProfile(createElements([{ type: "cove" }])),
+    );
+    expect(joinsSmoothly(cove, undefined)).toBe(false);
+    expect(joinsSmoothly(undefined, cove)).toBe(false);
   });
 });

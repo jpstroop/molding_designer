@@ -7,7 +7,7 @@ import type { Draft } from "../../../src/ui/drawing/draft";
 import { preview } from "../../../src/ui/drawing/draft";
 import { sameDraft } from "../../../src/ui/drawing/draft";
 
-const els = createElements([{ type: "bead" }, { type: "cove" }]);
+const left = createElements([{ type: "bead" }, { type: "cove" }]);
 const right = { ...ONE_SIDED, elements: createElements([{ type: "fillet" }], 3) };
 
 describe("sameDraft", () => {
@@ -30,9 +30,9 @@ describe("sameDraft", () => {
 
 describe("preview", () => {
   it("shows nothing without a draft, or for a drop on the center line", () => {
-    expect(preview(els, right, undefined)).toBeUndefined();
+    expect(preview(left, right, undefined)).toBeUndefined();
     expect(
-      preview(els, right, {
+      preview(left, right, {
         kind: "center",
         source: { kind: "side", side: "left", index: 0 },
         width: 0.25,
@@ -41,16 +41,16 @@ describe("preview", () => {
   });
 
   it("shows an element moved on the left or added on the right", () => {
-    const moved = preview(els, right, { kind: "place", side: "left", from: 0, slot: 1 });
+    const moved = preview(left, right, { kind: "place", side: "left", from: 0, slot: 1 });
     expect(moved?.left.map((e) => e.type)).toEqual(["cove", "bead"]);
     expect(moved?.rightElements).toBe(right.elements);
-    const added = preview(els, right, {
+    const added = preview(left, right, {
       kind: "insert",
       side: "right",
       elementType: "bead",
       slot: 0,
     });
-    expect(added?.left).toBe(els);
+    expect(added?.left).toBe(left);
     expect(added?.rightElements.map((e) => e.type)).toEqual(["bead", "fillet"]);
     expect(added?.selected).toBe(4);
   });

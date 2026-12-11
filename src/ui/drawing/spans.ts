@@ -1,5 +1,6 @@
 import type { Profile } from "../../core/geometry/build";
 import { bounds } from "../../core/geometry/primitives";
+import type { Primitive } from "../../core/geometry/primitives";
 
 /** An element's extent on the drawing, in inches. */
 export interface Span {
@@ -10,12 +11,15 @@ export interface Span {
   readonly bottom: number;
 }
 
+/** The span of an element's primitives. */
+export function spanOf(prims: ReadonlyArray<Primitive>): Span {
+  const b = bounds(prims);
+  return { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY };
+}
+
 /** Each element's span, indexed like the elements. */
 export function elementSpans(profile: Pick<Profile, "segments">): ReadonlyArray<Span> {
-  return profile.segments.map((prims) => {
-    const b = bounds(prims, prims.length === 0 ? [[0, 0]] : []);
-    return { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY };
-  });
+  return profile.segments.map(spanOf);
 }
 
 /**

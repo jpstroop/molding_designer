@@ -27,12 +27,12 @@ function twoSided(type: "bead" | "ogee"): RightSide {
 }
 
 function drawnAt(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
 ): DrawnAt {
-  const board = buildBoard(els, builtRight(els, right), right.center);
+  const board = buildBoard(left, builtRight(left, right), right.center);
   if (place === "center") {
     const b = bounds(board.center);
     const span = {
@@ -50,12 +50,12 @@ function drawnAt(
 }
 
 function down(
-  els: ReadonlyArray<ProfileElement>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
 ): boolean | undefined {
-  return growsDown(els, right, place, k, drawnAt(els, right, place, k));
+  return growsDown(left, right, place, k, drawnAt(left, right, place, k));
 }
 
 describe("growsDown", () => {

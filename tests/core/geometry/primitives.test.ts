@@ -12,6 +12,9 @@ import { reflectX } from "../../../src/core/geometry/primitives";
 import { reversed } from "../../../src/core/geometry/primitives";
 import { line } from "../../../src/core/geometry/primitives";
 import { mirrorRun } from "../../../src/core/geometry/primitives";
+import { lastOf } from "../../../src/core/geometry/primitives";
+import { mapRun } from "../../../src/core/geometry/primitives";
+import { runEndingWith } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 import { translate } from "../../../src/core/geometry/primitives";
 
@@ -61,14 +64,12 @@ describe("primitives", () => {
   });
 
   it("mirrors a run to face the other way", () => {
-    const run = [line([0, 0], [1, 0]), arc(1, 1, 1, 1, -PI / 2, 0)];
-    const m = mirrorRun(run);
-    expect(startPoint(m[0] as (typeof m)[number])[0]).toBeCloseTo(0);
-    expect(startPoint(m[0] as (typeof m)[number])[1]).toBeCloseTo(0);
-    const end = endPoint(m[m.length - 1] as (typeof m)[number]);
+    const m = mirrorRun([line([0, 0], [1, 0]), arc(1, 1, 1, 1, -PI / 2, 0)]);
+    expect(startPoint(m[0])[0]).toBeCloseTo(0);
+    expect(startPoint(m[0])[1]).toBeCloseTo(0);
+    const end = endPoint(lastOf(m));
     expect(end[0]).toBeCloseTo(2);
     expect(end[1]).toBeCloseTo(-1);
-    expect(mirrorRun([])).toEqual([]);
   });
 
   it("finds exact bounds, including arc extremes", () => {
@@ -77,5 +78,27 @@ describe("primitives", () => {
     expect(b.maxX).toBe(5);
     expect(b.minY).toBe(-1);
     expect(boundsDiagonal([arc(0, 0, 1, 1, 0, PI)])).toBeCloseTo(Math.hypot(2, 1));
+  });
+});
+
+describe("runs", () => {
+  const a = line([0, 0], [1, 0]);
+  const b = line([1, 0], [1, 1]);
+
+  it("finds a run's last primitive", () => {
+    expect(lastOf([a])).toBe(a);
+    expect(lastOf([a, b])).toBe(b);
+  });
+
+  it("ends a run with a primitive, after any before it", () => {
+    expect(runEndingWith([], b)).toEqual([b]);
+    expect(runEndingWith([a], b)).toEqual([a, b]);
+  });
+
+  it("maps every primitive of a run", () => {
+    expect(mapRun([a, b], (p) => translate(p, 1, 0))).toEqual([
+      translate(a, 1, 0),
+      translate(b, 1, 0),
+    ]);
   });
 });

@@ -6,10 +6,22 @@ import { THIRTY_SECOND } from "./units";
 /** A numeric element field that has a slider. */
 export type ParamKey = "w" | "h" | "r" | "step";
 
+/** The key a slider's setting is written under in a profile document. */
+export type ParamJsonKey =
+  | "width"
+  | "rise"
+  | "depth"
+  | "height"
+  | "bottomWidth"
+  | "innerRise"
+  | "diameter"
+  | "filletWidth"
+  | "step";
+
 /** One slider: which field it sets, its JSON key, label and range. */
 export interface ParamSpec {
   readonly key: ParamKey;
-  readonly json: string;
+  readonly json: ParamJsonKey;
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -22,7 +34,7 @@ export interface ParamSpec {
 
 function spec(
   key: ParamKey,
-  json: string,
+  json: ParamJsonKey,
   label: string,
   min: number,
   max: number,

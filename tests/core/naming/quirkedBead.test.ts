@@ -6,18 +6,21 @@ import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { QuirkedBead } from "../../../src/core/naming/quirkedBead";
 import { quirkedBead } from "../../../src/core/naming/quirkedBead";
+import { joints } from "../../../src/core/naming/joints";
 import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
+import { nth } from "../../support/queries";
 
 function quirkOf(inputs: ReadonlyArray<ProfileElementInput>, k: number): QuirkedBead | undefined {
-  const els = createElements(inputs);
-  return quirkedBead(k, els, buildProfile(els));
+  const elements = createElements(inputs);
+  const all = joints(elements, buildProfile(elements));
+  return quirkedBead(nth(all, k), all[k - 1]);
 }
 
 function nameOf(inputs: ReadonlyArray<ProfileElementInput>, stepMods = true): NamingResult {
-  const els = createElements(inputs);
-  return nameProfile(els, buildProfile(els), { ...DEFAULT_NAMING_OPTIONS, stepMods });
+  const elements = createElements(inputs);
+  return nameProfile(elements, buildProfile(elements), { ...DEFAULT_NAMING_OPTIONS, stepMods });
 }
 
 const DROPPED_HALF: ReadonlyArray<ProfileElementInput> = [

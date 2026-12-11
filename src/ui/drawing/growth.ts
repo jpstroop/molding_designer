@@ -1,19 +1,16 @@
 import type { ProfileElement } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
-import { bounds } from "../../core/geometry/primitives";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { SIXTEENTH } from "../../core/units";
 import { elementSpans } from "./spans";
+import { spanOf } from "./spans";
 import type { Span } from "./spans";
 
 function spanIn(board: BoardLayout, place: Side | "center", k: number): Span | undefined {
-  if (place === "center") {
-    const b = bounds(board.center);
-    return { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY };
-  }
+  if (place === "center") return spanOf(board.center);
   const profile = place === "left" ? board.left : board.right;
   return profile === undefined ? undefined : elementSpans(profile)[k];
 }

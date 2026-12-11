@@ -1,4 +1,3 @@
-import { createRef } from "react";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
@@ -14,7 +13,7 @@ function setup(): {
   drag: { current: DragSource | undefined };
 } {
   const onAdd = vi.fn();
-  const drag = createRef<DragSource | undefined>() as { current: DragSource | undefined };
+  const drag: { current: DragSource | undefined } = { current: undefined };
   render(<Palette onAdd={onAdd} drag={drag} />);
   return { onAdd, drag };
 }

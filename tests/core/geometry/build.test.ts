@@ -4,10 +4,11 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
-import type { Primitive } from "../../../src/core/geometry/primitives";
 import { bounds } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
+import { lastOf } from "../../../src/core/geometry/primitives";
+import { nth } from "../../support/queries";
 
 function build(inputs: ReadonlyArray<ProfileElementInput>): ReturnType<typeof buildProfile> {
   return buildProfile(createElements(inputs));
@@ -37,17 +38,17 @@ describe("buildProfile", () => {
   });
 
   it("joins every element to the next after its step", () => {
-    const els = createElements([
+    const elements = createElements([
       { type: "cove" },
       { type: "bead", step: -0.125 },
       { type: "ovolo", step: 0.0625 },
     ]);
-    const b = buildProfile(els);
-    for (let k = 1; k < els.length; k++) {
-      const end = endPoint(b.segments[k]?.[(b.segments[k]?.length ?? 0) - 1] as Primitive);
-      const start = startPoint(b.segments[k - 1]?.[0] as Primitive);
+    const b = buildProfile(elements);
+    for (let k = 1; k < elements.length; k++) {
+      const end = endPoint(lastOf(nth(b.segments, k)));
+      const start = startPoint(nth(b.segments, k - 1)[0]);
       expect(end[0]).toBeCloseTo(start[0], 9);
-      expect(end[1] - (els[k]?.step ?? 0)).toBeCloseTo(start[1], 9);
+      expect(end[1] - (elements[k]?.step ?? 0)).toBeCloseTo(start[1], 9);
     }
   });
 
@@ -93,11 +94,11 @@ describe("buildProfile", () => {
 
 describe("buildProfile, open", () => {
   it("ends where a raised innermost step puts the center, with a wall down to it", () => {
-    const els = createElements([{ type: "fillet", w: 0.25, step: 0.25 }]);
-    const p = buildProfile(els, { open: true });
+    const elements = createElements([{ type: "fillet", w: 0.25, step: 0.25 }]);
+    const p = buildProfile(elements, { open: true });
     expect(p.raisedInner).toBe(false);
     expect(p.endY).toBeCloseTo(p.start[1] - 0.25);
     expect(p.walls).toEqual([{ k: 0, face: true, x: 0.25, y1: p.start[1], y2: p.endY }]);
-    expect(buildProfile(els).raisedInner).toBe(true);
+    expect(buildProfile(elements).raisedInner).toBe(true);
   });
 });

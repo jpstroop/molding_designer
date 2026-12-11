@@ -21,7 +21,7 @@ function board(empty: boolean, right?: ReadonlyArray<ProfileElement>, chord = tr
   const g = grid(v);
   const { container } = render(
     <svg>
-      <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={chord} />
+      <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={chord} />
     </svg>,
   );
   return queryRequired(container, "svg", SVGSVGElement);
@@ -77,7 +77,7 @@ describe("Board", () => {
     const g = grid(v);
     const { container } = render(
       <svg>
-        <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={false} chord />
+        <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={false} chord />
       </svg>,
     );
     expect(container.querySelectorAll(".chord")).toHaveLength(0);
