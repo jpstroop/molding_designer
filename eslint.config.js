@@ -142,20 +142,12 @@ export default defineConfig(
   },
   {
     name: "long modules, until they are split",
-    files: [
-      "src/ui/drawing/ProfileDrawing.tsx",
-      "src/ui/export/PrintTemplate.tsx",
-      "src/ui/sequence/ElementCard.tsx",
-    ],
+    files: ["src/ui/drawing/ProfileDrawing.tsx", "src/ui/sequence/ElementCard.tsx"],
     rules: { "max-lines": "off" },
   },
   {
     name: "long functions, until they are split",
-    files: [
-      "src/ui/drawing/ProfileDrawing.tsx",
-      "src/ui/export/PrintTemplate.tsx",
-      "src/ui/sequence/ElementCard.tsx",
-    ],
+    files: ["src/ui/drawing/ProfileDrawing.tsx", "src/ui/sequence/ElementCard.tsx"],
     rules: { "max-lines-per-function": "off" },
   },
 );

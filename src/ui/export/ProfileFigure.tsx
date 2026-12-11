@@ -1,0 +1,176 @@
+import type { JSX } from "react";
+import type { BoardLayout } from "../../core/geometry/board";
+import type { Frame } from "../../core/geometry/svgPath";
+import { runData } from "../../core/geometry/svgPath";
+import { frac } from "../../core/units";
+import { boardPaths } from "../drawing/boardPaths";
+import { grid } from "../drawing/grid";
+import { boardEnd } from "./printLayout";
+import { figureWidth } from "./printLayout";
+import { PRINT_LAYOUT } from "./printLayout";
+import { printRound } from "./printLayout";
+import { TEMPLATE_GRID_WEIGHTS } from "./TemplateGrid";
+import { TemplateGrid } from "./TemplateGrid";
+import { TemplateGridLabels } from "./TemplateGrid";
+
+const P = PRINT_LAYOUT;
+
+/** Where a figure's dimensions sit, in the figure's coordinates. */
+interface Dimensions {
+  /** The board edge, and where the width's dimension line ends. */
+  readonly x0: number;
+  readonly right: number;
+  /** The width's dimension line's height, and the depth's line's place across. */
+  readonly y: number;
+  readonly x: number;
+  /** The depth's dimension line's ends. */
+  readonly lowest: number;
+  readonly highest: number;
+  /** The overall width, in inches. */
+  readonly width: number;
+}
+
+/** The width's dimension line under the board and the depth's beside it, each with end ticks. */
+function DimensionLines({ d }: { readonly d: Dimensions }): JSX.Element {
+  return (
+    <>
+      <line className="t-dim" x1={d.x0} x2={d.right} y1={d.y} y2={d.y} />
+      <line className="t-dim" x1={d.x0} x2={d.x0} y1={d.y - P.dimTick} y2={d.y + P.dimTick} />
+      <line className="t-dim" x1={d.right} x2={d.right} y1={d.y - P.dimTick} y2={d.y + P.dimTick} />
+      <line className="t-dim" x1={d.x} x2={d.x} y1={d.lowest} y2={d.highest} />
+      <line
+        className="t-dim"
+        x1={d.x - P.dimTick}
+        x2={d.x + P.dimTick}
+        y1={d.lowest}
+        y2={d.lowest}
+      />
+      <line
+        className="t-dim"
+        x1={d.x - P.dimTick}
+        x2={d.x + P.dimTick}
+        y1={d.highest}
+        y2={d.highest}
+      />
+    </>
+  );
+}
+
+/** The 0,0 label and the overall width and depth, moved across by `M` on a mirrored figure. */
+function FigureLabels({
+  board,
+  d,
+  origin,
+  M,
+  mirrored,
+}: {
+  readonly board: BoardLayout;
+  readonly d: Dimensions;
+  readonly origin: readonly [number, number];
+  readonly M: (x: number) => number;
+  readonly mirrored: boolean;
+}): JSX.Element {
+  const twoSided = board.right !== undefined;
+  return (
+    <>
+      <text
+        className="t-origin-label"
+        x={M(printRound(origin[0] - P.originLabelGap))}
+        y={printRound(origin[1] - P.originLabelGap)}
+        fontSize={P.font}
+        textAnchor={mirrored ? "start" : "end"}
+      >
+        0,0
+      </text>
+      <text
+        className="t-label"
+        x={M((d.x0 + d.right) / 2)}
+        y={d.y + P.dimLabelDrop}
+        fontSize={P.font}
+        textAnchor="middle"
+      >
+        {frac(d.width)} {twoSided ? "wide" : "on"}
+      </text>
+      <text
+        className="t-label"
+        x={M(d.x + P.dimLabelGap)}
+        y={(d.lowest + d.highest) / 2 + P.font / 3}
+        fontSize={P.font}
+        textAnchor={mirrored ? "end" : "start"}
+      >
+        {frac(board.depth + board.rise)} {twoSided ? "deep" : "down"}
+      </text>
+    </>
+  );
+}
+
+/**
+ * The board at 1:1 with its edges, face and overall dimensions, and, as on screen, the corner the
+ * cut removed with 0,0 marked where the board edge meets the face. Mirrored, it reads as the board
+ * seen from the other end; the labels stay readable.
+ */
+export function ProfileFigure({
+  board,
+  name,
+  mirrored,
+}: {
+  readonly board: BoardLayout;
+  readonly name: string;
+  readonly mirrored: boolean;
+}): JSX.Element {
+  const { left, right } = board;
+  const x0 = left.start[0];
+  const xEnd = boardEnd(board);
+  const lowest = board.endY - board.depth;
+  const highest = board.endY + board.rise;
+  const base = lowest - P.below;
+  const width = printRound(figureWidth(board));
+  const height = printRound(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
+  const f: Frame = { scale: 1, ox: P.pad.left - x0, oy: P.pad.top + board.rise + board.endY };
+  const X = (x: number): number => printRound(f.ox + x);
+  const Y = (y: number): number => printRound(f.oy - y);
+  const M = (x: number): number => (mirrored ? printRound(width - x) : x);
+  const paths = boardPaths(board, f, base, xEnd);
+  const marks = grid(
+    [x0, board.endY],
+    { x0: x0 - P.gridMargin, x1: xEnd, y0: base, y1: highest + P.gridMargin },
+    TEMPLATE_GRID_WEIGHTS,
+  );
+  const dimRight = right === undefined ? left.endX : xEnd;
+  const d: Dimensions = {
+    x0: X(x0),
+    right: X(dimRight),
+    y: Y(base) + P.gridGap + P.gridFont + P.dimDrop,
+    x: X(xEnd) + P.dimGap,
+    lowest: Y(lowest),
+    highest: Y(highest),
+    width: dimRight - x0,
+  };
+  return (
+    <svg
+      className="template-profile"
+      width={`${width}in`}
+      height={`${height}in`}
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={`${mirrored ? "Mirror image" : "Full-size profile"}: ${name}`}
+    >
+      <g transform={mirrored ? `translate(${width} 0) scale(-1 1)` : undefined}>
+        <path className="t-uncut" d={paths.uncut} />
+        <path className="t-wood" d={paths.wood} />
+        <TemplateGrid f={f} marks={marks} />
+        {paths.face !== undefined && <path className="t-face" d={paths.face} />}
+        <path className="t-profile" d={runData(f, left.path)} />
+        {board.center.length > 0 && <path className="t-profile" d={runData(f, board.center)} />}
+        {right !== undefined && <path className="t-profile" d={runData(f, right.path)} />}
+        {paths.edges.map((e, k) => (
+          <path key={k} className="t-edge" d={e} />
+        ))}
+        <circle className="t-origin" cx={X(x0)} cy={Y(board.endY)} r={P.originRadius} />
+        <DimensionLines d={d} />
+      </g>
+      <TemplateGridLabels marks={marks} X={X} Y={Y} M={M} mirrored={mirrored} />
+      <FigureLabels board={board} d={d} origin={[X(x0), Y(board.endY)]} M={M} mirrored={mirrored} />
+    </svg>
+  );
+}
