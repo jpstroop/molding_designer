@@ -8,13 +8,14 @@ import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { Handles } from "../../../src/ui/drawing/Handles";
 import { gripResize } from "../../../src/ui/drawing/Handles";
+import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 
 function handles(
   input: ElementInput,
-  down = true,
+  down: boolean | undefined,
 ): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
@@ -35,7 +36,7 @@ function at(svg: SVGSVGElement, name: string): ReadonlyArray<string | null> {
 
 describe("Handles", () => {
   it("puts handles on the sides that move and the corner between them", () => {
-    const { svg, onStart } = handles({ type: "ovolo" });
+    const { svg, onStart } = handles({ type: "ovolo" }, true);
     expect(svg.querySelectorAll("rect.handle")).toHaveLength(3);
     expect(at(svg, "right")).toEqual(["105", "40"]);
     expect(at(svg, "bottom")).toEqual(["55", "65"]);
@@ -57,8 +58,15 @@ describe("Handles", () => {
     expect(at(svg, "top-right")).toEqual(["105", "15"]);
   });
 
+  it("has only a side handle when which way the element grows isn't known", () => {
+    const { svg } = handles({ type: "ovolo" }, undefined);
+    expect(queryEvery(svg, "rect.handle", SVGElement).map((r) => r.getAttribute("class"))).toEqual([
+      "handle handle-right",
+    ]);
+  });
+
   it("has only a side handle for an element without a height", () => {
-    const { svg } = handles({ type: "fillet" });
+    const { svg } = handles({ type: "fillet" }, true);
     expect([...svg.querySelectorAll("rect.handle")].map((r) => r.getAttribute("class"))).toEqual([
       "handle handle-right",
     ]);

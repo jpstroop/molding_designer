@@ -41,10 +41,11 @@ export function gripResize(
     : { axis: "h", delta: grip.sy * dy, keepRatio: keepRatio || corner };
 }
 
-function grips(e: Element, down: boolean): ReadonlyArray<HandleGrip> {
-  const sy = down ? 1 : -1;
+function grips(e: Element, down: boolean | undefined): ReadonlyArray<HandleGrip> {
   const side: HandleGrip = { sx: 1, sy: 0 };
-  return hasHeight(e) ? [side, { sx: 0, sy }, { sx: 1, sy }] : [side];
+  if (down === undefined || !hasHeight(e)) return [side];
+  const sy = down ? 1 : -1;
+  return [side, { sx: 0, sy }, { sx: 1, sy }];
 }
 
 function name(g: HandleGrip): string {
@@ -64,8 +65,9 @@ function title(g: HandleGrip): string {
 /**
  * Handles on the sides of the selected element's box that move when it grows: the right, and for
  * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
- * bottom, or the top when it grows upward (`down` false), and the corner between them. Dragging a
- * handle away from the box grows the element, toward it shrinks it.
+ * bottom, or the top when it grows upward (`down` false), and the corner between them; only the
+ * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
+ * box grows the element, toward it shrinks it.
  */
 export function Handles({
   e,
@@ -74,7 +76,7 @@ export function Handles({
   onStart,
 }: {
   e: Element;
-  down: boolean;
+  down: boolean | undefined;
   box: PixelBox;
   onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {

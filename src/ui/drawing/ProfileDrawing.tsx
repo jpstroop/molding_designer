@@ -14,9 +14,8 @@ import type { ElementPatch } from "../../core/element";
 import { buildBoard } from "../../core/geometry/board";
 import { elementShape } from "../../core/geometry/elements";
 import { TYPE_INFO } from "../../core/element";
-import { centerSpecs } from "../../core/params";
-import type { ParamSpec } from "../../core/params";
-import { paramSpecs } from "../../core/params";
+import { sizeSliders } from "../../core/params";
+import { stepSpec } from "../../core/params";
 import type { Profile } from "../../core/geometry/build";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import type { CenterSource } from "../../core/sides";
@@ -142,8 +141,6 @@ export function ProfileDrawing({
   );
   const elementAt = (side: Place, k: number): Element | undefined =>
     side === "center" ? right.center : (side === "left" ? els : right.elements)[k];
-  const specsOf = (side: Place, e: Element, k: number): ReadonlyArray<ParamSpec> =>
-    side === "center" ? centerSpecs(e) : paramSpecs(e, k === 0 && committed.right === undefined);
 
   const pv = useMemo(() => preview(els, right, draft), [els, right, draft]);
   const leftEls = pv?.left ?? els;
@@ -292,16 +289,17 @@ export function ProfileDrawing({
     const dy = ev.clientY - pd.y0;
     const e = elementAt(pd.side, pd.k);
     if (e === undefined) return;
-    const specs = specsOf(pd.side, e, pd.k);
     if (pd.kind === "handle") {
       const r = gripResize(pd.handle, dx, dy, ev.shiftKey || ev.metaKey);
-      update(pd.side, e, resizePatch(specs, pd.start, r.axis, r.delta / ppi, r.keepRatio));
+      const sliders = sizeSliders(e, pd.side === "center");
+      update(pd.side, e, resizePatch(sliders, pd.start, r.axis, r.delta / ppi, r.keepRatio));
       return;
     }
     if (pd.side === "center") return;
     pd.gesture ??= gestureFor(dx, dy);
     if (pd.gesture === "step") {
-      update(pd.side, e, stepPatch(specs, pd.start, -dy / ppi));
+      const spec = stepSpec(pd.k === 0 && committed.right === undefined);
+      update(pd.side, e, stepPatch(spec, pd.start, -dy / ppi));
     } else if (pd.gesture === "reorder") {
       const x = xAt(ev);
       const c = centerDraft(x, { kind: "side", side: pd.side, index: pd.k });
@@ -370,13 +368,13 @@ export function ProfileDrawing({
   };
 
   const sel = drawn.find((x) => x.editable && x.e.id === shownSelected);
-  const grip = useMemo(
-    () =>
-      sel === undefined || draft !== undefined
-        ? undefined
-        : { sel, down: growsDown(els, right, sel.side, sel.k) },
-    [els, right, sel, draft],
-  );
+  const grip = useMemo(() => {
+    if (sel === undefined || draft !== undefined) return undefined;
+    return {
+      sel,
+      down: growsDown(els, right, sel.side, sel.k, { span: sel.span, endY: board.endY }),
+    };
+  }, [els, right, sel, draft, board]);
   const [bx0, by0] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.lo, sel.span.top]);
   const [bx1, by1] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.hi, sel.span.bottom]);
   const box = {

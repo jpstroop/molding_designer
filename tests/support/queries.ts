@@ -30,8 +30,8 @@ export function queryEvery<T extends Element>(
   return Array.from(root.querySelectorAll(selector), (found) => required(found, kind));
 }
 
-/** The `index`th item of a list of elements; throws when the list is shorter. */
-export function nth<T extends Element>(list: ReadonlyArray<T>, index: number): T {
+/** The `index`th item of a list; throws when the list is shorter. */
+export function nth<T>(list: ReadonlyArray<T>, index: number): T {
   const found = list[index];
   if (found === undefined) throw new Error(`No element ${index} of ${list.length}.`);
   return found;

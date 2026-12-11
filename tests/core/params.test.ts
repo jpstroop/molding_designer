@@ -2,7 +2,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { ELEMENT_TYPES } from "../../src/core/element";
+import { allowedModifiers } from "../../src/core/element";
+import { centerSpecs } from "../../src/core/params";
 import { paramSpecs } from "../../src/core/params";
+import { sizeSliders } from "../../src/core/params";
+import { stepSpec } from "../../src/core/params";
 
 describe("paramSpecs", () => {
   it("ends every type with a step slider", () => {
@@ -38,5 +42,33 @@ describe("paramSpecs", () => {
 
   it("steps a quirk's bottom width in thirty-seconds", () => {
     expect(paramSpecs({ type: "quirk", mod: "" }, false)[1]?.step).toBe(1 / 32);
+  });
+});
+
+describe("sizeSliders", () => {
+  it("gives the width and height sliders the element's cards show", () => {
+    for (const type of ELEMENT_TYPES) {
+      for (const mod of ["" as const, ...allowedModifiers(type)]) {
+        const e = { type, mod };
+        const listed = paramSpecs(e, false);
+        expect(sizeSliders(e, false)).toEqual({
+          w: listed.find((s) => s.key === "w"),
+          h: listed.find((s) => s.key === "h"),
+        });
+        const centered = centerSpecs(e);
+        expect(sizeSliders(e, true)).toEqual({
+          w: centered.find((s) => s.key === "w"),
+          h: centered.find((s) => s.key === "h"),
+        });
+      }
+    }
+  });
+});
+
+describe("stepSpec", () => {
+  it("is the step slider that ends an element's sliders", () => {
+    for (const innermost of [true, false]) {
+      expect(stepSpec(innermost)).toBe(paramSpecs({ type: "cove", mod: "" }, innermost).at(-1));
+    }
   });
 });

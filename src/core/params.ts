@@ -36,44 +36,73 @@ const CENTER_FLAT = spec("w", "width", "Width", 0, 4);
 const INNER_STEP: ParamSpec = { ...spec("step", "step", "Below board face", 0, 1), invert: true };
 const STEP: ParamSpec = { ...spec("step", "step", "Step ↑ raised ↓ dropped", -1, 1), signed: true };
 
-function shapeSpecs(e: Pick<Element, "type" | "mod">): ReadonlyArray<ParamSpec> {
+/** The sliders a drag on the drawing sets: the width, and the height where there is one. */
+export interface SizeSliders {
+  readonly w: ParamSpec;
+  readonly h: ParamSpec | undefined;
+}
+
+interface ShapeSliders extends SizeSliders {
+  readonly list: ReadonlyArray<ParamSpec>;
+}
+
+function sized(w: ParamSpec, h?: ParamSpec, r?: ParamSpec): ShapeSliders {
+  return { w, h, list: [w, ...(h === undefined ? [] : [h]), ...(r === undefined ? [] : [r])] };
+}
+
+function shapeSliders(e: Pick<Element, "type" | "mod">): ShapeSliders {
   const type: ElementType = e.type;
   switch (type) {
     case "fillet":
-      return [WIDTH];
+      return sized(WIDTH);
     case "bevel":
-      return [WIDTH, spec("h", "rise", "Rise", -2, 2)];
-    case "quirk":
-      return [
-        spec("h", "depth", "Depth", SIXTEENTH, 1),
-        spec("w", "bottomWidth", "Bottom width", 0, 0.25, THIRTY_SECOND),
-      ];
+      return sized(WIDTH, spec("h", "rise", "Rise", -2, 2));
+    case "quirk": {
+      const h = spec("h", "depth", "Depth", SIXTEENTH, 1);
+      const w = spec("w", "bottomWidth", "Bottom width", 0, 0.25, THIRTY_SECOND);
+      return { w, h, list: [h, w] };
+    }
     case "ovolo":
     case "cove":
-      return [WIDTH, spec("h", "rise", "Rise", SIXTEENTH, 2)];
+      return sized(WIDTH, spec("h", "rise", "Rise", SIXTEENTH, 2));
     case "ogee":
     case "reverseOgee": {
       const lying = e.mod === "lying";
-      return [WIDTH, spec("h", "rise", lying ? "Crest to trough" : "Rise", SIXTEENTH, 2)];
+      return sized(WIDTH, spec("h", "rise", lying ? "Crest to trough" : "Rise", SIXTEENTH, 2));
     }
     case "bead":
     case "beak":
     case "gothicBead":
-      return [WIDTH, spec("h", "height", "Height", SIXTEENTH, 1.5)];
+      return sized(WIDTH, spec("h", "height", "Height", SIXTEENTH, 1.5));
     case "flute":
-      return [WIDTH, spec("h", "depth", "Depth", SIXTEENTH, 1.5)];
+      return sized(WIDTH, spec("h", "depth", "Depth", SIXTEENTH, 1.5));
     case "scotia":
-      return [
+      return sized(
         WIDTH,
         spec("h", "depth", "Depth", SIXTEENTH, 1),
         spec("r", "innerRise", "Inner end higher", 0, 1.5),
-      ];
+      );
     case "astragal":
-      return [
+      return sized(
         spec("w", "diameter", "Diameter", SIXTEENTH, 2),
         spec("h", "filletWidth", "Fillet width", 0, 0.5),
-      ];
+      );
   }
+}
+
+/**
+ * The step slider: the innermost element's reads as a depth below the board face, any other's as
+ * raised or dropped.
+ */
+export function stepSpec(innermost: boolean): ParamSpec {
+  return innermost ? INNER_STEP : STEP;
+}
+
+/** The width and height sliders of an element, or of the center element with `center`. */
+export function sizeSliders(e: Pick<Element, "type" | "mod">, center: boolean): SizeSliders {
+  if (center && e.type === "fillet") return { w: CENTER_FLAT, h: undefined };
+  const { w, h } = shapeSliders(e);
+  return { w, h };
 }
 
 /**
@@ -84,7 +113,7 @@ export function paramSpecs(
   e: Pick<Element, "type" | "mod">,
   innermost: boolean,
 ): ReadonlyArray<ParamSpec> {
-  return [...shapeSpecs(e), innermost ? INNER_STEP : STEP];
+  return [...shapeSliders(e).list, stepSpec(innermost)];
 }
 
 /**
@@ -92,5 +121,5 @@ export function paramSpecs(
  * it has no step. A fillet there may have no width, which puts the two sides back to back.
  */
 export function centerSpecs(e: Pick<Element, "type" | "mod">): ReadonlyArray<ParamSpec> {
-  return e.type === "fillet" ? [CENTER_FLAT] : shapeSpecs(e);
+  return e.type === "fillet" ? [CENTER_FLAT] : shapeSliders(e).list;
 }
