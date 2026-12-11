@@ -49,9 +49,15 @@ export function patchCenter(c: ProfileElement, patch: CenterPatch): ProfileEleme
   return next.w === c.w && next.h === c.h && next.mod === c.mod ? c : next;
 }
 
-/** True unless the center element is a fillet of no width, which leaves the sides back to back. */
-export function hasCenter(c: ProfileElement): boolean {
-  return c.type !== "fillet" || c.w > 0;
+/** A center element of a type that can sit on the center line. */
+export type CenterElement = ProfileElement & { readonly type: CenterType };
+
+/**
+ * True for a center element of a type that can sit on the center line, unless it is a fillet of no
+ * width, which leaves the sides back to back.
+ */
+export function hasCenter(c: ProfileElement): c is CenterElement {
+  return isCenterType(c.type) && (c.type !== "fillet" || c.w > 0);
 }
 
 /** The right side's elements as built: the left side's when mirrored, undefined when one-sided. */

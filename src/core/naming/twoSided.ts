@@ -8,6 +8,7 @@ import type { BoardLayout } from "../geometry/board";
 import { joints } from "./joints";
 import { buildProfile } from "../geometry/build";
 import { bounds } from "../geometry/primitives";
+import type { CenterElement } from "../sides";
 import type { RightSide } from "../sides";
 import { hasCenter } from "../sides";
 import type { CodeVariants } from "./codes";
@@ -84,16 +85,26 @@ function boardTop(board: BoardLayout): number {
  * OVOLO and COVE, p. 280); half an astragal an OVOLO and its FILLET; half a flute, whose low point
  * is at the center, a back COVE (p. 398).
  */
-function halfCenter(c: ProfileElement): ReadonlyArray<ProfileElementInput> {
-  if (c.type === "bead" || c.type === "gothicBead") return [{ type: "ovolo", w: c.w / 2, h: c.h }];
-  if (c.type === "astragal") {
-    return [
-      { type: "ovolo", w: c.w / 2, h: c.w / 2 },
-      { type: "fillet", w: c.h },
-    ];
+function halfCenter(c: CenterElement): ReadonlyArray<ProfileElementInput> {
+  switch (c.type) {
+    case "fillet":
+      return [{ type: "fillet", w: c.w / 2 }];
+    case "bead":
+    case "gothicBead":
+      return [{ type: "ovolo", w: c.w / 2, h: c.h }];
+    case "astragal":
+      return [
+        { type: "ovolo", w: c.w / 2, h: c.w / 2 },
+        { type: "fillet", w: c.h },
+      ];
+    case "flute":
+      return [{ type: "cove", mod: "back", w: c.w / 2, h: c.h }];
   }
-  if (c.type === "flute") return [{ type: "cove", mod: "back", w: c.w / 2, h: c.h }];
-  return [{ type: "fillet", w: c.w / 2 }];
+}
+
+function facingBack(e: ProfileElement, step: number): ProfileElement {
+  if (!TYPE_INFO[e.type].modifiers.includes("back")) return { ...e, step };
+  return { ...e, mod: e.mod === "back" ? undefined : "back", step };
 }
 
 /**
@@ -104,17 +115,31 @@ function halfCenter(c: ProfileElement): ReadonlyArray<ProfileElementInput> {
  * (p. 395) is the fillet's own choice, kept from the astragal.
  */
 function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> {
-  // Whelan p. 396: an astragal without its outer fillet is a bead.
-  if (e.type === "astragal" && !e.innerFillet && e.h >= CONFIG.tol) {
-    return [
-      { ...e, type: "fillet", mod: undefined, w: e.h, h: 0, step },
-      { ...e, type: "bead", mod: undefined, h: e.w / 2, step: 0 },
-    ];
+  switch (e.type) {
+    case "astragal":
+      // Whelan p. 396: an astragal without its outer fillet is a bead.
+      if (e.innerFillet || e.h < CONFIG.tol) return [{ ...e, step }];
+      return [
+        { ...e, type: "fillet", mod: undefined, w: e.h, h: 0, step },
+        { ...e, type: "bead", mod: undefined, h: e.w / 2, step: 0 },
+      ];
+    case "ogee":
+    case "reverseOgee":
+      if (!isLyingOgee(e)) return [facingBack(e, step)];
+      return [{ ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step }];
+    case "bevel":
+      return [{ ...e, h: -e.h, step }];
+    case "fillet":
+    case "quirk":
+    case "ovolo":
+    case "bead":
+    case "cove":
+    case "flute":
+    case "scotia":
+    case "beak":
+    case "gothicBead":
+      return [facingBack(e, step)];
   }
-  if (isLyingOgee(e)) return [{ ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step }];
-  if (e.type === "bevel") return [{ ...e, h: -e.h, step }];
-  if (!TYPE_INFO[e.type].modifiers.includes("back")) return [{ ...e, step }];
-  return [{ ...e, mod: e.mod === "back" ? undefined : "back", step }];
 }
 
 /**

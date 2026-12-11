@@ -7,6 +7,7 @@ import { CENTER_ID } from "../../src/core/sides";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { builtRight } from "../../src/core/sides";
+import { hasCenter } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
 import { toCenter } from "../../src/core/sides";
 
@@ -37,6 +38,15 @@ describe("patchCenter", () => {
     const g = patchCenter(NO_CENTER, { type: "gothicBead" });
     expect(patchCenter(g, { step: 1 })).toBe(g);
     expect(patchCenter(g, { type: "gothicBead", w: g.w })).toBe(g);
+  });
+});
+
+describe("hasCenter", () => {
+  it("is true for a center element of a center type, unless a fillet of no width", () => {
+    expect(hasCenter(NO_CENTER)).toBe(false);
+    expect(hasCenter(patchCenter(NO_CENTER, { w: 0.125 }))).toBe(true);
+    expect(hasCenter(patchCenter(NO_CENTER, { type: "flute" }))).toBe(true);
+    expect(hasCenter(createElement({ type: "ogee" }, CENTER_ID))).toBe(false);
   });
 });
 
