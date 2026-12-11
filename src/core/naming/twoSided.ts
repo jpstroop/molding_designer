@@ -98,7 +98,9 @@ function halfCenter(c: Element): ReadonlyArray<ElementInput> {
 /**
  * An element seen from the other side: facing the other way, with the given step. An astragal
  * without its inner fillet has its one fillet on the inner side once turned, so it is a fillet and
- * a bead.
+ * a bead (Whelan p. 396). A soft astragal turns the same way, into a plain fillet and bead: soft
+ * is an astragal's modifier, and whether a straight line running smoothly out of an arc is cited
+ * (p. 395) is the fillet's own choice, kept from the astragal.
  */
 function turned(e: Element, step: number): ReadonlyArray<Element> {
   // Whelan p. 396: an astragal without its outer fillet is a bead.
@@ -117,13 +119,16 @@ function turned(e: Element, step: number): ReadonlyArray<Element> {
 /**
  * A side of a facing plane's profile as an ordinary molding whose edge is the center line (Whelan
  * p. 402): its elements from the outer face to the center, each turned to face the center, and
- * each step reversed, since it now reads from the other end.
+ * each step reversed, since it now reads from the other end. The elements are numbered afresh,
+ * since turning an astragal can make two of one.
  */
 function fromCenter(els: ReadonlyArray<Element>): ReadonlyArray<Element> {
   const n = els.length;
-  return els.flatMap((_, i) =>
-    turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
-  );
+  return els
+    .flatMap((_, i) =>
+      turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
+    )
+    .map((e, i) => ({ ...e, id: i + 1 }));
 }
 
 /** Whether a side's first element runs smoothly out of the element inward of it. */

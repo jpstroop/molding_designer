@@ -264,6 +264,11 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       center: flute,
     });
     expect(plain.name).toBe("FLUTE-JOINING BEADS");
+    const soft = named([{ type: "astragal", mod: "soft", fi: false, w: 0.25, h: 0.0625 }], {
+      mirror: true,
+      center: flute,
+    });
+    expect(soft).toEqual(beadFillet);
   });
 
   it("reverses each step, since a side reads from its outer face to the center", () => {
