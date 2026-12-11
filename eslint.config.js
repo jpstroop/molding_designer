@@ -135,19 +135,4 @@ export default defineConfig(
       ],
     },
   },
-  {
-    name: "a ref read while rendering, until the pointer gesture moves to a reducer",
-    files: ["src/ui/drawing/ProfileDrawing.tsx"],
-    rules: { "react-hooks/refs": "off" },
-  },
-  {
-    name: "long modules, until they are split",
-    files: ["src/ui/drawing/ProfileDrawing.tsx"],
-    rules: { "max-lines": "off" },
-  },
-  {
-    name: "long functions, until they are split",
-    files: ["src/ui/drawing/ProfileDrawing.tsx"],
-    rules: { "max-lines-per-function": "off" },
-  },
 );
