@@ -1,25 +1,21 @@
 import type { JSX } from "react";
-import type { Analysis } from "../../core/analysis";
+import { memo } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
-import { buildProfile } from "../../core/geometry/build";
 import type { NamingResult } from "../../core/naming/whelan";
-import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
-import { nameProfile } from "../../core/naming/whelan";
 import { centerSpecs } from "../params/sliders";
-import type { RightSide } from "../../core/sides";
-import { hasCenter } from "../../core/sides";
 import { frac } from "../../core/units";
-import type { ProfileTitle } from "../../core/naming/title";
 import { cardBrief } from "../params/cardBrief";
 import { specsBrief } from "../params/cardBrief";
 import { boardPaths } from "../drawing/boardPaths";
 import type { GridMark } from "../drawing/grid";
 import type { GridWeights } from "../drawing/grid";
 import { grid } from "../drawing/grid";
+import type { ProfileSides } from "../state/profileDescription";
+import { describeProfile } from "../state/profileDescription";
 
 /** The printed template's layout, in inches unless a name says otherwise. */
 const PRINT_LAYOUT = {
@@ -134,8 +130,8 @@ function TemplateGrid({
   f,
   marks,
 }: {
-  f: Frame;
-  marks: ReadonlyArray<GridMark<GridWeight>>;
+  readonly f: Frame;
+  readonly marks: ReadonlyArray<GridMark<GridWeight>>;
 }): JSX.Element {
   return (
     <g className="t-grid">
@@ -198,9 +194,9 @@ function ProfileFigure({
   name,
   mirrored,
 }: {
-  board: BoardLayout;
-  name: string;
-  mirrored: boolean;
+  readonly board: BoardLayout;
+  readonly name: string;
+  readonly mirrored: boolean;
 }): JSX.Element {
   const { left, right } = board;
   const x0 = left.start[0];
@@ -313,7 +309,7 @@ function ProfileFigure({
   );
 }
 
-function SideHeading({ text }: { text: string }): JSX.Element {
+function SideHeading({ text }: { readonly text: string }): JSX.Element {
   return (
     <tr className="side-heading">
       <th colSpan={4}>{text}</th>
@@ -327,10 +323,10 @@ function ElementRows({
   twoSided,
   center = false,
 }: {
-  elements: ReadonlyArray<ProfileElement>;
-  naming: NamingResult;
-  twoSided: boolean;
-  center?: boolean;
+  readonly elements: ReadonlyArray<ProfileElement>;
+  readonly naming: NamingResult;
+  readonly twoSided: boolean;
+  readonly center?: boolean;
 }): JSX.Element {
   return (
     <>
@@ -350,29 +346,10 @@ function ElementRows({
   );
 }
 
-/**
- * The printable full-size template: the profile at 1:1 with its board edge,
- * face and overall dimensions, its mirror image for the other end of the board, a calibration bar
- * to check the printer's scale, the name and codes, and each element's sizes, one side after the
- * other for a two-sided profile. Hidden on screen; the print stylesheet shows only this.
- */
-export function PrintTemplate({
-  left,
-  analysis,
-  right,
-  rightAnalysis,
-  board,
-  title,
-  measures,
-}: {
-  left: ReadonlyArray<ProfileElement>;
-  analysis: Analysis;
-  right: RightSide;
-  rightAnalysis: Analysis;
-  board: BoardLayout;
-  title: ProfileTitle;
-  measures: string;
-}): JSX.Element {
+function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element {
+  const { left, right } = profile;
+  const { analysis, rightAnalysis, board, centerNaming, title, measures } =
+    describeProfile(profile);
   const { codes, name } = title;
   const twoSided = board.right !== undefined;
   const tooWide = P.pad.left + boardEnd(board) - board.left.start[0] + P.pad.right > P.pageWidth;
@@ -423,19 +400,10 @@ export function PrintTemplate({
         <tbody>
           {twoSided && <SideHeading text="Left side" />}
           <ElementRows elements={left} naming={analysis.naming} twoSided={twoSided} />
-          {twoSided && hasCenter(right.center) && (
+          {centerNaming !== undefined && (
             <>
               <SideHeading text="Center" />
-              <ElementRows
-                elements={[right.center]}
-                naming={nameProfile(
-                  [right.center],
-                  buildProfile([right.center]),
-                  DEFAULT_NAMING_OPTIONS,
-                )}
-                twoSided
-                center
-              />
+              <ElementRows elements={[right.center]} naming={centerNaming} twoSided center />
             </>
           )}
           {twoSided && (
@@ -454,3 +422,12 @@ export function PrintTemplate({
     </section>
   );
 }
+
+/**
+ * The printable full-size template: the profile at 1:1 with its board edge,
+ * face and overall dimensions, its mirror image for the other end of the board, a calibration bar
+ * to check the printer's scale, the name and codes, and each element's sizes, one side after the
+ * other for a two-sided profile. Hidden on screen; the print stylesheet shows only this. It is
+ * drawn again only when the profile changes.
+ */
+export const PrintTemplate = memo(Template);

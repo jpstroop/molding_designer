@@ -60,12 +60,15 @@ function card(o: Options = {}): {
       selected={o.selected ?? false}
       collapsed={o.collapsed ?? false}
       onToggle={spies.onToggle}
-      dragState={{ over: o.over ?? false, dragging: o.dragging ?? false }}
-      onDragStart={spies.onDragStart}
-      onDragOver={spies.onDragOver}
-      onDragLeave={spies.onDragLeave}
-      onDrop={spies.onDrop}
-      onDragEnd={spies.onDragEnd}
+      drag={{
+        over: o.over ?? false,
+        dragging: o.dragging ?? false,
+        onStart: spies.onDragStart,
+        onOver: spies.onDragOver,
+        onLeave: spies.onDragLeave,
+        onDrop: spies.onDrop,
+        onEnd: spies.onDragEnd,
+      }}
     />,
   );
   return { ...spies, dispatch, article: screen.getByRole("article") };

@@ -23,13 +23,13 @@ export function SideList({
   collapsed,
   onToggle,
 }: {
-  side: Side;
-  twoSided: boolean;
-  elements: ReadonlyArray<ProfileElement>;
-  analysis: Analysis;
-  selected: number | undefined;
-  collapsed: ReadonlySet<number>;
-  onToggle: (id: number) => void;
+  readonly side: Side;
+  readonly twoSided: boolean;
+  readonly elements: ReadonlyArray<ProfileElement>;
+  readonly analysis: Analysis;
+  readonly selected: number | undefined;
+  readonly collapsed: ReadonlySet<number>;
+  readonly onToggle: (id: number) => void;
 }): JSX.Element {
   const { dispatch, drag } = useDesigner();
   const [over, setOver] = useState<Over>(undefined);
@@ -73,21 +73,24 @@ export function SideList({
           onToggle={() => {
             onToggle(e.id);
           }}
-          dragState={{ over: over === k, dragging: dragging === k }}
-          onDragStart={() => {
-            drag.begin({ kind: "sequence", side, index: k });
-            setDragging(k);
+          drag={{
+            over: over === k,
+            dragging: dragging === k,
+            onStart: () => {
+              drag.begin({ kind: "sequence", side, index: k });
+              setDragging(k);
+            },
+            onOver: () => {
+              if (over !== k) setOver(k);
+            },
+            onLeave: () => {
+              leave(k);
+            },
+            onDrop: () => {
+              dropAt(k);
+            },
+            onEnd: reset,
           }}
-          onDragOver={() => {
-            if (over !== k) setOver(k);
-          }}
-          onDragLeave={() => {
-            leave(k);
-          }}
-          onDrop={() => {
-            dropAt(k);
-          }}
-          onDragEnd={reset}
         />
       ))}
       <div

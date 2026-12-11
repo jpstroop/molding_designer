@@ -4,7 +4,10 @@ import type { ProfileElement } from "../../core/element";
 import { createElements } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
+import { buildProfile } from "../../core/geometry/build";
+import type { NamingResult } from "../../core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
+import { nameProfile } from "../../core/naming/whelan";
 import { NO_CODE } from "../../core/naming/whelan";
 import type { ProfileDocument } from "../../core/document/document";
 import type { ImportedProfile } from "../../core/document/document";
@@ -13,6 +16,7 @@ import { parseDocument } from "../../core/document/document";
 import { serializeDocument } from "../../core/document/document";
 import type { RightSide } from "../../core/sides";
 import { builtRight } from "../../core/sides";
+import { hasCenter } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
 import type { ProfileTitle } from "../../core/naming/title";
 import { profileTitle } from "../../core/naming/title";
@@ -25,13 +29,15 @@ export interface ProfileSides {
 }
 
 /**
- * Everything the app shows of a profile: its analysis, the right side's, the board, its title and
- * measures, its document and that document's text, and the name it is first saved under.
+ * Everything the app shows of a profile: its analysis, the right side's, the board, the naming of
+ * a two-sided profile's center element on its own, its title and measures, its document and that
+ * document's text, and the name it is first saved under.
  */
 export interface ProfileDescription {
   readonly analysis: Analysis;
   readonly rightAnalysis: Analysis;
   readonly board: BoardLayout;
+  readonly centerNaming: NamingResult | undefined;
   readonly title: ProfileTitle;
   readonly measures: string;
   readonly document: ProfileDocument;
@@ -60,6 +66,10 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
   const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, { open: isTwoSided(right) });
   const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, { open: true });
   const board = buildBoard(left, builtRight(left, right), right.center);
+  const centerNaming =
+    board.right !== undefined && hasCenter(right.center)
+      ? nameProfile([right.center], buildProfile([right.center]), DEFAULT_NAMING_OPTIONS)
+      : undefined;
   const title = profileTitle(left, right, analysis, board);
   const document = exportDocument(left, right, title.name, title.codes);
   const code = title.codes.withSteps;
@@ -67,6 +77,7 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
     analysis,
     rightAnalysis,
     board,
+    centerNaming,
     title,
     measures: measuresText(left, right, analysis, board),
     document,

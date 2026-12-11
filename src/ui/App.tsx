@@ -54,7 +54,7 @@ export function App(): JSX.Element {
   const { left, right, selected, message } = state;
 
   const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
-  const { analysis, rightAnalysis, board, title, measures } = describeProfile(profile);
+  const { title, measures } = describeProfile(profile);
   const storage = useDesignStorage({
     app: PROFILE_APP,
     document: profile,
@@ -192,24 +192,10 @@ export function App(): JSX.Element {
                 <NamingFootnote />
               </main>
               <aside className="side">
-                <SequencePanel
-                  left={left}
-                  analysis={analysis}
-                  right={right}
-                  rightAnalysis={rightAnalysis}
-                  selected={selected}
-                />
+                <SequencePanel profile={profile} selected={selected} />
               </aside>
             </div>
-            <PrintTemplate
-              left={left}
-              analysis={analysis}
-              right={right}
-              rightAnalysis={rightAnalysis}
-              board={board}
-              title={title}
-              measures={measures}
-            />
+            <PrintTemplate profile={profile} />
           </>
         )}
         <MessageBar message={message} />

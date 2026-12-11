@@ -1,13 +1,12 @@
 import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { RightSide } from "../../core/sides";
-import { isTwoSided } from "../../core/sides";
 import { SideList } from "./SideList";
 
 /**
- * The right side of a two-sided profile: its own cards, or a note that it mirrors
- * the left side and is edited through it. Nothing for a one-sided profile; the switch in the
- * drawing's heading chooses. `analysis` is of the right side's own elements.
+ * The right side of a two-sided profile: its own cards, or a note that it mirrors the left side
+ * and is edited through it. The switch in the drawing's heading chooses. `analysis` is of the
+ * right side's own elements.
  */
 export function RightSidePanel({
   right,
@@ -16,13 +15,12 @@ export function RightSidePanel({
   collapsed,
   onToggle,
 }: {
-  right: RightSide;
-  analysis: Analysis;
-  selected: number | undefined;
-  collapsed: ReadonlySet<number>;
-  onToggle: (id: number) => void;
-}): JSX.Element | null {
-  if (!isTwoSided(right)) return null;
+  readonly right: RightSide;
+  readonly analysis: Analysis;
+  readonly selected: number | undefined;
+  readonly collapsed: ReadonlySet<number>;
+  readonly onToggle: (id: number) => void;
+}): JSX.Element {
   return (
     <section className="right-side" aria-labelledby="right-side-heading">
       <h2 className="heading" id="right-side-heading">

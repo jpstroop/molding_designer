@@ -24,11 +24,6 @@ function panel(right: RightSide): void {
 }
 
 describe("RightSidePanel", () => {
-  it("shows nothing for a one-sided profile", () => {
-    panel(ONE_SIDED);
-    expect(screen.queryByRole("region")).toBeNull();
-  });
-
   it("says a mirrored right side is edited through the left", () => {
     panel({ ...ONE_SIDED, mirror: true });
     expect(screen.getByRole("heading", { name: /mirror of the left/ })).toBeTruthy();

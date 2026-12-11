@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
+import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DesignerHarness } from "../../support/designer";
@@ -14,13 +15,13 @@ import { nth } from "../../support/queries";
 
 const ELS = createElements([{ type: "fillet" }, { type: "bead" }], 5);
 
-function setup(): DesignerHarness {
+function setup(analysed: ReadonlyArray<ProfileElement> = ELS): DesignerHarness {
   return renderInDesigner(
     <SideList
       side="right"
       twoSided
       elements={ELS}
-      analysis={analyze(ELS, DEFAULT_NAMING_OPTIONS)}
+      analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS)}
       selected={undefined}
       collapsed={new Set()}
       onToggle={vi.fn()}
@@ -36,6 +37,11 @@ describe("SideList", () => {
       "02 BEAD B",
     ]);
     expect(screen.getByText("Right board edge · drop here to add at the edge")).toBeTruthy();
+  });
+
+  it("copes with an analysis that is behind the list", () => {
+    setup([]);
+    expect(nth(screen.getAllByRole("article"), 0).getAttribute("aria-label")).toBe("01  ");
   });
 
   it("adds palette elements and moves its own cards on its own side", () => {

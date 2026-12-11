@@ -25,10 +25,19 @@ const MARK: Readonly<Record<NoteLevel, string>> = { warn: "!", info: "i" };
 /** Where the pointer holds a dragged card, in pixels right of and below its top left corner. */
 const DRAG_IMAGE_HOLD = 16;
 
-/** Where a card sits in a drag over the list. */
-export interface CardDragState {
+/**
+ * A card's part in a drag over the list: whether a drag is over it or it is the card dragged, and
+ * what the list does when a drag starts from its grip, moves over it, leaves it, drops on it or
+ * ends.
+ */
+export interface CardDrag {
   readonly over: boolean;
   readonly dragging: boolean;
+  readonly onStart: () => void;
+  readonly onOver: () => void;
+  readonly onLeave: () => void;
+  readonly onDrop: () => void;
+  readonly onEnd: () => void;
 }
 
 function IconButton({
@@ -77,30 +86,20 @@ export function ElementCard({
   selected,
   collapsed,
   onToggle,
-  dragState,
-  onDragStart,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onDragEnd,
+  drag,
 }: {
-  e: ProfileElement;
-  side: Side;
-  twoSided: boolean;
-  k: number;
-  count: number;
-  label: string;
-  code: string;
-  notes: ReadonlyArray<NamingNote>;
-  selected: boolean;
-  collapsed: boolean;
-  onToggle: () => void;
-  dragState: CardDragState;
-  onDragStart: () => void;
-  onDragOver: () => void;
-  onDragLeave: () => void;
-  onDrop: () => void;
-  onDragEnd: () => void;
+  readonly e: ProfileElement;
+  readonly side: Side;
+  readonly twoSided: boolean;
+  readonly k: number;
+  readonly count: number;
+  readonly label: string;
+  readonly code: string;
+  readonly notes: ReadonlyArray<NamingNote>;
+  readonly selected: boolean;
+  readonly collapsed: boolean;
+  readonly onToggle: () => void;
+  readonly drag: CardDrag;
 }): JSX.Element {
   const { dispatch } = useDesigner();
   const select = useSelect(e.id);
@@ -122,8 +121,8 @@ export function ElementCard({
       className={classNames(
         "card",
         selected && "selected",
-        dragState.over && "over",
-        dragState.dragging && "dragging",
+        drag.over && "over",
+        drag.dragging && "dragging",
       )}
       aria-label={`${num} ${label} ${code}`}
       aria-current={selected ? "true" : undefined}
@@ -131,17 +130,17 @@ export function ElementCard({
       onFocus={select}
       onDragOver={(ev) => {
         ev.preventDefault();
-        onDragOver();
+        drag.onOver();
       }}
       onDragLeave={(ev) => {
-        if (leftTarget(ev)) onDragLeave();
+        if (leftTarget(ev)) drag.onLeave();
       }}
       onDrop={(ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        onDrop();
+        drag.onDrop();
       }}
-      onDragEnd={onDragEnd}
+      onDragEnd={drag.onEnd}
     >
       <div className="head">
         <span
@@ -156,7 +155,7 @@ export function ElementCard({
               DRAG_IMAGE_HOLD,
               DRAG_IMAGE_HOLD,
             );
-            onDragStart();
+            drag.onStart();
           }}
         >
           <Icon name="grip" />

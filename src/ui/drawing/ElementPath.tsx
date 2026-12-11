@@ -19,12 +19,12 @@ export function ElementPath({
   selected,
   onPress,
 }: {
-  d: string;
-  span: Span;
-  frame: Frame;
-  label: string | undefined;
-  selected: boolean;
-  onPress: ((ev: PointerEvent<SVGPathElement>) => void) | undefined;
+  readonly d: string;
+  readonly span: Span;
+  readonly frame: Frame;
+  readonly label: string | undefined;
+  readonly selected: boolean;
+  readonly onPress: ((ev: PointerEvent<SVGPathElement>) => void) | undefined;
 }): JSX.Element {
   const [lx, ly] = toScreen(frame, [span.mid, span.top]);
   const mark = selected ? "selected" : onPress === undefined && "mirror";

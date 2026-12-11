@@ -4,19 +4,13 @@ import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { buildBoard } from "../../../src/core/geometry/board";
 import type { ProfileElement } from "../../../src/core/element";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
-import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { analyze } from "../../../src/core/analysis";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
-import { profileTitle } from "../../../src/core/naming/title";
-import { measuresText } from "../../../src/ui/summary/dimensions";
 import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
@@ -28,22 +22,9 @@ function template(
   mirror = false,
 ): HTMLElement {
   const left = inputs === undefined ? START : createElements(inputs);
-  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS);
   const rightElements = createElements(rightInputs ?? [], left.length + 1);
   const right: RightSide = { elements: rightElements, mirror, center };
-  const rightAnalysis = analyze(rightElements, DEFAULT_NAMING_OPTIONS);
-  const board = buildBoard(left, builtRight(left, right), center);
-  render(
-    <PrintTemplate
-      left={left}
-      analysis={analysis}
-      right={right}
-      rightAnalysis={rightAnalysis}
-      board={board}
-      title={profileTitle(left, right, analysis, board)}
-      measures={measuresText(left, right, analysis, board)}
-    />,
-  );
+  render(<PrintTemplate profile={{ left, right }} />);
   return screen.getByRole("region", { name: "Printable template" });
 }
 
