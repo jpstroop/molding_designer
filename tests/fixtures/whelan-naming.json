@@ -1,5 +1,5 @@
 {
-  "description": "Regression cases for the Whelan naming engine. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward. Two-sided cases give the left side, the center element, and the right side's own elements or a mirror of the left; each side's innermost element is next to the center. Round-trip exceptions are the codes of one or two elements that start a profile naming to another code, grouped by the reason.",
+  "description": "Regression cases for the Whelan naming engine. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward. Two-sided cases give the left side, the center element, and the right side's own elements or a mirror of the left; each side's innermost element is next to the center. Round-trip exceptions are the codes of one or two elements, and of a QUIRK BEAD with a raised or dropped element beside it, that start a profile naming to another code, grouped by the reason.",
   "options": {
     "connectives": "last",
     "grecian": true,
@@ -760,7 +760,16 @@
         "GrbK",
         "GdbK",
         "GrG",
-        "GdG"
+        "GdG",
+        "QBdQ",
+        "QBrbV",
+        "QBdC",
+        "QBdS",
+        "QBdbS",
+        "QBdR",
+        "QBrbR",
+        "QBrbK",
+        "QBrG"
       ]
     },
     {
@@ -1214,6 +1223,29 @@
         "bK-sA",
         "G-A",
         "G-sA"
+      ]
+    },
+    {
+      "name": "quirkBeadStep",
+      "reason": "The QUIRK BEAD's half circle rises vertically from the drop outside it, so the step runs on from its end and is understood. Seeding the bead low would show the step but make it a QUIRK OVOLO (Whelan p. 397); a step modifier is optional (p. 395), so the seed keeps the cited QUIRK BEAD and the name says less.",
+      "codes": [
+        "QBdL",
+        "QBdF",
+        "QBdV",
+        "QBdbV",
+        "QBdB",
+        "QBdA",
+        "QBdsA",
+        "QBdbC",
+        "QBdH",
+        "QBdO",
+        "QBdbO",
+        "QBdlO",
+        "QBdbR",
+        "QBdlR",
+        "QBdK",
+        "QBdbK",
+        "QBdG"
       ]
     }
   ]

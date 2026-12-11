@@ -25,12 +25,14 @@ const SINGLES: ReadonlyArray<string> = ELEMENT_TYPES.flatMap((t) => [
 ]);
 
 /**
- * Every single and every pair of singles: side by side, raised, dropped and hyphenated. A hyphen
- * marks a smooth join, which has no step, so none is written before `r` or `d`, which is rejected.
+ * Every single and every pair of singles: side by side, raised, dropped and hyphenated, and a
+ * QUIRK BEAD with each single raised or dropped beside it. A hyphen marks a smooth join, which has
+ * no step, so none is written before `r` or `d`, which is rejected.
  */
 const CODES: ReadonlyArray<string> = [
   ...SINGLES,
   ...SINGLES.flatMap((a) => SINGLES.flatMap((b) => ["", "r", "d", "-"].map((j) => a + j + b))),
+  ...SINGLES.flatMap((b) => ["r", "d"].map((j) => `QB${j}${b}`)),
 ];
 
 /**
@@ -152,6 +154,11 @@ describe("profileFromCode", () => {
 
   it("lists as exceptions only codes that no choice the seed makes would name back", () => {
     expect([...EXCEPTIONS].filter((c) => codesOfChoices(c).includes(c))).toEqual([]);
+  });
+
+  it("leaves a quirk bead a half circle, even where its end would hide a step", () => {
+    expect(profileFromCode("QBdF")[1]).toEqual({ type: "bead", mod: "", step: 0 });
+    expect(codeOf("QBdF")).toBe("QBF");
   });
 
   it("leaves the half circle where something else at the step runs on from it too", () => {

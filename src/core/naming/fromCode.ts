@@ -47,6 +47,19 @@ function seedsAsHalfCircles(e: Element): boolean {
   return e.type === "bead" || e.type === "flute" || isLyingOgee(e);
 }
 
+/**
+ * Whether element j can be seeded low to show a step: a bead, flute or lying ogee, but not a bead
+ * its inner neighbor quirks with no step between, which low would turn from a QUIRK BEAD into a
+ * QUIRK OVOLO (Whelan p. 397).
+ */
+function lowerable(els: ReadonlyArray<Element>, j: number): boolean {
+  const e = els[j];
+  if (e === undefined || !seedsAsHalfCircles(e)) return false;
+  // INTERPRETATION: a step modifier is optional (Whelan p. 395), so rather than change a cited
+  // QUIRK BEAD to show one, the seed leaves the step understood and names less.
+  return !(e.type === "bead" && e.step === 0 && els[j - 1]?.type === "quirk");
+}
+
 function low(e: ElementInput): ElementInput {
   return { ...e, w: LOW_ARC_W, h: SIXTEENTH };
 }
@@ -105,7 +118,7 @@ function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementI
       [k - 1, (b.ends[k - 1] as Profile["ends"][number]).start],
     ];
     const running = ends.filter(([, t]) => runsOnFromStep(t.phi, step));
-    if (running.every(([j]) => seedsAsHalfCircles(els[j] as Element))) {
+    if (running.every(([j]) => lowerable(els, j))) {
       for (const [j] of running) lowered.add(j);
     }
   }
