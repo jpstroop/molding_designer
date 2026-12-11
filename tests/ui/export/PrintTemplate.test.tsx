@@ -19,6 +19,7 @@ import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { profileTitle } from "../../../src/ui/summary/ProfileSummary";
 import { START } from "../../../src/ui/state/designer";
 import { nth } from "../../support/queries";
+import { queryRequired } from "../../support/queries";
 
 function template(
   inputs: ReadonlyArray<ElementInput> | undefined,
@@ -68,7 +69,7 @@ describe("PrintTemplate", () => {
     expect(within(nth(rows, 1)).getAllByRole("cell").at(-1)?.textContent).toBe(
       "Width 3⁄16″ · Below board face 1⁄16″",
     );
-    expect(within(t).queryByText(/wider than a letter page/)).toBeNull();
+    expect(t.querySelector(".warning")).toBeNull();
   });
 
   it("draws the profile full size, in inches, with its dimensions", () => {
@@ -179,6 +180,8 @@ describe("PrintTemplate", () => {
       { type: "fillet", w: 3 },
       { type: "fillet", w: 1 },
     ]);
-    expect(within(t).getByText(/wider than a letter page/)).toBeTruthy();
+    expect(queryRequired(t, ".warning", HTMLElement).textContent).toMatch(
+      /wider than a letter page/,
+    );
   });
 });
