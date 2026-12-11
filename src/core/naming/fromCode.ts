@@ -14,9 +14,9 @@ import { isLyingOgee } from "../element";
 import { buildProfile } from "../geometry/build";
 import { SIXTEENTH } from "../units";
 import { joints } from "./joints";
-import { endsLevel } from "./whelan";
-import { joinsSmoothly } from "./whelan";
-import { runsOnFromStep } from "./whelan";
+import { endsLevel } from "./joins";
+import { joinsSmoothly } from "./joins";
+import { runsOnFromStep } from "./joins";
 
 /**
  * A code that can't be read. Its message gives the reason and, where there is one, the position

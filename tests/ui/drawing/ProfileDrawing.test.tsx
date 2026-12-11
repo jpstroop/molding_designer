@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
@@ -182,6 +183,31 @@ describe("ProfileDrawing moving along the profile", () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it("captures the pointer on the drawing when an element or handle is pressed", () => {
+    const capture = vi.spyOn(Element.prototype, "setPointerCapture");
+    const { svg, hit } = setup();
+    fireEvent.pointerDown(queryRequired(svg, "path.wood", SVGElement), { button: 0, pointerId: 3 });
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.pointerDown(hit(2), { button: 0, pointerId: 4 });
+    expect(capture.mock.contexts).toEqual([svg]);
+    expect(capture).toHaveBeenLastCalledWith(4);
+    fireEvent.pointerUp(svg);
+    fireEvent.pointerDown(handleAt(svg, "right"), { button: 0, pointerId: 5 });
+    expect(capture.mock.contexts).toEqual([svg, svg]);
+    expect(capture).toHaveBeenLastCalledWith(5);
+    capture.mockRestore();
+  });
+
+  it("keeps a press when another pointer goes down on the drawing, capturing it too", () => {
+    const capture = vi.spyOn(Element.prototype, "setPointerCapture");
+    const { dispatch, svg, hit } = setup();
+    fireEvent.pointerDown(hit(2), { button: 0, pointerId: 1 });
+    fireEvent.pointerDown(queryRequired(svg, "path.wood", SVGElement), { button: 0, pointerId: 2 });
+    expect(capture).toHaveBeenLastCalledWith(2);
+    expect(dispatch).not.toHaveBeenCalledWith({ type: "deselect" });
+    capture.mockRestore();
+  });
+
   it("deselects when an empty spot is clicked", () => {
     const { dispatch, svg } = setup();
     fireEvent.pointerDown(queryRequired(svg, "path.wood", SVGElement), { button: 0 });
@@ -270,6 +296,17 @@ describe("ProfileDrawing steps and handles", () => {
     fireEvent.pointerDown(hit(2), { button: 0, clientX: 100, clientY: 200 });
     fireEvent.pointerMove(svg, { clientX: 101, clientY: 170 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.25 } });
+    fireEvent.pointerUp(svg);
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "place" }));
+  });
+
+  it("keeps setting the step once a drag has started up or down, however it then moves", () => {
+    const { dispatch, svg, hit } = setup();
+    fireEvent.pointerDown(hit(2), { button: 0, clientX: 100, clientY: 200 });
+    fireEvent.pointerMove(svg, { clientX: 101, clientY: 170 });
+    fireEvent.pointerMove(svg, { clientX: 300, clientY: 175 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.1875 } });
+    expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
     fireEvent.pointerUp(svg);
     expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "place" }));
   });

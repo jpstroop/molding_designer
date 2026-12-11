@@ -1,94 +1,176 @@
-import type { DragEvent } from "react";
 import type { JSX } from "react";
-import type { ReactNode } from "react";
 import type { PointerEvent } from "react";
+import type { ReactNode } from "react";
 import { useMemo } from "react";
-import { useRef } from "react";
 import { useState } from "react";
-import type { Analysis } from "../../core/analysis";
-import type { ProfileElement } from "../../core/element";
-import type { ElementPatch } from "../../core/element";
-import { elementShape } from "../../core/geometry/elements";
-import { TYPE_INFO } from "../../core/elementType";
-import { sizeSliders } from "../params/sliders";
-import { stepSpec } from "../params/sliders";
-import type { Profile } from "../../core/geometry/build";
-import type { CenterSource } from "../../core/sides";
-import type { Place } from "../../core/sides";
-import type { Side } from "../../core/sides";
-import { toCenter } from "../../core/sides";
-import { bounds } from "../../core/geometry/primitives";
-import type { DragSource } from "../drag/dragSource";
-import { centerSource } from "../drag/dragSource";
+import type { BoardLayout } from "../../core/geometry/board";
+import { toScreen } from "../../core/geometry/svgPath";
 import { leftTarget } from "../drag/leftTarget";
 import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
 import type { Draft } from "./draft";
-import { draftAction } from "./draft";
-import { preview } from "./draft";
-import { sameDraft } from "./draft";
+import type { Drawn } from "./drawnElements";
 import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
-import { ElementPath } from "./ElementPath";
+import { ElementLayer } from "./ElementLayer";
 import type { HandleGrip } from "./Handles";
-import { gripResize } from "./Handles";
 import { Handles } from "./Handles";
-import type { ElementGesture } from "./gesture";
-import { gestureFor } from "./gesture";
 import { growsDown } from "./growth";
-import type { Span } from "./spans";
-import { elementSpans } from "./spans";
-import { pairUp } from "../../core/pairs";
 import { screenBox } from "./spans";
-import { spanOf } from "./spans";
-import { slotAt } from "./spans";
-import type { DragStart } from "./resize";
-import { resizePatch } from "./resize";
-import { stepPatch } from "./resize";
-import { runData } from "../../core/geometry/svgPath";
-import { toScreen } from "../../core/geometry/svgPath";
+import { useDraftDrawing } from "./useDraftDrawing";
+import { usePointerDrag } from "./usePointerDrag";
+import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
-import { inchesAt } from "./viewport";
-import { viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
 
-/** A press on the drawing: on an element, or on one of the selected element's handles. */
-type PointerDrag =
-  | {
-      readonly kind: "element";
-      readonly side: Place;
-      readonly k: number;
-      readonly x0: number;
-      readonly y0: number;
-      readonly start: DragStart;
-      readonly gesture: ElementGesture | undefined;
-      readonly draft: Draft | undefined;
-    }
-  | {
-      readonly kind: "handle";
-      readonly side: Place;
-      readonly k: number;
-      readonly x0: number;
-      readonly y0: number;
-      readonly start: DragStart;
-      readonly handle: HandleGrip;
-    };
-
-/** One element as drawn: which side it is on, and whether it can be pressed. */
-interface Drawn {
-  readonly e: ProfileElement;
-  readonly side: Place;
-  readonly k: number;
-  readonly d: string;
-  readonly span: Span;
-  readonly label: string;
-  readonly editable: boolean;
+/** What a {@link ProfileDrawing} draws, at what scale, and what it shows above the drawing. */
+export interface ProfileDrawingProps {
+  readonly profile: ProfileSides;
+  readonly selected: number | undefined;
+  readonly ppi: number;
+  readonly actions: ReactNode;
+  readonly summary: ReactNode;
 }
 
-function startOf(e: ProfileElement): DragStart {
-  return { w: e.w, h: e.h, step: e.step };
+/** The box around the selected element, with its handles unless `down` is undefined. */
+function SelectionBox({
+  selection,
+  view,
+  down,
+  onGrip,
+}: {
+  readonly selection: Drawn;
+  readonly view: Viewport;
+  readonly down: boolean | undefined;
+  readonly onGrip: (x: Drawn, grip: HandleGrip, ev: PointerEvent<SVGElement>) => void;
+}): JSX.Element {
+  const box = screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad);
+  return (
+    <>
+      <rect
+        className="select-box"
+        x={box.x0}
+        y={box.y0}
+        width={box.x1 - box.x0}
+        height={box.y1 - box.y0}
+      />
+      {down !== undefined && (
+        <Handles
+          e={selection.e}
+          down={down}
+          box={box}
+          onStart={(grip, ev) => {
+            onGrip(selection, grip, ev);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** The element ends, when `marks` are shown, and the center line's drop zone while it is a target. */
+function CanvasMarks({
+  marks,
+  board,
+  view,
+  draft,
+  zoneMid,
+}: {
+  readonly marks: boolean;
+  readonly board: BoardLayout;
+  readonly view: Viewport;
+  readonly draft: Draft | undefined;
+  readonly zoneMid: number;
+}): JSX.Element {
+  const ends = useMemo(() => boardEnds(board).map((p) => toScreen(view.frame, p)), [board, view]);
+  return (
+    <>
+      {marks &&
+        ends.map(([x, y], k) => (
+          <circle key={k} className="element-end" cx={x} cy={y} r={SCREEN_LAYOUT.endRadius} />
+        ))}
+      {draft?.kind === "center" && (
+        <rect
+          className="center-target"
+          x={toScreen(view.frame, [zoneMid - draft.width / 2, 0])[0]}
+          y={0}
+          width={draft.width * view.ppi}
+          height={view.height}
+        />
+      )}
+    </>
+  );
+}
+
+/** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
+function ProfileCanvas({
+  profile,
+  selected,
+  ppi,
+  marks,
+}: {
+  readonly profile: ProfileSides;
+  readonly selected: number | undefined;
+  readonly ppi: number;
+  readonly marks: boolean;
+}): JSX.Element {
+  const { dispatch } = useDesigner();
+  const { left, right } = profile;
+  const shown = useDraftDrawing(profile, selected, ppi);
+  const { draft, committed, target, board, view, drawn, show, clear, xAt } = shown;
+  const gridMarks = useMemo(() => screenGrid(view), [view]);
+  const twoSided = committed.right !== undefined;
+  const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
+  const selection = drawn.find((x) => x.editable && x.e.id === shown.selected);
+  const down = useMemo(
+    () =>
+      selection === undefined || draft !== undefined
+        ? undefined
+        : growsDown(left, right, selection.side, selection.k, committed),
+    [left, right, selection, draft, committed],
+  );
+  return (
+    <svg
+      width={view.width}
+      height={view.height}
+      role="img"
+      aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
+      onPointerDown={(ev) => {
+        if (pointer.pressing) ev.currentTarget.setPointerCapture(ev.pointerId);
+        else if (ev.button === 0) dispatch({ type: "deselect" });
+      }}
+      onPointerMove={pointer.onPointerMove}
+      onPointerUp={pointer.onPointerUp}
+      onPointerCancel={pointer.onPointerCancel}
+      onDragOver={shown.onDragOver}
+      onDrop={shown.onDrop}
+      onDragLeave={(ev) => {
+        if (leftTarget(ev) && !pointer.pressing) clear();
+      }}
+    >
+      <Board
+        view={view}
+        lines={gridMarks.lines}
+        labels={gridMarks.labels}
+        board={board}
+        empty={shown.shown.left.length === 0}
+        chord={marks}
+      />
+      <ElementLayer
+        drawn={drawn}
+        frame={view.frame}
+        marks={marks}
+        selected={shown.selected}
+        onPress={pointer.pressElement}
+      />
+      <CanvasMarks marks={marks} board={board} view={view} draft={draft} zoneMid={target.zoneMid} />
+      {selection !== undefined && (
+        <SelectionBox selection={selection} view={view} down={down} onGrip={pointer.pressHandle} />
+      )}
+    </svg>
+  );
 }
 
 /**
@@ -106,219 +188,9 @@ export function ProfileDrawing({
   ppi,
   actions,
   summary,
-}: {
-  readonly profile: ProfileSides;
-  readonly selected: number | undefined;
-  readonly ppi: number;
-  readonly actions: ReactNode;
-  readonly summary: ReactNode;
-}): JSX.Element {
-  const { dispatch, drag } = useDesigner();
-  const { left, right } = profile;
-  const pointer = useRef<PointerDrag | undefined>(undefined);
-  const [draft, setDraft] = useState<Draft | undefined>(undefined);
+}: ProfileDrawingProps): JSX.Element {
+  const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
-  const { board: committed, title } = describeProfile(profile);
-  const committedSpans = useMemo(
-    () => ({
-      left: elementSpans(committed.left),
-      right: committed.right === undefined ? [] : elementSpans(committed.right),
-    }),
-    [committed],
-  );
-  const elementAt = (side: Place, k: number): ProfileElement | undefined =>
-    side === "center" ? right.center : (side === "left" ? left : right.elements)[k];
-
-  const draftPreview = useMemo(() => preview(profile, draft), [profile, draft]);
-  const shown = draftPreview?.profile ?? profile;
-  const { board, analysis, rightAnalysis } = describeProfile(shown);
-  const shownSelected = draftPreview?.selected ?? selected;
-
-  const view = useMemo(() => viewport(board, ppi), [board, ppi]);
-  const gridMarks = useMemo(() => screenGrid(view), [view]);
-  const frame = view.frame;
-
-  const drawn = useMemo((): ReadonlyArray<Drawn> => {
-    const sideItems = (
-      side: Side,
-      list: ReadonlyArray<ProfileElement>,
-      built: Profile,
-      a: Analysis,
-      editable: boolean,
-    ): ReadonlyArray<Drawn> =>
-      pairUp(pairUp(list, built.segments), a.naming.codes).map(
-        ([[e, segment], code], k): Drawn => ({
-          e,
-          side,
-          k,
-          d: runData(frame, segment),
-          span: spanOf(segment),
-          label: `${k + 1} ${code}`,
-          editable,
-        }),
-      );
-    const mirror = shown.right.mirror;
-    const out = [...sideItems("left", shown.left, board.left, analysis, true)];
-    if (board.right !== undefined) {
-      out.push(
-        ...sideItems(
-          "right",
-          mirror ? shown.left : shown.right.elements,
-          board.right,
-          mirror ? analysis : rightAnalysis,
-          !mirror,
-        ),
-      );
-    }
-    if (board.center.length > 0) {
-      out.push({
-        e: shown.right.center,
-        side: "center",
-        k: 0,
-        d: runData(frame, board.center),
-        span: spanOf(board.center),
-        label: `℄ ${TYPE_INFO[shown.right.center.type].code}`,
-        editable: true,
-      });
-    }
-    return out;
-  }, [board, shown, analysis, rightAnalysis, frame]);
-
-  const ends = useMemo(() => boardEnds(board).map((p) => toScreen(frame, p)), [board, frame]);
-
-  const xAt = (ev: PointerEvent<SVGSVGElement> | DragEvent<SVGSVGElement>): number =>
-    inchesAt(view, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
-  const slotOn = (side: Side, x: number, exclude: number): number =>
-    slotAt(committedSpans[side], x, exclude, { mirrored: side === "right" });
-  const dropSide = (x: number): Side => {
-    const r = committed.right;
-    if (r === undefined || right.mirror) return "left";
-    return x > (committed.left.endX + r.endX) / 2 ? "right" : "left";
-  };
-  const zoneMid =
-    committed.center.length > 0
-      ? (committed.left.endX + spanOf(committed.center).hi) / 2
-      : committed.left.endX;
-  const centerDraft = (x: number, source: CenterSource): Draft | undefined => {
-    if (committed.right === undefined) return undefined;
-    const s = toCenter(left, right, source);
-    if (s === undefined) return undefined;
-    const b = bounds(elementShape(s.right.center, undefined));
-    const width = Math.max(b.maxX - b.minX, (2 * SCREEN_LAYOUT.centerReach) / ppi);
-    return Math.abs(x - zoneMid) < width / 2 ? { kind: "center", source, width } : undefined;
-  };
-  const sideDraft = (d: DragSource, x: number): Draft => {
-    if (d.kind === "sequence") {
-      return { kind: "place", side: d.side, from: d.index, slot: slotOn(d.side, x, d.index) };
-    }
-    const side = dropSide(x);
-    return { kind: "insert", side, elementType: d.elementType, slot: slotOn(side, x, -1) };
-  };
-  const show = (d: Draft): void => {
-    if (!sameDraft(draft, d)) setDraft(d);
-  };
-  const update = (
-    side: Place,
-    e: ProfileElement,
-    patch: Pick<ElementPatch, "w" | "h" | "step">,
-  ): void => {
-    dispatch(
-      side === "center" ? { type: "updateCenter", patch } : { type: "update", id: e.id, patch },
-    );
-  };
-
-  const pressOf = (x: Drawn): ((ev: PointerEvent<SVGElement>) => void) | undefined =>
-    x.editable
-      ? (ev): void => {
-          if (ev.button !== 0) return;
-          pointer.current = {
-            kind: "element",
-            side: x.side,
-            k: x.k,
-            x0: ev.clientX,
-            y0: ev.clientY,
-            start: startOf(x.e),
-            gesture: undefined,
-            draft: undefined,
-          };
-          dispatch({ type: "select", id: x.e.id });
-        }
-      : undefined;
-
-  const endPointer = (): void => {
-    pointer.current = undefined;
-    setDraft(undefined);
-  };
-
-  const onPointerMove = (ev: PointerEvent<SVGSVGElement>): void => {
-    const held = pointer.current;
-    if (held === undefined) return;
-    const dx = ev.clientX - held.x0;
-    const dy = ev.clientY - held.y0;
-    const e = elementAt(held.side, held.k);
-    if (e === undefined) return;
-    if (held.kind === "handle") {
-      const r = gripResize(held.handle, dx, dy, ev.shiftKey || ev.metaKey);
-      const sliders = sizeSliders(e, { center: held.side === "center" });
-      update(held.side, e, resizePatch(sliders, held.start, r.axis, r.delta / ppi, r.keepRatio));
-      return;
-    }
-    if (held.side === "center") return;
-    const gesture = held.gesture ?? gestureFor(dx, dy);
-    if (gesture !== held.gesture) pointer.current = { ...held, gesture };
-    if (gesture === "step") {
-      const spec = stepSpec({ innermost: held.k === 0 && committed.right === undefined });
-      update(held.side, e, stepPatch(spec, held.start, -dy / ppi));
-    } else if (gesture === "reorder") {
-      const x = xAt(ev);
-      const next = centerDraft(x, { kind: "side", side: held.side, index: held.k }) ?? {
-        kind: "place",
-        side: held.side,
-        from: held.k,
-        slot: slotOn(held.side, x, held.k),
-      };
-      pointer.current = { ...held, gesture, draft: next };
-      show(next);
-    }
-  };
-
-  const onPointerUp = (): void => {
-    const held = pointer.current;
-    if (held?.kind === "element" && held.draft !== undefined) dispatch(draftAction(held.draft));
-    endPointer();
-  };
-
-  const onDragOver = (ev: DragEvent<SVGSVGElement>): void => {
-    const d = drag.current();
-    if (d === undefined) return;
-    ev.preventDefault();
-    const x = xAt(ev);
-    show(centerDraft(x, centerSource(d)) ?? sideDraft(d, x));
-  };
-
-  const onDrop = (ev: DragEvent<SVGSVGElement>): void => {
-    ev.preventDefault();
-    const d = draft;
-    drag.end();
-    setDraft(undefined);
-    if (d !== undefined) dispatch(draftAction(d));
-  };
-
-  const onDragLeave = (ev: DragEvent<SVGSVGElement>): void => {
-    if (leftTarget(ev) && pointer.current === undefined) setDraft(undefined);
-  };
-
-  const selection = drawn.find((x) => x.editable && x.e.id === shownSelected);
-  const box =
-    selection === undefined ? undefined : screenBox(frame, selection.span, SCREEN_LAYOUT.boxPad);
-  const down = useMemo(
-    () =>
-      selection === undefined || draft !== undefined
-        ? undefined
-        : growsDown(left, right, selection.side, selection.k, committed),
-    [left, right, selection, draft, committed],
-  );
-
   return (
     <section className="panel drawing" aria-label="Profile">
       <DrawingBar
@@ -329,104 +201,11 @@ export function ProfileDrawing({
         }}
         marks={marks}
         onMarks={setMarks}
-        printable={left.length > 0}
+        printable={profile.left.length > 0}
       />
       {summary}
       <div className="canvas">
-        <svg
-          width={view.width}
-          height={view.height}
-          role="img"
-          aria-label={`Molding profile: ${title.name}`}
-          onPointerDown={(ev) => {
-            if (pointer.current !== undefined) ev.currentTarget.setPointerCapture(ev.pointerId);
-            else if (ev.button === 0) dispatch({ type: "deselect" });
-          }}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={endPointer}
-          onDragOver={onDragOver}
-          onDrop={onDrop}
-          onDragLeave={onDragLeave}
-        >
-          <Board
-            view={view}
-            lines={gridMarks.lines}
-            labels={gridMarks.labels}
-            board={board}
-            empty={shown.left.length === 0}
-            chord={marks}
-          />
-          {drawn.map((x) => {
-            const press = pressOf(x);
-            if (press === undefined) return null;
-            const hit = screenBox(frame, x.span, 0);
-            return (
-              <rect
-                key={`box ${x.side} ${x.e.id}`}
-                className="hit-box"
-                x={hit.x0}
-                y={hit.y0 - SCREEN_LAYOUT.hitPad}
-                width={hit.x1 - hit.x0}
-                height={hit.y1 - hit.y0 + 2 * SCREEN_LAYOUT.hitPad}
-                onPointerDown={press}
-              />
-            );
-          })}
-          {drawn.map((x) => (
-            <ElementPath
-              key={`${x.side} ${x.editable ? "" : "mirror "}${x.e.id}`}
-              d={x.d}
-              span={x.span}
-              frame={frame}
-              label={marks ? x.label : undefined}
-              selected={x.editable && x.e.id === shownSelected}
-              onPress={pressOf(x)}
-            />
-          ))}
-          {marks &&
-            ends.map(([x, y], k) => (
-              <circle key={k} className="element-end" cx={x} cy={y} r={SCREEN_LAYOUT.endRadius} />
-            ))}
-          {draft?.kind === "center" && (
-            <rect
-              className="center-target"
-              x={toScreen(frame, [zoneMid - draft.width / 2, 0])[0]}
-              y={0}
-              width={draft.width * ppi}
-              height={view.height}
-            />
-          )}
-          {box !== undefined && (
-            <rect
-              className="select-box"
-              x={box.x0}
-              y={box.y0}
-              width={box.x1 - box.x0}
-              height={box.y1 - box.y0}
-            />
-          )}
-          {selection !== undefined && box !== undefined && down !== undefined && (
-            <Handles
-              e={selection.e}
-              down={down}
-              box={box}
-              onStart={(handle, ev) => {
-                if (ev.button !== 0) return;
-                pointer.current = {
-                  kind: "handle",
-                  side: selection.side,
-                  k: selection.k,
-                  x0: ev.clientX,
-                  y0: ev.clientY,
-                  start: startOf(selection.e),
-                  handle,
-                };
-                dispatch({ type: "checkpoint" });
-              }}
-            />
-          )}
-        </svg>
+        <ProfileCanvas profile={profile} selected={selected} ppi={ppi} marks={marks} />
       </div>
       <p className="legend">Viewed from the rear of the plane, board edge on the left.</p>
     </section>

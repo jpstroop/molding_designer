@@ -10,3 +10,9 @@ export function toRadians(degrees: number): number {
 export function toDegrees(radians: number): number {
   return radians * DEGREES_PER_RADIAN;
 }
+
+/** The angle between two directions, in radians, from 0 to π. */
+export function angleBetween(a: number, b: number): number {
+  const d = Math.abs(a - b) % (2 * Math.PI);
+  return d > Math.PI ? 2 * Math.PI - d : d;
+}

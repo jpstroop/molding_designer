@@ -3,27 +3,22 @@ import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { Side } from "../../core/sides";
-import { TYPE_INFO } from "../../core/elementType";
-import { MODIFIER_INFO } from "../../core/modifier";
-import { shapeModifier } from "../../core/modifier";
-import type { NamingNote } from "../../core/naming/whelan";
+import type { NamingNote } from "../../core/naming/notes";
 import { paramSpecs } from "../params/sliders";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
 import { ParamSlider } from "../params/ParamSlider";
 import { leftTarget } from "../drag/leftTarget";
-import type { IconName } from "../icons/Icon";
-import { Icon } from "../icons/Icon";
 import { plural } from "../text/plural";
 import { classNames } from "../style/classNames";
-
-type NoteLevel = NamingNote["level"];
-
-const MARK: Readonly<Record<NoteLevel, string>> = { warn: "!", info: "i" };
-
-/** Where the pointer holds a dragged card, in pixels right of and below its top left corner. */
-const DRAG_IMAGE_HOLD = 16;
+import { CardActions } from "./CardActions";
+import { CardHead } from "./CardHead";
+import { cardNumber } from "./CardHead";
+import { ElementExtras } from "./ElementExtras";
+import type { NoteLevel } from "./NoteList";
+import { NOTE_MARK } from "./NoteList";
+import { NoteList } from "./NoteList";
 
 /**
  * A card's part in a drag over the list: whether a drag is over it or it is the card dragged, and
@@ -40,31 +35,68 @@ export interface CardDrag {
   readonly onEnd: () => void;
 }
 
-function IconButton({
-  label,
-  icon,
-  onClick,
-  disabled = false,
+/** A collapsed card's one line: the element's sizes and how many notes need attention. */
+function Brief({
+  e,
+  innermost,
+  loud,
 }: {
+  readonly e: ProfileElement;
+  readonly innermost: boolean;
+  readonly loud: ReadonlyArray<NamingNote>;
+}): JSX.Element {
+  const worst: NoteLevel = loud.some((n) => n.level === "warn") ? "warn" : "info";
+  return (
+    <p className="brief">
+      {cardBrief(e, { innermost })}
+      {loud.length > 0 && (
+        <span className={`brief-notes level-${worst}`}>
+          {" "}
+          · {NOTE_MARK[worst]} {plural(loud.length, "note")}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** What an {@link ElementCard} shows and how it joins in a drag over the list. */
+export interface ElementCardProps {
+  readonly e: ProfileElement;
+  readonly side: Side;
+  readonly twoSided: boolean;
+  readonly k: number;
+  readonly count: number;
   readonly label: string;
-  readonly icon: IconName;
-  readonly onClick: () => void;
-  readonly disabled?: boolean;
+  readonly code: string;
+  readonly notes: ReadonlyArray<NamingNote>;
+  readonly selected: boolean;
+  readonly collapsed: boolean;
+  readonly onToggle: () => void;
+  readonly drag: CardDrag;
+}
+
+/** An expanded card's settings: its notes, sliders and extra settings. */
+function CardBody({
+  e,
+  id,
+  innermost,
+  notes,
+  onSet,
+}: {
+  readonly e: ProfileElement;
+  readonly id: string;
+  readonly innermost: boolean;
+  readonly notes: ReadonlyArray<NamingNote>;
+  readonly onSet: (patch: ElementPatch) => void;
 }): JSX.Element {
   return (
-    <button
-      type="button"
-      className="icon-button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={(ev) => {
-        ev.stopPropagation();
-        onClick();
-      }}
-    >
-      <Icon name={icon} />
-    </button>
+    <div className="body" id={id}>
+      {notes.length > 0 && <NoteList notes={notes} onFix={onSet} />}
+      {paramSpecs(e, { innermost }).map((s) => (
+        <ParamSlider key={s.key} spec={s} id={`p${e.id}${s.key}`} stored={e[s.key]} onSet={onSet} />
+      ))}
+      <ElementExtras e={e} onSet={onSet} />
+    </div>
   );
 }
 
@@ -87,33 +119,17 @@ export function ElementCard({
   collapsed,
   onToggle,
   drag,
-}: {
-  readonly e: ProfileElement;
-  readonly side: Side;
-  readonly twoSided: boolean;
-  readonly k: number;
-  readonly count: number;
-  readonly label: string;
-  readonly code: string;
-  readonly notes: ReadonlyArray<NamingNote>;
-  readonly selected: boolean;
-  readonly collapsed: boolean;
-  readonly onToggle: () => void;
-  readonly drag: CardDrag;
-}): JSX.Element {
+}: ElementCardProps): JSX.Element {
   const { dispatch } = useDesigner();
   const select = useSelect(e.id);
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
-  const { modifiers: mods, citable } = TYPE_INFO[e.type];
   const faceBound = k === 0 && !twoSided;
-  const num = String(k + 1).padStart(2, "0");
   const [quietOpen, setQuietOpen] = useState(false);
   const loud = notes.filter((n) => n.level === "warn" || n.fix !== undefined);
   const quiet = notes.filter((n) => !loud.includes(n));
   const listed = quietOpen ? [...loud, ...quiet] : loud;
-  const worst: NoteLevel = loud.some((n) => n.level === "warn") ? "warn" : "info";
   const bodyId = `card-body-${e.id}`;
 
   return (
@@ -124,7 +140,7 @@ export function ElementCard({
         drag.over && "over",
         drag.dragging && "dragging",
       )}
-      aria-label={`${num} ${label} ${code}`}
+      aria-label={`${cardNumber(k)} ${label} ${code}`}
       aria-current={selected ? "true" : undefined}
       onClick={select}
       onFocus={select}
@@ -142,186 +158,26 @@ export function ElementCard({
       }}
       onDragEnd={drag.onEnd}
     >
-      <div className="head">
-        <span
-          className="grip"
-          title="Drag to reorder"
-          draggable
-          onDragStart={(ev) => {
-            ev.dataTransfer.setData("text/plain", `sequence:${k}`);
-            ev.dataTransfer.effectAllowed = "move";
-            ev.dataTransfer.setDragImage(
-              ev.currentTarget.closest("article") ?? ev.currentTarget,
-              DRAG_IMAGE_HOLD,
-              DRAG_IMAGE_HOLD,
-            );
-            drag.onStart();
-          }}
-        >
-          <Icon name="grip" />
-        </span>
-        <span className="num">{num}</span>
-        <h3 className="title">
-          <button
-            type="button"
-            className="toggle"
-            aria-expanded={!collapsed}
-            aria-controls={bodyId}
-            title={collapsed ? "Show this element's settings" : "Hide this element's settings"}
-            onClick={(ev) => {
-              ev.stopPropagation();
-              onToggle();
-            }}
-          >
-            <Icon name={collapsed ? "expand" : "collapse"} />
-            <span>
-              {label} <span className="code">{code}</span>
-            </span>
-          </button>
-        </h3>
-        {quiet.length > 0 && (
-          <button
-            type="button"
-            className={classNames("note-icon", quietOpen && "on")}
-            aria-expanded={quietOpen}
-            aria-label={`${quietOpen ? "Hide" : "Show"} ${plural(quiet.length, "naming note")}`}
-            title={quiet.map((n) => n.text).join("\n\n")}
-            onClick={(ev) => {
-              ev.stopPropagation();
-              setQuietOpen(!quietOpen);
-            }}
-          >
-            i
-          </button>
-        )}
-        <IconButton
-          label="Move toward the inner side"
-          icon="up"
-          disabled={k === 0}
-          onClick={() => {
-            dispatch({ type: "move", side, from: k, to: k - 1 });
-          }}
-        />
-        <IconButton
-          label="Move toward the board edge"
-          icon="down"
-          disabled={k === count - 1}
-          onClick={() => {
-            dispatch({ type: "move", side, from: k, to: k + 2 });
-          }}
-        />
-        <IconButton
-          label="Duplicate"
-          icon="duplicate"
-          onClick={() => {
-            dispatch({ type: "duplicate", side, index: k });
-          }}
-        />
-        <IconButton
-          label="Remove"
-          icon="remove"
-          onClick={() => {
-            dispatch({ type: "remove", id: e.id });
-          }}
-        />
-      </div>
+      <CardHead
+        k={k}
+        label={label}
+        code={code}
+        bodyId={bodyId}
+        collapsed={collapsed}
+        onToggle={onToggle}
+        onDragStart={drag.onStart}
+        quiet={quiet}
+        quietOpen={quietOpen}
+        onQuiet={() => {
+          setQuietOpen(!quietOpen);
+        }}
+      >
+        <CardActions id={e.id} side={side} k={k} count={count} />
+      </CardHead>
       {collapsed ? (
-        <p className="brief">
-          {cardBrief(e, { innermost: faceBound })}
-          {loud.length > 0 && (
-            <span className={`brief-notes level-${worst}`}>
-              {" "}
-              · {MARK[worst]} {plural(loud.length, "note")}
-            </span>
-          )}
-        </p>
+        <Brief e={e} innermost={faceBound} loud={loud} />
       ) : (
-        <div className="body" id={bodyId}>
-          {listed.length > 0 && (
-            <ul className="notes">
-              {listed.map((n) => {
-                const fix = n.fix;
-                return (
-                  <li key={n.text} className={`note level-${n.level}`}>
-                    <span className="mark" aria-hidden="true">
-                      {MARK[n.level]}
-                    </span>
-                    <span className="text">{n.text}</span>
-                    {fix !== undefined && (
-                      <button
-                        type="button"
-                        className="button"
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          update(fix.patch);
-                        }}
-                      >
-                        {fix.label}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {paramSpecs(e, { innermost: faceBound }).map((s) => (
-            <ParamSlider
-              key={s.key}
-              spec={s}
-              id={`p${e.id}${s.key}`}
-              stored={e[s.key]}
-              onSet={update}
-            />
-          ))}
-          {(mods.length > 0 || e.type === "astragal" || citable) && (
-            <div className="extras">
-              {mods.length > 0 && (
-                <label>
-                  Modifier
-                  <select
-                    value={e.mod ?? ""}
-                    onChange={(ev) => {
-                      const v = ev.target.value;
-                      const mod = shapeModifier(v);
-                      if (v === "" || mod !== undefined) update({ mod });
-                    }}
-                  >
-                    <option value="">none</option>
-                    {mods.map((m) => (
-                      <option key={m} value={m}>
-                        {MODIFIER_INFO[m].label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {e.type === "astragal" && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={e.innerFillet}
-                    onChange={(ev) => {
-                      update({ innerFillet: ev.target.checked });
-                    }}
-                  />
-                  Inner fillet
-                </label>
-              )}
-              {citable && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={e.cite}
-                    onChange={(ev) => {
-                      update({ cite: ev.target.checked });
-                    }}
-                  />
-                  Cite in name
-                </label>
-              )}
-            </div>
-          )}
-        </div>
+        <CardBody e={e} id={bodyId} innermost={faceBound} notes={listed} onSet={update} />
       )}
     </article>
   );
