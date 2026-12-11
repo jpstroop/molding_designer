@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { useState } from "react";
 import { DesignStatus } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
+import { localStorageArea } from "dtaw-storage";
 import { useDesignStorage } from "dtaw-storage";
 import { attempt } from "../core/attempt";
 import { createElements } from "../core/element";
@@ -46,7 +47,7 @@ import { keepsSelection } from "./state/keepsSelection";
  * the last visit, or the sample, untitled.
  */
 export function App(): JSX.Element {
-  const [theme, setTheme] = useState<Theme>(() => loadTheme(window.localStorage));
+  const [theme, setTheme] = useState<Theme>(() => loadTheme(localStorageArea));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const dismissMessage = useCallback(() => {
     dispatch({ type: "message", message: undefined });
@@ -157,7 +158,7 @@ export function App(): JSX.Element {
             theme={theme}
             onChange={(next) => {
               setTheme(next);
-              saveTheme(window.localStorage, next);
+              saveTheme(localStorageArea, next);
             }}
           />
         </div>

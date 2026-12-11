@@ -392,3 +392,89 @@ describe("App", () => {
     expect(screen.queryByRole("region", { name: /Right side/ })).toBeNull();
   });
 });
+
+describe("App reading files", () => {
+  async function pick(label: string, file: string, text: string): Promise<void> {
+    fireEvent.click(tools().getByRole("button", { name: "Open" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Open profile" }));
+    fireEvent.change(dialog.getByLabelText(label), {
+      target: { files: [new File([text], file, { type: "application/json" })] },
+    });
+  }
+
+  async function problem(): Promise<string> {
+    const alerts = await screen.findAllByRole("alert");
+    return alerts.map((a) => a.textContent).join(" ");
+  }
+
+  it("shows a file that isn't JSON as a problem", async () => {
+    await ready();
+    await pick("Open file…", "bad.json", "{ not json");
+    expect(await problem()).toMatch(/Could not open bad\.json: That is not valid JSON/);
+    expect(name()).toBe(SAMPLE_NAME);
+  });
+
+  it("shows a field of the wrong type as a problem", async () => {
+    await ready();
+    const text = JSON.stringify({
+      format: "molding-profile",
+      version: 3,
+      elements: [{ type: "cove", width: "wide" }],
+    });
+    await pick("Open file…", "wrong.json", text);
+    expect(await problem()).toMatch(/Could not open wrong\.json: Element 1: "width"/);
+    expect(name()).toBe(SAMPLE_NAME);
+  });
+
+  it("shows a backup that isn't an object as a problem", async () => {
+    await ready();
+    await pick("Restore…", "list.json", "[]");
+    expect(await problem()).toMatch(
+      /Could not restore list\.json: A backup should be a JSON object/,
+    );
+  });
+
+  it("starts afresh when the profile open last time can't be read", async () => {
+    await keep("Broken", "{");
+    await ready();
+    expect(name()).toBe(SAMPLE_NAME);
+    expect(await within(header()).findByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+  });
+});
+
+describe("App with storage blocked", () => {
+  function blockStorage(): () => void {
+    const kept = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const refuse = (): never => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    };
+    Object.defineProperty(window, "localStorage", { get: refuse, configurable: true });
+    Object.defineProperty(globalThis, "localStorage", { get: refuse, configurable: true });
+    return () => {
+      if (kept === undefined) throw new Error("No local storage to put back.");
+      Object.defineProperty(window, "localStorage", kept);
+      Object.defineProperty(globalThis, "localStorage", kept);
+    };
+  }
+
+  it("starts dark with the sample and says profiles can't be saved", async () => {
+    const unblock = blockStorage();
+    try {
+      const { container } = render(<App />);
+      await screen.findByRole("region", { name: "Profile tools" });
+      expect(container.firstElementChild?.getAttribute("data-theme")).toBe("dark");
+      expect(name()).toBe(SAMPLE_NAME);
+      fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
+      expect(container.firstElementChild?.getAttribute("data-theme")).toBe("light");
+      fireEvent.click(tools().getByRole("button", { name: "Save as" }));
+      await named("Save profile as", "Cornice", "Save");
+      await waitFor(() => {
+        expect(tools().getByRole("alert").textContent).toMatch(
+          /blocks storage for this site, so your profiles can’t be saved/,
+        );
+      });
+    } finally {
+      unblock();
+    }
+  });
+});
