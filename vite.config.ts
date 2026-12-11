@@ -3,8 +3,15 @@ import react from "@vitejs/plugin-react";
 import type { HtmlTagDescriptor } from "vite";
 import { THEME_SCRIPT } from "dtaw-common";
 
+/**
+ * The oldest browsers the styles are built for: the first with `light-dark()`, which the shared
+ * tokens use as written, so the designer's colors are left as written too.
+ */
+export const CSS_TARGET = ["chrome123", "edge123", "firefox120", "safari17.5"];
+
 export default defineConfig({
   base: "./",
+  build: { cssTarget: CSS_TARGET },
   plugins: [
     react(),
     {
