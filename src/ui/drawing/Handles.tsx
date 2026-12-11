@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { ProfileElement } from "../../core/element";
-import { hasHeight } from "./resize";
+import { TYPE_INFO } from "../../core/elementType";
 import { SCREEN_LAYOUT } from "./viewport";
 
 /** A box in screen pixels. */
@@ -43,7 +43,7 @@ export function gripResize(
 
 function grips(e: ProfileElement, down: boolean | undefined): ReadonlyArray<HandleGrip> {
   const side: HandleGrip = { sx: 1, sy: 0 };
-  if (down === undefined || !hasHeight(e)) return [side];
+  if (down === undefined || !TYPE_INFO[e.type].hasHeight) return [side];
   const sy = down ? 1 : -1;
   return [side, { sx: 0, sy }, { sx: 1, sy }];
 }

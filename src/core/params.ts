@@ -1,5 +1,5 @@
 import type { ProfileElement } from "./element";
-import type { ElementType } from "./element";
+import type { ElementType } from "./elementType";
 import { SIXTEENTH } from "./units";
 import { THIRTY_SECOND } from "./units";
 

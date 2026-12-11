@@ -109,7 +109,7 @@ describe("parseDocument", () => {
     expect(read('"whelan": {}, "elements": []')).toEqual({ left: [], right: ONE_SIDED });
     expect(read('"whelan": {"codes": {}}, "elements": []').left).toEqual([]);
     expect(read('"elements": [{"type": "astragal"}]').left).toEqual([
-      { type: "astragal", mod: "", innerFillet: true },
+      { type: "astragal", innerFillet: true },
     ]);
   });
 
@@ -256,7 +256,7 @@ describe("parseDocument", () => {
     });
     const back = parseDocument(serializeDocument(doc));
     expect(back.right).toEqual({
-      elements: [{ type: "bead", mod: "", w: 0.25, h: 0.125, step: 0 }],
+      elements: [{ type: "bead", w: 0.25, h: 0.125, step: 0 }],
       mirror: false,
       center,
     });

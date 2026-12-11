@@ -1,5 +1,5 @@
 import type { ProfileElement } from "../../core/element";
-import type { ElementType } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
 import { insertElement } from "../../core/sequence";
 import { nextId } from "../../core/sequence";
 import { placeElement } from "../../core/sequence";

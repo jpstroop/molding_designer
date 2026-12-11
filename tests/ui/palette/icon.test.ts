@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ELEMENT_TYPES } from "../../../src/core/element";
+import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { iconPath } from "../../../src/ui/palette/icon";
 
 function numbers(d: string): ReadonlyArray<number> {

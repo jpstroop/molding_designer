@@ -3,10 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
-import { ELEMENT_TYPES } from "../../src/core/element";
 import { CENTER_ID } from "../../src/core/sides";
-import { CENTER_TYPES } from "../../src/core/sides";
-import { isCenterType } from "../../src/core/sides";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { builtRight } from "../../src/core/sides";
@@ -40,14 +37,6 @@ describe("patchCenter", () => {
     const g = patchCenter(NO_CENTER, { type: "gothicBead" });
     expect(patchCenter(g, { step: 1 })).toBe(g);
     expect(patchCenter(g, { type: "gothicBead", w: g.w })).toBe(g);
-  });
-});
-
-describe("isCenterType", () => {
-  it("accepts only the symmetric types with both ends level", () => {
-    expect(ELEMENT_TYPES.filter(isCenterType)).toEqual([...CENTER_TYPES]);
-    expect(isCenterType("ogee")).toBe(false);
-    expect(isCenterType("not a type")).toBe(false);
   });
 });
 

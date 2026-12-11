@@ -13,7 +13,7 @@ import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import { buildBoard } from "../../core/geometry/board";
 import { elementShape } from "../../core/geometry/elements";
-import { TYPE_INFO } from "../../core/element";
+import { TYPE_INFO } from "../../core/elementType";
 import { sizeSliders } from "../../core/params";
 import { stepSpec } from "../../core/params";
 import type { Profile } from "../../core/geometry/build";

@@ -10,7 +10,7 @@ import { parseCollection } from "../../src/core/document/collection";
 import { serializeCollection } from "../../src/core/document/collection";
 import { DocumentError } from "../../src/core/document/documentError";
 import { parseJSON } from "../../src/core/document/fields";
-import { CENTER_TYPES } from "../../src/core/sides";
+import { CENTER_TYPES } from "../../src/core/elementType";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";

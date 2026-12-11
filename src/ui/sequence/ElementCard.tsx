@@ -5,14 +5,13 @@ import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { Side } from "../../core/sides";
-import type { ShapeModifier } from "../../core/element";
-import { allowedModifiers } from "../../core/element";
-import { isCitable } from "../../core/element";
+import { TYPE_INFO } from "../../core/elementType";
+import { MODIFIER_INFO } from "../../core/modifier";
+import { shapeModifier } from "../../core/modifier";
 import type { NamingNote } from "../../core/naming/whelan";
 import { paramSpecs } from "../../core/params";
 import type { DesignerAction } from "../state/designer";
 import { cardBrief } from "./cardBrief";
-import { MODIFIER_LABELS } from "./modifierLabels";
 import { sliderText } from "./sliderValue";
 import { sliderValue } from "./sliderValue";
 import { storedValue } from "./sliderValue";
@@ -31,10 +30,6 @@ const DRAG_IMAGE_HOLD = 16;
 export interface CardDragState {
   readonly over: boolean;
   readonly dragging: boolean;
-}
-
-function isModifier(v: string): v is ShapeModifier {
-  return v === "" || v === "back" || v === "lying" || v === "soft";
 }
 
 function IconButton({
@@ -122,7 +117,7 @@ export function ElementCard({
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
-  const mods = allowedModifiers(e.type);
+  const { modifiers: mods, citable } = TYPE_INFO[e.type];
   const faceBound = k === 0 && !twoSided;
   const classes = ["card"];
   if (selected) classes.push("selected");
@@ -317,21 +312,23 @@ export function ElementCard({
               </div>
             );
           })}
-          {(mods.length > 0 || e.type === "astragal" || isCitable(e.type)) && (
+          {(mods.length > 0 || e.type === "astragal" || citable) && (
             <div className="extras">
               {mods.length > 0 && (
                 <label>
                   Modifier
                   <select
-                    value={e.mod}
+                    value={e.mod ?? ""}
                     onChange={(ev) => {
-                      if (isModifier(ev.target.value)) update({ mod: ev.target.value });
+                      const v = ev.target.value;
+                      const mod = shapeModifier(v);
+                      if (v === "" || mod !== undefined) update({ mod });
                     }}
                   >
                     <option value="">none</option>
                     {mods.map((m) => (
                       <option key={m} value={m}>
-                        {MODIFIER_LABELS[m]}
+                        {MODIFIER_INFO[m].label}
                       </option>
                     ))}
                   </select>
@@ -349,7 +346,7 @@ export function ElementCard({
                   Inner fillet
                 </label>
               )}
-              {isCitable(e.type) && (
+              {citable && (
                 <label>
                   <input
                     type="checkbox"

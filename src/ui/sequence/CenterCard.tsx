@@ -3,19 +3,18 @@ import type { JSX } from "react";
 import type { RefObject } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
-import { TYPE_INFO } from "../../core/element";
-import { allowedModifiers } from "../../core/element";
+import { TYPE_INFO } from "../../core/elementType";
 import { centerSpecs } from "../../core/params";
 import { CENTER_ID } from "../../core/sides";
-import { CENTER_TYPES } from "../../core/sides";
+import { CENTER_TYPES } from "../../core/elementType";
 import type { CenterPatch } from "../../core/sides";
-import { isCenterType } from "../../core/sides";
+import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
 import type { DragSource } from "../drag";
 import { centerSource } from "../drag";
 import { leftElement } from "../drag";
 import type { DesignerAction } from "../state/designer";
-import { MODIFIER_LABELS } from "./modifierLabels";
+import { MODIFIER_INFO } from "../../core/modifier";
 import { sliderText } from "./sliderValue";
 import { sliderValue } from "./sliderValue";
 import { storedValue } from "./sliderValue";
@@ -48,7 +47,7 @@ export function CenterCard({
   const update = (patch: CenterPatch): void => {
     dispatch({ type: "updateCenter", patch });
   };
-  const soft = allowedModifiers(c.type).includes("soft");
+  const soft = TYPE_INFO[c.type].modifiers.includes("soft");
   return (
     <article
       className={`card center${selected ? " selected" : ""}${over ? " over" : ""}`}
@@ -126,10 +125,10 @@ export function CenterCard({
                 type="checkbox"
                 checked={c.mod === "soft"}
                 onChange={(ev) => {
-                  update({ mod: ev.target.checked ? "soft" : "" });
+                  update({ mod: ev.target.checked ? "soft" : undefined });
                 }}
               />
-              {MODIFIER_LABELS.soft}
+              {MODIFIER_INFO.soft.label}
             </label>
           </div>
         )}

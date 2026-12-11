@@ -6,7 +6,6 @@ import { createElement } from "../../../src/core/element";
 import { sizeSliders } from "../../../src/core/params";
 import { stepSpec } from "../../../src/core/params";
 import type { DragStart } from "../../../src/ui/drawing/resize";
-import { hasHeight } from "../../../src/ui/drawing/resize";
 import { resizePatch } from "../../../src/ui/drawing/resize";
 import { stepPatch } from "../../../src/ui/drawing/resize";
 
@@ -17,19 +16,6 @@ function el(input: ProfileElementInput): ReturnType<typeof createElement> {
 function start(e: ReturnType<typeof createElement>): DragStart {
   return { w: e.w, h: e.h, step: e.step };
 }
-
-describe("hasHeight", () => {
-  it("is true for rises and depths, back elements included", () => {
-    expect(hasHeight(el({ type: "ovolo" }))).toBe(true);
-    expect(hasHeight(el({ type: "flute" }))).toBe(true);
-    expect(hasHeight(el({ type: "scotia", mod: "back" }))).toBe(true);
-  });
-
-  it("is false for fillets and astragals", () => {
-    expect(hasHeight(el({ type: "fillet" }))).toBe(false);
-    expect(hasHeight(el({ type: "astragal" }))).toBe(false);
-  });
-});
 
 describe("stepPatch", () => {
   it("raises when dragged up and drops when dragged down, in sixteenths", () => {

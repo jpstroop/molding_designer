@@ -1,9 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { allowedModifiers } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
-import { ELEMENT_TYPES } from "../../../src/core/element";
+import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { Arc } from "../../../src/core/geometry/primitives";
 import { arc } from "../../../src/core/geometry/primitives";
@@ -16,6 +15,7 @@ import { polylineData } from "../../../src/core/geometry/svgPath";
 import { runData } from "../../../src/core/geometry/svgPath";
 import { toScreen } from "../../../src/core/geometry/svgPath";
 import { nth } from "../../support/queries";
+import { TYPE_INFO } from "../../../src/core/elementType";
 
 const F: Frame = { scale: 100, ox: 10, oy: 200 };
 
@@ -108,7 +108,7 @@ describe("pathData", () => {
 
   it("bends every element's arcs the way the geometry does", () => {
     for (const type of ELEMENT_TYPES) {
-      for (const mod of ["", ...allowedModifiers(type)] as const) {
+      for (const mod of [undefined, ...TYPE_INFO[type].modifiers]) {
         const prims = buildProfile(createElements([{ type, mod }])).segments[0] ?? [];
         for (const p of prims) {
           if (p.kind !== "arc") continue;

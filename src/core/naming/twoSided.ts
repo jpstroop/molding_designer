@@ -1,9 +1,9 @@
 import { CONFIG } from "../config";
 import type { ProfileElement } from "../element";
 import type { ProfileElementInput } from "../element";
-import { allowedModifiers } from "../element";
 import { createElements } from "../element";
 import { isLyingOgee } from "../element";
+import { TYPE_INFO } from "../elementType";
 import type { BoardLayout } from "../geometry/board";
 import { joints } from "./joints";
 import { buildProfile } from "../geometry/build";
@@ -107,14 +107,14 @@ function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> 
   // Whelan p. 396: an astragal without its outer fillet is a bead.
   if (e.type === "astragal" && !e.innerFillet && e.h >= CONFIG.tol) {
     return [
-      { ...e, type: "fillet", mod: "", w: e.h, h: 0, step },
-      { ...e, type: "bead", mod: "", h: e.w / 2, step: 0 },
+      { ...e, type: "fillet", mod: undefined, w: e.h, h: 0, step },
+      { ...e, type: "bead", mod: undefined, h: e.w / 2, step: 0 },
     ];
   }
   if (isLyingOgee(e)) return [{ ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step }];
   if (e.type === "bevel") return [{ ...e, h: -e.h, step }];
-  if (!allowedModifiers(e.type).includes("back")) return [{ ...e, step }];
-  return [{ ...e, mod: e.mod === "back" ? "" : "back", step }];
+  if (!TYPE_INFO[e.type].modifiers.includes("back")) return [{ ...e, step }];
+  return [{ ...e, mod: e.mod === "back" ? undefined : "back", step }];
 }
 
 /**

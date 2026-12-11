@@ -1,17 +1,16 @@
 import type { ProfileElement } from "../element";
 import type { ProfileElementInput } from "../element";
-import type { ElementType } from "../element";
-import type { ShapeModifier } from "../element";
-import { allowedModifiers } from "../element";
-import { isElementType } from "../element";
-import { TYPE_INFO } from "../element";
+import type { ElementType } from "../elementType";
+import type { ShapeModifier } from "../modifier";
+import { isElementType } from "../elementType";
+import { TYPE_INFO } from "../elementType";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
 import type { CodeVariants } from "../naming/codes";
 import type { RightSide } from "../sides";
 import type { Side } from "../sides";
-import { isCenterType } from "../sides";
+import { isCenterType } from "../elementType";
 import { NO_CENTER } from "../sides";
 import { ONE_SIDED } from "../sides";
 import { patchCenter } from "../sides";
@@ -50,7 +49,7 @@ export interface WhelanNaming {
 /** One element as written: its type, modifier, settings and flags, each only when it applies. */
 export type ExportedElement = {
   readonly type: ElementType;
-  readonly modifier?: Exclude<ShapeModifier, "">;
+  readonly modifier?: ShapeModifier;
   readonly innerFillet?: boolean;
   readonly cite?: false;
 } & Partial<Readonly<Record<ParamJsonKey, number>>>;
@@ -92,7 +91,7 @@ function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): Expo
   );
   return {
     type: e.type,
-    ...(e.mod === "" ? {} : { modifier: e.mod }),
+    ...(e.mod === undefined ? {} : { modifier: e.mod }),
     ...settings,
     ...(e.type === "astragal" ? { innerFillet: e.innerFillet } : {}),
     ...(e.cite ? {} : { cite: false }),
@@ -128,18 +127,22 @@ export function exportDocument(
   };
 }
 
-function readModifier(item: JSONObject, type: ElementType, where: string): ShapeModifier {
+function readModifier(
+  item: JSONObject,
+  type: ElementType,
+  where: string,
+): ShapeModifier | undefined {
   const v = item["modifier"];
-  if (v === undefined) return "";
+  if (v === undefined) return undefined;
   if (typeof v !== "string") throw new DocumentError(`${where}: "modifier" should be text.`);
-  const mod = allowedModifiers(type).find((m) => m === v);
+  const mod = TYPE_INFO[type].modifiers.find((m) => m === v);
   if (mod !== undefined) return mod;
   const name = TYPE_INFO[type].name.toLowerCase();
   const article = /^[aeiou]/.test(name) ? "an" : "a";
   throw new DocumentError(`${where}: ${article} ${name} can't be ${JSON.stringify(v)}.`);
 }
 
-type Shape = ProfileElementInput & { readonly mod: ShapeModifier };
+type Shape = ProfileElementInput & { readonly mod: ShapeModifier | undefined };
 
 function readShape(
   item: JSONObject,
@@ -198,7 +201,7 @@ function readCenter(value: JSONValue | undefined): ProfileElement {
   const raw = readObject(value, 'Right side: "center" should be an object.');
   if (raw === undefined) return NO_CENTER;
   const type = raw["type"];
-  if (!isElementType(type) || !isCenterType(type)) {
+  if (!isCenterType(type)) {
     throw new DocumentError(`Not an element for the center line: ${JSON.stringify(type ?? null)}`);
   }
   const { mod, w, h } = readShape(raw, type, "Center", centerSpecs, []);

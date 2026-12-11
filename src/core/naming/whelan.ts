@@ -2,14 +2,14 @@ import { ANGLES } from "../config";
 import { CONFIG } from "../config";
 import type { ProfileElement } from "../element";
 import type { ElementPatch } from "../element";
-import type { ElementType } from "../element";
-import type { NameModifier } from "../element";
-import { gothicMinHeight } from "../element";
+import type { ElementType } from "../elementType";
+import type { NameModifier } from "../modifier";
+import { gothicMinHeight } from "../elementType";
 import { hasModifier } from "../element";
 import { isLyingOgee } from "../element";
-import { MODIFIER_CODE } from "../element";
-import { SHAPE_MODIFIERS } from "../element";
-import { TYPE_INFO } from "../element";
+import { MODIFIER_INFO } from "../modifier";
+import { SHAPE_MODIFIERS } from "../modifier";
+import { TYPE_INFO } from "../elementType";
 import type { Profile } from "../geometry/build";
 import type { EndInfo } from "../geometry/primitives";
 import type { Joint } from "./joints";
@@ -101,7 +101,6 @@ interface Item {
   readonly size: number;
 }
 
-const QUIRK_PARTNERS: ReadonlySet<ElementType> = new Set<ElementType>(["ovolo", "ogee", "bead"]);
 const SMOOTH_PAIRS: Readonly<Record<string, ElementType>> = {
   "ovolo cove": "ogee",
   "cove ovolo": "reverseOgee",
@@ -163,13 +162,13 @@ export function runsOnFromStep(phi: number, step: number): boolean {
 }
 
 /** Whether the step at `outer`, outward of `inner`, is named raised or dropped (Whelan p. 395). */
-function stepModifier(outer: Joint, inner: Joint): "" | "raised" | "dropped" {
+function stepModifier(outer: Joint, inner: Joint): "raised" | "dropped" | undefined {
   const st = outer.element.step;
   const edgeEnd = outer.ends.end;
   const innerStart = inner.ends.start;
   // INTERPRETATION: a step that runs straight on from a vertical end isn't named; the modifiers
   // are optional (Whelan p. 395).
-  if (runsOnFromStep(edgeEnd.phi, st) || runsOnFromStep(innerStart.phi, st)) return "";
+  if (runsOnFromStep(edgeEnd.phi, st) || runsOnFromStep(innerStart.phi, st)) return undefined;
   // Whelan p. 400: a step between two curves that would otherwise join smoothly is implied.
   if (
     edgeEnd.curved &&
@@ -178,7 +177,7 @@ function stepModifier(outer: Joint, inner: Joint): "" | "raised" | "dropped" {
     nearHorizontal(innerStart.phi) &&
     angleBetween(edgeEnd.phi, innerStart.phi) < ANGLES.smoothJoin
   ) {
-    return "";
+    return undefined;
   }
   return st > 0 ? "raised" : "dropped";
 }
@@ -302,7 +301,7 @@ export function nameProfile(
     const inQuirk = r.quirked?.via === "drop" || outer?.quirked?.via === "fillet";
     const step =
       inner === undefined || isZero(e.step) || !opts.stepMods || inQuirk
-        ? ""
+        ? undefined
         : stepModifier(r.joint, inner.joint);
     const shape = SHAPE_MODIFIERS.filter((m) => hasModifier(e, m));
     // Whelan p. 397: a quirk paired with a bead short of a half circle makes a QUIRK OVOLO.
@@ -312,17 +311,17 @@ export function nameProfile(
       inner.cited &&
       r.cited &&
       isZero(e.step) &&
-      QUIRK_PARTNERS.has(e.type);
+      TYPE_INFO[e.type].quirkPartner;
     return {
       ...r,
-      mods: step === "" ? shape : [step, ...shape],
+      mods: step === undefined ? shape : [step, ...shape],
       type: typeOf(r, outer, pairsWithInner),
       pairsWithInner,
     };
   });
   const words = (l: ReadonlyArray<NameModifier>): string => l.map((m) => m + " ").join("");
   const letters = (l: ReadonlyArray<NameModifier>): string =>
-    l.map((m) => MODIFIER_CODE[m]).join("");
+    l.map((m) => MODIFIER_INFO[m].code).join("");
   const quirkWord = (q: QuirkedBead | undefined): string => (q?.via === "drop" ? "QUIRK " : "");
   const quirkCode = (q: QuirkedBead | undefined): string => (q?.via === "drop" ? "Q" : "");
 

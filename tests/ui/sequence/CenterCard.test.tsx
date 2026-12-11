@@ -74,7 +74,9 @@ describe("CenterCard", () => {
     const article = screen.getByRole("article", { name: "Center Astragal" });
     expect(article.getAttribute("aria-current")).toBeNull();
     fireEvent.click(screen.getByLabelText(/soft/));
-    expect(dispatch).toHaveBeenCalledWith({ type: "updateCenter", patch: { mod: "" } });
+    expect(dispatch.mock.calls[1]).toStrictEqual([
+      { type: "updateCenter", patch: { mod: undefined } },
+    ]);
     fireEvent.focus(article);
     expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: CENTER_ID });
   });
