@@ -143,26 +143,33 @@ export function ProfileDrawing({
     side === "center" ? right.center : (side === "left" ? left : right.elements)[k];
 
   const draftPreview = useMemo(() => preview(left, right, draft), [left, right, draft]);
-  const leftEls = draftPreview?.left ?? left;
-  const ownEls = draftPreview?.rightElements ?? right.elements;
-  const leftAnalysis = useMemo(
-    () => (leftEls === left ? analysis : analyze(leftEls, DEFAULT_NAMING_OPTIONS)),
-    [leftEls, left, analysis],
+  const shownLeft = draftPreview?.left ?? left;
+  const shownRightElements = draftPreview?.rightElements ?? right.elements;
+  const shownLeftAnalysis = useMemo(
+    () => (shownLeft === left ? analysis : analyze(shownLeft, DEFAULT_NAMING_OPTIONS)),
+    [shownLeft, left, analysis],
   );
-  const ownAnalysis = useMemo(
-    () => (ownEls === right.elements ? rightAnalysis : analyze(ownEls, DEFAULT_NAMING_OPTIONS)),
-    [ownEls, right, rightAnalysis],
+  const shownRightAnalysis = useMemo(
+    () =>
+      shownRightElements === right.elements
+        ? rightAnalysis
+        : analyze(shownRightElements, DEFAULT_NAMING_OPTIONS),
+    [shownRightElements, right, rightAnalysis],
   );
-  const rightEls = right.mirror ? leftEls : ownEls;
-  const rightA = right.mirror ? leftAnalysis : ownEls.length > 0 ? ownAnalysis : undefined;
+  const drawnRight = right.mirror ? shownLeft : shownRightElements;
+  const drawnRightAnalysis = right.mirror
+    ? shownLeftAnalysis
+    : shownRightElements.length > 0
+      ? shownRightAnalysis
+      : undefined;
   const board = useMemo(
     () =>
       buildBoard(
-        leftEls,
-        right.mirror ? leftEls : ownEls.length > 0 ? ownEls : undefined,
+        shownLeft,
+        right.mirror ? shownLeft : shownRightElements.length > 0 ? shownRightElements : undefined,
         right.center,
       ),
-    [leftEls, ownEls, right.mirror, right.center],
+    [shownLeft, shownRightElements, right.mirror, right.center],
   );
   const shownSelected = draftPreview?.selected ?? selected;
 
@@ -192,9 +199,9 @@ export function ProfileDrawing({
         };
       });
     };
-    const out = [...sideItems("left", leftEls, board.left, leftAnalysis, true)];
-    if (board.right !== undefined && rightA !== undefined) {
-      out.push(...sideItems("right", rightEls, board.right, rightA, !right.mirror));
+    const out = [...sideItems("left", shownLeft, board.left, shownLeftAnalysis, true)];
+    if (board.right !== undefined && drawnRightAnalysis !== undefined) {
+      out.push(...sideItems("right", drawnRight, board.right, drawnRightAnalysis, !right.mirror));
     }
     if (board.center.length > 0) {
       const b = bounds(board.center);
@@ -209,7 +216,16 @@ export function ProfileDrawing({
       });
     }
     return out;
-  }, [board, leftEls, leftAnalysis, rightEls, rightA, right.mirror, right.center, frame]);
+  }, [
+    board,
+    shownLeft,
+    shownLeftAnalysis,
+    drawnRight,
+    drawnRightAnalysis,
+    right.mirror,
+    right.center,
+    frame,
+  ]);
 
   const ends = useMemo(() => {
     const pts = [...elementEnds(board.left)];
@@ -376,7 +392,7 @@ export function ProfileDrawing({
   const grip = useMemo(() => {
     if (selection === undefined || draft !== undefined) return undefined;
     return {
-      sel: selection,
+      selection,
       down: growsDown(left, right, selection.side, selection.k, {
         span: selection.span,
         endY: board.endY,
@@ -429,7 +445,7 @@ export function ProfileDrawing({
             lines={gridMarks.lines}
             labels={gridMarks.labels}
             board={board}
-            empty={leftEls.length === 0}
+            empty={shownLeft.length === 0}
             chord={marks}
           />
           {drawn.map((x) => {
@@ -484,18 +500,18 @@ export function ProfileDrawing({
           )}
           {grip !== undefined && (
             <Handles
-              e={grip.sel.e}
+              e={grip.selection.e}
               down={grip.down}
               box={box}
               onStart={(handle, ev) => {
                 if (ev.button !== 0) return;
                 pointer.current = {
                   kind: "handle",
-                  side: grip.sel.side,
-                  k: grip.sel.k,
+                  side: grip.selection.side,
+                  k: grip.selection.k,
                   x0: ev.clientX,
                   y0: ev.clientY,
-                  start: startOf(grip.sel.e),
+                  start: startOf(grip.selection.e),
                   handle,
                 };
                 dispatch({ type: "checkpoint" });
