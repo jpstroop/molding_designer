@@ -32,6 +32,15 @@ Object.defineProperty(HTMLDialogElement.prototype, "close", {
   configurable: true,
 });
 
+/** jsdom has no media queries; the system states no color scheme, so no query matches. */
+Object.defineProperty(window, "matchMedia", {
+  value: (query: string): Pick<MediaQueryList, "media" | "matches"> => ({
+    media: query,
+    matches: false,
+  }),
+  configurable: true,
+});
+
 /** An in-memory local storage; Node's own global would otherwise shadow jsdom's. */
 class MemoryStorage implements Storage {
   readonly #items = new Map<string, string>();
@@ -70,4 +79,5 @@ afterEach(async () => {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   window.localStorage.clear();
+  document.documentElement.removeAttribute("data-theme");
 });

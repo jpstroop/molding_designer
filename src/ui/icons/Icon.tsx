@@ -2,16 +2,7 @@ import type { JSX } from "react";
 
 /** The icons drawn on buttons and drag handles. */
 export type IconName =
-  | "grip"
-  | "pencil"
-  | "sun"
-  | "moon"
-  | "expand"
-  | "collapse"
-  | "up"
-  | "down"
-  | "duplicate"
-  | "remove";
+  "grip" | "pencil" | "expand" | "collapse" | "up" | "down" | "duplicate" | "remove";
 
 interface IconShape {
   readonly className: string | undefined;
@@ -57,22 +48,6 @@ const SHAPES: Readonly<Record<IconName, IconShape>> = {
   pencil: buttonIcon(
     14,
     <path d="M11.5 1.5l3 3L5 14H2v-3z M9.5 3.5l3 3" {...STROKE} strokeLinecap={undefined} />,
-  ),
-  sun: buttonIcon(
-    16,
-    <>
-      <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"
-        {...STROKE}
-        fill={undefined}
-        strokeLinejoin={undefined}
-      />
-    </>,
-  ),
-  moon: buttonIcon(
-    16,
-    <path d="M13.5 10A6 6 0 0 1 6 2.5a6 6 0 1 0 7.5 7.5z" {...STROKE} strokeLinecap={undefined} />,
   ),
   expand: cardIcon(12, <path d="M4 2l4 4-4 4" {...CARD_STROKE} />),
   collapse: cardIcon(12, <path d="M2 4l4 4 4-4" {...CARD_STROKE} />),

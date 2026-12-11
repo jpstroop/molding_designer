@@ -1,4 +1,4 @@
-import type { StatusMessage } from "../state/designer";
+import type { StatusMessage } from "dtaw-common";
 
 function failureText(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason);

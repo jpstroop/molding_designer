@@ -15,7 +15,6 @@ import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
-import { THEME_STORAGE_KEY } from "../../src/ui/theme/theme";
 import { nth } from "../support/queries";
 
 afterEach(() => {
@@ -81,7 +80,7 @@ async function choose(dialog: string, choice: string): Promise<void> {
 }
 
 function messageLine(): HTMLElement {
-  const found = document.querySelector(".message-bar .status");
+  const found = document.querySelector(".dtaw-message-bar .dtaw-message");
   if (!(found instanceof HTMLElement)) throw new Error("No message line.");
   return found;
 }
@@ -133,20 +132,19 @@ describe("App", () => {
     expect(await within(header()).findByRole("button", { name: "Rename Cornice" })).toBeTruthy();
   });
 
-  it("sets its theme on its own root, switches it and remembers it", async () => {
-    window.localStorage.removeItem(THEME_STORAGE_KEY);
+  it("sets the page's theme, not its own, switches it and remembers it", async () => {
     const { container, unmount } = render(<App />);
     const root = container.querySelector(".molding-designer");
-    expect(root?.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.dataset["theme"]).toBe("dark");
     fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
-    expect(root?.getAttribute("data-theme")).toBe("light");
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
-    expect(document.documentElement.dataset["theme"]).toBeUndefined();
+    expect(document.documentElement.dataset["theme"]).toBe("light");
+    expect(root?.hasAttribute("data-theme")).toBe(false);
     await screen.findByRole("region", { name: "Profile tools" });
     unmount();
+    document.documentElement.removeAttribute("data-theme");
     render(<App />);
     expect(screen.getByRole("button", { name: "Dark mode" })).toBeTruthy();
-    window.localStorage.removeItem(THEME_STORAGE_KEY);
+    expect(document.documentElement.dataset["theme"]).toBe("light");
     await screen.findByRole("region", { name: "Profile tools" });
   });
 
@@ -216,7 +214,7 @@ describe("App", () => {
     expect(messageLine().textContent).toBe(
       'Position 2: "x" isn\'t an element letter or a modifier.',
     );
-    expect(messageLine().className).toBe("status level-err");
+    expect(messageLine().className).toBe("dtaw-message dtaw-level-err");
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(messageLine().textContent).toBe("");
     expect(name()).toBe(SAMPLE_NAME);
@@ -298,7 +296,7 @@ describe("App", () => {
     await waitFor(() => {
       expect(messageLine().textContent).toBe("Disk broke.");
     });
-    expect(messageLine().className).toBe("status level-err");
+    expect(messageLine().className).toBe("dtaw-message dtaw-level-err");
     expect(await savedNames()).toEqual([]);
   });
 
@@ -315,7 +313,7 @@ describe("App", () => {
     await waitFor(() => {
       expect(messageLine().textContent).toBe("Disk broke.");
     });
-    expect(messageLine().className).toBe("status level-err");
+    expect(messageLine().className).toBe("dtaw-message dtaw-level-err");
     expect(await savedNames()).toEqual(["Cove"]);
   });
 
@@ -491,12 +489,12 @@ describe("App with storage blocked", () => {
   it("starts dark with the sample and says profiles can't be saved", async () => {
     const unblock = blockStorage();
     try {
-      const { container } = render(<App />);
+      render(<App />);
       await screen.findByRole("region", { name: "Profile tools" });
-      expect(container.firstElementChild?.getAttribute("data-theme")).toBe("dark");
+      expect(document.documentElement.dataset["theme"]).toBe("dark");
       expect(name()).toBe(SAMPLE_NAME);
       fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
-      expect(container.firstElementChild?.getAttribute("data-theme")).toBe("light");
+      expect(document.documentElement.dataset["theme"]).toBe("light");
       fireEvent.click(tools().getByRole("button", { name: "Save as" }));
       await named("Save profile as", "Cornice", "Save");
       await waitFor(() => {

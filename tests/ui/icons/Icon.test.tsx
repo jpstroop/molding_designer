@@ -22,16 +22,15 @@ describe("Icon", () => {
     expect(svg.querySelector("path")?.getAttribute("stroke-width")).toBe("3");
   });
 
-  it.each<[IconName, string]>([
-    ["pencil", "14"],
-    ["sun", "16"],
-    ["moon", "16"],
-  ])("draws the %s as a button icon %s pixels square", (name, size) => {
-    const svg = svgOf(name);
-    expect(svg.getAttribute("class")).toBe("button-icon");
-    expect(svg.getAttribute("viewBox")).toBe("0 0 16 16");
-    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual([size, size]);
-  });
+  it.each<[IconName, string]>([["pencil", "14"]])(
+    "draws the %s as a button icon %s pixels square",
+    (name, size) => {
+      const svg = svgOf(name);
+      expect(svg.getAttribute("class")).toBe("button-icon");
+      expect(svg.getAttribute("viewBox")).toBe("0 0 16 16");
+      expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual([size, size]);
+    },
+  );
 
   it.each<[IconName, string]>([
     ["expand", "12"],
@@ -50,8 +49,6 @@ describe("Icon", () => {
   it.each<[IconName, ReadonlyArray<string>]>([
     ["grip", ["path none currentColor 3 round -"]],
     ["pencil", ["path none currentColor 1.5 - round"]],
-    ["sun", ["circle none currentColor 1.5 - -", "path - currentColor 1.5 round -"]],
-    ["moon", ["path none currentColor 1.5 - round"]],
     ["expand", ["path none currentColor 1.75 round round"]],
     ["collapse", ["path none currentColor 1.75 round round"]],
     ["up", ["path none currentColor 1.75 round round"]],

@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
+import "dtaw-common/tokens.css";
+import "dtaw-common/components.css";
 import "./ui/styles.css";
 import "./page.css";
 

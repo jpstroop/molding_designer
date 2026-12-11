@@ -1,9 +1,19 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import type { HtmlTagDescriptor } from "vite";
+import { THEME_SCRIPT } from "dtaw-common";
 
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "theme-script",
+      transformIndexHtml: (): Array<HtmlTagDescriptor> => [
+        { tag: "script", children: THEME_SCRIPT, injectTo: "head" },
+      ],
+    },
+  ],
   test: {
     projects: [
       {
