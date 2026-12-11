@@ -16,12 +16,12 @@ describe("PROFILE_APP", () => {
     expect(PROFILE_APP.namespace).toBe("molding-designer");
     expect(PROFILE_APP.words).toEqual({ singular: "profile", plural: "profiles" });
     expect(PROFILE_APP.defaults).toBe(SAMPLE);
-    expect(PROFILE_APP.blank).toEqual({ els: [], right: ONE_SIDED });
+    expect(PROFILE_APP.blank).toEqual({ left: [], right: ONE_SIDED });
   });
 
   it("suggests a profile's code as its name, or New profile when it has none", () => {
     expect(PROFILE_APP.suggestName?.(QOB)).toBe("QOB");
-    expect(PROFILE_APP.suggestName?.({ els: [], right: ONE_SIDED })).toBe("New profile");
+    expect(PROFILE_APP.suggestName?.({ left: [], right: ONE_SIDED })).toBe("New profile");
   });
 
   it("writes and reads profile documents", () => {

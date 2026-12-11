@@ -35,14 +35,14 @@ describe("insertElement", () => {
 
   it("inserts a default element and selects it", () => {
     const out = insertElement(ABC, "bead", 1);
-    expect(types(out.els)).toEqual(["fillet", "bead", "ovolo", "cove"]);
+    expect(types(out.elements)).toEqual(["fillet", "bead", "ovolo", "cove"]);
     expect(out.selected).toBe(4);
-    expect(out.els[1]?.w).toBe(0.25);
+    expect(out.elements[1]?.w).toBe(0.25);
   });
 
   it("clamps the index", () => {
-    expect(types(insertElement(ABC, "bead", 9).els).at(-1)).toBe("bead");
-    expect(types(insertElement(ABC, "bead", -1).els)[0]).toBe("bead");
+    expect(types(insertElement(ABC, "bead", 9).elements).at(-1)).toBe("bead");
+    expect(types(insertElement(ABC, "bead", -1).elements)[0]).toBe("bead");
   });
 });
 
@@ -72,44 +72,47 @@ describe("moveElement", () => {
 describe("placeElement", () => {
   it("places among the remaining elements and selects the moved one", () => {
     const out = placeElement(ABC, 0, 2);
-    expect(types(out.els)).toEqual(["ovolo", "cove", "fillet"]);
+    expect(types(out.elements)).toEqual(["ovolo", "cove", "fillet"]);
     expect(out.selected).toBe(1);
-    expect(types(placeElement(ABC, 2, 0).els)).toEqual(["cove", "fillet", "ovolo"]);
-    expect(types(placeElement(ABC, 2, 9).els)).toEqual(["fillet", "ovolo", "cove"]);
+    expect(types(placeElement(ABC, 2, 0).elements)).toEqual(["cove", "fillet", "ovolo"]);
+    expect(types(placeElement(ABC, 2, 9).elements)).toEqual(["fillet", "ovolo", "cove"]);
   });
 
   it("ignores an out-of-range source", () => {
-    expect(placeElement(ABC, -1, 0)).toEqual({ els: ABC, selected: undefined });
+    expect(placeElement(ABC, -1, 0)).toEqual({ elements: ABC, selected: undefined });
   });
 
   it("returns the same sequence when the element is put back in its own place", () => {
-    expect(placeElement(ABC, 1, 1).els).toBe(ABC);
-    expect(placeElement(ABC, 2, 9)).toEqual({ els: ABC, selected: 3 });
-    expect(placeElement(ABC, 2, 9).els).toBe(ABC);
+    expect(placeElement(ABC, 1, 1).elements).toBe(ABC);
+    expect(placeElement(ABC, 2, 9)).toEqual({ elements: ABC, selected: 3 });
+    expect(placeElement(ABC, 2, 9).elements).toBe(ABC);
   });
 });
 
 describe("duplicateElement", () => {
   it("copies an element to its board-edge side with a new id", () => {
     const out = duplicateElement(ABC, 1);
-    expect(types(out.els)).toEqual(["fillet", "ovolo", "ovolo", "cove"]);
-    expect(out.els[2]).toEqual({ ...ABC[1], id: 4 });
+    expect(types(out.elements)).toEqual(["fillet", "ovolo", "ovolo", "cove"]);
+    expect(out.elements[2]).toEqual({ ...ABC[1], id: 4 });
     expect(out.selected).toBe(4);
   });
 
   it("ignores an out-of-range index", () => {
-    expect(duplicateElement(ABC, 3)).toEqual({ els: ABC, selected: undefined });
+    expect(duplicateElement(ABC, 3)).toEqual({ elements: ABC, selected: undefined });
   });
 });
 
 describe("removeElement", () => {
   it("removes the element and selects nothing", () => {
-    expect(removeElement(ABC, 2)).toEqual({ els: [ABC[0], ABC[2]], selected: undefined });
-    expect(removeElement([ABC[0] as ProfileElement], 1)).toEqual({ els: [], selected: undefined });
+    expect(removeElement(ABC, 2)).toEqual({ elements: [ABC[0], ABC[2]], selected: undefined });
+    expect(removeElement([ABC[0] as ProfileElement], 1)).toEqual({
+      elements: [],
+      selected: undefined,
+    });
   });
 
   it("ignores an unknown id", () => {
-    expect(removeElement(ABC, 9).els).toBe(ABC);
+    expect(removeElement(ABC, 9).elements).toBe(ABC);
   });
 });
 

@@ -47,7 +47,7 @@ describe("parseCollection", () => {
         name: "Cove",
         saved: "2026-12-01T10:00:00.000Z",
         document: {
-          elements: [{ type: "cove", mod: "", w: 0.5, h: 0.5, step: 0 }],
+          left: [{ type: "cove", mod: "", w: 0.5, h: 0.5, step: 0 }],
           right: ONE_SIDED,
         },
       },

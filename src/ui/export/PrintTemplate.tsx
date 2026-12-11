@@ -370,19 +370,19 @@ function SideHeading({ text }: { text: string }): JSX.Element {
 }
 
 function ElementRows({
-  els,
+  elements: elements,
   naming,
   twoSided,
   center = false,
 }: {
-  els: ReadonlyArray<ProfileElement>;
+  elements: ReadonlyArray<ProfileElement>;
   naming: NamingResult;
   twoSided: boolean;
   center?: boolean;
 }): JSX.Element {
   return (
     <>
-      {els.map((e, k) => (
+      {elements.map((e, k) => (
         <tr key={e.id}>
           <td>{center ? "℄" : k + 1}</td>
           <td>{naming.labels[k]}</td>
@@ -401,14 +401,14 @@ function ElementRows({
  * other for a two-sided profile. Hidden on screen; the print stylesheet shows only this.
  */
 export function PrintTemplate({
-  els,
+  left: left,
   analysis,
   right,
   rightAnalysis,
   board,
   title,
 }: {
-  els: ReadonlyArray<ProfileElement>;
+  left: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;
@@ -464,12 +464,12 @@ export function PrintTemplate({
         </thead>
         <tbody>
           {twoSided && <SideHeading text="Left side" />}
-          <ElementRows els={els} naming={analysis.naming} twoSided={twoSided} />
+          <ElementRows elements={left} naming={analysis.naming} twoSided={twoSided} />
           {twoSided && hasCenter(right.center) && (
             <>
               <SideHeading text="Center" />
               <ElementRows
-                els={[right.center]}
+                elements={[right.center]}
                 naming={nameProfile(
                   [right.center],
                   buildProfile([right.center]),
@@ -486,7 +486,7 @@ export function PrintTemplate({
             />
           )}
           {twoSided && !right.mirror && (
-            <ElementRows els={right.elements} naming={rightAnalysis.naming} twoSided />
+            <ElementRows elements={right.elements} naming={rightAnalysis.naming} twoSided />
           )}
         </tbody>
       </table>

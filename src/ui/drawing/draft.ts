@@ -28,7 +28,7 @@ export function sameDraft(a: Draft | undefined, b: Draft): boolean {
 /** The profile as a draft would leave it: both sides and the selection. */
 export interface Preview {
   readonly left: ReadonlyArray<ProfileElement>;
-  readonly own: ReadonlyArray<ProfileElement>;
+  readonly rightElements: ReadonlyArray<ProfileElement>;
   readonly selected: number | undefined;
 }
 
@@ -49,8 +49,8 @@ export function preview(
       ? placeElement(list, draft.from, draft.slot)
       : insertElement(list, draft.elementType, draft.slot, nextId(els, right.elements));
   return {
-    left: draft.side === "left" ? e.els : els,
-    own: draft.side === "right" ? e.els : right.elements,
+    left: draft.side === "left" ? e.elements : els,
+    rightElements: draft.side === "right" ? e.elements : right.elements,
     selected: e.selected,
   };
 }

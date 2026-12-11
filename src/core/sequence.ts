@@ -6,7 +6,7 @@ import { patchElement } from "./element";
 
 /** A sequence after an edit, with the element that should be selected. */
 export interface SequenceEdit {
-  readonly els: ReadonlyArray<ProfileElement>;
+  readonly elements: ReadonlyArray<ProfileElement>;
   readonly selected: number | undefined;
 }
 
@@ -31,7 +31,7 @@ export function insertElement(
   const e = createElement({ type }, id);
   const out = els.slice();
   out.splice(clamp(index, els.length), 0, e);
-  return { els: out, selected: e.id };
+  return { elements: out, selected: e.id };
 }
 
 /**
@@ -65,13 +65,13 @@ export function placeElement(
   slot: number,
 ): SequenceEdit {
   const e = els[from];
-  if (e === undefined) return { els, selected: undefined };
+  if (e === undefined) return { elements: els, selected: undefined };
   const at = clamp(slot, els.length - 1);
-  if (at === from) return { els, selected: e.id };
+  if (at === from) return { elements: els, selected: e.id };
   const out = els.slice();
   out.splice(from, 1);
   out.splice(at, 0, e);
-  return { els: out, selected: e.id };
+  return { elements: out, selected: e.id };
 }
 
 /** Puts a copy of the element at `index` right after it, on the board-edge side, with `id`. */
@@ -81,17 +81,17 @@ export function duplicateElement(
   id: number = nextId(els),
 ): SequenceEdit {
   const e = els[index];
-  if (e === undefined) return { els, selected: undefined };
+  if (e === undefined) return { elements: els, selected: undefined };
   const copy = { ...e, id };
   const out = els.slice();
   out.splice(index + 1, 0, copy);
-  return { els: out, selected: copy.id };
+  return { elements: out, selected: copy.id };
 }
 
 /** Removes the element with `id`. Nothing is selected afterward. */
 export function removeElement(els: ReadonlyArray<ProfileElement>, id: number): SequenceEdit {
   const out = els.filter((e) => e.id !== id);
-  return { els: out.length === els.length ? els : out, selected: undefined };
+  return { elements: out.length === els.length ? els : out, selected: undefined };
 }
 
 /** Applies a patch to the element with `id`; the same sequence back when there is none. */

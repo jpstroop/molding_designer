@@ -53,9 +53,9 @@ export function App(): JSX.Element {
     dispatch({ type: "message", message: undefined });
   }, []);
   const drag = useRef<DragSource | undefined>(undefined);
-  const { els, right, selected, message } = state;
+  const { left: left, right, selected, message } = state;
 
-  const profile = useMemo<ProfileSides>(() => ({ els, right }), [els, right]);
+  const profile = useMemo<ProfileSides>(() => ({ left: left, right }), [left, right]);
   const { analysis, rightAnalysis, board, title } = describeProfile(profile);
   const storage = useDesignStorage({
     app: PROFILE_APP,
@@ -73,7 +73,7 @@ export function App(): JSX.Element {
       report({ text: inputs.message, error: true });
       return;
     }
-    const seeded: ProfileSides = { els: createElements(inputs), right: ONE_SIDED };
+    const seeded: ProfileSides = { left: createElements(inputs), right: ONE_SIDED };
     void storage.guard().then((go) => {
       if (go) void storage.create(describeProfile(seeded).defaultName, seeded);
     });
@@ -124,7 +124,7 @@ export function App(): JSX.Element {
   const target =
     rightIndex >= 0
       ? { side: "right" as const, els: right.elements, index: rightIndex }
-      : { side: "left" as const, els, index: els.findIndex((e) => e.id === selected) };
+      : { side: "left" as const, els: left, index: left.findIndex((e) => e.id === selected) };
 
   return (
     <div
@@ -186,7 +186,7 @@ export function App(): JSX.Element {
           <div className="row">
             <main className="main">
               <ProfileDrawing
-                els={els}
+                left={left}
                 analysis={analysis}
                 right={right}
                 rightAnalysis={rightAnalysis}
@@ -202,7 +202,7 @@ export function App(): JSX.Element {
             </main>
             <aside className="side">
               <SequencePanel
-                els={els}
+                left={left}
                 analysis={analysis}
                 right={right}
                 rightAnalysis={rightAnalysis}
@@ -213,7 +213,7 @@ export function App(): JSX.Element {
             </aside>
           </div>
           <PrintTemplate
-            els={els}
+            left={left}
             analysis={analysis}
             right={right}
             rightAnalysis={rightAnalysis}

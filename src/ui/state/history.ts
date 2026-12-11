@@ -3,7 +3,7 @@ import type { RightSide } from "../../core/sides";
 
 /** What undo restores: both sides of the profile and the selection. */
 export interface Snapshot {
-  readonly els: ReadonlyArray<ProfileElement>;
+  readonly left: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
   readonly selected: number | undefined;
 }

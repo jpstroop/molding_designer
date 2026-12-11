@@ -96,8 +96,8 @@ describe("parseDocument", () => {
     const doc = exported(inputs, opts);
     const back = parseDocument(serializeDocument(doc));
     expect(back.right).toEqual(ONE_SIDED);
-    expect(createElements(back.elements)).toEqual(createElements(inputs));
-    expect(exported(back.elements, opts).whelan.name).toBe(doc.whelan.name);
+    expect(createElements(back.left)).toEqual(createElements(inputs));
+    expect(exported(back.left, opts).whelan.name).toBe(doc.whelan.name);
   });
 
   it("reads the naming and units it is given, and recomputes them", () => {
@@ -105,10 +105,10 @@ describe("parseDocument", () => {
       read(
         '"units": "in", "whelan": {"name": "X", "codes": {"withSteps": "X", "withoutSteps": "Y"}}, "elements": []',
       ),
-    ).toEqual({ elements: [], right: ONE_SIDED });
-    expect(read('"whelan": {}, "elements": []')).toEqual({ elements: [], right: ONE_SIDED });
-    expect(read('"whelan": {"codes": {}}, "elements": []').elements).toEqual([]);
-    expect(read('"elements": [{"type": "astragal"}]').elements).toEqual([
+    ).toEqual({ left: [], right: ONE_SIDED });
+    expect(read('"whelan": {}, "elements": []')).toEqual({ left: [], right: ONE_SIDED });
+    expect(read('"whelan": {"codes": {}}, "elements": []').left).toEqual([]);
+    expect(read('"elements": [{"type": "astragal"}]').left).toEqual([
       { type: "astragal", mod: "", fi: true },
     ]);
   });
@@ -325,7 +325,7 @@ describe("readDocument", () => {
     expect(
       readDocument({ format: PROFILE_FORMAT, version: PROFILE_VERSION, elements: [] }),
     ).toEqual({
-      elements: [],
+      left: [],
       right: ONE_SIDED,
     });
     expect(() => readDocument([])).toThrow(/^A profile should be a JSON object\.$/);

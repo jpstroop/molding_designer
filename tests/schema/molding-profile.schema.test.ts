@@ -36,7 +36,7 @@ function written(profile: ProfileSides): JSONValue {
 }
 
 function oneSided(inputs: ReadonlyArray<ProfileElementInput>): JSONValue {
-  return written({ els: createElements(inputs), right: ONE_SIDED });
+  return written({ left: createElements(inputs), right: ONE_SIDED });
 }
 
 function imported(d: JSONValue): ImportedProfile {
@@ -92,7 +92,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
       const inputs = variants(type);
       const d = oneSided([{ type: "fillet" }, ...inputs]);
       expect(profileErrors(d)).toEqual([]);
-      expect(createElements(imported(d).elements)).toEqual(
+      expect(createElements(imported(d).left)).toEqual(
         createElements([{ type: "fillet" }, ...inputs]),
       );
     },
@@ -110,7 +110,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
       { ...center("fillet"), center: patchCenter(NO_CENTER, { w: 0.5 }) },
     ];
     for (const r of right) {
-      const d = written({ els, right: r });
+      const d = written({ left: els, right: r });
       expect(profileErrors(d)).toEqual([]);
       expect(imported(d).right.center).toEqual(r.center);
     }
@@ -133,7 +133,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
     for (const type of CENTER_TYPES) {
       const right = { center: { type } };
       const filled = objectAt(withDefaults(doc({ elements: [], right })), "right", "center");
-      const made = objectAt(written({ els: [], right: center(type) }), "right", "center");
+      const made = objectAt(written({ left: [], right: center(type) }), "right", "center");
       expect(filled).toEqual(made);
       expect(imported(doc({ elements: [], right })).right.center).toEqual(
         patchCenter(NO_CENTER, { type }),

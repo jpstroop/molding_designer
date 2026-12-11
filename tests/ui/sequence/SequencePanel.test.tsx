@@ -27,7 +27,7 @@ function setup(
   const drag: { current: DragSource | undefined } = { current: undefined };
   render(
     <SequencePanel
-      els={els}
+      left={els}
       analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS)}
       right={right}
       rightAnalysis={analyze(right.elements, DEFAULT_NAMING_OPTIONS)}

@@ -19,7 +19,7 @@ import { profileTitle } from "../summary/ProfileSummary";
 
 /** A profile as the designer edits it: the left side, and the right side with its center. */
 export interface ProfileSides {
-  readonly els: ReadonlyArray<ProfileElement>;
+  readonly left: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
 }
 
@@ -54,14 +54,14 @@ export function describeProfile(profile: ProfileSides): ProfileDescription {
   return described;
 }
 
-function describe({ els, right }: ProfileSides): ProfileDescription {
+function describe({ left: left, right }: ProfileSides): ProfileDescription {
   const twoSided = right.mirror || right.elements.length > 0;
-  const analysis = analyze(els, DEFAULT_NAMING_OPTIONS, twoSided);
+  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, twoSided);
   const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, true);
-  const board = buildBoard(els, builtRight(els, right), right.center);
-  const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
-  const title = profileTitle(els, right, analysis, codes, board);
-  const document = exportDocument(els, right, title.name, title.codes);
+  const board = buildBoard(left, builtRight(left, right), right.center);
+  const codes = codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis);
+  const title = profileTitle(left, right, analysis, codes, board);
+  const document = exportDocument(left, right, title.name, title.codes);
   const code = title.codes.withSteps;
   return {
     analysis,
@@ -76,9 +76,9 @@ function describe({ els, right }: ProfileSides): ProfileDescription {
 
 /** An imported profile's sides, numbering the right side's elements after the left side's. */
 export function profileSides(imported: ImportedProfile): ProfileSides {
-  const els = createElements(imported.elements);
+  const els = createElements(imported.left);
   const elements = createElements(imported.right.elements, els.length + 1);
-  return { els, right: { ...imported.right, elements } };
+  return { left: els, right: { ...imported.right, elements } };
 }
 
 /**

@@ -108,7 +108,7 @@ function startOf(e: ProfileElement): DragStart {
  * `summary` is shown above the drawing and `name` labels it.
  */
 export function ProfileDrawing({
-  els,
+  left: left,
   analysis,
   right,
   rightAnalysis,
@@ -120,7 +120,7 @@ export function ProfileDrawing({
   summary,
   name,
 }: {
-  els: ReadonlyArray<ProfileElement>;
+  left: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;
@@ -136,18 +136,18 @@ export function ProfileDrawing({
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const [marks, setMarks] = useState(true);
   const committed = useMemo(
-    () => buildBoard(els, builtRight(els, right), right.center),
-    [els, right],
+    () => buildBoard(left, builtRight(left, right), right.center),
+    [left, right],
   );
   const elementAt = (side: Place, k: number): ProfileElement | undefined =>
-    side === "center" ? right.center : (side === "left" ? els : right.elements)[k];
+    side === "center" ? right.center : (side === "left" ? left : right.elements)[k];
 
-  const pv = useMemo(() => preview(els, right, draft), [els, right, draft]);
-  const leftEls = pv?.left ?? els;
-  const ownEls = pv?.own ?? right.elements;
+  const pv = useMemo(() => preview(left, right, draft), [left, right, draft]);
+  const leftEls = pv?.left ?? left;
+  const ownEls = pv?.rightElements ?? right.elements;
   const leftA = useMemo(
-    () => (leftEls === els ? analysis : analyze(leftEls, DEFAULT_NAMING_OPTIONS)),
-    [leftEls, els, analysis],
+    () => (leftEls === left ? analysis : analyze(leftEls, DEFAULT_NAMING_OPTIONS)),
+    [leftEls, left, analysis],
   );
   const ownA = useMemo(
     () => (ownEls === right.elements ? rightAnalysis : analyze(ownEls, DEFAULT_NAMING_OPTIONS)),
@@ -243,7 +243,7 @@ export function ProfileDrawing({
       : committed.left.endX;
   const centerDraft = (x: number, source: CenterSource): Draft | undefined => {
     if (committed.right === undefined) return undefined;
-    const s = toCenter(els, right, source);
+    const s = toCenter(left, right, source);
     if (s === undefined) return undefined;
     const b = bounds(elementShape(s.right.center, undefined));
     const width = Math.max(b.maxX - b.minX, (2 * SCREEN_LAYOUT.centerReach) / ppi);
@@ -377,9 +377,9 @@ export function ProfileDrawing({
     if (sel === undefined || draft !== undefined) return undefined;
     return {
       sel,
-      down: growsDown(els, right, sel.side, sel.k, { span: sel.span, endY: board.endY }),
+      down: growsDown(left, right, sel.side, sel.k, { span: sel.span, endY: board.endY }),
     };
-  }, [els, right, sel, draft, board]);
+  }, [left, right, sel, draft, board]);
   const [bx0, by0] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.lo, sel.span.top]);
   const [bx1, by1] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.hi, sel.span.bottom]);
   const box = {
@@ -399,7 +399,7 @@ export function ProfileDrawing({
         }}
         marks={marks}
         onMarks={setMarks}
-        printable={els.length > 0}
+        printable={left.length > 0}
       />
       {summary}
       <div className="canvas">

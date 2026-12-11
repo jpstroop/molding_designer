@@ -23,7 +23,7 @@ function setup(): {
     <SideList
       side="right"
       twoSided
-      els={ELS}
+      elements={ELS}
       analysis={analyze(ELS, DEFAULT_NAMING_OPTIONS)}
       selected={undefined}
       collapsed={new Set()}

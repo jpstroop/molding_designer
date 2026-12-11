@@ -52,6 +52,6 @@ export const PROFILE_APP: DesignApp<ProfileSides> = {
     ),
   },
   defaults: SAMPLE,
-  blank: { els: [], right: ONE_SIDED },
+  blank: { left: [], right: ONE_SIDED },
   suggestName: (profile) => describeProfile(profile).defaultName,
 };

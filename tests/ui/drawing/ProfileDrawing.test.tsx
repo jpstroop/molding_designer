@@ -47,7 +47,7 @@ type Props = Parameters<typeof ProfileDrawing>[0] & {
 function props(o: Options = {}): Props {
   const els = o.els ?? START;
   return {
-    els,
+    left: els,
     analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS),
     right: o.right ?? ONE_SIDED,
     rightAnalysis: analyze(o.right?.elements ?? [], DEFAULT_NAMING_OPTIONS),
@@ -217,7 +217,7 @@ describe("ProfileDrawing moving along the profile", () => {
   it("stops a drag whose element has gone", () => {
     const t = setup({ selected: undefined });
     fireEvent.pointerDown(t.hit(2), { button: 0, clientX: 0, clientY: 0 });
-    t.rerender({ ...t, els: START.slice(0, 1) });
+    t.rerender({ ...t, left: START.slice(0, 1) });
     fireEvent.pointerMove(t.svg, { clientX: 0, clientY: -40 });
     expect(t.dispatch).toHaveBeenCalledTimes(1);
   });

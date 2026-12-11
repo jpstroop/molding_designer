@@ -76,7 +76,7 @@ export interface ImportedRightSide {
 
 /** What an import yields: both sides; everything else is recomputed. */
 export interface ImportedProfile {
-  readonly elements: ReadonlyArray<ProfileElementInput>;
+  readonly left: ReadonlyArray<ProfileElementInput>;
   readonly right: ImportedRightSide;
 }
 
@@ -247,7 +247,7 @@ export function readDocument(doc: JSONValue): ImportedProfile {
   }
   readWhelan(doc["whelan"]);
   const list = readList(doc["elements"], '"elements" should be a list.');
-  return { elements: list.map((item, i) => readElement(item, i, false)), right: readRight(doc) };
+  return { left: list.map((item, i) => readElement(item, i, false)), right: readRight(doc) };
 }
 
 /**

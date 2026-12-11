@@ -36,7 +36,7 @@ function template(
   const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
   render(
     <PrintTemplate
-      els={els}
+      left={els}
       analysis={analysis}
       right={right}
       rightAnalysis={rightAnalysis}

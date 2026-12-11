@@ -21,7 +21,7 @@ function run(...actions: ReadonlyArray<DesignerAction>): DesignerState {
 }
 
 function types(s: DesignerState): ReadonlyArray<string> {
-  return s.els.map((e) => e.type);
+  return s.left.map((e) => e.type);
 }
 
 describe("INITIAL_STATE", () => {
@@ -29,7 +29,7 @@ describe("INITIAL_STATE", () => {
     expect(types(S0)).toEqual(["fillet", "reverseOgee", "fillet"]);
     expect(S0.selected).toBe(START[1]?.id);
     expect(S0).toMatchObject({ ppi: 192, message: undefined, right: ONE_SIDED });
-    expect(SAMPLE).toEqual({ els: START, right: ONE_SIDED });
+    expect(SAMPLE).toEqual({ left: START, right: ONE_SIDED });
   });
 });
 
@@ -38,13 +38,13 @@ describe("open", () => {
     const changed = run({ type: "insert", side: "left", elementType: "bead", index: 0 });
     const els = createElements([{ type: "cove" }, { type: "bead" }]);
     const right = { ...ONE_SIDED, mirror: true };
-    const opened = designerReducer(changed, { type: "open", profile: { els, right } });
-    expect(opened.els).toBe(els);
+    const opened = designerReducer(changed, { type: "open", profile: { left: els, right } });
+    expect(opened.left).toBe(els);
     expect(opened.right).toBe(right);
     expect(opened.selected).toBe(1);
     expect(opened.history.past).toHaveLength(0);
     expect(designerReducer(opened, { type: "undo" })).toBe(opened);
-    const empty = designerReducer(changed, { type: "open", profile: { els: [], right } });
+    const empty = designerReducer(changed, { type: "open", profile: { left: [], right } });
     expect(empty.selected).toBeUndefined();
   });
 
@@ -55,7 +55,7 @@ describe("open", () => {
     const mirrored = { ...ONE_SIDED, mirror: true };
     const other = designerReducer(edited, {
       type: "open",
-      profile: { els: START, right: mirrored },
+      profile: { left: START, right: mirrored },
     });
     expect(other.selected).toBe(START[0]?.id);
   });
@@ -94,7 +94,7 @@ describe("sequence actions", () => {
   });
 
   it("updates and selects", () => {
-    expect(run({ type: "update", id: 2, patch: { w: 1 } }).els[1]?.w).toBe(1);
+    expect(run({ type: "update", id: 2, patch: { w: 1 } }).left[1]?.w).toBe(1);
     expect(run({ type: "select", id: 3 }).selected).toBe(3);
     expect(run({ type: "select", id: S0.selected ?? 0 })).toBe(S0);
   });
@@ -124,7 +124,7 @@ describe("two-sided profiles", () => {
     expect(types(s)).toEqual(["reverseOgee", "fillet"]);
     expect(s.right.center).toEqual({ ...START[0], id: CENTER_ID, step: 0 });
     expect(s.selected).toBe(CENTER_ID);
-    expect(designerReducer(s, { type: "undo" }).els).toBe(START);
+    expect(designerReducer(s, { type: "undo" }).left).toBe(START);
     const refused = run({ type: "sides", mode: "mirror" });
     expect(
       designerReducer(refused, { type: "center", source: { kind: "new", type: "ogee" } }),
@@ -137,7 +137,7 @@ describe("two-sided profiles", () => {
   });
 
   it("removes the selected element, the center element back to none, or nothing", () => {
-    expect(run({ type: "deselect" }, { type: "removeSelected" }).els).toBe(S0.els);
+    expect(run({ type: "deselect" }, { type: "removeSelected" }).left).toBe(S0.left);
     const left = run({ type: "removeSelected" });
     expect(types(left)).toEqual(types(S0).filter((_, k) => k !== 1));
     expect(left.selected).toBeUndefined();
@@ -160,7 +160,7 @@ describe("two-sided profiles", () => {
     const s = run({ type: "sides", mode: "mirror" }, { type: "sides", mode: "two" });
     expect(s.right.mirror).toBe(false);
     expect(right(s)).toEqual(types(S0));
-    const ids = [...s.els, ...s.right.elements].map((e) => e.id);
+    const ids = [...s.left, ...s.right.elements].map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -203,15 +203,15 @@ describe("two-sided profiles", () => {
     );
     expect(right(s)).toEqual(["cove", "bead", "cove"]);
     expect(types(s)).toEqual(types(S0));
-    const ids = [...s.els, ...s.right.elements].map((e) => e.id);
+    const ids = [...s.left, ...s.right.elements].map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     const bead = s.right.elements[1];
     const patched = designerReducer(s, { type: "update", id: bead?.id ?? 0, patch: { w: 0.5 } });
     expect(patched.right.elements[1]?.w).toBe(0.5);
-    expect(patched.els).toBe(s.els);
+    expect(patched.left).toBe(s.left);
     const removed = designerReducer(s, { type: "remove", id: bead?.id ?? 0 });
     expect(right(removed)).toEqual(["cove", "cove"]);
-    expect(removed.els).toBe(s.els);
+    expect(removed.left).toBe(s.left);
   });
 });
 
@@ -232,9 +232,9 @@ describe("undo and redo", () => {
   it("takes back and restores a change", () => {
     const s = run({ type: "insert", side: "left", elementType: "bead", index: 0 });
     const back = designerReducer(s, { type: "undo" });
-    expect(back.els).toBe(S0.els);
+    expect(back.left).toBe(S0.left);
     expect(back.selected).toBe(S0.selected);
-    expect(designerReducer(back, { type: "redo" }).els).toBe(s.els);
+    expect(designerReducer(back, { type: "redo" }).left).toBe(s.left);
   });
 
   it("does nothing with nothing to undo or redo", () => {
@@ -249,7 +249,7 @@ describe("undo and redo", () => {
       { type: "update", id: 2, patch: { w: 1 } },
     );
     expect(drag.history.past).toHaveLength(1);
-    expect(designerReducer(drag, { type: "undo" }).els).toBe(S0.els);
+    expect(designerReducer(drag, { type: "undo" }).left).toBe(S0.left);
     const again = [
       { type: "checkpoint" } as const,
       { type: "update", id: 2, patch: { w: 1.1 } } as const,
@@ -276,6 +276,6 @@ describe("undo and redo", () => {
     expect(moved.history.past).toHaveLength(0);
     const placed = run({ type: "place", side: "left", from: 1, slot: 1 });
     expect(placed.history.past).toHaveLength(0);
-    expect(placed.els).toBe(S0.els);
+    expect(placed.left).toBe(S0.left);
   });
 });

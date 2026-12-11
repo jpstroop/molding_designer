@@ -23,7 +23,7 @@ import { profilesErrors } from "../support/schemas";
 
 const UPDATED = "2026-12-01T10:00:00.000Z";
 
-const coveProfile = { els: createElements([{ type: "cove" }]), right: ONE_SIDED };
+const coveProfile = { left: createElements([{ type: "cove" }]), right: ONE_SIDED };
 
 const cove = objectAt(parseJSON(JSON.stringify(describeProfile(coveProfile).document)));
 
@@ -42,11 +42,11 @@ describe("schema/molding-profiles.schema.json, the backup schema", () => {
 
   it("accepts what Back up writes", () => {
     const profiles = [
-      { els: SAMPLE.els, right: ONE_SIDED },
-      ...NAMING_CASES.map((c) => ({ els: createElements(c.elements), right: ONE_SIDED })),
-      { els: createElements([{ type: "bead" }]), right: { ...ONE_SIDED, mirror: true } },
+      { left: SAMPLE.left, right: ONE_SIDED },
+      ...NAMING_CASES.map((c) => ({ left: createElements(c.elements), right: ONE_SIDED })),
+      { left: createElements([{ type: "bead" }]), right: { ...ONE_SIDED, mirror: true } },
       ...CENTER_TYPES.map((type) => ({
-        els: createElements([{ type: "fillet" }]),
+        left: createElements([{ type: "fillet" }]),
         right: {
           ...ONE_SIDED,
           elements: createElements([{ type: "cove" }], 2),

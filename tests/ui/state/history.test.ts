@@ -13,7 +13,7 @@ import { undo } from "../../../src/ui/state/history";
 
 function snap(n: number): Snapshot {
   return {
-    els: createElements(Array.from({ length: n }, () => ({ type: "fillet" as const }))),
+    left: createElements(Array.from({ length: n }, () => ({ type: "fillet" as const }))),
     right: ONE_SIDED,
     selected: undefined,
   };
