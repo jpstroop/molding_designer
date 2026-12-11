@@ -1,15 +1,12 @@
 import type { JSX } from "react";
 import { CONFIG } from "../../core/config";
 import type { BoardLayout } from "../../core/geometry/board";
-import { boardOutline } from "../../core/geometry/board";
 import type { Profile } from "../../core/geometry/build";
-import type { Point } from "../../core/geometry/primitives";
 import { frac } from "../../core/units";
 import type { Frame } from "../../core/geometry/svgPath";
-import { lineTo } from "../../core/geometry/svgPath";
-import { pathCommands } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
+import { boardPaths } from "./boardPaths";
 import type { GridLabel } from "./viewport";
 import type { GridLine } from "./viewport";
 import type { Viewport } from "./viewport";
@@ -115,42 +112,17 @@ export function Board({
   const f = view.frame;
   const { left, right } = board;
   const base = boardBase(view);
-  const start = left.start;
-  const outline = boardOutline(board);
-  const rightEdge: ReadonlyArray<Point> =
-    right === undefined ? [] : [right.start, [right.start[0], base]];
-  const far = right === undefined ? left.endX : right.start[0];
-  const uncut: ReadonlyArray<Point> = [
-    start,
-    [start[0], board.endY],
-    [far, board.endY],
-    ...(right === undefined ? [] : [right.start]),
-  ];
-  const [ox, oy] = toScreen(f, [start[0], board.endY]);
-  const wood = [
-    polylineData(f, [[start[0], base], start]),
-    pathCommands(f, outline ?? left.path),
-    ...(right === undefined
-      ? [lineTo(f, [view.xr, left.endY]), lineTo(f, [view.xr, base])]
-      : [lineTo(f, [right.start[0], base])]),
-    "Z",
-  ].join(" ");
+  const paths = boardPaths(board, f, base, view.xr);
+  const [ox, oy] = toScreen(f, [left.start[0], board.endY]);
   return (
     <>
       <GridMarks lines={lines} labels={labels} />
-      {!empty && <path className="uncut" d={polylineData(f, uncut)} />}
-      <path className="wood" d={wood} />
-      <path className="edge" d={polylineData(f, [[start[0], base], start])} />
-      {right !== undefined && <path className="edge" d={polylineData(f, rightEdge)} />}
-      {right === undefined && (
-        <path
-          className="face"
-          d={polylineData(f, [
-            [left.endX, left.endY],
-            [view.xr, left.endY],
-          ])}
-        />
-      )}
+      {!empty && <path className="uncut" d={paths.uncut} />}
+      <path className="wood" d={paths.wood} />
+      {paths.edges.map((d, k) => (
+        <path key={k} className="edge" d={d} />
+      ))}
+      {paths.face !== undefined && <path className="face" d={paths.face} />}
       <Walls f={f} profile={left} />
       {right !== undefined && <Walls f={f} profile={right} />}
       {chord && !empty && right === undefined && <Chord f={f} profile={left} />}

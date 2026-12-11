@@ -1,6 +1,9 @@
 import type { BoardLayout } from "../../core/geometry/board";
 import { frac } from "../../core/units";
 import type { Frame } from "../../core/geometry/svgPath";
+import { toScreen } from "../../core/geometry/svgPath";
+import type { GridWeights } from "./grid";
+import { grid } from "./grid";
 
 /** The drawing's layout on screen: room around it in pixels and inches, and its marks' sizes. */
 export const SCREEN_LAYOUT = {
@@ -135,43 +138,49 @@ function weight(sixteenths: number): GridWeight {
   return m % 2 === 0 ? "g8" : "g16";
 }
 
-const RANK: Readonly<Record<GridWeight, number>> = { g16: 0, g8: 1, g4: 2, g2: 3, gIn: 4 };
+const WEIGHTS: GridWeights<GridWeight> = {
+  of: weight,
+  rank: { g16: 0, g8: 1, g4: 2, g2: 3, gIn: 4 },
+};
 
 /**
  * Grid lines every 1⁄16″ from the board edge and the board face, lightest first so heavier lines
  * draw on top. Inch and 1⁄2″ labels give the distance from the edge across the bottom and the depth
  * below the face down the left.
  */
-export function grid(v: Viewport): {
+export function screenGrid(v: Viewport): {
   readonly lines: ReadonlyArray<GridLine>;
   readonly labels: ReadonlyArray<GridLabel>;
 } {
-  const { frame: f } = v;
-  const X = (x: number): number => f.ox + x * f.scale;
-  const Y = (y: number): number => f.oy - (y + v.faceY) * f.scale;
-  const lines: Array<GridLine> = [];
-  const labels: Array<GridLabel> = [];
-  for (let i = Math.ceil(v.xl * 16); i <= Math.floor(v.xr * 16); i++) {
-    const w = weight(i);
-    const x = X(i / 16);
-    lines.push({ weight: w, x1: x, y1: Y(v.yt), x2: x, y2: Y(v.yb) });
-    if (w === "gIn" || w === "g2") {
-      labels.push({ x, y: Y(v.yb) + L.xLabelDrop, text: frac(i / 16), anchor: "middle" });
-    }
-  }
-  for (let j = Math.ceil(v.yb * 16); j <= Math.floor(v.yt * 16); j++) {
-    const w = weight(j);
-    const y = Y(j / 16);
-    lines.push({ weight: w, x1: X(v.xl), y1: y, x2: X(v.xr), y2: y });
-    if ((w === "gIn" || w === "g2") && j <= 0) {
-      labels.push({
-        x: L.gutter - L.yLabelInset,
-        y: y + L.yLabelDrop,
-        text: frac(-j / 16),
-        anchor: "end",
-      });
-    }
-  }
-  lines.sort((a, b) => RANK[a.weight] - RANK[b.weight]);
-  return { lines, labels };
+  const f = v.frame;
+  const extent = { x0: v.xl, x1: v.xr, y0: v.faceY + v.yb, y1: v.faceY + v.yt };
+  const marks = grid([0, v.faceY], extent, WEIGHTS);
+  const lines = marks.map((m): GridLine => {
+    const [x1, y1] = toScreen(f, m.from);
+    const [x2, y2] = toScreen(f, m.to);
+    return { weight: m.weight, x1, y1, x2, y2 };
+  });
+  const labelled = marks
+    .filter((m) => m.weight === "gIn" || m.weight === "g2")
+    .sort((a, b) => a.at - b.at);
+  const across = labelled.filter((m) => m.axis === "x");
+  const down = labelled.filter((m) => m.axis === "y" && m.at <= 0);
+  return {
+    lines,
+    labels: [
+      ...across.map((m): GridLabel => {
+        const [x, y] = toScreen(f, m.from);
+        return { x, y: y + L.xLabelDrop, text: frac(m.at / 16), anchor: "middle" };
+      }),
+      ...down.map((m): GridLabel => {
+        const y = toScreen(f, m.from)[1];
+        return {
+          x: L.gutter - L.yLabelInset,
+          y: y + L.yLabelDrop,
+          text: frac(-m.at / 16),
+          anchor: "end",
+        };
+      }),
+    ],
+  };
 }

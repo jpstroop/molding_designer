@@ -53,7 +53,7 @@ import { resizePatch } from "./resize";
 import { stepPatch } from "./resize";
 import { runData } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
-import { grid } from "./viewport";
+import { screenGrid } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
@@ -182,7 +182,7 @@ export function ProfileDrawing({
   const shownSelected = draftPreview?.selected ?? selected;
 
   const view = useMemo(() => viewport(board, ppi), [board, ppi]);
-  const gridMarks = useMemo(() => grid(view), [view]);
+  const gridMarks = useMemo(() => screenGrid(view), [view]);
   const frame = view.frame;
 
   const drawn = useMemo((): ReadonlyArray<Drawn> => {
