@@ -22,7 +22,7 @@ function code(page: Page): Locator {
 }
 
 function header(page: Page): Locator {
-  return page.locator(".header-title");
+  return page.locator(".dtaw-header-title");
 }
 
 function tools(page: Page): Locator {

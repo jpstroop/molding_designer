@@ -3,7 +3,6 @@ import type { RightSide } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
 import { sidesMode } from "../../core/sides";
 import { useDesigner } from "../state/designerContext";
-import { classNames } from "../style/classNames";
 
 const MODES: ReadonlyArray<{
   readonly mode: SidesMode;
@@ -31,14 +30,14 @@ export function SidesSwitch({ right }: { readonly right: RightSide }): JSX.Eleme
   const { dispatch } = useDesigner();
   const current = sidesMode(right);
   return (
-    <div className="segmented" role="radiogroup" aria-label="Sides">
+    <div className="dtaw-segmented" role="radiogroup" aria-label="Sides">
       {MODES.map((m) => (
         <button
           key={m.mode}
           type="button"
           role="radio"
           aria-checked={m.mode === current}
-          className={classNames("segment", m.mode === current && "on")}
+          className="dtaw-segment"
           title={m.title}
           onClick={() => {
             dispatch({ type: "sides", mode: m.mode });

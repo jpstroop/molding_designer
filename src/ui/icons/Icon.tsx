@@ -23,7 +23,7 @@ const STROKE = {
 const CARD_STROKE = { ...STROKE, strokeWidth: 1.75 } as const;
 
 function buttonIcon(width: number, body: JSX.Element): IconShape {
-  return { className: "button-icon", width, height: width, view: "0 0 16 16", body };
+  return { className: "dtaw-icon", width, height: width, view: "0 0 16 16", body };
 }
 
 function cardIcon(size: number, body: JSX.Element): IconShape {

@@ -30,7 +30,7 @@ export function ProfileName({
     return (
       <button
         type="button"
-        className="open-profile"
+        className="dtaw-open-name"
         aria-label={`Rename ${name}`}
         title="Rename this profile"
         onClick={() => {
@@ -45,7 +45,7 @@ export function ProfileName({
   return (
     <input
       type="text"
-      className="profile-name-field header-name-field"
+      className="dtaw-input"
       aria-label="Profile name"
       value={draft}
       autoFocus

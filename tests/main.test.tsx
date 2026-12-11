@@ -16,7 +16,7 @@ describe("main", () => {
     await act(async () => {
       await import("../src/main");
     });
-    expect(document.querySelector("#root .header")).not.toBeNull();
+    expect(document.querySelector("#root .dtaw-header")).not.toBeNull();
   });
 
   it("fails clearly without a #root element", async () => {

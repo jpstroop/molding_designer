@@ -26,7 +26,7 @@ describe("Icon", () => {
     "draws the %s as a button icon %s pixels square",
     (name, size) => {
       const svg = svgOf(name);
-      expect(svg.getAttribute("class")).toBe("button-icon");
+      expect(svg.getAttribute("class")).toBe("dtaw-icon");
       expect(svg.getAttribute("viewBox")).toBe("0 0 16 16");
       expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual([size, size]);
     },

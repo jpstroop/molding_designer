@@ -158,7 +158,7 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-  .note .button {
+  .note .dtaw-button {
     flex: none;
     min-height: 28px;
     padding: 0 8px;

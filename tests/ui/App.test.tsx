@@ -51,7 +51,7 @@ function profileText(elements: ReadonlyArray<string>): string {
 }
 
 function header(): HTMLElement {
-  const found = document.querySelector(".header-title");
+  const found = document.querySelector(".dtaw-header-title");
   if (!(found instanceof HTMLElement)) throw new Error("No header title.");
   return found;
 }

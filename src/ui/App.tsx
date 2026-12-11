@@ -132,8 +132,8 @@ export function App(): JSX.Element {
           if (ev.button === 0 && !keepsSelection(ev.target)) dispatch({ type: "deselect" });
         }}
       >
-        <header className="header">
-          <div className="header-title">
+        <header className="dtaw-header">
+          <div className="dtaw-header-title">
             <h1>Molding Profile Designer</h1>
             {storage.ready && (
               <DesignStatus
@@ -150,7 +150,7 @@ export function App(): JSX.Element {
               />
             )}
           </div>
-          <div className="header-actions">
+          <div className="dtaw-header-actions">
             <Help />
             <ThemeSwitch />
           </div>

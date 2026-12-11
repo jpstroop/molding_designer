@@ -19,7 +19,7 @@ function CenterSection({
   const { left, right } = profile;
   return (
     <section className="center-side" aria-labelledby="center-heading">
-      <h2 className="heading" id="center-heading">
+      <h2 className="dtaw-heading" id="center-heading">
         Center <span className="aside">· on the center line, between the sides</span>
       </h2>
       <CenterCard
@@ -57,13 +57,13 @@ export function SequencePanel({
   };
 
   return (
-    <section className="panel sequence" aria-label="Sequence">
+    <section className="dtaw-panel sequence" aria-label="Sequence">
       <div className="sequence-bar">
-        <h2 className="heading">Sequence · innermost first</h2>
+        <h2 className="dtaw-heading">Sequence · innermost first</h2>
         {all.length > 0 && (
           <button
             type="button"
-            className="button"
+            className="dtaw-button"
             onClick={() => {
               setCollapsed(allCollapsed ? new Set() : new Set(all.map((e) => e.id)));
             }}

@@ -52,11 +52,15 @@ npm install github:jpstroop/molding_designer#<tag> github:jpstroop/dtaw-common#v
 ```
 
 ```tsx
+import "dtaw-common/tokens.css";
+import "dtaw-common/components.css";
 import "molding-designer/style.css";
 import { MoldingDesigner } from "molding-designer";
 
 <MoldingDesigner />;
 ```
+
+The designer's `style.css` holds only its own styles; the page loads the shared colors, fonts and component styles from `dtaw-common`, and puts its `THEME_SCRIPT` in the page's head so the theme is set before the page draws. The designer's theme switch changes the theme of the whole page.
 
 ## Sources
 
