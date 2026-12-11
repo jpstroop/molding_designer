@@ -1,0 +1,79 @@
+.molding-designer {
+  & {
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --print-paper: #ffffff;
+    --print-ink: #000000;
+    --print-soft: #555555;
+    --print-caption: #444444;
+    --print-wood: #eeeeee;
+    --print-grid16: #d6d6d6;
+    --print-grid4: #aaaaaa;
+    --print-grid-in: #777777;
+    --print-uncut: #777777;
+    --print-rule: #cccccc;
+  }
+
+  &,
+  &[data-theme="dark"] {
+    --ink: #e4e8ee;
+    --muted: #a3adbb;
+    --faint: #7d8898;
+    --line: #2f353e;
+    --line-soft: #272c34;
+    --line-strong: #47515e;
+    --page: #121417;
+    --panel: #1b1f24;
+    --panel-soft: #22272e;
+    --note-bg: #1f2329;
+    --blue: #6aa6ff;
+    --blue-dark: #9cc4ff;
+    --blue-tint: #1c2940;
+    --ok: #6dcc8d;
+    --warn: #e3a64e;
+    --err: #ff7b6e;
+    --err-tint: #3a1f1d;
+    --info: #a9b4c4;
+    --chord: #b29ce0;
+    --chord-text: #c4b2ec;
+    --wood: #4a3e2e;
+    --grid16: #22262c;
+    --grid8: #2a3038;
+    --grid4: #363e49;
+    --grid2: #4a5462;
+    --grid-in: #7b8696;
+    --shadow: rgb(0 0 0 / 45%);
+    color-scheme: dark;
+  }
+
+  &[data-theme="light"] {
+    --ink: #16202a;
+    --muted: #4a5566;
+    --faint: #7a8596;
+    --line: #dadad4;
+    --line-soft: #e3e3de;
+    --line-strong: #b9c3d1;
+    --page: #f4f4f1;
+    --panel: #ffffff;
+    --panel-soft: #f7f8fa;
+    --note-bg: #fafaf8;
+    --blue: #1d5fc2;
+    --blue-dark: #123f85;
+    --blue-tint: #f3f7fd;
+    --ok: #1f6b3a;
+    --warn: #8a4b08;
+    --err: #b42318;
+    --err-tint: #fdecea;
+    --info: #3e4a5c;
+    --chord: #6b4fa3;
+    --chord-text: #5b3f93;
+    --wood: #eadfcb;
+    --grid16: #e7e9ed;
+    --grid8: #d2d8e1;
+    --grid4: #b9c3d1;
+    --grid2: #9aa8bb;
+    --grid-in: #5d6b80;
+    --shadow: rgb(0 0 0 / 12%);
+    color-scheme: light;
+  }
+}
