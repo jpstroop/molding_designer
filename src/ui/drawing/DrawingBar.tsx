@@ -18,12 +18,12 @@ export function DrawingBar({
   actions,
   printable,
 }: {
-  ppi: number;
-  onZoom: (ppi: number) => void;
-  marks: boolean;
-  onMarks: (on: boolean) => void;
-  actions: ReactNode;
-  printable: boolean;
+  readonly ppi: number;
+  readonly onZoom: (ppi: number) => void;
+  readonly marks: boolean;
+  readonly onMarks: (on: boolean) => void;
+  readonly actions: ReactNode;
+  readonly printable: boolean;
 }): JSX.Element {
   return (
     <div className="bar">

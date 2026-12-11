@@ -1,5 +1,4 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -7,18 +6,17 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
+import { renderInDesigner } from "../../support/designer";
 
 function setup(
   canUndo = true,
   canRedo = false,
 ): { readonly dispatch: Mock; readonly onSeed: Mock } {
-  const dispatch = vi.fn();
   const onSeed = vi.fn();
-  render(
+  const { dispatch } = renderInDesigner(
     <ProfileTools
       canUndo={canUndo}
       canRedo={canRedo}
-      dispatch={dispatch}
       files={<button type="button">Open</button>}
       onSeed={onSeed}
     />,

@@ -4,6 +4,7 @@ import type { Span } from "./spans";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
 import { SCREEN_LAYOUT } from "./viewport";
+import { classNames } from "../style/classNames";
 
 /**
  * One element on the drawing: its outline, blue when selected, a wide invisible stroke to press,
@@ -18,24 +19,21 @@ export function ElementPath({
   selected,
   onPress,
 }: {
-  d: string;
-  span: Span;
-  frame: Frame;
-  label: string | undefined;
-  selected: boolean;
-  onPress: ((ev: PointerEvent<SVGPathElement>) => void) | undefined;
+  readonly d: string;
+  readonly span: Span;
+  readonly frame: Frame;
+  readonly label: string | undefined;
+  readonly selected: boolean;
+  readonly onPress: ((ev: PointerEvent<SVGPathElement>) => void) | undefined;
 }): JSX.Element {
   const [lx, ly] = toScreen(frame, [span.mid, span.top]);
+  const mark = selected ? "selected" : onPress === undefined && "mirror";
   return (
     <g>
-      <path className={selected ? "seg selected" : onPress ? "seg" : "seg mirror"} d={d} />
+      <path className={classNames("seg", mark)} d={d} />
       {onPress !== undefined && <path className="hit" d={d} onPointerDown={onPress} />}
       {label !== undefined && (
-        <text
-          className={selected ? "elabel selected" : onPress ? "elabel" : "elabel mirror"}
-          x={lx}
-          y={ly - SCREEN_LAYOUT.elementLabelLift}
-        >
+        <text className={classNames("elabel", mark)} x={lx} y={ly - SCREEN_LAYOUT.elementLabelLift}>
           {label}
         </text>
       )}

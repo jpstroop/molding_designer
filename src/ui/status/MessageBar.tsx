@@ -1,21 +1,25 @@
 import type { JSX } from "react";
+import { useCallback } from "react";
 import { useEffect } from "react";
 import type { StatusMessage } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
 
 /** How long a message that isn't an error stays before it fades. */
 export const MESSAGE_MS = 6000;
 
 /**
  * A message at the top of the page: one that isn't an error goes after a while, and an error
- * stays until Dismiss.
+ * stays until Dismiss. Either way the message is cleared from the designer's state.
  */
 export function MessageBar({
   message,
-  onDismiss,
 }: {
   readonly message: StatusMessage | undefined;
-  readonly onDismiss: () => void;
 }): JSX.Element {
+  const { dispatch } = useDesigner();
+  const onDismiss = useCallback(() => {
+    dispatch({ type: "message", message: undefined });
+  }, [dispatch]);
   useEffect(() => {
     if (message === undefined || message.error) return;
     const timer = setTimeout(onDismiss, MESSAGE_MS);

@@ -10,8 +10,8 @@ export function ProfileSummary({
   title,
   measures,
 }: {
-  title: ProfileTitle;
-  measures: string;
+  readonly title: ProfileTitle;
+  readonly measures: string;
 }): JSX.Element {
   return (
     <div className="profile-summary" aria-live="polite">

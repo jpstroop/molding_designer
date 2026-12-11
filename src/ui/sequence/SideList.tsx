@@ -1,15 +1,79 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { Side } from "../../core/sides";
-import type { DragSource } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
+import type { CardDrag } from "./ElementCard";
 import { ElementCard } from "./ElementCard";
+import { classNames } from "../style/classNames";
 
 type Over = number | "end" | undefined;
+
+interface ListDrag {
+  readonly card: (k: number) => CardDrag;
+  readonly endOver: boolean;
+  readonly overEnd: () => void;
+  readonly leaveEnd: () => void;
+  readonly dropAtEnd: () => void;
+}
+
+function useListDrag(side: Side, count: number): ListDrag {
+  const { dispatch, drag } = useDesigner();
+  const [over, setOver] = useState<Over>(undefined);
+  const [dragging, setDragging] = useState<number | undefined>(undefined);
+  const reset = (): void => {
+    drag.end();
+    setOver(undefined);
+    setDragging(undefined);
+  };
+  const enter = (to: Over): void => {
+    if (over !== to) setOver(to);
+  };
+  const leave = (from: Over): void => {
+    setOver((o) => (o === from ? undefined : o));
+  };
+  const dropAt = (index: number): void => {
+    const d = drag.current();
+    reset();
+    if (d === undefined) return;
+    if (d.kind === "palette") {
+      dispatch({ type: "insert", side, elementType: d.elementType, index });
+    } else if (d.side === side) {
+      dispatch({ type: "move", side, from: d.index, to: index });
+    }
+  };
+  return {
+    card: (k) => ({
+      over: over === k,
+      dragging: dragging === k,
+      onStart: (): void => {
+        drag.begin({ kind: "sequence", side, index: k });
+        setDragging(k);
+      },
+      onOver: (): void => {
+        enter(k);
+      },
+      onLeave: (): void => {
+        leave(k);
+      },
+      onDrop: (): void => {
+        dropAt(k);
+      },
+      onEnd: reset,
+    }),
+    endOver: over === "end",
+    overEnd: (): void => {
+      enter("end");
+    },
+    leaveEnd: (): void => {
+      leave("end");
+    },
+    dropAtEnd: (): void => {
+      dropAt(count);
+    },
+  };
+}
 
 /**
  * One side's cards, innermost first, with a drop zone at the board edge. Cards and
@@ -24,42 +88,17 @@ export function SideList({
   selected,
   collapsed,
   onToggle,
-  dispatch,
-  drag,
 }: {
-  side: Side;
-  twoSided: boolean;
-  elements: ReadonlyArray<ProfileElement>;
-  analysis: Analysis;
-  selected: number | undefined;
-  collapsed: ReadonlySet<number>;
-  onToggle: (id: number) => void;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
+  readonly side: Side;
+  readonly twoSided: boolean;
+  readonly elements: ReadonlyArray<ProfileElement>;
+  readonly analysis: Analysis;
+  readonly selected: number | undefined;
+  readonly collapsed: ReadonlySet<number>;
+  readonly onToggle: (id: number) => void;
 }): JSX.Element {
-  const [over, setOver] = useState<Over>(undefined);
-  const [dragging, setDragging] = useState<number | undefined>(undefined);
+  const listDrag = useListDrag(side, elements.length);
   const { naming } = analysis;
-
-  const reset = (): void => {
-    drag.current = undefined;
-    setOver(undefined);
-    setDragging(undefined);
-  };
-  const leave = (from: Over): void => {
-    setOver((o) => (o === from ? undefined : o));
-  };
-  const dropAt = (index: number): void => {
-    const d = drag.current;
-    reset();
-    if (d === undefined) return;
-    if (d.kind === "palette") {
-      dispatch({ type: "insert", side, elementType: d.elementType, index });
-    } else if (d.side === side) {
-      dispatch({ type: "move", side, from: d.index, to: index });
-    }
-  };
-
   return (
     <>
       {elements.map((e, k) => (
@@ -78,36 +117,19 @@ export function SideList({
           onToggle={() => {
             onToggle(e.id);
           }}
-          dragState={{ over: over === k, dragging: dragging === k }}
-          dispatch={dispatch}
-          onDragStart={() => {
-            drag.current = { kind: "sequence", side, index: k };
-            setDragging(k);
-          }}
-          onDragOver={() => {
-            if (over !== k) setOver(k);
-          }}
-          onDragLeave={() => {
-            leave(k);
-          }}
-          onDrop={() => {
-            dropAt(k);
-          }}
-          onDragEnd={reset}
+          drag={listDrag.card(k)}
         />
       ))}
       <div
-        className={over === "end" ? "drop-end over" : "drop-end"}
+        className={classNames("drop-end", listDrag.endOver && "over")}
         onDragOver={(ev) => {
           ev.preventDefault();
-          if (over !== "end") setOver("end");
+          listDrag.overEnd();
         }}
-        onDragLeave={() => {
-          leave("end");
-        }}
+        onDragLeave={listDrag.leaveEnd}
         onDrop={(ev) => {
           ev.preventDefault();
-          dropAt(elements.length);
+          listDrag.dropAtEnd();
         }}
       >
         {side === "left" ? "Board edge" : "Right board edge"} · drop here to add at the edge

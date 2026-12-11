@@ -1,6 +1,4 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
@@ -10,14 +8,15 @@ import { MODIFIER_INFO } from "../../core/modifier";
 import { shapeModifier } from "../../core/modifier";
 import type { NamingNote } from "../../core/naming/whelan";
 import { paramSpecs } from "../params/sliders";
-import type { DesignerAction } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
+import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
-import { sliderText } from "../params/sliderValue";
-import { sliderValue } from "../params/sliderValue";
-import { storedValue } from "../params/sliderValue";
-import { leftElement } from "../drag/dragSource";
-import { GripIcon } from "../icons/GripIcon";
+import { ParamSlider } from "../params/ParamSlider";
+import { leftTarget } from "../drag/leftTarget";
+import type { IconName } from "../icons/Icon";
+import { Icon } from "../icons/Icon";
 import { plural } from "../text/plural";
+import { classNames } from "../style/classNames";
 
 type NoteLevel = NamingNote["level"];
 
@@ -26,22 +25,31 @@ const MARK: Readonly<Record<NoteLevel, string>> = { warn: "!", info: "i" };
 /** Where the pointer holds a dragged card, in pixels right of and below its top left corner. */
 const DRAG_IMAGE_HOLD = 16;
 
-/** Where a card sits in a drag over the list. */
-export interface CardDragState {
+/**
+ * A card's part in a drag over the list: whether a drag is over it or it is the card dragged, and
+ * what the list does when a drag starts from its grip, moves over it, leaves it, drops on it or
+ * ends.
+ */
+export interface CardDrag {
   readonly over: boolean;
   readonly dragging: boolean;
+  readonly onStart: () => void;
+  readonly onOver: () => void;
+  readonly onLeave: () => void;
+  readonly onDrop: () => void;
+  readonly onEnd: () => void;
 }
 
 function IconButton({
   label,
+  icon,
   onClick,
   disabled = false,
-  children,
 }: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly onClick: () => void;
+  readonly disabled?: boolean;
 }): JSX.Element {
   return (
     <button
@@ -55,19 +63,10 @@ function IconButton({
         onClick();
       }}
     >
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-        {children}
-      </svg>
+      <Icon name={icon} />
     </button>
   );
 }
-
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.75,
-  strokeLinecap: "round",
-} as const;
 
 /**
  * One element of the sequence: its notes, sliders and modifiers. Warnings and
@@ -87,42 +86,28 @@ export function ElementCard({
   selected,
   collapsed,
   onToggle,
-  dragState,
-  dispatch,
-  onDragStart,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onDragEnd,
+  drag,
 }: {
-  e: ProfileElement;
-  side: Side;
-  twoSided: boolean;
-  k: number;
-  count: number;
-  label: string;
-  code: string;
-  notes: ReadonlyArray<NamingNote>;
-  selected: boolean;
-  collapsed: boolean;
-  onToggle: () => void;
-  dragState: CardDragState;
-  dispatch: Dispatch<DesignerAction>;
-  onDragStart: () => void;
-  onDragOver: () => void;
-  onDragLeave: () => void;
-  onDrop: () => void;
-  onDragEnd: () => void;
+  readonly e: ProfileElement;
+  readonly side: Side;
+  readonly twoSided: boolean;
+  readonly k: number;
+  readonly count: number;
+  readonly label: string;
+  readonly code: string;
+  readonly notes: ReadonlyArray<NamingNote>;
+  readonly selected: boolean;
+  readonly collapsed: boolean;
+  readonly onToggle: () => void;
+  readonly drag: CardDrag;
 }): JSX.Element {
+  const { dispatch } = useDesigner();
+  const select = useSelect(e.id);
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
   const { modifiers: mods, citable } = TYPE_INFO[e.type];
   const faceBound = k === 0 && !twoSided;
-  const classes = ["card"];
-  if (selected) classes.push("selected");
-  if (dragState.over) classes.push("over");
-  if (dragState.dragging) classes.push("dragging");
   const num = String(k + 1).padStart(2, "0");
   const [quietOpen, setQuietOpen] = useState(false);
   const loud = notes.filter((n) => n.level === "warn" || n.fix !== undefined);
@@ -133,28 +118,29 @@ export function ElementCard({
 
   return (
     <article
-      className={classes.join(" ")}
+      className={classNames(
+        "card",
+        selected && "selected",
+        drag.over && "over",
+        drag.dragging && "dragging",
+      )}
       aria-label={`${num} ${label} ${code}`}
       aria-current={selected ? "true" : undefined}
-      onClick={() => {
-        dispatch({ type: "select", id: e.id });
-      }}
-      onFocus={() => {
-        dispatch({ type: "select", id: e.id });
-      }}
+      onClick={select}
+      onFocus={select}
       onDragOver={(ev) => {
         ev.preventDefault();
-        onDragOver();
+        drag.onOver();
       }}
       onDragLeave={(ev) => {
-        if (leftElement(ev)) onDragLeave();
+        if (leftTarget(ev)) drag.onLeave();
       }}
       onDrop={(ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        onDrop();
+        drag.onDrop();
       }}
-      onDragEnd={onDragEnd}
+      onDragEnd={drag.onEnd}
     >
       <div className="head">
         <span
@@ -169,10 +155,10 @@ export function ElementCard({
               DRAG_IMAGE_HOLD,
               DRAG_IMAGE_HOLD,
             );
-            onDragStart();
+            drag.onStart();
           }}
         >
-          <GripIcon />
+          <Icon name="grip" />
         </span>
         <span className="num">{num}</span>
         <h3 className="title">
@@ -187,13 +173,7 @@ export function ElementCard({
               onToggle();
             }}
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-              <path
-                d={collapsed ? "M4 2l4 4-4 4" : "M2 4l4 4 4-4"}
-                {...STROKE}
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Icon name={collapsed ? "expand" : "collapse"} />
             <span>
               {label} <span className="code">{code}</span>
             </span>
@@ -202,7 +182,7 @@ export function ElementCard({
         {quiet.length > 0 && (
           <button
             type="button"
-            className={quietOpen ? "note-icon on" : "note-icon"}
+            className={classNames("note-icon", quietOpen && "on")}
             aria-expanded={quietOpen}
             aria-label={`${quietOpen ? "Hide" : "Show"} ${plural(quiet.length, "naming note")}`}
             title={quiet.map((n) => n.text).join("\n\n")}
@@ -216,38 +196,34 @@ export function ElementCard({
         )}
         <IconButton
           label="Move toward the inner side"
+          icon="up"
           disabled={k === 0}
           onClick={() => {
             dispatch({ type: "move", side, from: k, to: k - 1 });
           }}
-        >
-          <path d="M3 9l4-4 4 4" {...STROKE} strokeLinejoin="round" />
-        </IconButton>
+        />
         <IconButton
           label="Move toward the board edge"
+          icon="down"
           disabled={k === count - 1}
           onClick={() => {
             dispatch({ type: "move", side, from: k, to: k + 2 });
           }}
-        >
-          <path d="M3 5l4 4 4-4" {...STROKE} strokeLinejoin="round" />
-        </IconButton>
+        />
         <IconButton
           label="Duplicate"
+          icon="duplicate"
           onClick={() => {
             dispatch({ type: "duplicate", side, index: k });
           }}
-        >
-          <path d="M5 5h6v6H5zM3 9V3h6" {...STROKE} strokeWidth={1.5} strokeLinejoin="round" />
-        </IconButton>
+        />
         <IconButton
           label="Remove"
+          icon="remove"
           onClick={() => {
             dispatch({ type: "remove", id: e.id });
           }}
-        >
-          <path d="M4 4l6 6M10 4l-6 6" {...STROKE} />
-        </IconButton>
+        />
       </div>
       {collapsed ? (
         <p className="brief">
@@ -288,30 +264,15 @@ export function ElementCard({
               })}
             </ul>
           )}
-          {paramSpecs(e, { innermost: faceBound }).map((s) => {
-            const value = sliderValue(s, e[s.key]);
-            const id = `p${e.id}${s.key}`;
-            return (
-              <div key={s.key} className="param">
-                <label htmlFor={id}>{s.label}</label>
-                <input
-                  id={id}
-                  type="range"
-                  min={s.min}
-                  max={s.max}
-                  step={s.step}
-                  value={value}
-                  onPointerDown={() => {
-                    dispatch({ type: "checkpoint" });
-                  }}
-                  onChange={(ev) => {
-                    update({ [s.key]: storedValue(s, Number(ev.target.value)) });
-                  }}
-                />
-                <output htmlFor={id}>{sliderText(s, value)}</output>
-              </div>
-            );
-          })}
+          {paramSpecs(e, { innermost: faceBound }).map((s) => (
+            <ParamSlider
+              key={s.key}
+              spec={s}
+              id={`p${e.id}${s.key}`}
+              stored={e[s.key]}
+              onSet={update}
+            />
+          ))}
           {(mods.length > 0 || e.type === "astragal" || citable) && (
             <div className="extras">
               {mods.length > 0 && (

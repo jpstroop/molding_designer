@@ -1,16 +1,18 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import type { Side } from "../../../src/core/sides";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/whelan";
 import { ElementCard } from "../../../src/ui/sequence/ElementCard";
+import type { DesignerAction } from "../../../src/ui/state/designer";
+import { renderInDesigner } from "../../support/designer";
 import { nth } from "../../support/queries";
 import { required } from "../../support/queries";
 
@@ -28,7 +30,7 @@ interface Options {
 }
 
 function card(o: Options = {}): {
-  dispatch: ReturnType<typeof vi.fn>;
+  dispatch: Mock<(action: DesignerAction) => void>;
   onToggle: ReturnType<typeof vi.fn>;
   onDragStart: ReturnType<typeof vi.fn>;
   onDragOver: ReturnType<typeof vi.fn>;
@@ -38,7 +40,6 @@ function card(o: Options = {}): {
   article: HTMLElement;
 } {
   const spies = {
-    dispatch: vi.fn(),
     onToggle: vi.fn(),
     onDragStart: vi.fn(),
     onDragOver: vi.fn(),
@@ -46,7 +47,7 @@ function card(o: Options = {}): {
     onDrop: vi.fn(),
     onDragEnd: vi.fn(),
   };
-  render(
+  const { dispatch } = renderInDesigner(
     <ElementCard
       e={createElement(o.input ?? { type: "ovolo" }, 7)}
       side={o.side ?? "left"}
@@ -59,16 +60,18 @@ function card(o: Options = {}): {
       selected={o.selected ?? false}
       collapsed={o.collapsed ?? false}
       onToggle={spies.onToggle}
-      dragState={{ over: o.over ?? false, dragging: o.dragging ?? false }}
-      dispatch={spies.dispatch}
-      onDragStart={spies.onDragStart}
-      onDragOver={spies.onDragOver}
-      onDragLeave={spies.onDragLeave}
-      onDrop={spies.onDrop}
-      onDragEnd={spies.onDragEnd}
+      drag={{
+        over: o.over ?? false,
+        dragging: o.dragging ?? false,
+        onStart: spies.onDragStart,
+        onOver: spies.onDragOver,
+        onLeave: spies.onDragLeave,
+        onDrop: spies.onDrop,
+        onEnd: spies.onDragEnd,
+      }}
     />,
   );
-  return { ...spies, article: screen.getByRole("article") };
+  return { ...spies, dispatch, article: screen.getByRole("article") };
 }
 
 const NAMING: ReadonlyArray<NamingNote> = [

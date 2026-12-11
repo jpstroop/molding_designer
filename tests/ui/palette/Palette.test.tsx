@@ -1,20 +1,19 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import type { DragSource } from "../../../src/ui/drag/dragSource";
+import type { DragChannel } from "../../../src/ui/drag/dragChannel";
 import { Palette } from "../../../src/ui/palette/Palette";
+import { renderInDesigner } from "../../support/designer";
 
 function setup(): {
   onAdd: ReturnType<typeof vi.fn>;
-  drag: { current: DragSource | undefined };
+  drag: DragChannel;
 } {
   const onAdd = vi.fn();
-  const drag: { current: DragSource | undefined } = { current: undefined };
-  render(<Palette onAdd={onAdd} drag={drag} />);
+  const { drag } = renderInDesigner(<Palette onAdd={onAdd} />);
   return { onAdd, drag };
 }
 
@@ -37,8 +36,8 @@ describe("Palette", () => {
     const ovolo = screen.getByRole("button", { name: "Ovolo V" });
     fireEvent.dragStart(ovolo, { dataTransfer: { setData, effectAllowed: "" } });
     expect(setData).toHaveBeenCalledWith("text/plain", "palette:ovolo");
-    expect(drag.current).toEqual({ kind: "palette", elementType: "ovolo" });
+    expect(drag.current()).toEqual({ kind: "palette", elementType: "ovolo" });
     fireEvent.dragEnd(ovolo);
-    expect(drag.current).toBeUndefined();
+    expect(drag.current()).toBeUndefined();
   });
 });

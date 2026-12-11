@@ -17,7 +17,7 @@ export function boardBase(view: Viewport): number {
   return view.yb + view.faceY;
 }
 
-function Walls({ f, profile }: { f: Frame; profile: Profile }): JSX.Element {
+function Walls({ f, profile }: { readonly f: Frame; readonly profile: Profile }): JSX.Element {
   return (
     <>
       {profile.walls.map((w) => (
@@ -38,8 +38,8 @@ function GridMarks({
   lines,
   labels,
 }: {
-  lines: ReadonlyArray<GridLine>;
-  labels: ReadonlyArray<GridLabel>;
+  readonly lines: ReadonlyArray<GridLine>;
+  readonly labels: ReadonlyArray<GridLabel>;
 }): JSX.Element {
   return (
     <>
@@ -68,7 +68,13 @@ function GridMarks({
   );
 }
 
-function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | null {
+function Chord({
+  f,
+  profile,
+}: {
+  readonly f: Frame;
+  readonly profile: Profile;
+}): JSX.Element | null {
   if (profile.chord <= CONFIG.minChord) return null;
   const [c0x, c0y] = toScreen(f, profile.start);
   const [c1x, c1y] = toScreen(f, [profile.endX, profile.endY]);
@@ -102,12 +108,12 @@ export function Board({
   empty,
   chord,
 }: {
-  view: Viewport;
-  lines: ReadonlyArray<GridLine>;
-  labels: ReadonlyArray<GridLabel>;
-  board: BoardLayout;
-  empty: boolean;
-  chord: boolean;
+  readonly view: Viewport;
+  readonly lines: ReadonlyArray<GridLine>;
+  readonly labels: ReadonlyArray<GridLabel>;
+  readonly board: BoardLayout;
+  readonly empty: boolean;
+  readonly chord: boolean;
 }): JSX.Element {
   const f = view.frame;
   const { left, right } = board;

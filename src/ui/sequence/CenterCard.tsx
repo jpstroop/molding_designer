@@ -1,8 +1,7 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { RefObject } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
 import { TYPE_INFO } from "../../core/elementType";
 import { centerSpecs } from "../params/sliders";
 import { CENTER_ID } from "../../core/sides";
@@ -10,14 +9,42 @@ import { CENTER_TYPES } from "../../core/elementType";
 import type { CenterPatch } from "../../core/sides";
 import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
-import type { DragSource } from "../drag/dragSource";
 import { centerSource } from "../drag/dragSource";
-import { leftElement } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import { leftTarget } from "../drag/leftTarget";
+import { useDesigner } from "../state/designerContext";
+import { useSelect } from "../state/designerContext";
 import { MODIFIER_INFO } from "../../core/modifier";
-import { sliderText } from "../params/sliderValue";
-import { sliderValue } from "../params/sliderValue";
-import { storedValue } from "../params/sliderValue";
+import { ParamSlider } from "../params/ParamSlider";
+import { classNames } from "../style/classNames";
+
+function CenterHead({
+  type,
+  onSet,
+}: {
+  readonly type: ElementType;
+  readonly onSet: (patch: CenterPatch) => void;
+}): JSX.Element {
+  return (
+    <div className="head">
+      <h3 className="title">
+        <label htmlFor="center-type">Element</label>
+      </h3>
+      <select
+        id="center-type"
+        value={type}
+        onChange={(ev) => {
+          if (isCenterType(ev.target.value)) onSet({ type: ev.target.value });
+        }}
+      >
+        {CENTER_TYPES.map((t) => (
+          <option key={t} value={t}>
+            {TYPE_INFO[t].label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 /**
  * The element on the center line of a two-sided profile: its type, one of the
@@ -27,19 +54,17 @@ import { storedValue } from "../params/sliderValue";
 export function CenterCard({
   c,
   selected,
-  dispatch,
-  drag,
   accepts,
 }: {
-  c: ProfileElement;
-  selected: boolean;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
-  accepts: (source: CenterSource) => boolean;
+  readonly c: ProfileElement;
+  readonly selected: boolean;
+  readonly accepts: (source: CenterSource) => boolean;
 }): JSX.Element {
+  const { dispatch, drag } = useDesigner();
+  const select = useSelect(CENTER_ID);
   const [over, setOver] = useState(false);
   const dropping = (): CenterSource | undefined => {
-    const d = drag.current;
+    const d = drag.current();
     if (d === undefined) return undefined;
     const source = centerSource(d);
     return accepts(source) ? source : undefined;
@@ -50,74 +75,38 @@ export function CenterCard({
   const soft = TYPE_INFO[c.type].modifiers.includes("soft");
   return (
     <article
-      className={`card center${selected ? " selected" : ""}${over ? " over" : ""}`}
+      className={classNames("card center", selected && "selected", over && "over")}
       aria-label={`Center ${TYPE_INFO[c.type].label}`}
       aria-current={selected ? "true" : undefined}
-      onClick={() => {
-        dispatch({ type: "select", id: CENTER_ID });
-      }}
-      onFocus={() => {
-        dispatch({ type: "select", id: CENTER_ID });
-      }}
+      onClick={select}
+      onFocus={select}
       onDragOver={(ev) => {
         if (dropping() === undefined) return;
         ev.preventDefault();
         setOver(true);
       }}
       onDragLeave={(ev) => {
-        if (leftElement(ev)) setOver(false);
+        if (leftTarget(ev)) setOver(false);
       }}
       onDrop={(ev) => {
         ev.preventDefault();
         const source = dropping();
         setOver(false);
-        drag.current = undefined;
+        drag.end();
         if (source !== undefined) dispatch({ type: "center", source });
       }}
     >
-      <div className="head">
-        <h3 className="title">
-          <label htmlFor="center-type">Element</label>
-        </h3>
-        <select
-          id="center-type"
-          value={c.type}
-          onChange={(ev) => {
-            if (isCenterType(ev.target.value)) update({ type: ev.target.value });
-          }}
-        >
-          {CENTER_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_INFO[t].label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CenterHead type={c.type} onSet={update} />
       <div className="body">
-        {centerSpecs(c).map((s) => {
-          const value = sliderValue(s, c[s.key]);
-          const id = `center-${s.key}`;
-          return (
-            <div key={s.key} className="param">
-              <label htmlFor={id}>{s.label}</label>
-              <input
-                id={id}
-                type="range"
-                min={s.min}
-                max={s.max}
-                step={s.step}
-                value={value}
-                onPointerDown={() => {
-                  dispatch({ type: "checkpoint" });
-                }}
-                onChange={(ev) => {
-                  update({ [s.key]: storedValue(s, Number(ev.target.value)) });
-                }}
-              />
-              <output htmlFor={id}>{sliderText(s, value)}</output>
-            </div>
-          );
-        })}
+        {centerSpecs(c).map((s) => (
+          <ParamSlider
+            key={s.key}
+            spec={s}
+            id={`center-${s.key}`}
+            stored={c[s.key]}
+            onSet={update}
+          />
+        ))}
         {soft && (
           <div className="extras">
             <label>

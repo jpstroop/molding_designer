@@ -1,9 +1,7 @@
-import type { Dispatch } from "react";
 import type { DragEvent } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { PointerEvent } from "react";
-import type { RefObject } from "react";
 import { useMemo } from "react";
 import { useRef } from "react";
 import { useState } from "react";
@@ -22,12 +20,13 @@ import { toCenter } from "../../core/sides";
 import { bounds } from "../../core/geometry/primitives";
 import type { DragSource } from "../drag/dragSource";
 import { centerSource } from "../drag/dragSource";
-import { leftElement } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import { leftTarget } from "../drag/leftTarget";
+import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
 import type { Draft } from "./draft";
+import { draftAction } from "./draft";
 import { preview } from "./draft";
 import { sameDraft } from "./draft";
 import { DrawingBar } from "./DrawingBar";
@@ -65,8 +64,7 @@ type PointerDrag =
       readonly y0: number;
       readonly start: DragStart;
       readonly gesture: ElementGesture | undefined;
-      readonly slot: number | undefined;
-      readonly center: boolean;
+      readonly draft: Draft | undefined;
     }
   | {
       readonly kind: "handle";
@@ -106,19 +104,16 @@ export function ProfileDrawing({
   profile,
   selected,
   ppi,
-  dispatch,
-  drag,
   actions,
   summary,
 }: {
-  profile: ProfileSides;
-  selected: number | undefined;
-  ppi: number;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
-  actions: ReactNode;
-  summary: ReactNode;
+  readonly profile: ProfileSides;
+  readonly selected: number | undefined;
+  readonly ppi: number;
+  readonly actions: ReactNode;
+  readonly summary: ReactNode;
 }): JSX.Element {
+  const { dispatch, drag } = useDesigner();
   const { left, right } = profile;
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
@@ -212,6 +207,13 @@ export function ProfileDrawing({
     const width = Math.max(b.maxX - b.minX, (2 * SCREEN_LAYOUT.centerReach) / ppi);
     return Math.abs(x - zoneMid) < width / 2 ? { kind: "center", source, width } : undefined;
   };
+  const sideDraft = (d: DragSource, x: number): Draft => {
+    if (d.kind === "sequence") {
+      return { kind: "place", side: d.side, from: d.index, slot: slotOn(d.side, x, d.index) };
+    }
+    const side = dropSide(x);
+    return { kind: "insert", side, elementType: d.elementType, slot: slotOn(side, x, -1) };
+  };
   const show = (d: Draft): void => {
     if (!sameDraft(draft, d)) setDraft(d);
   };
@@ -237,8 +239,7 @@ export function ProfileDrawing({
             y0: ev.clientY,
             start: startOf(x.e),
             gesture: undefined,
-            slot: undefined,
-            center: false,
+            draft: undefined,
           };
           dispatch({ type: "select", id: x.e.id });
         }
@@ -270,81 +271,53 @@ export function ProfileDrawing({
       update(held.side, e, stepPatch(spec, held.start, -dy / ppi));
     } else if (gesture === "reorder") {
       const x = xAt(ev);
-      const c = centerDraft(x, { kind: "side", side: held.side, index: held.k });
-      const slot = slotOn(held.side, x, held.k);
-      pointer.current = { ...held, gesture, center: c !== undefined, slot };
-      show(c ?? { kind: "place", side: held.side, from: held.k, slot });
+      const next = centerDraft(x, { kind: "side", side: held.side, index: held.k }) ?? {
+        kind: "place",
+        side: held.side,
+        from: held.k,
+        slot: slotOn(held.side, x, held.k),
+      };
+      pointer.current = { ...held, gesture, draft: next };
+      show(next);
     }
   };
 
   const onPointerUp = (): void => {
     const held = pointer.current;
-    if (held?.kind === "element" && held.side !== "center" && held.slot !== undefined) {
-      dispatch(
-        held.center
-          ? { type: "center", source: { kind: "side", side: held.side, index: held.k } }
-          : { type: "place", side: held.side, from: held.k, slot: held.slot },
-      );
-    }
+    if (held?.kind === "element" && held.draft !== undefined) dispatch(draftAction(held.draft));
     endPointer();
   };
 
   const onDragOver = (ev: DragEvent<SVGSVGElement>): void => {
-    const d = drag.current;
+    const d = drag.current();
     if (d === undefined) return;
     ev.preventDefault();
     const x = xAt(ev);
-    if (d.kind === "palette") {
-      const side = dropSide(x);
-      show(
-        centerDraft(x, centerSource(d)) ?? {
-          kind: "insert",
-          side,
-          elementType: d.elementType,
-          slot: slotOn(side, x, -1),
-        },
-      );
-    } else {
-      show(
-        centerDraft(x, centerSource(d)) ?? {
-          kind: "place",
-          side: d.side,
-          from: d.index,
-          slot: slotOn(d.side, x, d.index),
-        },
-      );
-    }
+    show(centerDraft(x, centerSource(d)) ?? sideDraft(d, x));
   };
 
   const onDrop = (ev: DragEvent<SVGSVGElement>): void => {
     ev.preventDefault();
     const d = draft;
-    drag.current = undefined;
+    drag.end();
     setDraft(undefined);
-    if (d === undefined) return;
-    if (d.kind === "center") {
-      dispatch({ type: "center", source: d.source });
-    } else if (d.kind === "insert") {
-      dispatch({ type: "insert", side: d.side, elementType: d.elementType, index: d.slot });
-    } else {
-      dispatch({ type: "place", side: d.side, from: d.from, slot: d.slot });
-    }
+    if (d !== undefined) dispatch(draftAction(d));
   };
 
   const onDragLeave = (ev: DragEvent<SVGSVGElement>): void => {
-    if (leftElement(ev) && pointer.current === undefined) setDraft(undefined);
+    if (leftTarget(ev) && pointer.current === undefined) setDraft(undefined);
   };
 
   const selection = drawn.find((x) => x.editable && x.e.id === shownSelected);
   const box =
     selection === undefined ? undefined : screenBox(frame, selection.span, SCREEN_LAYOUT.boxPad);
-  const grip = useMemo(() => {
-    if (selection === undefined || draft !== undefined) return undefined;
-    return {
-      selection,
-      down: growsDown(left, right, selection.side, selection.k, committed),
-    };
-  }, [left, right, selection, draft, committed]);
+  const down = useMemo(
+    () =>
+      selection === undefined || draft !== undefined
+        ? undefined
+        : growsDown(left, right, selection.side, selection.k, committed),
+    [left, right, selection, draft, committed],
+  );
 
   return (
     <section className="panel drawing" aria-label="Profile">
@@ -433,20 +406,20 @@ export function ProfileDrawing({
               height={box.y1 - box.y0}
             />
           )}
-          {grip !== undefined && box !== undefined && (
+          {selection !== undefined && box !== undefined && down !== undefined && (
             <Handles
-              e={grip.selection.e}
-              down={grip.down}
+              e={selection.e}
+              down={down}
               box={box}
               onStart={(handle, ev) => {
                 if (ev.button !== 0) return;
                 pointer.current = {
                   kind: "handle",
-                  side: grip.selection.side,
-                  k: grip.selection.k,
+                  side: selection.side,
+                  k: selection.k,
                   x0: ev.clientX,
                   y0: ev.clientY,
-                  start: startOf(grip.selection.e),
+                  start: startOf(selection.e),
                   handle,
                 };
                 dispatch({ type: "checkpoint" });

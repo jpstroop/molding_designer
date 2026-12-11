@@ -1,32 +1,22 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { RefObject } from "react";
 import { useState } from "react";
-import type { Analysis } from "../../core/analysis";
-import type { ProfileElement } from "../../core/element";
-import type { RightSide } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
 import { toCenter } from "../../core/sides";
-import type { DragSource } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import type { ProfileSides } from "../state/profileDescription";
+import { describeProfile } from "../state/profileDescription";
 import { CenterCard } from "./CenterCard";
 import { RightSidePanel } from "./RightSidePanel";
 import { SideList } from "./SideList";
 
 function CenterSection({
-  left,
-  right,
+  profile,
   selected,
-  dispatch,
-  drag,
 }: {
-  left: ReadonlyArray<ProfileElement>;
-  right: RightSide;
-  selected: number | undefined;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
+  readonly profile: ProfileSides;
+  readonly selected: number | undefined;
 }): JSX.Element {
+  const { left, right } = profile;
   return (
     <section className="center-side" aria-labelledby="center-heading">
       <h2 className="heading" id="center-heading">
@@ -35,8 +25,6 @@ function CenterSection({
       <CenterCard
         c={right.center}
         selected={selected === CENTER_ID}
-        dispatch={dispatch}
-        drag={drag}
         accepts={(source) => toCenter(left, right, source) !== undefined}
       />
     </section>
@@ -45,25 +33,17 @@ function CenterSection({
 
 /**
  * One card per element, innermost first: the left side, then for a two-sided profile the center
- * element and the right side. `rightAnalysis` is of the right side's own elements.
+ * element and the right side.
  */
 export function SequencePanel({
-  left,
-  analysis,
-  right,
-  rightAnalysis,
+  profile,
   selected,
-  dispatch,
-  drag,
 }: {
-  left: ReadonlyArray<ProfileElement>;
-  analysis: Analysis;
-  right: RightSide;
-  rightAnalysis: Analysis;
-  selected: number | undefined;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
+  readonly profile: ProfileSides;
+  readonly selected: number | undefined;
 }): JSX.Element {
+  const { left, right } = profile;
+  const { analysis, rightAnalysis } = describeProfile(profile);
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set());
   const all = [...left, ...right.elements];
   const twoSided = isTwoSided(right);
@@ -101,27 +81,19 @@ export function SequencePanel({
         selected={selected}
         collapsed={collapsed}
         onToggle={toggle}
-        dispatch={dispatch}
-        drag={drag}
       />
       {twoSided && (
-        <CenterSection
-          left={left}
-          right={right}
-          selected={selected}
-          dispatch={dispatch}
-          drag={drag}
-        />
+        <>
+          <CenterSection profile={profile} selected={selected} />
+          <RightSidePanel
+            right={right}
+            analysis={rightAnalysis}
+            selected={selected}
+            collapsed={collapsed}
+            onToggle={toggle}
+          />
+        </>
       )}
-      <RightSidePanel
-        right={right}
-        analysis={rightAnalysis}
-        selected={selected}
-        collapsed={collapsed}
-        onToggle={toggle}
-        dispatch={dispatch}
-        drag={drag}
-      />
     </section>
   );
 }

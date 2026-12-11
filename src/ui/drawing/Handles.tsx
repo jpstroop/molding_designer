@@ -68,10 +68,10 @@ export function Handles({
   box,
   onStart,
 }: {
-  e: ProfileElement;
-  down: boolean | undefined;
-  box: PixelBox;
-  onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
+  readonly e: ProfileElement;
+  readonly down: boolean | undefined;
+  readonly box: PixelBox;
+  readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {
   const xs: Readonly<Record<HandleGrip["sx"], number>> = { 0: (box.x0 + box.x1) / 2, 1: box.x1 };
   const ys: Readonly<Record<HandleGrip["sy"], number>> = {

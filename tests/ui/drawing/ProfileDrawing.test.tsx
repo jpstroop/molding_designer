@@ -1,14 +1,12 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { Mock } from "vitest";
-import { vi } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
-import type { DragSource } from "../../../src/ui/drag/dragSource";
+import type { DragChannel } from "../../../src/ui/drag/dragChannel";
 import { ProfileDrawing } from "../../../src/ui/drawing/ProfileDrawing";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { RightSide } from "../../../src/core/sides";
@@ -22,6 +20,7 @@ import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 import { required } from "../../support/queries";
+import { renderInDesigner } from "../../support/designer";
 
 const PPI = 100;
 const FRAME = viewport({ width: 0, depth: 0, endY: 0, rise: 0 }, PPI).frame;
@@ -36,35 +35,34 @@ interface Options {
   readonly right?: RightSide;
 }
 
-type Props = Parameters<typeof ProfileDrawing>[0] & {
-  readonly dispatch: Mock<(action: DesignerAction) => void>;
-  readonly drag: { current: DragSource | undefined };
-};
+type Props = Parameters<typeof ProfileDrawing>[0];
 
 function props(o: Options = {}): Props {
   return {
     profile: { left: o.left ?? START, right: o.right ?? ONE_SIDED },
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: PPI,
-    dispatch: vi.fn<(action: DesignerAction) => void>(),
-    drag: { current: undefined },
     actions: null,
     summary: null,
   };
 }
 
 function setup(o: Options = {}): Props & {
+  dispatch: Mock<(action: DesignerAction) => void>;
+  drag: DragChannel;
   svg: SVGSVGElement;
   hits: () => ReadonlyArray<SVGElement>;
   hit: (index: number) => SVGElement;
   rerender: (next: Props) => void;
 } {
   const p = props(o);
-  const { rerender } = render(<ProfileDrawing {...p} />);
+  const { dispatch, drag, rerender } = renderInDesigner(<ProfileDrawing {...p} />);
   const svg = required(screen.getByRole("img", { name: /^Molding profile: / }), SVGSVGElement);
   const hits = (): ReadonlyArray<SVGElement> => queryEvery(svg, "path.hit", SVGElement);
   return {
     ...p,
+    dispatch,
+    drag,
     svg,
     hits,
     hit: (index) => nth(hits(), index),
@@ -212,7 +210,7 @@ describe("ProfileDrawing moving along the profile", () => {
 describe("ProfileDrawing drops", () => {
   it("shows a palette element in place while dragged over, and inserts it on drop", () => {
     const { dispatch, drag, svg } = setup();
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(svg, { clientX: px(2), clientY: 100 });
     fireEvent.dragOver(svg, { clientX: px(2) + 3, clientY: 100 });
     expect(labels(svg)).toEqual(["1 B", "2 F", "3 R", "4 F"]);
@@ -224,15 +222,15 @@ describe("ProfileDrawing drops", () => {
       elementType: "bead",
       index: 0,
     });
-    expect(drag.current).toBeUndefined();
+    expect(drag.current()).toBeUndefined();
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
   });
 
   it("shows a dragged card in place and places it on drop", () => {
     const { dispatch, drag, svg } = setup();
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(svg, { clientX: px(-0.2), clientY: 100 });
-    drag.current = { kind: "sequence", side: "left", index: 0 };
+    drag.begin({ kind: "sequence", side: "left", index: 0 });
     fireEvent.dragOver(svg, { clientX: px(-0.2), clientY: 100 });
     expect(labels(svg)).toEqual(["1 R", "2 F", "3 dF"]);
     fireEvent.drop(svg);
@@ -242,14 +240,14 @@ describe("ProfileDrawing drops", () => {
   it("ignores a drag it didn't start and a drop with nothing over it", () => {
     const { dispatch, drag, svg } = setup();
     fireEvent.dragOver(svg, { clientX: px(1), clientY: 100 });
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.drop(svg);
     expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("keeps the preview while moving inside the drawing and clears it on leaving", () => {
     const { drag, svg } = setup();
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(svg, { clientX: px(2), clientY: 100 });
     fireEvent.dragLeave(svg, { relatedTarget: svg.querySelector("path.wood") });
     expect(labels(svg)).toHaveLength(4);
@@ -378,7 +376,7 @@ describe("ProfileDrawing two-sided", () => {
 
   it("drops a palette element right of the middle onto the right side", () => {
     const { dispatch, drag, svg } = setup({ right: twoSidedRight });
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(svg, { clientX: px(3), clientY: 100 });
     fireEvent.drop(svg);
     expect(dispatch).toHaveBeenCalledWith({
@@ -387,7 +385,7 @@ describe("ProfileDrawing two-sided", () => {
       elementType: "bead",
       index: 3,
     });
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(svg, { clientX: px(0.5), clientY: 100 });
     fireEvent.drop(svg);
     expect(dispatch).toHaveBeenLastCalledWith(
@@ -397,7 +395,7 @@ describe("ProfileDrawing two-sided", () => {
 
   it("shows a right-side drop before it happens", () => {
     const { drag, svg } = setup({ right: twoSidedRight });
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(svg, { clientX: px(3), clientY: 100 });
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F", "4 B", "℄ F"]);
   });
@@ -486,7 +484,7 @@ describe("ProfileDrawing two-sided", () => {
 
   it("drops a palette element or a card on the center line or the center element", () => {
     const { dispatch, drag, svg } = setup({ right: mirrored });
-    drag.current = { kind: "palette", elementType: "gothicBead" };
+    drag.begin({ kind: "palette", elementType: "gothicBead" });
     fireEvent.dragOver(svg, { clientX: px(1.125), clientY: 100 });
     expect(labels(svg)).not.toContain("℄ G");
     expect(svg.querySelectorAll("rect.center-target")).toHaveLength(1);
@@ -495,7 +493,7 @@ describe("ProfileDrawing two-sided", () => {
       type: "center",
       source: { kind: "new", type: "gothicBead" },
     });
-    drag.current = { kind: "sequence", side: "left", index: 2 };
+    drag.begin({ kind: "sequence", side: "left", index: 2 });
     fireEvent.dragOver(svg, { clientX: px(1.13), clientY: 100 });
     fireEvent.drop(svg);
     expect(dispatch).toHaveBeenLastCalledWith({
@@ -506,7 +504,7 @@ describe("ProfileDrawing two-sided", () => {
 
   it("drops a palette element on the center element to replace it", () => {
     const t = setup({ right: twoSidedRight });
-    t.drag.current = { kind: "palette", elementType: "bead" };
+    t.drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(t.svg, { clientX: px(1.4), clientY: 100 });
     fireEvent.drop(t.svg);
     expect(t.dispatch).toHaveBeenLastCalledWith({

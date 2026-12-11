@@ -4,7 +4,9 @@ import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/document";
+import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
+import { patchCenter } from "../../../src/core/sides";
 import { SAMPLE } from "../../../src/ui/state/sample";
 import { UNCODED_NAME } from "../../../src/ui/state/profileDescription";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
@@ -42,6 +44,25 @@ describe("describeProfile", () => {
     const mirrored = describeProfile({ left: COVE.left, right: { ...ONE_SIDED, mirror: true } });
     expect(mirrored.document.right?.mirror).toBe(true);
     expect(mirrored.defaultName).toBe(mirrored.title.codes.withSteps);
+  });
+
+  it("names the center element of a two-sided profile on its own", () => {
+    const bead = patchCenter(NO_CENTER, { type: "bead" });
+    const two = describeProfile({
+      left: COVE.left,
+      right: { ...ONE_SIDED, mirror: true, center: bead },
+    });
+    expect(two.centerNaming?.code).toBe("B");
+    expect(two.centerNaming?.labels).toEqual(["BEAD"]);
+  });
+
+  it("has no center naming without a center element or a second side", () => {
+    const back = describeProfile({ left: COVE.left, right: { ...ONE_SIDED, mirror: true } });
+    expect(back.centerNaming).toBeUndefined();
+    const bead = patchCenter(NO_CENTER, { type: "bead" });
+    expect(
+      describeProfile({ left: COVE.left, right: { ...ONE_SIDED, center: bead } }).centerNaming,
+    ).toBeUndefined();
   });
 });
 
