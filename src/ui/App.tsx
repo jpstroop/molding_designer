@@ -35,11 +35,11 @@ import { saveTheme } from "./theme/theme";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
-import { historyKey } from "./state/historyKeys";
-import { typingIn } from "./state/typingIn";
+import { historyKey } from "./events/historyKeys";
+import { typingIn } from "./events/typingIn";
 import type { ProfileSides } from "./state/profileDescription";
 import { describeProfile } from "./state/profileDescription";
-import { keepsSelection } from "./state/keepsSelection";
+import { keepsSelection } from "./events/keepsSelection";
 
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are
