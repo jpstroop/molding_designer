@@ -27,10 +27,6 @@ describe("elementSpans", () => {
     expect(inner?.lo).toBeCloseTo(0.5);
     expect(inner?.mid).toBeCloseTo(0.625);
   });
-
-  it("puts an element with no primitives at the origin", () => {
-    expect(elementSpans({ segments: [[]] })).toEqual([{ lo: 0, hi: 0, mid: 0, top: 0, bottom: 0 }]);
-  });
 });
 
 describe("slotAt", () => {

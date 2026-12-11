@@ -1,8 +1,8 @@
 import { CONFIG } from "../../core/config";
 import type { Profile } from "../../core/geometry/build";
 import type { Point } from "../../core/geometry/primitives";
-import type { Primitive } from "../../core/geometry/primitives";
 import { endPoint } from "../../core/geometry/primitives";
+import { lastOf } from "../../core/geometry/primitives";
 import { startPoint } from "../../core/geometry/primitives";
 
 /**
@@ -17,8 +17,8 @@ export function elementEnds(profile: Profile): ReadonlyArray<Point> {
     if (!out.some((q) => near(p, q))) out.push(p);
   };
   for (const seg of profile.segments) {
-    add(startPoint(seg[0] as Primitive));
-    add(endPoint(seg[seg.length - 1] as Primitive));
+    add(startPoint(seg[0]));
+    add(endPoint(lastOf(seg)));
   }
   return out;
 }

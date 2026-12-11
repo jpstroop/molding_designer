@@ -8,6 +8,9 @@ import type { Primitive } from "./primitives";
 import { bounds } from "./primitives";
 import { startInfo } from "./primitives";
 import { endInfo } from "./primitives";
+import { lastOf } from "./primitives";
+import { mapRun } from "./primitives";
+import type { Run } from "./primitives";
 import { endPoint } from "./primitives";
 import { line } from "./primitives";
 import { translate } from "./primitives";
@@ -31,7 +34,7 @@ export interface ElementEnds {
 /** A built profile: x inward from the board edge and y up, in inches. */
 export interface Profile {
   /** Each element's primitives, indexed like the elements (innermost first). */
-  readonly segments: ReadonlyArray<ReadonlyArray<Primitive>>;
+  readonly segments: ReadonlyArray<Run>;
   /** The whole outline from the board edge inward, walls included. */
   readonly path: ReadonlyArray<Primitive>;
   /** Where the outline leaves the board edge. */
@@ -75,22 +78,21 @@ export function buildProfile(
   { open = false }: BuildOptions = {},
 ): Profile {
   const n = elements.length;
-  const segments: Array<ReadonlyArray<Primitive>> = new Array<ReadonlyArray<Primitive>>(n);
+  const segments: Array<Run> = new Array<Run>(n);
   const ends: Array<ElementEnds> = new Array<ElementEnds>(n);
   const path: Array<Primitive> = [];
   const walls: Array<Wall> = [];
   let x = 0;
   let y = 0;
   let prev: Primitive | undefined;
-  for (let k = n - 1; k >= 0; k--) {
-    const e = elements[k] as ProfileElement;
+  for (const [i, e] of [...elements].reverse().entries()) {
+    const k = n - 1 - i;
     const local = elementShape(e, prev);
-    const first = local[0] as Primitive;
-    const last = local[local.length - 1] as Primitive;
-    const abs = local.map((p) => translate(p, x, y));
+    const last = lastOf(local);
+    const abs = mapRun(local, (p) => translate(p, x, y));
     segments[k] = abs;
     path.push(...abs);
-    ends[k] = { start: startInfo(first), end: endInfo(last) };
+    ends[k] = { start: startInfo(local[0]), end: endInfo(last) };
     const [lx, ly] = endPoint(last);
     prev = translate(last, -lx, -ly);
     x += lx;
@@ -113,7 +115,7 @@ export function buildProfile(
   const sx = Math.max(-box.minX, 0);
   const sy = 0 - box.minY;
   return {
-    segments: segments.map((s) => s.map((p) => translate(p, sx, sy))),
+    segments: segments.map((s) => mapRun(s, (p) => translate(p, sx, sy))),
     path: path.map((p) => translate(p, sx, sy)),
     start: [sx, sy],
     ends,

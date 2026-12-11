@@ -12,6 +12,7 @@ import { line } from "./primitives";
 import { reflectX } from "./primitives";
 import { reversed } from "./primitives";
 import { translate } from "./primitives";
+import { mapRun } from "./primitives";
 
 /**
  * A board with its profile on the left edge and, for a two-sided profile, a second profile on the
@@ -80,7 +81,7 @@ export function buildBoard(
   const start: Point = [axis - r.start[0], r.start[1] + dy];
   const placed: Profile = {
     ...r,
-    segments: r.segments.map((s) => s.map((p) => place(p, axis, dy))),
+    segments: r.segments.map((s) => mapRun(s, (p) => place(p, axis, dy))),
     path: r.path.map((p) => place(p, axis, dy)),
     start,
     walls: r.walls.map((w) => placeWall(w, axis, dy)),

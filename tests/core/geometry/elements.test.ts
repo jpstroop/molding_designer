@@ -17,16 +17,19 @@ import { endInfo } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 import { translate } from "../../../src/core/geometry/primitives";
+import { lastOf } from "../../../src/core/geometry/primitives";
+import type { Run } from "../../../src/core/geometry/primitives";
+import { nth } from "../../support/queries";
 
 const PI = Math.PI;
 const GRID = [0.0625, 0.1875, 0.375, 0.75];
 
-function first(prims: ReadonlyArray<Primitive>): Primitive {
-  return prims[0] as Primitive;
+function first(prims: Run): Primitive {
+  return prims[0];
 }
 
-function last(prims: ReadonlyArray<Primitive>): Primitive {
-  return prims[prims.length - 1] as Primitive;
+function last(prims: Run): Primitive {
+  return lastOf(prims);
 }
 
 function every(): ReadonlyArray<ProfileElement> {
@@ -41,7 +44,7 @@ function every(): ReadonlyArray<ProfileElement> {
   return out;
 }
 
-function shape(type: ElementType, extra: Partial<ProfileElement> = {}): ReadonlyArray<Primitive> {
+function shape(type: ElementType, extra: Partial<ProfileElement> = {}): Run {
   return elementShape({ ...createElement({ type }, 1), ...extra }, undefined);
 }
 
@@ -54,8 +57,8 @@ describe("geometry invariants", () => {
       expect(startPoint(first(prims))[0]).toBeCloseTo(0, 9);
       expect(startPoint(first(prims))[1]).toBeCloseTo(0, 9);
       for (let i = 1; i < prims.length; i++) {
-        const a = endPoint(prims[i - 1] as Primitive);
-        const b = startPoint(prims[i] as Primitive);
+        const a = endPoint(nth(prims, i - 1));
+        const b = startPoint(nth(prims, i));
         expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1e-9);
       }
     }
@@ -82,7 +85,7 @@ describe("geometry invariants", () => {
 });
 
 describe("element tangents", () => {
-  const ends = (prims: ReadonlyArray<Primitive>): readonly [number, number] => [
+  const ends = (prims: Run): readonly [number, number] => [
     startInfo(first(prims)).phi,
     endInfo(last(prims)).phi,
   ];
@@ -160,8 +163,8 @@ describe("astragal", () => {
     expect(soft).toHaveLength(5);
     expect(endPoint(last(soft))[0]).toBeCloseTo(0.375);
     for (let i = 1; i < soft.length; i++) {
-      const a = endPoint(soft[i - 1] as Primitive);
-      const b = startPoint(soft[i] as Primitive);
+      const a = endPoint(nth(soft, i - 1));
+      const b = startPoint(nth(soft, i));
       expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1e-9);
     }
     expect(shape("astragal", { w: 0.25, h: 0.0625, mod: "soft", innerFillet: false })).toHaveLength(

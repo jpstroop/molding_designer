@@ -15,6 +15,7 @@ import { pathData } from "../../../src/core/geometry/svgPath";
 import { polylineData } from "../../../src/core/geometry/svgPath";
 import { runData } from "../../../src/core/geometry/svgPath";
 import { toScreen } from "../../../src/core/geometry/svgPath";
+import { nth } from "../../support/queries";
 
 const F: Frame = { scale: 100, ox: 10, oy: 200 };
 
@@ -25,19 +26,15 @@ function round(p: readonly [number, number]): readonly [number, number] {
 /** Where SVG draws the middle of each arc command in `d` (no rotation, small arcs only). */
 function svgMidpoints(d: string): ReadonlyArray<readonly [number, number]> {
   const nums = d.slice(1).split(/[ A]+/).map(Number);
-  let x1 = nums[0] as number;
-  let y1 = nums[1] as number;
+  let x1 = nth(nums, 0);
+  let y1 = nth(nums, 1);
   const out: Array<readonly [number, number]> = [];
   for (let i = 2; i + 6 < nums.length + 1; i += 7) {
-    const [rx, ry, , , sweep, x2, y2] = nums.slice(i, i + 7) as [
-      number,
-      number,
-      number,
-      number,
-      number,
-      number,
-      number,
-    ];
+    const rx = nth(nums, i);
+    const ry = nth(nums, i + 1);
+    const sweep = nth(nums, i + 4);
+    const x2 = nth(nums, i + 5);
+    const y2 = nth(nums, i + 6);
     const dx = (x1 - x2) / 2;
     const dy = (y1 - y2) / 2;
     const k =

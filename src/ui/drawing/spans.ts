@@ -13,7 +13,7 @@ export interface Span {
 /** Each element's span, indexed like the elements. */
 export function elementSpans(profile: Pick<Profile, "segments">): ReadonlyArray<Span> {
   return profile.segments.map((prims) => {
-    const b = bounds(prims, prims.length === 0 ? [[0, 0]] : []);
+    const b = bounds(prims);
     return { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY };
   });
 }
