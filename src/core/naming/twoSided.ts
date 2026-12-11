@@ -72,9 +72,9 @@ function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<Profile
   );
 }
 
-function top(b: BoardLayout): number {
-  const sides = [...b.left.path, ...(b.right as Profile).path];
-  return bounds(sides, sides.length === 0 ? [[0, b.endY]] : []).maxY;
+function boardTop(board: BoardLayout): number {
+  const sides = [...board.left.path, ...(board.right as Profile).path];
+  return bounds(sides, sides.length === 0 ? [[0, board.endY]] : []).maxY;
 }
 
 /**
@@ -186,7 +186,7 @@ export function nameTwoSided(
   const symmetrical = right.mirror || sameElements(left, other);
   const c = right.center;
   const centered = hasCenter(c);
-  const strip = !centered || bounds(board.center).maxY >= top(board) - CONFIG.tol;
+  const strip = !centered || bounds(board.center).maxY >= boardTop(board) - CONFIG.tol;
   const sideA = named(strip ? left : fromCenter(left), opts);
   const sideB = named(strip ? other : fromCenter(other), opts);
   const rightFirst =

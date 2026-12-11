@@ -142,19 +142,19 @@ export function ProfileDrawing({
   const elementAt = (side: Place, k: number): ProfileElement | undefined =>
     side === "center" ? right.center : (side === "left" ? left : right.elements)[k];
 
-  const pv = useMemo(() => preview(left, right, draft), [left, right, draft]);
-  const leftEls = pv?.left ?? left;
-  const ownEls = pv?.rightElements ?? right.elements;
-  const leftA = useMemo(
+  const draftPreview = useMemo(() => preview(left, right, draft), [left, right, draft]);
+  const leftEls = draftPreview?.left ?? left;
+  const ownEls = draftPreview?.rightElements ?? right.elements;
+  const leftAnalysis = useMemo(
     () => (leftEls === left ? analysis : analyze(leftEls, DEFAULT_NAMING_OPTIONS)),
     [leftEls, left, analysis],
   );
-  const ownA = useMemo(
+  const ownAnalysis = useMemo(
     () => (ownEls === right.elements ? rightAnalysis : analyze(ownEls, DEFAULT_NAMING_OPTIONS)),
     [ownEls, right, rightAnalysis],
   );
   const rightEls = right.mirror ? leftEls : ownEls;
-  const rightA = right.mirror ? leftA : ownEls.length > 0 ? ownA : undefined;
+  const rightA = right.mirror ? leftAnalysis : ownEls.length > 0 ? ownAnalysis : undefined;
   const board = useMemo(
     () =>
       buildBoard(
@@ -164,11 +164,11 @@ export function ProfileDrawing({
       ),
     [leftEls, ownEls, right.mirror, right.center],
   );
-  const shownSelected = pv?.selected ?? selected;
+  const shownSelected = draftPreview?.selected ?? selected;
 
-  const v = useMemo(() => viewport(board, ppi), [board, ppi]);
-  const g = useMemo(() => grid(v), [v]);
-  const f = v.frame;
+  const view = useMemo(() => viewport(board, ppi), [board, ppi]);
+  const gridMarks = useMemo(() => grid(view), [view]);
+  const frame = view.frame;
 
   const drawn = useMemo((): ReadonlyArray<Drawn> => {
     const sideItems = (
@@ -185,14 +185,14 @@ export function ProfileDrawing({
           e,
           side,
           k,
-          d: runData(f, profile.segments[k] as ReadonlyArray<Primitive>),
+          d: runData(frame, profile.segments[k] as ReadonlyArray<Primitive>),
           span: spans[k] as Span,
           label: code === undefined ? String(k + 1) : `${k + 1} ${code}`,
           editable,
         };
       });
     };
-    const out = [...sideItems("left", leftEls, board.left, leftA, true)];
+    const out = [...sideItems("left", leftEls, board.left, leftAnalysis, true)];
     if (board.right !== undefined && rightA !== undefined) {
       out.push(...sideItems("right", rightEls, board.right, rightA, !right.mirror));
     }
@@ -202,14 +202,14 @@ export function ProfileDrawing({
         e: right.center,
         side: "center",
         k: 0,
-        d: runData(f, board.center),
+        d: runData(frame, board.center),
         span: { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY },
         label: `℄ ${TYPE_INFO[right.center.type].code}`,
         editable: true,
       });
     }
     return out;
-  }, [board, leftEls, leftA, rightEls, rightA, right.mirror, right.center, f]);
+  }, [board, leftEls, leftAnalysis, rightEls, rightA, right.mirror, right.center, frame]);
 
   const ends = useMemo(() => {
     const pts = [...elementEnds(board.left)];
@@ -219,15 +219,15 @@ export function ProfileDrawing({
     if (first !== undefined && last !== undefined) pts.push(startPoint(first), endPoint(last));
     const seen = new Map<string, readonly [number, number]>();
     for (const p of pts) {
-      const s = toScreen(f, p);
+      const s = toScreen(frame, p);
       const digits = SCREEN_LAYOUT.endPrecision;
       seen.set(`${s[0].toFixed(digits)},${s[1].toFixed(digits)}`, s);
     }
     return [...seen];
-  }, [board, f]);
+  }, [board, frame]);
 
   const xAt = (ev: PointerEvent<SVGSVGElement> | DragEvent<SVGSVGElement>): number =>
-    inchesAt(v, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
+    inchesAt(view, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
   const slotOn = (side: Side, x: number, exclude: number): number => {
     const profile = (side === "left" ? committed.left : committed.right) as Profile;
     return slotAt(elementSpans(profile), x, exclude, side === "right");
@@ -287,40 +287,40 @@ export function ProfileDrawing({
   };
 
   const onPointerMove = (ev: PointerEvent<SVGSVGElement>): void => {
-    const pd = pointer.current;
-    if (pd === undefined) return;
-    const dx = ev.clientX - pd.x0;
-    const dy = ev.clientY - pd.y0;
-    const e = elementAt(pd.side, pd.k);
+    const held = pointer.current;
+    if (held === undefined) return;
+    const dx = ev.clientX - held.x0;
+    const dy = ev.clientY - held.y0;
+    const e = elementAt(held.side, held.k);
     if (e === undefined) return;
-    if (pd.kind === "handle") {
-      const r = gripResize(pd.handle, dx, dy, ev.shiftKey || ev.metaKey);
-      const sliders = sizeSliders(e, pd.side === "center");
-      update(pd.side, e, resizePatch(sliders, pd.start, r.axis, r.delta / ppi, r.keepRatio));
+    if (held.kind === "handle") {
+      const r = gripResize(held.handle, dx, dy, ev.shiftKey || ev.metaKey);
+      const sliders = sizeSliders(e, held.side === "center");
+      update(held.side, e, resizePatch(sliders, held.start, r.axis, r.delta / ppi, r.keepRatio));
       return;
     }
-    if (pd.side === "center") return;
-    const gesture = pd.gesture ?? gestureFor(dx, dy);
-    if (gesture !== pd.gesture) pointer.current = { ...pd, gesture };
+    if (held.side === "center") return;
+    const gesture = held.gesture ?? gestureFor(dx, dy);
+    if (gesture !== held.gesture) pointer.current = { ...held, gesture };
     if (gesture === "step") {
-      const spec = stepSpec(pd.k === 0 && committed.right === undefined);
-      update(pd.side, e, stepPatch(spec, pd.start, -dy / ppi));
+      const spec = stepSpec(held.k === 0 && committed.right === undefined);
+      update(held.side, e, stepPatch(spec, held.start, -dy / ppi));
     } else if (gesture === "reorder") {
       const x = xAt(ev);
-      const c = centerDraft(x, { kind: "side", side: pd.side, index: pd.k });
-      const slot = slotOn(pd.side, x, pd.k);
-      pointer.current = { ...pd, gesture, center: c !== undefined, slot };
-      show(c ?? { kind: "place", side: pd.side, from: pd.k, slot });
+      const c = centerDraft(x, { kind: "side", side: held.side, index: held.k });
+      const slot = slotOn(held.side, x, held.k);
+      pointer.current = { ...held, gesture, center: c !== undefined, slot };
+      show(c ?? { kind: "place", side: held.side, from: held.k, slot });
     }
   };
 
   const onPointerUp = (): void => {
-    const pd = pointer.current;
-    if (pd?.kind === "element" && pd.side !== "center" && pd.slot !== undefined) {
+    const held = pointer.current;
+    if (held?.kind === "element" && held.side !== "center" && held.slot !== undefined) {
       dispatch(
-        pd.center
-          ? { type: "center", source: { kind: "side", side: pd.side, index: pd.k } }
-          : { type: "place", side: pd.side, from: pd.k, slot: pd.slot },
+        held.center
+          ? { type: "center", source: { kind: "side", side: held.side, index: held.k } }
+          : { type: "place", side: held.side, from: held.k, slot: held.slot },
       );
     }
     endPointer();
@@ -372,16 +372,21 @@ export function ProfileDrawing({
     if (leftElement(ev) && pointer.current === undefined) setDraft(undefined);
   };
 
-  const sel = drawn.find((x) => x.editable && x.e.id === shownSelected);
+  const selection = drawn.find((x) => x.editable && x.e.id === shownSelected);
   const grip = useMemo(() => {
-    if (sel === undefined || draft !== undefined) return undefined;
+    if (selection === undefined || draft !== undefined) return undefined;
     return {
-      sel,
-      down: growsDown(left, right, sel.side, sel.k, { span: sel.span, endY: board.endY }),
+      sel: selection,
+      down: growsDown(left, right, selection.side, selection.k, {
+        span: selection.span,
+        endY: board.endY,
+      }),
     };
-  }, [left, right, sel, draft, board]);
-  const [bx0, by0] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.lo, sel.span.top]);
-  const [bx1, by1] = sel === undefined ? [0, 0] : toScreen(f, [sel.span.hi, sel.span.bottom]);
+  }, [left, right, selection, draft, board]);
+  const [bx0, by0] =
+    selection === undefined ? [0, 0] : toScreen(frame, [selection.span.lo, selection.span.top]);
+  const [bx1, by1] =
+    selection === undefined ? [0, 0] : toScreen(frame, [selection.span.hi, selection.span.bottom]);
   const box = {
     x0: bx0 - SCREEN_LAYOUT.boxPad,
     y0: by0 - SCREEN_LAYOUT.boxPad,
@@ -404,8 +409,8 @@ export function ProfileDrawing({
       {summary}
       <div className="canvas">
         <svg
-          width={v.width}
-          height={v.height}
+          width={view.width}
+          height={view.height}
           role="img"
           aria-label={`Molding profile: ${name}`}
           onPointerDown={(ev) => {
@@ -420,9 +425,9 @@ export function ProfileDrawing({
           onDragLeave={onDragLeave}
         >
           <Board
-            v={v}
-            lines={g.lines}
-            labels={g.labels}
+            v={view}
+            lines={gridMarks.lines}
+            labels={gridMarks.labels}
             board={board}
             empty={leftEls.length === 0}
             chord={marks}
@@ -430,8 +435,8 @@ export function ProfileDrawing({
           {drawn.map((x) => {
             const press = pressOf(x);
             if (press === undefined) return null;
-            const [hx0, hy0] = toScreen(f, [x.span.lo, x.span.top]);
-            const [hx1, hy1] = toScreen(f, [x.span.hi, x.span.bottom]);
+            const [hx0, hy0] = toScreen(frame, [x.span.lo, x.span.top]);
+            const [hx1, hy1] = toScreen(frame, [x.span.hi, x.span.bottom]);
             return (
               <rect
                 key={`box ${x.side} ${x.e.id}`}
@@ -449,7 +454,7 @@ export function ProfileDrawing({
               key={`${x.side} ${x.editable ? "" : "mirror "}${x.e.id}`}
               d={x.d}
               span={x.span}
-              frame={f}
+              frame={frame}
               label={marks ? x.label : undefined}
               selected={x.editable && x.e.id === shownSelected}
               onPress={pressOf(x)}
@@ -462,13 +467,13 @@ export function ProfileDrawing({
           {draft?.kind === "center" && (
             <rect
               className="center-target"
-              x={toScreen(f, [zoneMid - draft.width / 2, 0])[0]}
+              x={toScreen(frame, [zoneMid - draft.width / 2, 0])[0]}
               y={0}
               width={draft.width * ppi}
-              height={v.height}
+              height={view.height}
             />
           )}
-          {sel !== undefined && (
+          {selection !== undefined && (
             <rect
               className="select-box"
               x={box.x0}

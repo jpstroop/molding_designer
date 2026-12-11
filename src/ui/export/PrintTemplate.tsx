@@ -71,7 +71,7 @@ const CALIBRATION = {
 const P = PRINT_LAYOUT;
 const C = CALIBRATION;
 
-function n(v: number): number {
+function round4(v: number): number {
   return Math.round(v * P.precision) / P.precision;
 }
 
@@ -233,12 +233,12 @@ function ProfileFigure({
   const lowest = board.endY - board.depth;
   const highest = board.endY + board.rise;
   const base = lowest - P.below;
-  const width = n(P.pad.left + xEnd - x0 + P.pad.right);
-  const height = n(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
+  const width = round4(P.pad.left + xEnd - x0 + P.pad.right);
+  const height = round4(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
   const f: Frame = { scale: 1, ox: P.pad.left - x0, oy: P.pad.top + board.rise + board.endY };
-  const X = (x: number): number => n(f.ox + x);
-  const Y = (y: number): number => n(f.oy - y);
-  const M = (x: number): number => (mirrored ? n(width - x) : x);
+  const X = (x: number): number => round4(f.ox + x);
+  const Y = (y: number): number => round4(f.oy - y);
+  const M = (x: number): number => (mirrored ? round4(width - x) : x);
   const wood = [
     polylineData(f, [[x0, base], left.start]),
     pathCommands(f, boardOutline(board) ?? left.path),
@@ -322,8 +322,8 @@ function ProfileFigure({
         <text
           key={`${l.side ? "y" : "x"} ${l.text}`}
           className="t-glab"
-          x={M(n(l.x))}
-          y={n(l.y)}
+          x={M(round4(l.x))}
+          y={round4(l.y)}
           fontSize={P.gridFont}
           textAnchor={!l.side ? "middle" : mirrored ? "start" : "end"}
         >
@@ -332,8 +332,8 @@ function ProfileFigure({
       ))}
       <text
         className="t-origin-label"
-        x={M(n(X(x0) - P.originLabelGap))}
-        y={n(Y(board.endY) - P.originLabelGap)}
+        x={M(round4(X(x0) - P.originLabelGap))}
+        y={round4(Y(board.endY) - P.originLabelGap)}
         fontSize={P.font}
         textAnchor={mirrored ? "start" : "end"}
       >

@@ -13,9 +13,9 @@ export interface QuirkedBead {
   readonly partner: "bead" | "ovolo";
 }
 
-function riseAt(b: Profile, k: number): number {
+function riseAt(profile: Profile, k: number): number {
   let rise = 0;
-  for (const w of b.walls) if (w.k === k && !w.face && w.y2 > w.y1) rise += w.y2 - w.y1;
+  for (const w of profile.walls) if (w.k === k && !w.face && w.y2 > w.y1) rise += w.y2 - w.y1;
   return rise;
 }
 
@@ -26,26 +26,26 @@ function riseAt(b: Profile, k: number): number {
 export function quirkedBead(
   k: number,
   els: ReadonlyArray<ProfileElement>,
-  b: Profile,
+  profile: Profile,
 ): QuirkedBead | undefined {
   const e = els[k] as ProfileElement;
   if (e.type !== "bead") return undefined;
-  const phi = (b.ends[k] as Profile["ends"][number]).end.phi;
+  const phi = (profile.ends[k] as Profile["ends"][number]).end.phi;
   const slope = toDegrees(Math.atan2(Math.abs(Math.sin(phi)), Math.abs(Math.cos(phi))));
   if (slope < CONFIG.quirkSlopeDeg - CONFIG.eps) return undefined;
   const inner = els[k - 1];
   // INTERPRETATION: an arc is quirked only where it starts below the surface, at a drop from the
   // next element inward or from a dropped fillet narrow enough to be a quirk's bottom, not at the
   // wall up to the board face (Whelan pp. 396–97).
-  const fromDrop = riseAt(b, k) > CONFIG.eps;
+  const fromDrop = riseAt(profile, k) > CONFIG.eps;
   const fromNarrowFillet =
     !fromDrop &&
     inner !== undefined &&
     inner.type === "fillet" &&
     inner.cite &&
     Math.abs(e.step) < CONFIG.eps &&
-    riseAt(b, k - 1) > CONFIG.eps &&
-    inner.w <= riseAt(b, k - 1) / 2 + CONFIG.eps;
+    riseAt(profile, k - 1) > CONFIG.eps &&
+    inner.w <= riseAt(profile, k - 1) / 2 + CONFIG.eps;
   if (!fromDrop && !fromNarrowFillet) return undefined;
   return {
     via: fromDrop ? "drop" : "fillet",

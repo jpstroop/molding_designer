@@ -122,11 +122,11 @@ function stepsShown(
   inputs: ReadonlyArray<ProfileElementInput>,
 ): ReadonlyArray<ProfileElementInput> {
   const els = createElements(inputs);
-  const b = buildProfile(els);
+  const profile = buildProfile(els);
   const lowered = new Set<number>();
   els.forEach(({ step }, k) => {
-    const outer = b.ends[k];
-    const inner = b.ends[k - 1];
+    const outer = profile.ends[k];
+    const inner = profile.ends[k - 1];
     if (step === 0 || outer === undefined || inner === undefined) return;
     const ends = [
       [k, outer.end],
@@ -146,9 +146,9 @@ function stepsShown(
  */
 function separator(inner: ProfileElementInput, outer: ProfileElementInput): Separator {
   const els = createElements([inner, outer]);
-  const b = buildProfile(els);
-  if (!joinsSmoothly(els, b, 1)) return undefined;
-  const outerEnds = b.ends[1];
+  const profile = buildProfile(els);
+  if (!joinsSmoothly(els, profile, 1)) return undefined;
+  const outerEnds = profile.ends[1];
   return outerEnds !== undefined && endsLevel(outerEnds.end) ? "step" : "fillet";
 }
 

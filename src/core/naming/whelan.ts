@@ -145,11 +145,11 @@ export function runsOnFromStep(phi: number, step: number): boolean {
 function stepModifier(
   k: number,
   els: ReadonlyArray<ProfileElement>,
-  b: Profile,
+  profile: Profile,
 ): "" | "raised" | "dropped" {
   const st = (els[k] as ProfileElement).step;
-  const edgeEnd = (b.ends[k] as Profile["ends"][number]).end;
-  const innerStart = (b.ends[k - 1] as Profile["ends"][number]).start;
+  const edgeEnd = (profile.ends[k] as Profile["ends"][number]).end;
+  const innerStart = (profile.ends[k - 1] as Profile["ends"][number]).start;
   // INTERPRETATION: a step that runs straight on from a vertical end isn't named; the modifiers
   // are optional (Whelan p. 395).
   if (runsOnFromStep(edgeEnd.phi, st) || runsOnFromStep(innerStart.phi, st)) return "";
@@ -170,11 +170,15 @@ function stepModifier(
  * True when element k (k ≥ 1) and the element inward of it join smoothly, with no quirk, step,
  * point or corner between them: Whelan hyphenates their names (p. 400).
  */
-export function joinsSmoothly(els: ReadonlyArray<ProfileElement>, b: Profile, k: number): boolean {
+export function joinsSmoothly(
+  els: ReadonlyArray<ProfileElement>,
+  profile: Profile,
+  k: number,
+): boolean {
   const outer = els[k] as ProfileElement;
   const inner = els[k - 1] as ProfileElement;
-  const outerEnd = (b.ends[k] as Profile["ends"][number]).end;
-  const innerStart = (b.ends[k - 1] as Profile["ends"][number]).start;
+  const outerEnd = (profile.ends[k] as Profile["ends"][number]).end;
+  const innerStart = (profile.ends[k - 1] as Profile["ends"][number]).start;
   return (
     outer.type !== "quirk" &&
     inner.type !== "quirk" &&
@@ -191,13 +195,13 @@ export function endsLevel(end: Profile["ends"][number]["end"]): boolean {
 }
 
 // Whelan p. 400: a fillet between two curved ends that would join smoothly is understood.
-function isImpliedFillet(k: number, els: ReadonlyArray<ProfileElement>, b: Profile): boolean {
+function isImpliedFillet(k: number, els: ReadonlyArray<ProfileElement>, profile: Profile): boolean {
   const e = els[k] as ProfileElement;
   const outer = els[k + 1];
   if (e.type !== "fillet" || k === 0 || outer === undefined) return false;
   if (!isZero(e.step) || !isZero(outer.step)) return false;
-  const tb = (b.ends[k + 1] as Profile["ends"][number]).end;
-  const ta = (b.ends[k - 1] as Profile["ends"][number]).start;
+  const tb = (profile.ends[k + 1] as Profile["ends"][number]).end;
+  const ta = (profile.ends[k - 1] as Profile["ends"][number]).start;
   return (
     tb.curved &&
     ta.curved &&
@@ -209,7 +213,7 @@ function isImpliedFillet(k: number, els: ReadonlyArray<ProfileElement>, b: Profi
 /** Names and codes a profile by Whelan's systematic naming (appendix 2, pp. 393–405). */
 export function nameProfile(
   els: ReadonlyArray<ProfileElement>,
-  b: Profile,
+  profile: Profile,
   opts: NamingOptions,
 ): NamingResult {
   const n = els.length;
@@ -225,11 +229,11 @@ export function nameProfile(
       implied: [],
     };
   }
-  const sizes = b.segments.map(boundsDiagonal);
-  const implied = els.map((_, k) => isImpliedFillet(k, els, b));
+  const sizes = profile.segments.map(boundsDiagonal);
+  const implied = els.map((_, k) => isImpliedFillet(k, els, profile));
   // Whelan p. 396: a quirk wider at the bottom than half its rise is coded as a fillet.
   const asFillet = els.map((e) => e.type === "quirk" && e.w > e.h / 2 + CONFIG.eps);
-  const raisedInner: ReadonlyArray<NamingNote> = b.raisedInner
+  const raisedInner: ReadonlyArray<NamingNote> = profile.raisedInner
     ? [
         {
           level: "warn",
@@ -240,12 +244,12 @@ export function nameProfile(
   const notes = els.map((e, k) =>
     k === 0 ? [...elementNotes(e), ...raisedInner] : elementNotes(e),
   );
-  const quirked = els.map((_, k) => quirkedBead(k, els, b));
+  const quirked = els.map((_, k) => quirkedBead(k, els, profile));
   // Whelan p. 397: the drop beside a quirked bead, or below its quirk's bottom, is the quirk.
   const inQuirk = (k: number): boolean =>
     quirked[k]?.via === "drop" || quirked[k + 1]?.via === "fillet";
   const stepMod = els.map((e, k): "" | "raised" | "dropped" =>
-    k === 0 || isZero(e.step) || !opts.stepMods || inQuirk(k) ? "" : stepModifier(k, els, b),
+    k === 0 || isZero(e.step) || !opts.stepMods || inQuirk(k) ? "" : stepModifier(k, els, profile),
   );
 
   const mods = (k: number): ReadonlyArray<NameModifier> => {
@@ -315,7 +319,7 @@ export function nameProfile(
     }
     // Whelan p. 400: a smooth ovolo and cove make an ogee; a smooth cove and ovolo, a reverse ogee.
     const whole =
-      ej !== undefined && cited(j) && joinsSmoothly(els, b, j)
+      ej !== undefined && cited(j) && joinsSmoothly(els, profile, j)
         ? SMOOTH_PAIRS[`${e.type} ${ej.type}`]
         : undefined;
     if (whole !== undefined) {
@@ -326,7 +330,7 @@ export function nameProfile(
         keys: [t.name],
         first: i,
         last: j,
-        size: boundsDiagonal(b.segments.slice(i, j + 1).flat()),
+        size: boundsDiagonal(profile.segments.slice(i, j + 1).flat()),
       });
       i = j + 1;
       continue;
@@ -366,7 +370,7 @@ export function nameProfile(
   items.forEach((it, idx) => {
     const pv = items[idx - 1];
     if (pv !== undefined) {
-      if (it.first === pv.last + 1 && joinsSmoothly(els, b, it.first)) {
+      if (it.first === pv.last + 1 && joinsSmoothly(els, profile, it.first)) {
         // Whelan p. 400: smoothly joined curves are hyphenated, in the code too (pp. 226–28).
         name += "-";
         code += "-";
