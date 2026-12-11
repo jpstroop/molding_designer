@@ -18,6 +18,7 @@ import { MODIFIER_INFO } from "../../core/modifier";
 import { sliderText } from "../params/sliderValue";
 import { sliderValue } from "../params/sliderValue";
 import { storedValue } from "../params/sliderValue";
+import { classNames } from "../style/classNames";
 
 /**
  * The element on the center line of a two-sided profile: its type, one of the
@@ -50,7 +51,7 @@ export function CenterCard({
   const soft = TYPE_INFO[c.type].modifiers.includes("soft");
   return (
     <article
-      className={`card center${selected ? " selected" : ""}${over ? " over" : ""}`}
+      className={classNames("card center", selected && "selected", over && "over")}
       aria-label={`Center ${TYPE_INFO[c.type].label}`}
       aria-current={selected ? "true" : undefined}
       onClick={() => {

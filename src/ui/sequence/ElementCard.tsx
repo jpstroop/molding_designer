@@ -18,6 +18,7 @@ import { storedValue } from "../params/sliderValue";
 import { leftElement } from "../drag/dragSource";
 import { GripIcon } from "../icons/GripIcon";
 import { plural } from "../text/plural";
+import { classNames } from "../style/classNames";
 
 type NoteLevel = NamingNote["level"];
 
@@ -119,10 +120,6 @@ export function ElementCard({
   };
   const { modifiers: mods, citable } = TYPE_INFO[e.type];
   const faceBound = k === 0 && !twoSided;
-  const classes = ["card"];
-  if (selected) classes.push("selected");
-  if (dragState.over) classes.push("over");
-  if (dragState.dragging) classes.push("dragging");
   const num = String(k + 1).padStart(2, "0");
   const [quietOpen, setQuietOpen] = useState(false);
   const loud = notes.filter((n) => n.level === "warn" || n.fix !== undefined);
@@ -133,7 +130,12 @@ export function ElementCard({
 
   return (
     <article
-      className={classes.join(" ")}
+      className={classNames(
+        "card",
+        selected && "selected",
+        dragState.over && "over",
+        dragState.dragging && "dragging",
+      )}
       aria-label={`${num} ${label} ${code}`}
       aria-current={selected ? "true" : undefined}
       onClick={() => {
@@ -202,7 +204,7 @@ export function ElementCard({
         {quiet.length > 0 && (
           <button
             type="button"
-            className={quietOpen ? "note-icon on" : "note-icon"}
+            className={classNames("note-icon", quietOpen && "on")}
             aria-expanded={quietOpen}
             aria-label={`${quietOpen ? "Hide" : "Show"} ${plural(quiet.length, "naming note")}`}
             title={quiet.map((n) => n.text).join("\n\n")}

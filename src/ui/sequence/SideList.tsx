@@ -8,6 +8,7 @@ import type { Side } from "../../core/sides";
 import type { DragSource } from "../drag/dragSource";
 import type { DesignerAction } from "../state/designer";
 import { ElementCard } from "./ElementCard";
+import { classNames } from "../style/classNames";
 
 type Over = number | "end" | undefined;
 
@@ -97,7 +98,7 @@ export function SideList({
         />
       ))}
       <div
-        className={over === "end" ? "drop-end over" : "drop-end"}
+        className={classNames("drop-end", over === "end" && "over")}
         onDragOver={(ev) => {
           ev.preventDefault();
           if (over !== "end") setOver("end");

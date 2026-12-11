@@ -4,6 +4,7 @@ import type { RightSide } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
 import { sidesMode } from "../../core/sides";
 import type { DesignerAction } from "../state/designer";
+import { classNames } from "../style/classNames";
 
 const MODES: ReadonlyArray<{
   readonly mode: SidesMode;
@@ -43,7 +44,7 @@ export function SidesSwitch({
           type="button"
           role="radio"
           aria-checked={m.mode === current}
-          className={m.mode === current ? "segment on" : "segment"}
+          className={classNames("segment", m.mode === current && "on")}
           title={m.title}
           onClick={() => {
             dispatch({ type: "sides", mode: m.mode });
