@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { toScreen } from "../../../src/core/geometry/svgPath";
-import { grid } from "../../../src/ui/drawing/viewport";
+import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
@@ -46,9 +46,9 @@ describe("viewport", () => {
   });
 });
 
-describe("grid", () => {
+describe("screenGrid", () => {
   const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64);
-  const g = grid(v);
+  const g = screenGrid(v);
 
   it("draws a line every sixteenth, lightest first", () => {
     expect(g.lines).toHaveLength(3 * 16 + 1 + 1.5 * 16 + 1);

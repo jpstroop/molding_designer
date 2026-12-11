@@ -1,6 +1,8 @@
 import type { Profile } from "../../core/geometry/build";
 import { bounds } from "../../core/geometry/primitives";
 import type { Primitive } from "../../core/geometry/primitives";
+import type { Frame } from "../../core/geometry/svgPath";
+import { toScreen } from "../../core/geometry/svgPath";
 
 /** An element's extent on the drawing, in inches. */
 export interface Span {
@@ -15,6 +17,21 @@ export interface Span {
 export function spanOf(prims: ReadonlyArray<Primitive>): Span {
   const b = bounds(prims);
   return { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY };
+}
+
+/** A box in screen pixels. */
+export interface PixelBox {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/** A span's box on screen, `pad` pixels out on every side. */
+export function screenBox(f: Frame, span: Span, pad: number): PixelBox {
+  const [x0, y0] = toScreen(f, [span.lo, span.top]);
+  const [x1, y1] = toScreen(f, [span.hi, span.bottom]);
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
 }
 
 /** Each element's span, indexed like the elements. */

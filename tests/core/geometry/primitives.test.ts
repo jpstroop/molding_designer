@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { arc } from "../../../src/core/geometry/primitives";
+import { arcPoint } from "../../../src/core/geometry/primitives";
 import { bounds } from "../../../src/core/geometry/primitives";
 import { boundsDiagonal } from "../../../src/core/geometry/primitives";
 import { startInfo } from "../../../src/core/geometry/primitives";
@@ -70,6 +71,13 @@ describe("primitives", () => {
     const end = endPoint(lastOf(m));
     expect(end[0]).toBeCloseTo(2);
     expect(end[1]).toBeCloseTo(-1);
+    expect(m).toEqual([arc(1, 0, 1, 1, PI, PI + PI / 2), line([1, -1], [2, -1])]);
+  });
+
+  it("finds the point at a parameter on an arc", () => {
+    const [x, y] = arcPoint(arc(1, 2, 3, 4, PI / 2, 0), 0);
+    expect([x, y]).toEqual([4, 2]);
+    expect(arcPoint(arc(1, 2, 3, 4, 0, PI), PI / 2)[1]).toBeCloseTo(6);
   });
 
   it("finds exact bounds, including arc extremes", () => {

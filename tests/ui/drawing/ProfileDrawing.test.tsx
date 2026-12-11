@@ -6,10 +6,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
-import { analyze } from "../../../src/core/analysis";
 import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
 import { ProfileDrawing } from "../../../src/ui/drawing/ProfileDrawing";
 import type { DesignerAction } from "../../../src/ui/state/designer";
@@ -34,7 +32,6 @@ function px(x: number): number {
 
 interface Options {
   readonly left?: ReadonlyArray<ProfileElement>;
-  readonly analysed?: ReadonlyArray<ProfileElement>;
   readonly selected?: number | undefined;
   readonly right?: RightSide;
 }
@@ -45,19 +42,14 @@ type Props = Parameters<typeof ProfileDrawing>[0] & {
 };
 
 function props(o: Options = {}): Props {
-  const left = o.left ?? START;
   return {
-    left,
-    analysis: analyze(o.analysed ?? left, DEFAULT_NAMING_OPTIONS),
-    right: o.right ?? ONE_SIDED,
-    rightAnalysis: analyze(o.right?.elements ?? [], DEFAULT_NAMING_OPTIONS),
+    profile: { left: o.left ?? START, right: o.right ?? ONE_SIDED },
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: PPI,
     dispatch: vi.fn<(action: DesignerAction) => void>(),
     drag: { current: undefined },
     actions: null,
     summary: null,
-    name: analyze(o.analysed ?? left, DEFAULT_NAMING_OPTIONS).naming.name,
   };
 }
 
@@ -110,12 +102,6 @@ describe("ProfileDrawing", () => {
     const { svg } = setup({ selected: undefined });
     expect(segClasses(svg)).toEqual(["seg", "seg", "seg"]);
     expect(svg.querySelector("rect.select-box")).toBeNull();
-  });
-
-  it("draws the elements before the analysis catches up, numbered but without codes", () => {
-    const { svg } = setup({ analysed: [] });
-    expect(svg.querySelectorAll("path.seg")).toHaveLength(3);
-    expect(labels(svg)).toEqual(["1", "2", "3"]);
   });
 
   it("hides the element ends, chord and numbers, and shows them again", () => {
@@ -217,7 +203,7 @@ describe("ProfileDrawing moving along the profile", () => {
   it("stops a drag whose element has gone", () => {
     const t = setup({ selected: undefined });
     fireEvent.pointerDown(t.hit(2), { button: 0, clientX: 0, clientY: 0 });
-    t.rerender({ ...t, left: START.slice(0, 1) });
+    t.rerender({ ...t, profile: { ...t.profile, left: START.slice(0, 1) } });
     fireEvent.pointerMove(t.svg, { clientX: 0, clientY: -40 });
     expect(t.dispatch).toHaveBeenCalledTimes(1);
   });
@@ -380,6 +366,14 @@ describe("ProfileDrawing two-sided", () => {
     expect(segClasses(svg).filter((c) => c === "seg mirror")).toHaveLength(3);
     expect(hits()).toHaveLength(3);
     expect(svg.querySelectorAll(".edge")).toHaveLength(2);
+  });
+
+  it("shows a move on a mirrored profile on both sides before it is let go", () => {
+    const { svg, hit } = setup({ right: { ...ONE_SIDED, mirror: true }, selected: undefined });
+    fireEvent.pointerDown(hit(2), { button: 0, clientX: px(0.1), clientY: 200 });
+    fireEvent.pointerMove(svg, { clientX: px(1), clientY: 195 });
+    expect(labels(svg)).toEqual(["1 F", "2 dF", "3 R", "1 F", "2 dF", "3 R"]);
+    expect(segClasses(svg).filter((c) => c === "seg mirror")).toHaveLength(3);
   });
 
   it("drops a palette element right of the middle onto the right side", () => {

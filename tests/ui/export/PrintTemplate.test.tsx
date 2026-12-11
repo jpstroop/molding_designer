@@ -11,7 +11,6 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { analyze } from "../../../src/core/analysis";
-import { codeVariants } from "../../../src/core/naming/codes";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -33,7 +32,6 @@ function template(
   const right: RightSide = { elements: rightElements, mirror, center };
   const rightAnalysis = analyze(rightElements, DEFAULT_NAMING_OPTIONS);
   const board = buildBoard(left, builtRight(left, right), center);
-  const codes = codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis);
   render(
     <PrintTemplate
       left={left}
@@ -41,7 +39,7 @@ function template(
       right={right}
       rightAnalysis={rightAnalysis}
       board={board}
-      title={profileTitle(left, right, analysis, codes, board)}
+      title={profileTitle(left, right, analysis, board)}
     />,
   );
   return screen.getByRole("region", { name: "Printable template" });

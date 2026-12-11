@@ -4,6 +4,7 @@ import type { ProfileElement } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
 import { FootnoteMark } from "../sources/NamingFootnote";
 import type { CodeVariants } from "../../core/naming/codes";
+import { codeVariants } from "../../core/naming/codes";
 import { nameTwoSidedWithCodes } from "../../core/naming/twoSided";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import type { RightSide } from "../../core/sides";
@@ -27,14 +28,13 @@ export function profileTitle(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   analysis: Analysis,
-  codes: CodeVariants,
   board: BoardLayout,
 ): ProfileTitle {
   const other = builtRight(left, right);
   if (other === undefined) {
     return {
       name: analysis.naming.name,
-      codes,
+      codes: codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis),
       measures: dimensionsText(analysis.profile, left.length),
     };
   }

@@ -2,15 +2,8 @@ import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { ProfileElement } from "../../core/element";
 import { TYPE_INFO } from "../../core/elementType";
+import type { PixelBox } from "./spans";
 import { SCREEN_LAYOUT } from "./viewport";
-
-/** A box in screen pixels. */
-export interface PixelBox {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
 
 /**
  * Which handle is being dragged, as the direction that is outward from the box: `sx` 1 for the

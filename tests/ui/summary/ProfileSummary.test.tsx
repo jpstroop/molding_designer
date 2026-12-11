@@ -6,7 +6,6 @@ import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
-import { codeVariants } from "../../../src/core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
@@ -20,14 +19,7 @@ import { START } from "../../../src/ui/state/designer";
 
 function title(right: RightSide): ProfileTitle {
   const a = analyze(START, DEFAULT_NAMING_OPTIONS);
-  const codes = codeVariants(START, DEFAULT_NAMING_OPTIONS, a);
-  return profileTitle(
-    START,
-    right,
-    a,
-    codes,
-    buildBoard(START, builtRight(START, right), right.center),
-  );
+  return profileTitle(START, right, a, buildBoard(START, builtRight(START, right), right.center));
 }
 
 describe("profileTitle", () => {

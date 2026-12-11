@@ -6,6 +6,7 @@ import { createElements } from "../../src/core/element";
 import { hasModifier } from "../../src/core/element";
 import { isLyingOgee } from "../../src/core/element";
 import { patchElement } from "../../src/core/element";
+import { sameShape } from "../../src/core/element";
 
 describe("createElement", () => {
   it("fills defaults", () => {
@@ -70,5 +71,28 @@ describe("patchElement", () => {
     expect(patchElement(g, { h: 0.0625 }).h).toBe(0.25);
     expect(patchElement(g, { w: 1 }).h).toBe(0.5625);
     expect(patchElement(g, { w: 0.25 }).h).toBe(0.375);
+  });
+});
+
+describe("sameShape", () => {
+  const e = createElement({ type: "astragal", mod: "soft", w: 0.5, h: 0.125, step: 0.0625 }, 1);
+
+  it("matches elements alike in everything but their ids", () => {
+    expect(sameShape(e, { ...e, id: 9 })).toBe(true);
+  });
+
+  it("tells elements apart by any one field", () => {
+    for (const change of [
+      { type: "bead" },
+      { mod: undefined },
+      { step: 0 },
+      { cite: false },
+      { w: 0.25 },
+      { h: 0.25 },
+      { r: 1 },
+      { innerFillet: false },
+    ] as const) {
+      expect(sameShape(e, { ...e, ...change })).toBe(false);
+    }
   });
 });

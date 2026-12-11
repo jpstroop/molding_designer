@@ -6,6 +6,7 @@ import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { RightSide } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
+import { isTwoSided } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
@@ -65,6 +66,7 @@ export function SequencePanel({
 }): JSX.Element {
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set());
   const all = [...left, ...right.elements];
+  const twoSided = isTwoSided(right);
   const allCollapsed = all.length > 0 && all.every((e) => collapsed.has(e.id));
   const toggle = (id: number): void => {
     setCollapsed((prev) => {
@@ -93,7 +95,7 @@ export function SequencePanel({
       {left.length === 0 && <p className="empty">Empty. Add an element from the palette.</p>}
       <SideList
         side="left"
-        twoSided={right.mirror || right.elements.length > 0}
+        twoSided={twoSided}
         elements={left}
         analysis={analysis}
         selected={selected}
@@ -102,7 +104,7 @@ export function SequencePanel({
         dispatch={dispatch}
         drag={drag}
       />
-      {(right.mirror || right.elements.length > 0) && (
+      {twoSided && (
         <CenterSection
           left={left}
           right={right}

@@ -1,8 +1,8 @@
 import type { ProfileElement } from "../element";
 import type { Profile } from "./build";
-import type { Wall } from "./build";
 import { hasCenter } from "../sides";
 import { buildProfile } from "./build";
+import { moveWall } from "./build";
 import { elementShape } from "./elements";
 import type { Point } from "./primitives";
 import type { Primitive } from "./primitives";
@@ -32,10 +32,6 @@ export interface BoardLayout {
   readonly rise: number;
   /** The face's height in board coordinates: where the center element's ends sit. */
   readonly endY: number;
-}
-
-function placeWall(w: Wall, axis: number, dy: number): Wall {
-  return { ...w, x: axis - w.x, y1: w.y1 + dy, y2: w.y2 + dy };
 }
 
 function place(p: Primitive, axis: number, dy: number): Primitive {
@@ -84,7 +80,7 @@ export function buildBoard(
     segments: r.segments.map((s) => mapRun(s, (p) => place(p, axis, dy))),
     path: r.path.map((p) => place(p, axis, dy)),
     start,
-    walls: r.walls.map((w) => placeWall(w, axis, dy)),
+    walls: r.walls.map((w) => moveWall(w, axis - w.x, dy)),
     endX: axis - r.endX,
     endY: l.endY,
   };

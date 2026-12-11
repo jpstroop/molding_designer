@@ -8,34 +8,29 @@ import { useMemo } from "react";
 import { useRef } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
-import { analyze } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
-import { buildBoard } from "../../core/geometry/board";
 import { elementShape } from "../../core/geometry/elements";
 import { TYPE_INFO } from "../../core/elementType";
 import { sizeSliders } from "../../core/params";
 import { stepSpec } from "../../core/params";
 import type { Profile } from "../../core/geometry/build";
-import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import type { CenterSource } from "../../core/sides";
-import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
-import { builtRight } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { bounds } from "../../core/geometry/primitives";
-import { endPoint } from "../../core/geometry/primitives";
-import { startPoint } from "../../core/geometry/primitives";
 import type { DragSource } from "../drag";
 import { centerSource } from "../drag";
 import { leftElement } from "../drag";
 import type { DesignerAction } from "../state/designer";
+import type { ProfileSides } from "../state/profileDescription";
+import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
 import type { Draft } from "./draft";
 import { preview } from "./draft";
 import { sameDraft } from "./draft";
 import { DrawingBar } from "./DrawingBar";
-import { elementEnds } from "./elementEnds";
+import { boardEnds } from "./elementEnds";
 import { ElementPath } from "./ElementPath";
 import type { HandleGrip } from "./Handles";
 import { gripResize } from "./Handles";
@@ -46,6 +41,7 @@ import { growsDown } from "./growth";
 import type { Span } from "./spans";
 import { elementSpans } from "./spans";
 import { pairUp } from "../../core/pairs";
+import { screenBox } from "./spans";
 import { spanOf } from "./spans";
 import { slotAt } from "./spans";
 import type { DragStart } from "./resize";
@@ -53,7 +49,7 @@ import { resizePatch } from "./resize";
 import { stepPatch } from "./resize";
 import { runData } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
-import { grid } from "./viewport";
+import { screenGrid } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
@@ -105,41 +101,31 @@ function startOf(e: ProfileElement): DragStart {
  * or up and down to set its step; drag the selected element's handles to resize it; drop a palette
  * element or card onto the profile to place it. A mirrored right side is drawn but not pressed.
  * While an element is moved or dropped, the drawing shows the profile rebuilt with it in place;
- * nothing changes until it is let go. `rightAnalysis` is of the right side's own elements;
- * `summary` is shown above the drawing and `name` labels it.
+ * nothing changes until it is let go. `summary` is shown above the drawing, and the profile's
+ * name labels it.
  */
 export function ProfileDrawing({
-  left,
-  analysis,
-  right,
-  rightAnalysis,
+  profile,
   selected,
   ppi,
   dispatch,
   drag,
   actions,
   summary,
-  name,
 }: {
-  left: ReadonlyArray<ProfileElement>;
-  analysis: Analysis;
-  right: RightSide;
-  rightAnalysis: Analysis;
+  profile: ProfileSides;
   selected: number | undefined;
   ppi: number;
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;
   actions: ReactNode;
   summary: ReactNode;
-  name: string;
 }): JSX.Element {
+  const { left, right } = profile;
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const [marks, setMarks] = useState(true);
-  const committed = useMemo(
-    () => buildBoard(left, builtRight(left, right), right.center),
-    [left, right],
-  );
+  const { board: committed, title } = describeProfile(profile);
   const committedSpans = useMemo(
     () => ({
       left: elementSpans(committed.left),
@@ -150,103 +136,62 @@ export function ProfileDrawing({
   const elementAt = (side: Place, k: number): ProfileElement | undefined =>
     side === "center" ? right.center : (side === "left" ? left : right.elements)[k];
 
-  const draftPreview = useMemo(() => preview(left, right, draft), [left, right, draft]);
-  const shownLeft = draftPreview?.left ?? left;
-  const shownRightElements = draftPreview?.rightElements ?? right.elements;
-  const shownLeftAnalysis = useMemo(
-    () => (shownLeft === left ? analysis : analyze(shownLeft, DEFAULT_NAMING_OPTIONS)),
-    [shownLeft, left, analysis],
-  );
-  const shownRightAnalysis = useMemo(
-    () =>
-      shownRightElements === right.elements
-        ? rightAnalysis
-        : analyze(shownRightElements, DEFAULT_NAMING_OPTIONS),
-    [shownRightElements, right, rightAnalysis],
-  );
-  const drawnRight = right.mirror ? shownLeft : shownRightElements;
-  const drawnRightAnalysis = right.mirror
-    ? shownLeftAnalysis
-    : shownRightElements.length > 0
-      ? shownRightAnalysis
-      : undefined;
-  const board = useMemo(
-    () =>
-      buildBoard(
-        shownLeft,
-        right.mirror ? shownLeft : shownRightElements.length > 0 ? shownRightElements : undefined,
-        right.center,
-      ),
-    [shownLeft, shownRightElements, right.mirror, right.center],
-  );
+  const draftPreview = useMemo(() => preview(profile, draft), [profile, draft]);
+  const shown = draftPreview?.profile ?? profile;
+  const { board, analysis, rightAnalysis } = describeProfile(shown);
   const shownSelected = draftPreview?.selected ?? selected;
 
   const view = useMemo(() => viewport(board, ppi), [board, ppi]);
-  const gridMarks = useMemo(() => grid(view), [view]);
+  const gridMarks = useMemo(() => screenGrid(view), [view]);
   const frame = view.frame;
 
   const drawn = useMemo((): ReadonlyArray<Drawn> => {
     const sideItems = (
       side: Side,
       list: ReadonlyArray<ProfileElement>,
-      profile: Profile,
+      built: Profile,
       a: Analysis,
       editable: boolean,
-    ): ReadonlyArray<Drawn> => {
-      return pairUp(list, profile.segments).map(([e, segment], k): Drawn => {
-        const code = a.naming.codes[k];
-        return {
+    ): ReadonlyArray<Drawn> =>
+      pairUp(pairUp(list, built.segments), a.naming.codes).map(
+        ([[e, segment], code], k): Drawn => ({
           e,
           side,
           k,
           d: runData(frame, segment),
           span: spanOf(segment),
-          label: code === undefined ? String(k + 1) : `${k + 1} ${code}`,
+          label: `${k + 1} ${code}`,
           editable,
-        };
-      });
-    };
-    const out = [...sideItems("left", shownLeft, board.left, shownLeftAnalysis, true)];
-    if (board.right !== undefined && drawnRightAnalysis !== undefined) {
-      out.push(...sideItems("right", drawnRight, board.right, drawnRightAnalysis, !right.mirror));
+        }),
+      );
+    const mirror = shown.right.mirror;
+    const out = [...sideItems("left", shown.left, board.left, analysis, true)];
+    if (board.right !== undefined) {
+      out.push(
+        ...sideItems(
+          "right",
+          mirror ? shown.left : shown.right.elements,
+          board.right,
+          mirror ? analysis : rightAnalysis,
+          !mirror,
+        ),
+      );
     }
     if (board.center.length > 0) {
       out.push({
-        e: right.center,
+        e: shown.right.center,
         side: "center",
         k: 0,
         d: runData(frame, board.center),
         span: spanOf(board.center),
-        label: `℄ ${TYPE_INFO[right.center.type].code}`,
+        label: `℄ ${TYPE_INFO[shown.right.center.type].code}`,
         editable: true,
       });
     }
     return out;
-  }, [
-    board,
-    shownLeft,
-    shownLeftAnalysis,
-    drawnRight,
-    drawnRightAnalysis,
-    right.mirror,
-    right.center,
-    frame,
-  ]);
+  }, [board, shown, analysis, rightAnalysis, frame]);
 
-  const ends = useMemo(() => {
-    const pts = [...elementEnds(board.left)];
-    if (board.right !== undefined) pts.push(...elementEnds(board.right));
-    const first = board.center[0];
-    const last = board.center[board.center.length - 1];
-    if (first !== undefined && last !== undefined) pts.push(startPoint(first), endPoint(last));
-    const seen = new Map<string, readonly [number, number]>();
-    for (const p of pts) {
-      const s = toScreen(frame, p);
-      const digits = SCREEN_LAYOUT.endPrecision;
-      seen.set(`${s[0].toFixed(digits)},${s[1].toFixed(digits)}`, s);
-    }
-    return [...seen];
-  }, [board, frame]);
+  const ends = useMemo(() => boardEnds(board).map((p) => toScreen(frame, p)), [board, frame]);
 
   const xAt = (ev: PointerEvent<SVGSVGElement> | DragEvent<SVGSVGElement>): number =>
     inchesAt(view, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
@@ -259,7 +204,7 @@ export function ProfileDrawing({
   };
   const zoneMid =
     committed.center.length > 0
-      ? (committed.left.endX + bounds(committed.center).maxX) / 2
+      ? (committed.left.endX + spanOf(committed.center).hi) / 2
       : committed.left.endX;
   const centerDraft = (x: number, source: CenterSource): Draft | undefined => {
     if (committed.right === undefined) return undefined;
@@ -393,26 +338,15 @@ export function ProfileDrawing({
   };
 
   const selection = drawn.find((x) => x.editable && x.e.id === shownSelected);
+  const box =
+    selection === undefined ? undefined : screenBox(frame, selection.span, SCREEN_LAYOUT.boxPad);
   const grip = useMemo(() => {
     if (selection === undefined || draft !== undefined) return undefined;
     return {
       selection,
-      down: growsDown(left, right, selection.side, selection.k, {
-        span: selection.span,
-        endY: board.endY,
-      }),
+      down: growsDown(left, right, selection.side, selection.k, committed),
     };
-  }, [left, right, selection, draft, board]);
-  const [bx0, by0] =
-    selection === undefined ? [0, 0] : toScreen(frame, [selection.span.lo, selection.span.top]);
-  const [bx1, by1] =
-    selection === undefined ? [0, 0] : toScreen(frame, [selection.span.hi, selection.span.bottom]);
-  const box = {
-    x0: bx0 - SCREEN_LAYOUT.boxPad,
-    y0: by0 - SCREEN_LAYOUT.boxPad,
-    x1: bx1 + SCREEN_LAYOUT.boxPad,
-    y1: by1 + SCREEN_LAYOUT.boxPad,
-  };
+  }, [left, right, selection, draft, committed]);
 
   return (
     <section className="panel drawing" aria-label="Profile">
@@ -432,7 +366,7 @@ export function ProfileDrawing({
           width={view.width}
           height={view.height}
           role="img"
-          aria-label={`Molding profile: ${name}`}
+          aria-label={`Molding profile: ${title.name}`}
           onPointerDown={(ev) => {
             if (pointer.current !== undefined) ev.currentTarget.setPointerCapture(ev.pointerId);
             else if (ev.button === 0) dispatch({ type: "deselect" });
@@ -449,22 +383,21 @@ export function ProfileDrawing({
             lines={gridMarks.lines}
             labels={gridMarks.labels}
             board={board}
-            empty={shownLeft.length === 0}
+            empty={shown.left.length === 0}
             chord={marks}
           />
           {drawn.map((x) => {
             const press = pressOf(x);
             if (press === undefined) return null;
-            const [hx0, hy0] = toScreen(frame, [x.span.lo, x.span.top]);
-            const [hx1, hy1] = toScreen(frame, [x.span.hi, x.span.bottom]);
+            const hit = screenBox(frame, x.span, 0);
             return (
               <rect
                 key={`box ${x.side} ${x.e.id}`}
                 className="hit-box"
-                x={hx0}
-                y={hy0 - SCREEN_LAYOUT.hitPad}
-                width={hx1 - hx0}
-                height={hy1 - hy0 + 2 * SCREEN_LAYOUT.hitPad}
+                x={hit.x0}
+                y={hit.y0 - SCREEN_LAYOUT.hitPad}
+                width={hit.x1 - hit.x0}
+                height={hit.y1 - hit.y0 + 2 * SCREEN_LAYOUT.hitPad}
                 onPointerDown={press}
               />
             );
@@ -481,8 +414,8 @@ export function ProfileDrawing({
             />
           ))}
           {marks &&
-            ends.map(([key, [x, y]]) => (
-              <circle key={key} className="element-end" cx={x} cy={y} r={SCREEN_LAYOUT.endRadius} />
+            ends.map(([x, y], k) => (
+              <circle key={k} className="element-end" cx={x} cy={y} r={SCREEN_LAYOUT.endRadius} />
             ))}
           {draft?.kind === "center" && (
             <rect
@@ -493,7 +426,7 @@ export function ProfileDrawing({
               height={view.height}
             />
           )}
-          {selection !== undefined && (
+          {box !== undefined && (
             <rect
               className="select-box"
               x={box.x0}
@@ -502,7 +435,7 @@ export function ProfileDrawing({
               height={box.y1 - box.y0}
             />
           )}
-          {grip !== undefined && (
+          {grip !== undefined && box !== undefined && (
             <Handles
               e={grip.selection.e}
               down={grip.down}

@@ -6,13 +6,16 @@ import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { SIXTEENTH } from "../../core/units";
 import { elementSpans } from "./spans";
+import type { PixelBox } from "./spans";
+import { screenBox } from "./spans";
 import { spanOf } from "./spans";
-import type { Span } from "./spans";
 
-function spanIn(board: BoardLayout, place: Side | "center", k: number): Span | undefined {
-  if (place === "center") return spanOf(board.center);
+function spanBox(board: BoardLayout, place: Side | "center", k: number): PixelBox | undefined {
+  const frame = { scale: 1, ox: 0, oy: board.endY };
+  if (place === "center") return screenBox(frame, spanOf(board.center), 0);
   const profile = place === "left" ? board.left : board.right;
-  return profile === undefined ? undefined : elementSpans(profile)[k];
+  const span = profile === undefined ? undefined : elementSpans(profile)[k];
+  return span === undefined ? undefined : screenBox(frame, span, 0);
 }
 
 function grown(
@@ -34,39 +37,26 @@ function grown(
   return buildBoard(grownLeft, builtRight(grownLeft, r), r.center);
 }
 
-/** Where an element sits on the drawing: its span, and the height of the face it hangs from. */
-export interface DrawnAt {
-  readonly span: Span;
-  readonly endY: number;
-}
-
-interface ScreenBox {
-  readonly y0: number;
-  readonly y1: number;
-}
-
-function screenBox(span: Span, endY: number): ScreenBox {
-  return { y0: endY - span.top, y1: endY - span.bottom };
-}
-
 /**
- * Whether the element at `k` on `place`, drawn `at` its span, grows downward on screen, its bottom
- * moving and its top held by the face or the elements above it, or upward, as a bead standing on
- * a two-sided board does. Found by growing its height a little and seeing which side of its box
- * moves further out. Every element grows to the right, held on the left by the board edge or the
- * elements beside it. Undefined when there is no such element.
+ * Whether the element at `k` on `place` of the profile laid out as `board` grows downward on
+ * screen, its bottom moving and its top held by the face or the elements above it, or upward, as
+ * a bead standing on a two-sided board does. Found by growing its height a little and seeing which
+ * side of its box moves further out. Every element grows to the right, held on the left by the
+ * board edge or the elements beside it. Undefined when there is no such element.
  */
 export function growsDown(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
-  at: DrawnAt,
+  board: BoardLayout,
 ): boolean | undefined {
-  const board = grown(left, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH }));
-  const span = spanIn(board, place, k);
-  if (span === undefined) return undefined;
-  const from = screenBox(at.span, at.endY);
-  const tall = screenBox(span, board.endY);
+  const from = spanBox(board, place, k);
+  const tall = spanBox(
+    grown(left, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH })),
+    place,
+    k,
+  );
+  if (from === undefined || tall === undefined) return undefined;
   return tall.y1 - from.y1 >= from.y0 - tall.y0;
 }

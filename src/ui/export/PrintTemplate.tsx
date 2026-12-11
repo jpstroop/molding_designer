@@ -2,10 +2,7 @@ import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
-import { boardOutline } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
-import { lineTo } from "../../core/geometry/svgPath";
-import { pathCommands } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
 import { buildProfile } from "../../core/geometry/build";
@@ -19,6 +16,10 @@ import { frac } from "../../core/units";
 import type { ProfileTitle } from "../summary/ProfileSummary";
 import { cardBrief } from "../sequence/cardBrief";
 import { specsBrief } from "../sequence/cardBrief";
+import { boardPaths } from "../drawing/boardPaths";
+import type { GridMark } from "../drawing/grid";
+import type { GridWeights } from "../drawing/grid";
+import { grid } from "../drawing/grid";
 
 /** The printed template's layout, in inches unless a name says otherwise. */
 const PRINT_LAYOUT = {
@@ -118,60 +119,30 @@ function Calibration(): JSX.Element {
 
 type GridWeight = "t-g16" | "t-g4" | "t-gin";
 
-const RANK: Readonly<Record<GridWeight, number>> = { "t-g16": 0, "t-g4": 1, "t-gin": 2 };
-
 function gridWeight(sixteenths: number): GridWeight {
   if (sixteenths % 16 === 0) return "t-gin";
   return sixteenths % 4 === 0 ? "t-g4" : "t-g16";
 }
 
-/**
- * A 1⁄16″ grid measured from the board edge and the face, as on screen, with
- * heavier lines every 1⁄4″ and every inch, lightest first so heavier lines draw on top.
- */
+const WEIGHTS: GridWeights<GridWeight> = {
+  of: gridWeight,
+  rank: { "t-g16": 0, "t-g4": 1, "t-gin": 2 },
+};
+
+/** The grid's lines, heavier every 1⁄4″ and every inch, lightest first. */
 function TemplateGrid({
   f,
-  edge,
-  face,
-  x1,
-  y0,
-  y1,
+  marks,
 }: {
   f: Frame;
-  edge: number;
-  face: number;
-  x1: number;
-  y0: number;
-  y1: number;
+  marks: ReadonlyArray<GridMark<GridWeight>>;
 }): JSX.Element {
-  const lines: Array<{ readonly w: GridWeight; readonly d: string }> = [];
-  const x0 = edge - P.gridMargin;
-  for (let i = Math.ceil((x0 - edge) * 16); i <= Math.floor((x1 - edge) * 16); i++) {
-    const x = edge + i / 16;
-    lines.push({
-      w: gridWeight(i),
-      d: polylineData(f, [
-        [x, y0],
-        [x, y1],
-      ]),
-    });
-  }
-  for (let j = Math.ceil((y0 - face) * 16); j <= Math.floor((y1 - face) * 16); j++) {
-    const y = face + j / 16;
-    lines.push({
-      w: gridWeight(j),
-      d: polylineData(f, [
-        [x0, y],
-        [x1, y],
-      ]),
-    });
-  }
-  lines.sort((a, b) => RANK[a.w] - RANK[b.w]);
   return (
     <g className="t-grid">
-      {lines.map((l) => (
-        <path key={l.d} className={l.w} d={l.d} />
-      ))}
+      {marks.map((m) => {
+        const d = polylineData(f, [m.from, m.to]);
+        return <path key={d} className={m.weight} d={d} />;
+      })}
     </g>
   );
 }
@@ -189,23 +160,27 @@ interface GridLabel {
  * and the depth below the face beside it.
  */
 function gridLabels(
-  edge: number,
-  face: number,
-  x1: number,
-  y0: number,
+  marks: ReadonlyArray<GridMark<GridWeight>>,
   X: (x: number) => number,
   Y: (y: number) => number,
 ): ReadonlyArray<GridLabel> {
-  const out: Array<GridLabel> = [];
-  const below = Y(y0) + P.gridGap + P.gridFont;
-  for (let i = 0; i <= Math.floor((x1 - edge) * 2); i++) {
-    out.push({ x: X(edge + i / 2), y: below, text: frac(i / 2), side: false });
-  }
-  const beside = X(edge - P.gridMargin) - P.gridGap;
-  for (let j = 0; j >= Math.ceil((y0 - face) * 2); j--) {
-    out.push({ x: beside, y: Y(face + j / 2) + P.gridFont / 3, text: frac(-j / 2), side: true });
-  }
-  return out;
+  const halves = marks.filter((m) => m.at % 8 === 0);
+  const across = halves.filter((m) => m.axis === "x" && m.at >= 0).sort((a, b) => a.at - b.at);
+  const down = halves.filter((m) => m.axis === "y" && m.at <= 0).sort((a, b) => b.at - a.at);
+  return [
+    ...across.map((m) => ({
+      x: X(m.from[0]),
+      y: Y(m.from[1]) + P.gridGap + P.gridFont,
+      text: frac(m.at / 16),
+      side: false,
+    })),
+    ...down.map((m) => ({
+      x: X(m.from[0]) - P.gridGap,
+      y: Y(m.from[1]) + P.gridFont / 3,
+      text: frac(-m.at / 16),
+      side: true,
+    })),
+  ];
 }
 
 /** Where the drawn board ends on the right: its right edge, or a little past a one-sided face. */
@@ -239,22 +214,15 @@ function ProfileFigure({
   const X = (x: number): number => round4(f.ox + x);
   const Y = (y: number): number => round4(f.oy - y);
   const M = (x: number): number => (mirrored ? round4(width - x) : x);
-  const wood = [
-    polylineData(f, [[x0, base], left.start]),
-    pathCommands(f, boardOutline(board) ?? left.path),
-    ...(right === undefined ? [lineTo(f, [xEnd, left.endY])] : []),
-    lineTo(f, [xEnd, base]),
-    "Z",
-  ].join(" ");
-  const uncut = polylineData(f, [
-    left.start,
+  const paths = boardPaths(board, f, base, xEnd);
+  const marks = grid(
     [x0, board.endY],
-    [right === undefined ? left.endX : xEnd, board.endY],
-    ...(right === undefined ? [] : [right.start]),
-  ]);
+    { x0: x0 - P.gridMargin, x1: xEnd, y0: base, y1: highest + P.gridMargin },
+    WEIGHTS,
+  );
   const dimRight = right === undefined ? left.endX : xEnd;
   const dimY = Y(base) + P.gridGap + P.gridFont + P.dimDrop;
-  const labels = gridLabels(x0, board.endY, xEnd, base, X, Y);
+  const labels = gridLabels(marks, X, Y);
   const dimX = X(xEnd) + P.dimGap;
   return (
     <svg
@@ -266,32 +234,16 @@ function ProfileFigure({
       aria-label={`${mirrored ? "Mirror image" : "Full-size profile"}: ${name}`}
     >
       <g transform={mirrored ? `translate(${width} 0) scale(-1 1)` : undefined}>
-        <path className="t-uncut" d={uncut} />
-        <path className="t-wood" d={wood} />
-        <TemplateGrid
-          f={f}
-          edge={x0}
-          face={board.endY}
-          x1={xEnd}
-          y0={base}
-          y1={board.endY + board.rise + P.gridMargin}
-        />
-        {right === undefined && (
-          <path
-            className="t-face"
-            d={polylineData(f, [
-              [left.endX, left.endY],
-              [xEnd, left.endY],
-            ])}
-          />
-        )}
+        <path className="t-uncut" d={paths.uncut} />
+        <path className="t-wood" d={paths.wood} />
+        <TemplateGrid f={f} marks={marks} />
+        {paths.face !== undefined && <path className="t-face" d={paths.face} />}
         <path className="t-profile" d={runData(f, left.path)} />
         {board.center.length > 0 && <path className="t-profile" d={runData(f, board.center)} />}
         {right !== undefined && <path className="t-profile" d={runData(f, right.path)} />}
-        <path className="t-edge" d={polylineData(f, [[x0, base], left.start])} />
-        {right !== undefined && (
-          <path className="t-edge" d={polylineData(f, [[xEnd, base], right.start])} />
-        )}
+        {paths.edges.map((d, k) => (
+          <path key={k} className="t-edge" d={d} />
+        ))}
         <circle className="t-origin" cx={X(x0)} cy={Y(board.endY)} r={P.originRadius} />
         <line className="t-dim" x1={X(x0)} x2={X(dimRight)} y1={dimY} y2={dimY} />
         <line className="t-dim" x1={X(x0)} x2={X(x0)} y1={dimY - P.dimTick} y2={dimY + P.dimTick} />

@@ -10,7 +10,7 @@ import { patchCenter } from "../../../src/core/sides";
 import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
 import { boardBase } from "../../../src/ui/drawing/Board";
-import { grid } from "../../../src/ui/drawing/viewport";
+import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/designer";
 import { queryRequired } from "../../support/queries";
@@ -18,7 +18,7 @@ import { queryRequired } from "../../support/queries";
 function board(empty: boolean, right?: ReadonlyArray<ProfileElement>, chord = true): SVGSVGElement {
   const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
   const v = viewport(b, 100);
-  const g = grid(v);
+  const g = screenGrid(v);
   const { container } = render(
     <svg>
       <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={chord} />
@@ -74,7 +74,7 @@ describe("Board", () => {
     const tiny = createElements([{ type: "fillet", w: 0.03125 }]);
     const b = buildBoard(tiny, undefined, NO_CENTER);
     const v = viewport(b, 100);
-    const g = grid(v);
+    const g = screenGrid(v);
     const { container } = render(
       <svg>
         <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={false} chord />

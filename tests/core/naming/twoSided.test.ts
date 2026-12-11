@@ -336,6 +336,12 @@ describe("nameTwoSided: choosing the form", () => {
     expect(named([], { mirror: true, center: BEAD }).name).toBe("SYMMETRICAL OVOLO");
   });
 
+  it("calls sides that differ in one size, or in how many elements, opposite", () => {
+    const wider = FRF.map((e, k) => (k === 1 ? { ...e, w: 1 } : e));
+    expect(named(FRF, { rightElements: wider, center: BEAD }).form).toBe("opposite");
+    expect(named(FRF, { rightElements: FRF.slice(1), center: BEAD }).form).toBe("opposite");
+  });
+
   it("puts the side with more elements first, then the longer name, then the left", () => {
     expect(named([{ type: "cove" }], { rightElements: FRF }).code).toBe("FRF+C");
     expect(named([{ type: "bevel" }], { rightElements: [{ type: "astragal" }] }).code).toBe("A+L");
