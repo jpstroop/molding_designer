@@ -45,6 +45,21 @@ describe("profileFromCode", () => {
     expect(profileFromCode("C-V")[1]?.step).toBe(0);
   });
 
+  it("adds the understood fillet or step only where an ovolo and cove would join smoothly", () => {
+    for (const code of ["VrC", "bVC", "VbC", "bVrC", "bVbC", "CbV", "bCV", "bCbV", "VCV", "CVC"]) {
+      expect(codeOf(code)).toBe(code);
+    }
+    expect(profileFromCode("VrC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(profileFromCode("bVC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(profileFromCode("bVbC")[1]?.step).toBe(0.0625);
+    expect(profileFromCode("CbV")[1]?.step).toBe(0);
+  });
+
+  it("seeds VdC with no fillet, its drop understood where it runs on from the vertical ends", () => {
+    expect(profileFromCode("VdC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
+    expect(codeOf("VdC")).toBe("VC");
+  });
+
   it("reads a hyphenated code (Whelan's LO-B, p. 228)", () => {
     expect(profileFromCode("LO-B").map((e) => e.type)).toEqual(["bevel", "ogee", "bead"]);
   });

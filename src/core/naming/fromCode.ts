@@ -1,10 +1,14 @@
 import type { ElementInput } from "../element";
+import { createElements } from "../element";
 import type { ElementType } from "../element";
 import type { ShapeModifier } from "../element";
 import { ELEMENT_TYPES } from "../element";
 import { TYPE_INFO } from "../element";
 import { allowedModifiers } from "../element";
+import { buildProfile } from "../geometry/build";
 import { SIXTEENTH } from "../units";
+import { endsLevel } from "./whelan";
+import { joinsSmoothly } from "./whelan";
 
 /** A code that can't be read, with the position (1-based) and the reason. */
 export class CodeError extends Error {
@@ -22,6 +26,8 @@ const SHAPE: Readonly<Record<string, Exclude<ShapeModifier, "">>> = {
   l: "lying",
   s: "soft",
 };
+
+type Separator = "fillet" | "step" | undefined;
 
 interface Pending {
   readonly letters: string;
@@ -60,12 +66,26 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
 }
 
 /**
+ * What keeps an ovolo and a cove written side by side from joining smoothly: nothing where a step
+ * or a modifier already keeps them apart, otherwise a fillet where they would meet steeply and a
+ * step where they would meet level.
+ */
+function separator(inner: ElementInput, outer: ElementInput): Separator {
+  const pair = `${inner.type} ${outer.type}`;
+  if (pair !== "ovolo cove" && pair !== "cove ovolo") return undefined;
+  const els = createElements([inner, outer]);
+  const b = buildProfile(els);
+  if (!joinsSmoothly(els, b, 1)) return undefined;
+  return b.ends.some((t, k) => k === 1 && endsLevel(t.end)) ? "step" : "fillet";
+}
+
+/**
  * Reads a code such as `QOB` or `left eFrRF` into elements at their default sizes.
  * Capitals are elements, innermost first; lower-case letters before a capital are its modifiers;
  * `r` and `d` set a raised or dropped step of 1⁄16″. An ovolo and cove written side by side, with no
- * hyphen, are kept from joining smoothly into an ogee or reverse ogee: OVOLO and COVE gets an
- * understood fillet between them, COVE and OVOLO an understood step. A leading `left` or `e` describes the plane,
- * not the moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything
+ * hyphen, are kept from joining smoothly into an ogee or reverse ogee: where nothing else keeps them
+ * apart, OVOLO and COVE gets an understood fillet between them, COVE and OVOLO an understood step.
+ * A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything
  * it can't read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
@@ -92,17 +112,12 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     const type = BY_LETTER.get(c);
     if (type !== undefined) {
       const e = element(type, pending, elements.length);
-      const inner = elements[elements.length - 1]?.type;
-      // INTERPRETATION: written without a hyphen, an ovolo and a cove don't join smoothly, so they
-      // get the fillet or step Whelan understands between such curves (p. 400).
-      if (!hyphen && inner === "ovolo" && type === "cove") {
-        elements.push({ type: "fillet", mod: "", step: 0 });
-      }
-      elements.push(
-        !hyphen && inner === "cove" && type === "ovolo" && e.step === 0
-          ? { ...e, step: SIXTEENTH }
-          : e,
-      );
+      const inner = elements[elements.length - 1];
+      // INTERPRETATION: written without a hyphen, an ovolo and a cove don't join smoothly, so where
+      // they would, they get the fillet or step Whelan understands between such curves (p. 400).
+      const apart = hyphen || inner === undefined ? undefined : separator(inner, e);
+      if (apart === "fillet") elements.push({ type: "fillet", mod: "", step: 0 });
+      elements.push(apart === "step" ? { ...e, step: SIXTEENTH } : e);
       pending = { letters: "", at: 0 };
       hyphen = false;
       continue;

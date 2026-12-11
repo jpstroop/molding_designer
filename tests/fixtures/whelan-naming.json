@@ -256,6 +256,24 @@
           "step": 0.125
         }
       ]
+    },
+    {
+      "expectedCode": "VrC",
+      "expectedName": "OVOLO and raised COVE",
+      "source": "Whelan, The Wooden Plane (1993), rule, pp. 395, 400",
+      "elements": [
+        {
+          "type": "ovolo",
+          "w": 0.375,
+          "h": 0.375
+        },
+        {
+          "type": "cove",
+          "w": 0.375,
+          "h": 0.375,
+          "step": 0.125
+        }
+      ]
     }
   ],
   "twoSidedCases": [
