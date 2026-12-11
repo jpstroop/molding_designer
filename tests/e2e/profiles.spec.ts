@@ -293,3 +293,26 @@ test("restores a backup in a browser with nothing saved and opens it", async ({
   await expect(code(fresh)).toHaveText("(QOB)");
   await context.close();
 });
+
+test("shows a storage problem beside the file buttons without moving them", async ({ page }) => {
+  await start(page);
+  const first = tool(page, "New");
+  const before = await first.boundingBox();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = (): never => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await page.getByRole("button", { name: "Bead B" }).click();
+  await tool(page, "Save").click();
+  await page
+    .getByRole("dialog", { name: "Save profile as" })
+    .getByRole("button", { name: "Save" })
+    .click();
+  const problem = tools(page).locator(".dtaw-problem");
+  await expect(problem).toContainText("storage is full");
+  const after = await first.boundingBox();
+  const shown = await problem.boundingBox();
+  expect(after?.x).toBe(before?.x);
+  expect(shown?.y).toBeLessThan((after?.y ?? 0) + (after?.height ?? 0));
+});
