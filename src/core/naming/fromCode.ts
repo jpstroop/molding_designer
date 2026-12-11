@@ -147,7 +147,8 @@ function keptApart(
  * beside it is seeded as low, so the step shows. Two curves written side by side, with no hyphen,
  * are kept from joining smoothly, as into an ogee or reverse ogee: where nothing else keeps them
  * apart, they get an understood fillet between them where they would meet steeply, as in OVOLO and
- * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are
+ * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A hyphen, which
+ * joins two elements smoothly, can't come before a raised or dropped step. A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are
  * ignored. Throws a {@link CodeError} for anything it can't read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
@@ -182,6 +183,12 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     }
     if (MODIFIER_RANK[c] === undefined) {
       throw new CodeError(`Position ${at}: "${c}" isn't an element letter or a modifier.`);
+    }
+    // Whelan p. 400: a hyphen marks a smooth join, which has no step between.
+    if (hyphen && (c === "r" || c === "d")) {
+      throw new CodeError(
+        `Position ${at}: a hyphen joins two elements smoothly, with no step, so "${c}" can't follow it.`,
+      );
     }
     pending = { letters: pending.letters + c, at: pending.letters === "" ? at : pending.at };
   }

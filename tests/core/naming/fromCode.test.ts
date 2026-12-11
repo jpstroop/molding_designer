@@ -25,7 +25,7 @@ const SINGLES: ReadonlyArray<string> = ELEMENT_TYPES.flatMap((t) => [
 
 /**
  * Every single and every pair of singles: side by side, raised, dropped and hyphenated. A hyphen
- * marks a smooth join, which has no step, so none is written before `r` or `d`.
+ * marks a smooth join, which has no step, so none is written before `r` or `d`, which is rejected.
  */
 const CODES: ReadonlyArray<string> = [
   ...SINGLES,
@@ -142,6 +142,14 @@ describe("profileFromCode", () => {
       ["", /^The code has no element letters\.$/],
       ["left ", /^The code has no element letters\.$/],
       ["eeF", /^Position 2: "e" isn't an element letter/],
+      [
+        "V-dC",
+        /^Position 3: a hyphen joins two elements smoothly, with no step, so "d" can't follow it\.$/,
+      ],
+      [
+        "V- rC",
+        /^Position 4: a hyphen joins two elements smoothly, with no step, so "r" can't follow it\.$/,
+      ],
     ];
     for (const [code, message] of cases) {
       expect(() => profileFromCode(code)).toThrow(CodeError);
