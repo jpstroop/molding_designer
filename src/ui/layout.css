@@ -136,9 +136,16 @@
     gap: 6px;
   }
   .tools .dtaw-toolbar {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    display: contents;
+  }
+  .tools:has(.dtaw-problem)::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  .tools .dtaw-problem {
+    order: 2;
+    margin-left: auto;
   }
   .tools .spacer {
     flex: 1 1 auto;
