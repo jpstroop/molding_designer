@@ -11,6 +11,7 @@ import { allowedModifiers } from "../element";
 import { isLyingOgee } from "../element";
 import { buildProfile } from "../geometry/build";
 import { SIXTEENTH } from "../units";
+import { joints } from "./joints";
 import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
 import { runsOnFromStep } from "./whelan";
@@ -146,10 +147,9 @@ function stepsShown(
  */
 function separator(inner: ProfileElementInput, outer: ProfileElementInput): Separator {
   const elements = createElements([inner, outer]);
-  const profile = buildProfile(elements);
-  if (!joinsSmoothly(elements, profile, 1)) return undefined;
-  const outerEnds = profile.ends[1];
-  return outerEnds !== undefined && endsLevel(outerEnds.end) ? "step" : "fillet";
+  const [innerJoint, outerJoint] = joints(elements, buildProfile(elements));
+  if (!joinsSmoothly(outerJoint, innerJoint)) return undefined;
+  return outerJoint !== undefined && endsLevel(outerJoint.ends.end) ? "step" : "fillet";
 }
 
 /**

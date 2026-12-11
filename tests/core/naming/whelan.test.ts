@@ -4,6 +4,8 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
+import { joints } from "../../../src/core/naming/joints";
+import { joinsSmoothly } from "../../../src/core/naming/whelan";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -232,5 +234,16 @@ describe("hyphens in codes", () => {
     ]);
     expect(r.name).toBe("COVE with FILLET and REVERSE OGEE-COVE");
     expect(r.code).toBe("CFR-C");
+  });
+});
+
+describe("joinsSmoothly", () => {
+  it("is false without both elements of a join", () => {
+    const [cove] = joints(
+      createElements([{ type: "cove" }]),
+      buildProfile(createElements([{ type: "cove" }])),
+    );
+    expect(joinsSmoothly(cove, undefined)).toBe(false);
+    expect(joinsSmoothly(undefined, cove)).toBe(false);
   });
 });

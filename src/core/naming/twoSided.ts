@@ -5,7 +5,7 @@ import { allowedModifiers } from "../element";
 import { createElements } from "../element";
 import { isLyingOgee } from "../element";
 import type { BoardLayout } from "../geometry/board";
-import type { Profile } from "../geometry/build";
+import { joints } from "./joints";
 import { buildProfile } from "../geometry/build";
 import { bounds } from "../geometry/primitives";
 import type { RightSide } from "../sides";
@@ -57,8 +57,9 @@ function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<Profile
   return (
     a.length === b.length &&
     a.every((e, k) => {
-      const f = b[k] as ProfileElement;
+      const f = b[k];
       return (
+        f !== undefined &&
         e.type === f.type &&
         e.mod === f.mod &&
         e.step === f.step &&
@@ -73,7 +74,7 @@ function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<Profile
 }
 
 function boardTop(board: BoardLayout): number {
-  const sides = [...board.left.path, ...(board.right as Profile).path];
+  const sides = [board.left, board.right].filter((p) => p !== undefined).flatMap((p) => p.path);
   return bounds(sides, sides.length === 0 ? [[0, board.endY]] : []).maxY;
 }
 
@@ -123,14 +124,9 @@ function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> 
  * since turning an astragal can make two of one.
  */
 function fromCenter(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> {
-  const n = elements.length;
-  return elements
-    .flatMap((_, i) =>
-      turned(
-        elements[n - 1 - i] as ProfileElement,
-        i === 0 ? 0 : -(elements[n - i] as ProfileElement).step,
-      ),
-    )
+  const outward = [...elements].reverse();
+  return outward
+    .flatMap((e, i) => turned(e, -(outward[i - 1]?.step ?? -0)))
     .map((e, i) => ({ ...e, id: i + 1 }));
 }
 
@@ -138,7 +134,8 @@ function fromCenter(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<Prof
 function smoothFrom(inner: ProfileElement, side: ReadonlyArray<ProfileElement>): boolean {
   if (side.length === 0) return false;
   const seq = [inner, ...side];
-  return joinsSmoothly(seq, buildProfile(seq), 1);
+  const [innerJoint, outerJoint] = joints(seq, buildProfile(seq));
+  return joinsSmoothly(outerJoint, innerJoint);
 }
 
 /** Whether two sides meeting back to back at their innermost elements join smoothly there. */
@@ -148,9 +145,11 @@ function smoothBackToBack(
 ): boolean {
   const [ea, eb] = [a[0], b[0]];
   if (ea === undefined || eb === undefined || ea.step !== 0 || eb.step !== 0) return false;
-  const end = (elements: ReadonlyArray<ProfileElement>): Profile["ends"][number]["end"] =>
-    (buildProfile(elements).ends[0] as Profile["ends"][number]).end;
-  return endsLevel(end(a)) && endsLevel(end(b));
+  const level = (elements: ReadonlyArray<ProfileElement>): boolean => {
+    const innermost = buildProfile(elements).ends[0];
+    return innermost !== undefined && endsLevel(innermost.end);
+  };
+  return level(a) && level(b);
 }
 
 /**

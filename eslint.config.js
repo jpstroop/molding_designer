@@ -175,9 +175,6 @@ export default defineConfig(
   {
     name: "type assertions, until they are replaced by real types",
     files: [
-      "src/core/naming/quirkedBead.ts",
-      "src/core/naming/twoSided.ts",
-      "src/core/naming/whelan.ts",
       "src/core/document/document.ts",
       "src/core/document/fields.ts",
       "src/ui/drawing/ProfileDrawing.tsx",
