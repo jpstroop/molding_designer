@@ -6,6 +6,7 @@ import { ELEMENT_TYPES } from "../../../src/core/element";
 import { MODIFIER_CODE } from "../../../src/core/element";
 import { TYPE_INFO } from "../../../src/core/element";
 import { allowedModifiers } from "../../../src/core/element";
+import type { ElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
@@ -31,6 +32,27 @@ const CODES: ReadonlyArray<string> = [
   ...SINGLES,
   ...SINGLES.flatMap((a) => SINGLES.flatMap((b) => ["", "r", "d", "-"].map((j) => a + j + b))),
 ];
+
+/**
+ * The choices a seed can make for an element: a bead, flute or lying ogee as a half circle or low,
+ * an astragal with or without its inner fillet.
+ */
+function seedChoices(e: ElementInput): ReadonlyArray<ElementInput> {
+  if (e.type === "astragal") return [e, { ...e, fi: false }];
+  if (e.type === "bead" || e.type === "flute" || e.mod === "lying") {
+    return [e, { ...e, w: 0.3125, h: 0.0625 }];
+  }
+  return [e];
+}
+
+/** The code of each profile a seed of `code` could start as, over every seed choice. */
+function codesOfChoices(code: string): ReadonlyArray<string> {
+  const seeds = profileFromCode(code).reduce<ReadonlyArray<ReadonlyArray<ElementInput>>>(
+    (acc, e) => acc.flatMap((els) => seedChoices(e).map((c) => [...els, c])),
+    [[]],
+  );
+  return seeds.map((els) => analyze(createElements(els), DEFAULT_NAMING_OPTIONS).naming.code);
+}
 
 const EXCEPTIONS: ReadonlySet<string> = new Set(ROUND_TRIP_EXCEPTIONS.flatMap((g) => g.codes));
 
@@ -112,6 +134,12 @@ describe("profileFromCode", () => {
     expect(codeOf("B-C")).toBe("B-C");
   });
 
+  it("seeds an astragal hyphenated to the element inward of it without its inner fillet", () => {
+    expect(profileFromCode("H-A")[1]).toEqual({ type: "astragal", mod: "", step: 0, fi: false });
+    expect(profileFromCode("HA")[1]).toEqual({ type: "astragal", mod: "", step: 0 });
+    for (const code of ["H-A", "bC-sA", "lO-A"]) expect(codeOf(code)).toBe(code);
+  });
+
   it("names every code of one or two elements back to itself, but the known exceptions", () => {
     expect(CODES.filter((c) => !EXCEPTIONS.has(c) && codeOf(c) !== c)).toEqual([]);
   });
@@ -120,6 +148,10 @@ describe("profileFromCode", () => {
     const generated = new Set(CODES);
     const stale = [...EXCEPTIONS].filter((c) => !generated.has(c) || codeOf(c) === c);
     expect(stale).toEqual([]);
+  });
+
+  it("lists as exceptions only codes that no choice the seed makes would name back", () => {
+    expect([...EXCEPTIONS].filter((c) => codesOfChoices(c).includes(c))).toEqual([]);
   });
 
   it("leaves the half circle where something else at the step runs on from it too", () => {

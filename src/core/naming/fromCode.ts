@@ -124,17 +124,21 @@ function separator(inner: ElementInput, outer: ElementInput): Separator {
 }
 
 /**
- * The elements with what keeps each pair not hyphenated together (`joined[k]` false) from joining
- * smoothly. INTERPRETATION: written without a hyphen, two curves don't join smoothly, so where they
- * would, they get the fillet or step Whelan understands between such curves (p. 400).
+ * The elements joined as the code writes them (`joined[k]` is whether element k is hyphenated to
+ * the one inward of it): an astragal hyphenated inward is seeded without its inner fillet, so its
+ * arc can run smoothly into the element inward of it, and each pair not hyphenated gets what keeps
+ * it from joining smoothly.
  */
-function keptApart(
+function joinedAsWritten(
   inputs: ReadonlyArray<ElementInput>,
   joined: ReadonlyArray<boolean>,
 ): ReadonlyArray<ElementInput> {
   return inputs.flatMap((e, k) => {
+    if (joined[k] === true) return [e.type === "astragal" ? { ...e, fi: false } : e];
     const inner = inputs[k - 1];
-    const apart = inner === undefined || joined[k] === true ? undefined : separator(inner, e);
+    // INTERPRETATION: written without a hyphen, two curves don't join smoothly, so where they
+    // would, they get the fillet or step Whelan understands between such curves (p. 400).
+    const apart = inner === undefined ? undefined : separator(inner, e);
     if (apart === "fillet") return [{ type: "fillet", mod: "", step: 0 }, e];
     return [apart === "step" ? { ...e, step: SIXTEENTH } : e];
   });
@@ -213,5 +217,5 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);
   }
   if (elements.length === 0) throw new CodeError("The code has no element letters.");
-  return keptApart(stepsShown(elements), joined);
+  return joinedAsWritten(stepsShown(elements), joined);
 }
