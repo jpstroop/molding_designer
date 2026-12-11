@@ -19,7 +19,7 @@ type Over = number | "end" | undefined;
 export function SideList({
   side,
   twoSided,
-  elements: elements,
+  elements,
   analysis,
   selected,
   collapsed,

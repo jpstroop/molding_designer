@@ -66,7 +66,7 @@ function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<Profile
         e.w === f.w &&
         e.h === f.h &&
         e.r === f.r &&
-        e.fi === f.fi
+        e.innerFillet === f.innerFillet
       );
     })
   );
@@ -104,7 +104,7 @@ function halfCenter(c: ProfileElement): ReadonlyArray<ProfileElementInput> {
  */
 function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> {
   // Whelan p. 396: an astragal without its outer fillet is a bead.
-  if (e.type === "astragal" && !e.fi && e.h >= CONFIG.tol) {
+  if (e.type === "astragal" && !e.innerFillet && e.h >= CONFIG.tol) {
     return [
       { ...e, type: "fillet", mod: "", w: e.h, h: 0, step },
       { ...e, type: "bead", mod: "", h: e.w / 2, step: 0 },

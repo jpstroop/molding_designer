@@ -14,7 +14,7 @@ import { RightSidePanel } from "./RightSidePanel";
 import { SideList } from "./SideList";
 
 function CenterSection({
-  left: left,
+  left,
   right,
   selected,
   dispatch,
@@ -47,7 +47,7 @@ function CenterSection({
  * element and the right side. `rightAnalysis` is of the right side's own elements.
  */
 export function SequencePanel({
-  left: left,
+  left,
   analysis,
   right,
   rightAnalysis,

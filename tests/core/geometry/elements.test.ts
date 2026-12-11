@@ -148,9 +148,9 @@ describe("element tangents", () => {
 describe("astragal", () => {
   it("has fillets either side unless the inner one is off", () => {
     expect(endPoint(last(shape("astragal", { w: 0.25, h: 0.0625 })))[0]).toBeCloseTo(0.375);
-    expect(endPoint(last(shape("astragal", { w: 0.25, h: 0.0625, fi: false })))[0]).toBeCloseTo(
-      0.3125,
-    );
+    expect(
+      endPoint(last(shape("astragal", { w: 0.25, h: 0.0625, innerFillet: false })))[0],
+    ).toBeCloseTo(0.3125);
     expect(shape("astragal", { h: 0 })).toHaveLength(1);
   });
 
@@ -163,7 +163,9 @@ describe("astragal", () => {
       const b = startPoint(soft[i] as Primitive);
       expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1e-9);
     }
-    expect(shape("astragal", { w: 0.25, h: 0.0625, mod: "soft", fi: false })).toHaveLength(3);
+    expect(shape("astragal", { w: 0.25, h: 0.0625, mod: "soft", innerFillet: false })).toHaveLength(
+      3,
+    );
     expect(shape("astragal", { w: 0.25, h: 0, mod: "soft" })).toHaveLength(1);
   });
 });

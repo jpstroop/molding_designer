@@ -28,7 +28,7 @@ describe("patchCenter", () => {
 
   it("changes the shape and keeps it symmetric", () => {
     const a = patchCenter(NO_CENTER, { type: "astragal" });
-    expect(patchCenter(a, { mod: "soft", fi: false, step: 0.5, cite: false })).toEqual({
+    expect(patchCenter(a, { mod: "soft", innerFillet: false, step: 0.5, cite: false })).toEqual({
       ...a,
       mod: "soft",
     });
@@ -65,7 +65,7 @@ describe("builtRight", () => {
 describe("toCenter", () => {
   const left = createElements([
     { type: "gothicBead", w: 0.5, h: 0.4, step: -0.125 },
-    { type: "astragal", mod: "soft", fi: false },
+    { type: "astragal", mod: "soft", innerFillet: false },
     { type: "cove" },
   ]);
   const right = {
@@ -83,7 +83,7 @@ describe("toCenter", () => {
 
   it("keeps an astragal soft and gives it both fillets", () => {
     const c = toCenter(left, right, { kind: "side", side: "left", index: 1 })?.right.center;
-    expect(c).toEqual({ ...left[1], id: CENTER_ID, fi: true });
+    expect(c).toEqual({ ...left[1], id: CENTER_ID, innerFillet: true });
   });
 
   it("moves a right-side element, leaving the left side alone", () => {

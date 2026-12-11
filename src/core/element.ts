@@ -125,7 +125,7 @@ export interface ProfileElement {
   readonly h: number;
   readonly r: number;
   /** Astragal only: whether it has an inner fillet. */
-  readonly fi: boolean;
+  readonly innerFillet: boolean;
 }
 
 /** An element as written in fixtures and imports: omitted fields take the type's defaults. */
@@ -137,7 +137,7 @@ export interface ProfileElementInput {
   readonly w?: number;
   readonly h?: number;
   readonly r?: number;
-  readonly fi?: boolean;
+  readonly innerFillet?: boolean;
 }
 
 /** A change to an element, as applied by an edit or a naming note's fix. */
@@ -166,7 +166,7 @@ export function createElement(input: ProfileElementInput, id: number): ProfileEl
     w: input.w ?? defaults.w,
     h: input.h ?? defaults.h ?? 0,
     r: input.r ?? defaults.r ?? 0,
-    fi: input.fi ?? true,
+    innerFillet: input.innerFillet ?? true,
   };
 }
 

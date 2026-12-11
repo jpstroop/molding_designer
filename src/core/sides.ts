@@ -47,8 +47,8 @@ export const NO_CENTER: ProfileElement = createElement({ type: "fillet", w: 0 },
 export const ONE_SIDED: RightSide = { elements: [], mirror: false, center: NO_CENTER };
 
 function symmetric(e: ProfileElement): ProfileElement {
-  if (e.step === 0 && e.fi && e.cite) return e;
-  return { ...e, step: 0, fi: true, cite: true };
+  if (e.step === 0 && e.innerFillet && e.cite) return e;
+  return { ...e, step: 0, innerFillet: true, cite: true };
 }
 
 /**

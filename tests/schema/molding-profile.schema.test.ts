@@ -51,7 +51,7 @@ function variants(type: ElementType): ReadonlyArray<ProfileElementInput> {
   const mods: ReadonlyArray<ShapeModifier> = ["", ...allowedModifiers(type)];
   return mods.flatMap((mod) => [
     { type, mod, step: -0.0625 },
-    { type, mod, step: 0.125, cite: false, ...(type === "astragal" ? { fi: false } : {}) },
+    { type, mod, step: 0.125, cite: false, ...(type === "astragal" ? { innerFillet: false } : {}) },
   ]);
 }
 

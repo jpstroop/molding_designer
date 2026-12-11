@@ -370,7 +370,7 @@ function SideHeading({ text }: { text: string }): JSX.Element {
 }
 
 function ElementRows({
-  elements: elements,
+  elements,
   naming,
   twoSided,
   center = false,
@@ -401,7 +401,7 @@ function ElementRows({
  * other for a two-sided profile. Hidden on screen; the print stylesheet shows only this.
  */
 export function PrintTemplate({
-  left: left,
+  left,
   analysis,
   right,
   rightAnalysis,

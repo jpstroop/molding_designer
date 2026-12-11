@@ -54,14 +54,19 @@ function lying(w: number, h: number, concaveFirst: boolean): ReadonlyArray<Primi
 }
 
 /** Whelan p. 397: an astragal is a half circle with fillets; soft means curved into them. */
-function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArray<Primitive> {
+function astragal(
+  d: number,
+  f: number,
+  innerFillet: boolean,
+  soft: boolean,
+): ReadonlyArray<Primitive> {
   const r = d / 2;
   const cx = f + r;
   if (!soft || f <= CONFIG.minSoftFillet) {
     const out: Array<Primitive> = [];
     if (f > 0) out.push(line([0, 0], [f, 0]));
     out.push(arc(cx, 0, r, r, PI, 0));
-    if (fi && f > 0) out.push(line([f + d, 0], [f + d + f, 0]));
+    if (innerFillet && f > 0) out.push(line([f + d, 0], [f + d + f, 0]));
     return out;
   }
   const rho = softBlendRadius(r, f);
@@ -71,9 +76,9 @@ function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArr
   const out: Array<Primitive> = [
     line([0, 0], [bx, 0]),
     arc(bx, rho, rho, rho, -PI / 2, Math.atan2(-rho, cx - bx)),
-    arc(cx, 0, r, r, a0, fi ? PI - a0 : 0),
+    arc(cx, 0, r, r, a0, innerFillet ? PI - a0 : 0),
   ];
-  if (fi) {
+  if (innerFillet) {
     const bx2 = cx + r + s;
     out.push(arc(bx2, rho, rho, rho, Math.atan2(-rho, cx - bx2), -PI / 2));
     out.push(line([bx2, 0], [f + d + f, 0]));
@@ -109,7 +114,7 @@ function baseShape(e: ProfileElement, prev: Primitive | undefined): ReadonlyArra
     case "flute":
       return [flipY(chordArc(w, tall))];
     case "astragal":
-      return astragal(w, Math.max(h, 0), e.fi, e.mod === "soft");
+      return astragal(w, Math.max(h, 0), e.innerFillet, e.mod === "soft");
     case "scotia": {
       const rr = Math.max(e.r, 0);
       const a = (w * tall) / (2 * tall + rr);

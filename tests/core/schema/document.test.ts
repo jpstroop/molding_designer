@@ -68,7 +68,7 @@ describe("exportDocument", () => {
 
   it("writes the astragal's inner fillet and an uncited fillet", () => {
     const doc = exported([
-      { type: "astragal", fi: false },
+      { type: "astragal", innerFillet: false },
       { type: "fillet", cite: false },
     ]);
     expect(doc.elements).toEqual([
@@ -89,7 +89,7 @@ describe("parseDocument", () => {
     const inputs: ReadonlyArray<ProfileElementInput> = [
       { type: "quirk", h: 0.125, w: 0.03125 },
       { type: "ogee", mod: "back", w: 0.5, h: 0.375 },
-      { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, fi: false, step: 0.0625 },
+      { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, innerFillet: false, step: 0.0625 },
       { type: "fillet", w: 0.125, cite: false },
     ];
     const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", grecian: false };
@@ -109,7 +109,7 @@ describe("parseDocument", () => {
     expect(read('"whelan": {}, "elements": []')).toEqual({ left: [], right: ONE_SIDED });
     expect(read('"whelan": {"codes": {}}, "elements": []').left).toEqual([]);
     expect(read('"elements": [{"type": "astragal"}]').left).toEqual([
-      { type: "astragal", mod: "", fi: true },
+      { type: "astragal", mod: "", innerFillet: true },
     ]);
   });
 

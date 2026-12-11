@@ -89,7 +89,7 @@ function element(value: JSONValue | undefined, where: string): ProfileElementInp
   const h = optionalNumber(o, "h", where);
   const r = optionalNumber(o, "r", where);
   const cite = optionalFlag(o, "cite", where);
-  const fi = optionalFlag(o, "fi", where);
+  const innerFillet = optionalFlag(o, "fi", where);
   return {
     type,
     ...(mod === undefined ? {} : { mod }),
@@ -98,7 +98,7 @@ function element(value: JSONValue | undefined, where: string): ProfileElementInp
     ...(h === undefined ? {} : { h }),
     ...(r === undefined ? {} : { r }),
     ...(cite === undefined ? {} : { cite }),
-    ...(fi === undefined ? {} : { fi }),
+    ...(innerFillet === undefined ? {} : { innerFillet }),
   };
 }
 

@@ -40,7 +40,7 @@ const CODES: ReadonlyArray<string> = [
  * an astragal with or without its inner fillet.
  */
 function seedChoices(e: ProfileElementInput): ReadonlyArray<ProfileElementInput> {
-  if (e.type === "astragal") return [e, { ...e, fi: false }];
+  if (e.type === "astragal") return [e, { ...e, innerFillet: false }];
   if (e.type === "bead" || e.type === "flute" || e.mod === "lying") {
     return [e, { ...e, w: 0.3125, h: 0.0625 }];
   }
@@ -137,7 +137,12 @@ describe("profileFromCode", () => {
   });
 
   it("seeds an astragal hyphenated to the element inward of it without its inner fillet", () => {
-    expect(profileFromCode("H-A")[1]).toEqual({ type: "astragal", mod: "", step: 0, fi: false });
+    expect(profileFromCode("H-A")[1]).toEqual({
+      type: "astragal",
+      mod: "",
+      step: 0,
+      innerFillet: false,
+    });
     expect(profileFromCode("HA")[1]).toEqual({ type: "astragal", mod: "", step: 0 });
     for (const code of ["H-A", "bC-sA", "lO-A"]) expect(codeOf(code)).toBe(code);
   });

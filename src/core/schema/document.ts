@@ -90,7 +90,7 @@ function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): Expo
   const out: Record<string, JSONValue> = { type: e.type };
   if (e.mod !== "") out["modifier"] = e.mod;
   for (const s of specs) out[s.json] = e[s.key];
-  if (e.type === "astragal") out["innerFillet"] = e.fi;
+  if (e.type === "astragal") out["innerFillet"] = e.innerFillet;
   if (!e.cite) out["cite"] = false;
   return out;
 }
@@ -174,7 +174,9 @@ function readElement(item: JSONValue, i: number, right: boolean): ProfileElement
   return {
     ...shape,
     ...(cite === undefined ? {} : { cite }),
-    ...(type === "astragal" ? { fi: readBoolean(item, "innerFillet", where) ?? true } : {}),
+    ...(type === "astragal"
+      ? { innerFillet: readBoolean(item, "innerFillet", where) ?? true }
+      : {}),
   };
 }
 

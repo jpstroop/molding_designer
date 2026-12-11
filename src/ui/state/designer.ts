@@ -173,11 +173,11 @@ function updateGroup(id: number, patch: object): string {
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "open") {
-    const { left: left, right } = action.profile;
+    const { left, right } = action.profile;
     const shown = left === state.left && right === state.right;
     return {
       ...state,
-      left: left,
+      left,
       right,
       selected: shown ? state.selected : left[0]?.id,
       history: EMPTY_HISTORY,

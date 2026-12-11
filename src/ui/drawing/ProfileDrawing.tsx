@@ -108,7 +108,7 @@ function startOf(e: ProfileElement): DragStart {
  * `summary` is shown above the drawing and `name` labels it.
  */
 export function ProfileDrawing({
-  left: left,
+  left,
   analysis,
   right,
   rightAnalysis,

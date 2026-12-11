@@ -53,9 +53,9 @@ export function App(): JSX.Element {
     dispatch({ type: "message", message: undefined });
   }, []);
   const drag = useRef<DragSource | undefined>(undefined);
-  const { left: left, right, selected, message } = state;
+  const { left, right, selected, message } = state;
 
-  const profile = useMemo<ProfileSides>(() => ({ left: left, right }), [left, right]);
+  const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
   const { analysis, rightAnalysis, board, title } = describeProfile(profile);
   const storage = useDesignStorage({
     app: PROFILE_APP,

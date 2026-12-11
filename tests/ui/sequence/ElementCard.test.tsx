@@ -184,7 +184,11 @@ describe("ElementCard controls", () => {
   it("toggles an astragal's inner fillet", () => {
     const { dispatch } = card({ input: { type: "astragal" } });
     fireEvent.click(screen.getByLabelText("Inner fillet"));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { fi: false } });
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "update",
+      id: 7,
+      patch: { innerFillet: false },
+    });
   });
 
   it("toggles citing a fillet", () => {

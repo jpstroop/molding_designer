@@ -163,7 +163,7 @@ function joinedAsWritten(
   joined: ReadonlyArray<boolean>,
 ): ReadonlyArray<ProfileElementInput> {
   return inputs.flatMap((e, k) => {
-    if (joined[k] === true) return [e.type === "astragal" ? { ...e, fi: false } : e];
+    if (joined[k] === true) return [e.type === "astragal" ? { ...e, innerFillet: false } : e];
     const inner = inputs[k - 1];
     // INTERPRETATION: written without a hyphen, two curves don't join smoothly, so where they
     // would, they get the fillet or step Whelan understands between such curves (p. 400).

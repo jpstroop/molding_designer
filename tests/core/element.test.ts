@@ -42,7 +42,7 @@ describe("createElement", () => {
       w: 0.5,
       h: 0.1875,
       r: 0.25,
-      fi: true,
+      innerFillet: true,
     });
     expect(createElement({ type: "fillet" }, 1).h).toBe(0);
   });

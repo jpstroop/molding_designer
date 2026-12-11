@@ -256,7 +256,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
 
   it("turns an astragal without its inner fillet into a fillet and a bead (p. 396)", () => {
     const flute = center({ type: "flute", w: 0.5 });
-    const astragal = named([{ type: "astragal", fi: false, w: 0.25, h: 0.0625 }], {
+    const astragal = named([{ type: "astragal", innerFillet: false, w: 0.25, h: 0.0625 }], {
       mirror: true,
       center: flute,
     });
@@ -269,15 +269,18 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     );
     expect(astragal).toEqual(beadFillet);
     expect(astragal.name).toBe("FLUTE-JOINING FILLET and BEADS");
-    const plain = named([{ type: "astragal", fi: false, w: 0.25, h: 0 }], {
+    const plain = named([{ type: "astragal", innerFillet: false, w: 0.25, h: 0 }], {
       mirror: true,
       center: flute,
     });
     expect(plain.name).toBe("FLUTE-JOINING BEADS");
-    const soft = named([{ type: "astragal", mod: "soft", fi: false, w: 0.25, h: 0.0625 }], {
-      mirror: true,
-      center: flute,
-    });
+    const soft = named(
+      [{ type: "astragal", mod: "soft", innerFillet: false, w: 0.25, h: 0.0625 }],
+      {
+        mirror: true,
+        center: flute,
+      },
+    );
     expect(soft).toEqual(beadFillet);
   });
 

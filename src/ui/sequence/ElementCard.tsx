@@ -341,9 +341,9 @@ export function ElementCard({
                 <label>
                   <input
                     type="checkbox"
-                    checked={e.fi}
+                    checked={e.innerFillet}
                     onChange={(ev) => {
-                      update({ fi: ev.target.checked });
+                      update({ innerFillet: ev.target.checked });
                     }}
                   />
                   Inner fillet

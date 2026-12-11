@@ -54,7 +54,7 @@ export function describeProfile(profile: ProfileSides): ProfileDescription {
   return described;
 }
 
-function describe({ left: left, right }: ProfileSides): ProfileDescription {
+function describe({ left, right }: ProfileSides): ProfileDescription {
   const twoSided = right.mirror || right.elements.length > 0;
   const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, twoSided);
   const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, true);
