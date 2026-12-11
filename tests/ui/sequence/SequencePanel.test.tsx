@@ -15,8 +15,8 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/designer";
 
 function setup(
-  els: ReadonlyArray<ProfileElement> = START,
-  analysed: ReadonlyArray<ProfileElement> = els,
+  left: ReadonlyArray<ProfileElement> = START,
+  analysed: ReadonlyArray<ProfileElement> = left,
   right: RightSide = ONE_SIDED,
 ): {
   dispatch: ReturnType<typeof vi.fn>;
@@ -27,7 +27,7 @@ function setup(
   const drag: { current: DragSource | undefined } = { current: undefined };
   render(
     <SequencePanel
-      left={els}
+      left={left}
       analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS)}
       right={right}
       rightAnalysis={analyze(right.elements, DEFAULT_NAMING_OPTIONS)}

@@ -12,20 +12,20 @@ import { NAMING_OPTIONS } from "../support/namingFixtures";
 describe("analyze", () => {
   it("builds and names every fixture as the geometry and naming do on their own", () => {
     for (const c of NAMING_CASES) {
-      const els = createElements(c.elements);
-      const a = analyze(els, NAMING_OPTIONS);
-      expect(a.profile).toEqual(buildProfile(els));
-      expect(a.naming).toEqual(nameProfile(els, a.profile, NAMING_OPTIONS));
+      const elements = createElements(c.elements);
+      const a = analyze(elements, NAMING_OPTIONS);
+      expect(a.profile).toEqual(buildProfile(elements));
+      expect(a.naming).toEqual(nameProfile(elements, a.profile, NAMING_OPTIONS));
       expect(a.naming.code.replaceAll("-", "")).toBe(c.expectedCode);
     }
   });
 
   it("builds one side of a two-sided board open, with no wall up to the face", () => {
-    const els = createElements([{ type: "fillet" }, { type: "bead", step: 0.25 }]);
-    expect(analyze(els, DEFAULT_NAMING_OPTIONS, { open: true }).profile).toEqual(
-      buildProfile(els, { open: true }),
+    const elements = createElements([{ type: "fillet" }, { type: "bead", step: 0.25 }]);
+    expect(analyze(elements, DEFAULT_NAMING_OPTIONS, { open: true }).profile).toEqual(
+      buildProfile(elements, { open: true }),
     );
-    expect(analyze(els, DEFAULT_NAMING_OPTIONS).profile.faceGap).toBeGreaterThan(0);
-    expect(analyze(els, DEFAULT_NAMING_OPTIONS, { open: true }).profile.faceGap).toBe(0);
+    expect(analyze(elements, DEFAULT_NAMING_OPTIONS).profile.faceGap).toBeGreaterThan(0);
+    expect(analyze(elements, DEFAULT_NAMING_OPTIONS, { open: true }).profile.faceGap).toBe(0);
   });
 });

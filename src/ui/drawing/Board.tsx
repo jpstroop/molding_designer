@@ -16,8 +16,8 @@ import type { Viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
 
 /** The bottom of the drawing in the core's coordinates, where the wood ends. */
-export function boardBase(v: Viewport): number {
-  return v.yb + v.faceY;
+export function boardBase(view: Viewport): number {
+  return view.yb + view.faceY;
 }
 
 function Walls({ f, profile }: { f: Frame; profile: Profile }): JSX.Element {
@@ -98,23 +98,23 @@ function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | nu
  * center element is drawn with the elements.
  */
 export function Board({
-  v,
+  view,
   lines,
   labels,
   board,
   empty,
   chord,
 }: {
-  v: Viewport;
+  view: Viewport;
   lines: ReadonlyArray<GridLine>;
   labels: ReadonlyArray<GridLabel>;
   board: BoardLayout;
   empty: boolean;
   chord: boolean;
 }): JSX.Element {
-  const f = v.frame;
+  const f = view.frame;
   const { left, right } = board;
-  const base = boardBase(v);
+  const base = boardBase(view);
   const start = left.start;
   const outline = boardOutline(board);
   const rightEdge: ReadonlyArray<Point> =
@@ -131,7 +131,7 @@ export function Board({
     polylineData(f, [[start[0], base], start]),
     pathCommands(f, outline ?? left.path),
     ...(right === undefined
-      ? [lineTo(f, [v.xr, left.endY]), lineTo(f, [v.xr, base])]
+      ? [lineTo(f, [view.xr, left.endY]), lineTo(f, [view.xr, base])]
       : [lineTo(f, [right.start[0], base])]),
     "Z",
   ].join(" ");
@@ -147,7 +147,7 @@ export function Board({
           className="face"
           d={polylineData(f, [
             [left.endX, left.endY],
-            [v.xr, left.endY],
+            [view.xr, left.endY],
           ])}
         />
       )}
@@ -167,7 +167,7 @@ export function Board({
         <path
           className="center-line"
           d={polylineData(f, [
-            [(left.endX + right.endX) / 2, v.yt + v.faceY],
+            [(left.endX + right.endX) / 2, view.yt + view.faceY],
             [(left.endX + right.endX) / 2, base],
           ])}
         />

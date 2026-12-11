@@ -33,7 +33,7 @@ function px(x: number): number {
 }
 
 interface Options {
-  readonly els?: ReadonlyArray<ProfileElement>;
+  readonly left?: ReadonlyArray<ProfileElement>;
   readonly analysed?: ReadonlyArray<ProfileElement>;
   readonly selected?: number | undefined;
   readonly right?: RightSide;
@@ -45,10 +45,10 @@ type Props = Parameters<typeof ProfileDrawing>[0] & {
 };
 
 function props(o: Options = {}): Props {
-  const els = o.els ?? START;
+  const left = o.left ?? START;
   return {
-    left: els,
-    analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS),
+    left,
+    analysis: analyze(o.analysed ?? left, DEFAULT_NAMING_OPTIONS),
     right: o.right ?? ONE_SIDED,
     rightAnalysis: analyze(o.right?.elements ?? [], DEFAULT_NAMING_OPTIONS),
     selected: "selected" in o ? o.selected : START[1]?.id,
@@ -57,7 +57,7 @@ function props(o: Options = {}): Props {
     drag: { current: undefined },
     actions: null,
     summary: null,
-    name: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS).naming.name,
+    name: analyze(o.analysed ?? left, DEFAULT_NAMING_OPTIONS).naming.name,
   };
 }
 
@@ -349,7 +349,7 @@ describe("ProfileDrawing steps and handles", () => {
 
   it("grows a depth downward", () => {
     const flute = createElements([{ type: "flute", h: 0.25 }]);
-    const { dispatch, svg } = setup({ els: flute, selected: 1 });
+    const { dispatch, svg } = setup({ left: flute, selected: 1 });
     fireEvent.pointerDown(handleAt(svg, "bottom"), {
       button: 0,
       clientX: 0,
@@ -368,7 +368,7 @@ describe("ProfileDrawing steps and handles", () => {
 });
 
 describe("ProfileDrawing two-sided", () => {
-  const own: RightSide = {
+  const twoSidedRight: RightSide = {
     elements: START.map((e, i) => ({ ...e, id: 4 + i })),
     mirror: false,
     center: patchCenter(NO_CENTER, { w: 0.5 }),
@@ -383,7 +383,7 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("drops a palette element right of the middle onto the right side", () => {
-    const { dispatch, drag, svg } = setup({ right: own });
+    const { dispatch, drag, svg } = setup({ right: twoSidedRight });
     drag.current = { kind: "palette", elementType: "bead" };
     fireEvent.dragOver(svg, { clientX: px(3), clientY: 100 });
     fireEvent.drop(svg);
@@ -402,14 +402,14 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("shows a right-side drop before it happens", () => {
-    const { drag, svg } = setup({ right: own });
+    const { drag, svg } = setup({ right: twoSidedRight });
     drag.current = { kind: "palette", elementType: "bead" };
     fireEvent.dragOver(svg, { clientX: px(3), clientY: 100 });
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F", "4 B", "℄ F"]);
   });
 
   it("moves a right-side element along its own side", () => {
-    const { dispatch, svg, hit } = setup({ right: own, selected: undefined });
+    const { dispatch, svg, hit } = setup({ right: twoSidedRight, selected: undefined });
     const fillet = hit(5);
     fireEvent.pointerDown(fillet, { button: 0, clientX: px(2.6), clientY: 200 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: 6 });
@@ -419,7 +419,7 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("widens a right-side element from its right handle, the side that moves", () => {
-    const { dispatch, svg } = setup({ right: own, selected: 5 });
+    const { dispatch, svg } = setup({ right: twoSidedRight, selected: 5 });
     expect(svg.querySelector("rect.handle-left")).toBeNull();
     const box = queryRequired(svg, "rect.select-box", SVGElement);
     const handle = handleAt(svg, "right");
@@ -450,7 +450,7 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("resizes the selected center element with its handles, a fillet down to nothing", () => {
-    const { dispatch, svg } = setup({ right: own, selected: CENTER_ID });
+    const { dispatch, svg } = setup({ right: twoSidedRight, selected: CENTER_ID });
     expect(svg.querySelector("rect.handle-bottom")).toBeNull();
     const handle = handleAt(svg, "right");
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
@@ -511,7 +511,7 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("drops a palette element on the center element to replace it", () => {
-    const t = setup({ right: own });
+    const t = setup({ right: twoSidedRight });
     t.drag.current = { kind: "palette", elementType: "bead" };
     fireEvent.dragOver(t.svg, { clientX: px(1.4), clientY: 100 });
     fireEvent.drop(t.svg);
@@ -522,12 +522,12 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("puts the sides back to back with no center element drawn", () => {
-    const { svg } = setup({ right: { ...own, center: NO_CENTER } });
+    const { svg } = setup({ right: { ...twoSidedRight, center: NO_CENTER } });
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F", "1 F", "2 R", "3 F"]);
   });
 
   it("raises an innermost element above the center element on a two-sided profile", () => {
-    const { dispatch, svg, hit } = setup({ right: own, selected: undefined });
+    const { dispatch, svg, hit } = setup({ right: twoSidedRight, selected: undefined });
     fireEvent.pointerDown(hit(0), { button: 0, clientX: 100, clientY: 200 });
     fireEvent.pointerMove(svg, { clientX: 101, clientY: 170 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { step: 0.25 } });

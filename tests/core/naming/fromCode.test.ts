@@ -50,10 +50,12 @@ function seedChoices(e: ProfileElementInput): ReadonlyArray<ProfileElementInput>
 /** The code of each profile a seed of `code` could start as, over every seed choice. */
 function codesOfChoices(code: string): ReadonlyArray<string> {
   const seeds = profileFromCode(code).reduce<ReadonlyArray<ReadonlyArray<ProfileElementInput>>>(
-    (acc, e) => acc.flatMap((els) => seedChoices(e).map((c) => [...els, c])),
+    (acc, e) => acc.flatMap((elements) => seedChoices(e).map((c) => [...elements, c])),
     [[]],
   );
-  return seeds.map((els) => analyze(createElements(els), DEFAULT_NAMING_OPTIONS).naming.code);
+  return seeds.map(
+    (elements) => analyze(createElements(elements), DEFAULT_NAMING_OPTIONS).naming.code,
+  );
 }
 
 const EXCEPTIONS: ReadonlySet<string> = new Set(ROUND_TRIP_EXCEPTIONS.flatMap((g) => g.codes));

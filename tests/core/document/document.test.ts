@@ -24,9 +24,9 @@ function exported(
   inputs: ReadonlyArray<ProfileElementInput>,
   opts: NamingOptions = DEFAULT_NAMING_OPTIONS,
 ): ProfileDocument {
-  const els = createElements(inputs);
-  const a = analyze(els, opts);
-  return exportDocument(els, ONE_SIDED, a.naming.name, codeVariants(els, opts, a));
+  const left = createElements(inputs);
+  const a = analyze(left, opts);
+  return exportDocument(left, ONE_SIDED, a.naming.name, codeVariants(left, opts, a));
 }
 
 describe("exportDocument", () => {
@@ -223,15 +223,15 @@ describe("parseDocument", () => {
   });
 
   it("writes and reads the right side of a two-sided profile", () => {
-    const els = createElements([{ type: "fillet" }]);
+    const left = createElements([{ type: "fillet" }]);
     const center = patchCenter(patchCenter(NO_CENTER, { type: "astragal" }), { mod: "soft" });
     const right = { elements: createElements([{ type: "bead" }], 2), mirror: false, center };
-    const a = analyze(els, DEFAULT_NAMING_OPTIONS);
+    const a = analyze(left, DEFAULT_NAMING_OPTIONS);
     const doc = exportDocument(
-      els,
+      left,
       right,
       a.naming.name,
-      codeVariants(els, DEFAULT_NAMING_OPTIONS, a),
+      codeVariants(left, DEFAULT_NAMING_OPTIONS, a),
     );
     expect(doc.right).toEqual({
       mirror: false,
@@ -250,16 +250,21 @@ describe("parseDocument", () => {
       mirror: false,
       center,
     });
-    const mirrored = exportDocument(els, { ...right, elements: [], mirror: true }, "", {
+    const mirrored = exportDocument(left, { ...right, elements: [], mirror: true }, "", {
       withSteps: "",
       withoutSteps: "",
     });
     expect(mirrored.right?.mirror).toBe(true);
     expect(mirrored.right?.elements).toEqual([]);
-    const flat = exportDocument(els, { ...right, center: patchCenter(NO_CENTER, { w: 0.5 }) }, "", {
-      withSteps: "",
-      withoutSteps: "",
-    });
+    const flat = exportDocument(
+      left,
+      { ...right, center: patchCenter(NO_CENTER, { w: 0.5 }) },
+      "",
+      {
+        withSteps: "",
+        withoutSteps: "",
+      },
+    );
     expect(flat.right?.center).toEqual({ type: "fillet", width: 0.5 });
   });
 

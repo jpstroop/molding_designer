@@ -11,13 +11,13 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
 
 function quirkOf(inputs: ReadonlyArray<ProfileElementInput>, k: number): QuirkedBead | undefined {
-  const els = createElements(inputs);
-  return quirkedBead(k, els, buildProfile(els));
+  const elements = createElements(inputs);
+  return quirkedBead(k, elements, buildProfile(elements));
 }
 
 function nameOf(inputs: ReadonlyArray<ProfileElementInput>, stepMods = true): NamingResult {
-  const els = createElements(inputs);
-  return nameProfile(els, buildProfile(els), { ...DEFAULT_NAMING_OPTIONS, stepMods });
+  const elements = createElements(inputs);
+  return nameProfile(elements, buildProfile(elements), { ...DEFAULT_NAMING_OPTIONS, stepMods });
 }
 
 const DROPPED_HALF: ReadonlyArray<ProfileElementInput> = [

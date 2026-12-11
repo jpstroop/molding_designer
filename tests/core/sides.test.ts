@@ -53,11 +53,11 @@ describe("isCenterType", () => {
 
 describe("builtRight", () => {
   const left = createElements([{ type: "bead" }]);
-  const own = createElements([{ type: "cove" }], 2);
+  const rightElements = createElements([{ type: "cove" }], 2);
 
   it("is the left side when mirrored, the right side's own elements, or nothing", () => {
-    expect(builtRight(left, { ...ONE_SIDED, mirror: true, elements: own })).toBe(left);
-    expect(builtRight(left, { ...ONE_SIDED, elements: own })).toBe(own);
+    expect(builtRight(left, { ...ONE_SIDED, mirror: true, elements: rightElements })).toBe(left);
+    expect(builtRight(left, { ...ONE_SIDED, elements: rightElements })).toBe(rightElements);
     expect(builtRight(left, ONE_SIDED)).toBeUndefined();
   });
 });

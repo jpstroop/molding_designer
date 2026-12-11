@@ -13,8 +13,8 @@ import { updateElement } from "../../src/core/sequence";
 
 const ABC = createElements([{ type: "fillet" }, { type: "ovolo" }, { type: "cove" }]);
 
-function types(els: ReadonlyArray<ProfileElement>): ReadonlyArray<string> {
-  return els.map((e) => e.type);
+function types(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<string> {
+  return elements.map((e) => e.type);
 }
 
 describe("nextId", () => {

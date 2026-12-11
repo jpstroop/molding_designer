@@ -45,8 +45,8 @@ describe("profileTitle", () => {
     expect(t.name).toBe("SYMMETRICAL OVOLO and FILLET and REVERSE OGEE with FILLET");
     expect(t.codes.withSteps).toBe("DVFRF");
     expect(t.measures).toBe("2 1⁄2″ wide × 13⁄16″ deep · 7 elements");
-    const own = createElements([{ type: "cove" }], 4);
-    expect(title({ ...ONE_SIDED, elements: own }).measures).toMatch(/· 4 elements$/);
+    const rightElements = createElements([{ type: "cove" }], 4);
+    expect(title({ ...ONE_SIDED, elements: rightElements }).measures).toMatch(/· 4 elements$/);
   });
 });
 

@@ -27,21 +27,21 @@ function template(
   center: ProfileElement = patchCenter(NO_CENTER, { w: 0.5 }),
   mirror = false,
 ): HTMLElement {
-  const els = inputs === undefined ? START : createElements(inputs);
-  const analysis = analyze(els, DEFAULT_NAMING_OPTIONS);
-  const own = createElements(rightInputs ?? [], els.length + 1);
-  const right: RightSide = { elements: own, mirror, center };
-  const rightAnalysis = analyze(own, DEFAULT_NAMING_OPTIONS);
-  const board = buildBoard(els, builtRight(els, right), center);
-  const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
+  const left = inputs === undefined ? START : createElements(inputs);
+  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS);
+  const rightElements = createElements(rightInputs ?? [], left.length + 1);
+  const right: RightSide = { elements: rightElements, mirror, center };
+  const rightAnalysis = analyze(rightElements, DEFAULT_NAMING_OPTIONS);
+  const board = buildBoard(left, builtRight(left, right), center);
+  const codes = codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis);
   render(
     <PrintTemplate
-      left={els}
+      left={left}
       analysis={analysis}
       right={right}
       rightAnalysis={rightAnalysis}
       board={board}
-      title={profileTitle(els, right, analysis, codes, board)}
+      title={profileTitle(left, right, analysis, codes, board)}
     />,
   );
   return screen.getByRole("region", { name: "Printable template" });

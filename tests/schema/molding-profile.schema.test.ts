@@ -99,7 +99,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
   );
 
   it("accepts a one-sided, mirrored and two-sided profile, with every center element", () => {
-    const els = createElements([{ type: "quirk" }, { type: "ogee", mod: "lying" }]);
+    const left = createElements([{ type: "quirk" }, { type: "ogee", mod: "lying" }]);
     const right: ReadonlyArray<RightSide> = [
       ONE_SIDED,
       { ...ONE_SIDED, mirror: true },
@@ -110,7 +110,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
       { ...center("fillet"), center: patchCenter(NO_CENTER, { w: 0.5 }) },
     ];
     for (const r of right) {
-      const d = written({ left: els, right: r });
+      const d = written({ left, right: r });
       expect(profileErrors(d)).toEqual([]);
       expect(imported(d).right.center).toEqual(r.center);
     }

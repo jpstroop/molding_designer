@@ -441,7 +441,7 @@ export function ProfileDrawing({
           onDragLeave={onDragLeave}
         >
           <Board
-            v={view}
+            view={view}
             lines={gridMarks.lines}
             labels={gridMarks.labels}
             board={board}

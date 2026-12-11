@@ -50,6 +50,16 @@ function object(value: JSONValue | undefined, where: string): JSONObject {
   return isJSONObject(value) ? value : malformed(where);
 }
 
+function only(o: JSONObject, keys: ReadonlyArray<string>, where: string): JSONObject {
+  const unknown = Object.keys(o).find((k) => !keys.includes(k));
+  if (unknown !== undefined) {
+    throw new Error(`tests/fixtures/whelan-naming.json: ${where} has an unknown key "${unknown}".`);
+  }
+  return o;
+}
+
+const ELEMENT_KEYS = ["type", "mod", "step", "w", "h", "r", "cite", "innerFillet"];
+
 function list(value: JSONValue | undefined, where: string): JSONArray {
   return isJSONArray(value) ? value : malformed(where);
 }
@@ -81,7 +91,7 @@ function optionalFlag(o: JSONObject, key: string, where: string): boolean | unde
 }
 
 function element(value: JSONValue | undefined, where: string): ProfileElementInput {
-  const o = object(value, where);
+  const o = only(object(value, where), ELEMENT_KEYS, where);
   const type: ElementType = oneOf(ELEMENT_TYPES, o["type"], `${where}.type`);
   const mod = o["mod"] === undefined ? undefined : oneOf(MODIFIERS, o["mod"], `${where}.mod`);
   const step = optionalNumber(o, "step", where);
@@ -106,24 +116,39 @@ function elements(value: JSONValue | undefined, where: string): ReadonlyArray<Pr
   return list(value, where).map((e, i) => element(e, `${where}[${i}]`));
 }
 
-function entries<T>(key: string, read: (o: JSONObject, where: string) => T): ReadonlyArray<T> {
-  return list(object(DATA, "the file")[key], key).map((v, i) => {
+const FILE = only(
+  object(DATA, "the file"),
+  ["description", "options", "cases", "twoSidedCases", "roundTripExceptions"],
+  "the file",
+);
+
+function entries<T>(
+  key: string,
+  keys: ReadonlyArray<string>,
+  read: (o: JSONObject, where: string) => T,
+): ReadonlyArray<T> {
+  return list(FILE[key], key).map((v, i) => {
     const where = `${key}[${i}]`;
-    return read(object(v, where), where);
+    return read(only(object(v, where), keys, where), where);
   });
 }
 
 /** The naming fixtures, read and checked. */
-export const NAMING_CASES: ReadonlyArray<NamingCase> = entries("cases", (o, where) => ({
-  expectedCode: text(o["expectedCode"], `${where}.expectedCode`),
-  expectedName: text(o["expectedName"], `${where}.expectedName`),
-  source: text(o["source"], `${where}.source`),
-  elements: elements(o["elements"], `${where}.elements`),
-}));
+export const NAMING_CASES: ReadonlyArray<NamingCase> = entries(
+  "cases",
+  ["expectedCode", "expectedName", "source", "elements"],
+  (o, where) => ({
+    expectedCode: text(o["expectedCode"], `${where}.expectedCode`),
+    expectedName: text(o["expectedName"], `${where}.expectedName`),
+    source: text(o["source"], `${where}.source`),
+    elements: elements(o["elements"], `${where}.elements`),
+  }),
+);
 
 /** The two-sided naming fixtures, read and checked. */
 export const TWO_SIDED_NAMING_CASES: ReadonlyArray<TwoSidedNamingCase> = entries(
   "twoSidedCases",
+  ["expectedCode", "expectedName", "source", "left", "center", "mirror", "right"],
   (o, where) => ({
     expectedCode: text(o["expectedCode"], `${where}.expectedCode`),
     expectedName: text(o["expectedName"], `${where}.expectedName`),
@@ -138,6 +163,7 @@ export const TWO_SIDED_NAMING_CASES: ReadonlyArray<TwoSidedNamingCase> = entries
 /** The round-trip exceptions, read and checked. */
 export const ROUND_TRIP_EXCEPTIONS: ReadonlyArray<RoundTripException> = entries(
   "roundTripExceptions",
+  ["name", "reason", "codes"],
   (o, where) => ({
     name: text(o["name"], `${where}.name`),
     reason: text(o["reason"], `${where}.reason`),
@@ -145,7 +171,11 @@ export const ROUND_TRIP_EXCEPTIONS: ReadonlyArray<RoundTripException> = entries(
   }),
 );
 
-const OPTIONS = object(object(DATA, "the file")["options"], "options");
+const OPTIONS = only(
+  object(FILE["options"], "options"),
+  ["connectives", "grecian", "stepMods"],
+  "options",
+);
 
 /** The options every naming fixture uses, read and checked. */
 export const NAMING_OPTIONS: NamingOptions = {

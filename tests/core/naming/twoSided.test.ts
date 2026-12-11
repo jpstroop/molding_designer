@@ -41,13 +41,13 @@ function side(
 
 function named(
   leftInputs: ReadonlyArray<ProfileElementInput>,
-  right: Partial<RightSide> & { readonly own?: ReadonlyArray<ProfileElementInput> },
+  right: Partial<RightSide> & { readonly rightElements?: ReadonlyArray<ProfileElementInput> },
 ): TwoSidedNaming {
   const left = side(leftInputs);
   const r: RightSide = {
     ...ONE_SIDED,
     ...right,
-    elements: side(right.own ?? [], left.length + 1),
+    elements: side(right.rightElements ?? [], left.length + 1),
   };
   const board = buildBoard(left, builtRight(left, r), r.center);
   return nameTwoSidedWithCodes(left, r, board, DEFAULT_NAMING_OPTIONS);
@@ -95,7 +95,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
 
   it("SYMMETRICAL OVOLO and REVERSE OGEE (DVR)", () => {
     const n = named([{ type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 }], {
-      own: [{ type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 }],
+      rightElements: [{ type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 }],
       center: center({ type: "bead", w: 0.5 }),
     });
     expect(n).toMatchObject({ form: "symmetrical", code: "DVR" });
@@ -119,7 +119,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   it("FILLET and COVE OPPOSITE COVE (FC+C): a center fillet on top is the innermost", () => {
     const n = named([{ type: "cove", w: 0.5, h: 0.375, step: -0.0625 }], {
       center: center({ w: 0.25 }),
-      own: [{ type: "cove", w: 0.5, h: 0.5, step: -0.125 }],
+      rightElements: [{ type: "cove", w: 0.5, h: 0.5, step: -0.125 }],
     });
     expect(n).toMatchObject({ form: "opposite", name: "FILLET and COVE OPPOSITE COVE" });
     expect(n.code).toBe("FC+C");
@@ -128,14 +128,14 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   it("BEAD and COVE OPPOSITE COVE (BC+C): the more complex side carries the center", () => {
     const n = named([{ type: "cove", w: 0.5, h: 0.5, step: -0.0625 }], {
       center: center({ type: "bead", w: 0.5 }),
-      own: [{ type: "cove", w: 0.75, h: 0.5, step: -0.0625 }],
+      rightElements: [{ type: "cove", w: 0.75, h: 0.5, step: -0.0625 }],
     });
     expect(n.code).toBe("BC+C");
   });
 
   it("OGEE and BEVEL OPPOSITE OVOLO (OL+V): sides back to back", () => {
     const n = named([{ type: "ovolo", w: 0.5, h: 0.5, step: -0.0625 }], {
-      own: [
+      rightElements: [
         { type: "ogee", w: 0.5, h: 0.5, step: -0.0625 },
         { type: "bevel", w: 0.25, h: 0.125 },
       ],
@@ -149,19 +149,19 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
         { type: "ogee", mod: "back", w: 0.5, h: 0.5 },
         { type: "ovolo", w: 0.5, h: 0.5 },
       ],
-      { own: [{ type: "ogee", mod: "back", w: 0.75, h: 0.5 }] },
+      { rightElements: [{ type: "ogee", mod: "back", w: 0.75, h: 0.5 }] },
     );
     expect(n.code).toBe("bO-V+-bO");
     const bead = named([{ type: "cove", w: 0.5, h: 0.5 }], {
       center: center({ type: "bead", w: 0.5 }),
-      own: [{ type: "cove", w: 0.75, h: 0.5 }, { type: "fillet" }],
+      rightElements: [{ type: "cove", w: 0.75, h: 0.5 }, { type: "fillet" }],
     });
     expect(bead.name).toBe("BEAD-COVE with FILLET OPPOSITE-COVE");
     expect(bead.code).toBe("B-CF+-C");
   });
 
   it("names an empty side OPPOSITE nothing, coded with a bare +", () => {
-    const n = named([], { center: BEAD, own: FRF });
+    const n = named([], { center: BEAD, rightElements: FRF });
     expect(n).toMatchObject({
       form: "opposite",
       name: "BEAD with FILLET and REVERSE OGEE with FILLET OPPOSITE nothing",
@@ -170,7 +170,9 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("names a side with nothing cited as nothing, never more complex than the other", () => {
-    const opposite = named([{ type: "fillet", cite: false }], { own: [{ type: "cove" }] });
+    const opposite = named([{ type: "fillet", cite: false }], {
+      rightElements: [{ type: "cove" }],
+    });
     expect(opposite).toMatchObject({ name: "COVE OPPOSITE nothing", code: "C+" });
   });
 
@@ -185,10 +187,15 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     ];
     const cases: ReadonlyArray<readonly [TwoSidedNaming, string, string, string]> = [
       [named(high, { mirror: true, center: FLUTE }), "joining", "FLUTE", "H"],
-      [named(high, { own: highBevel, center: FLUTE }), "facing", "FLUTE", "H"],
+      [named(high, { rightElements: highBevel, center: FLUTE }), "facing", "FLUTE", "H"],
       [named(low, { mirror: true, center: BEAD }), "symmetrical", "SYMMETRICAL OVOLO", "DV"],
       [named(low, { mirror: true, center: FLUTE }), "symmetrical", "SYMMETRICAL back COVE", "DbC"],
-      [named(low, { own: lowBevel, center: BEAD }), "opposite", "BEAD OPPOSITE nothing", "B+"],
+      [
+        named(low, { rightElements: lowBevel, center: BEAD }),
+        "opposite",
+        "BEAD OPPOSITE nothing",
+        "B+",
+      ],
     ];
     for (const [n, form, name, code] of cases) expect(n).toMatchObject({ form, name, code });
   });
@@ -200,7 +207,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       name: "(nothing cited)",
       code: "none",
     });
-    expect(named(uncited, { own: [{ type: "fillet", cite: false }] })).toMatchObject({
+    expect(named(uncited, { rightElements: [{ type: "fillet", cite: false }] })).toMatchObject({
       form: "opposite",
       code: "none",
     });
@@ -309,28 +316,31 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("FILLET JOINING OVOLO … FACING COVE … (FJVFbV+CbV): different sides", () => {
-    const n = named(BEAD_FILLET, { own: [{ type: "bead", w: 0.25, h: 0.125 }], center: FLUTE });
+    const n = named(BEAD_FILLET, {
+      rightElements: [{ type: "bead", w: 0.25, h: 0.125 }],
+      center: FLUTE,
+    });
     expect(n).toMatchObject({
       form: "facing",
       name: "FLUTE-JOINING FILLET and BEAD FACING BEAD",
       code: "H-JFB+B",
     });
-    expect(named([], { own: BEAD_FILLET, center: FLUTE }).code).toBe("H-JFB+");
+    expect(named([], { rightElements: BEAD_FILLET, center: FLUTE }).code).toBe("H-JFB+");
   });
 });
 
 describe("nameTwoSided: choosing the form", () => {
   it("calls a mirrored right side, or one the same as the left, symmetrical", () => {
     expect(named(FRF, { mirror: true }).code).toBe("DFRF");
-    expect(named(FRF, { own: FRF, center: BEAD }).form).toBe("symmetrical");
+    expect(named(FRF, { rightElements: FRF, center: BEAD }).form).toBe("symmetrical");
     expect(named([], { mirror: true, center: BEAD }).name).toBe("SYMMETRICAL OVOLO");
   });
 
   it("puts the side with more elements first, then the longer name, then the left", () => {
-    expect(named([{ type: "cove" }], { own: FRF }).code).toBe("FRF+C");
-    expect(named([{ type: "bevel" }], { own: [{ type: "astragal" }] }).code).toBe("A+L");
-    expect(named([{ type: "astragal" }], { own: [{ type: "bevel" }] }).code).toBe("A+L");
-    expect(named([{ type: "cove" }], { own: [{ type: "bead" }] }).code).toBe("C+B");
+    expect(named([{ type: "cove" }], { rightElements: FRF }).code).toBe("FRF+C");
+    expect(named([{ type: "bevel" }], { rightElements: [{ type: "astragal" }] }).code).toBe("A+L");
+    expect(named([{ type: "astragal" }], { rightElements: [{ type: "bevel" }] }).code).toBe("A+L");
+    expect(named([{ type: "cove" }], { rightElements: [{ type: "bead" }] }).code).toBe("C+B");
   });
 
   it("treats a center fillet below the sides as cut down from the center", () => {
@@ -345,21 +355,21 @@ describe("nameTwoSided: choosing the form", () => {
 
 describe("nameTwoSidedWithCodes", () => {
   it("gives the code with and without the raised and dropped letters", () => {
-    const left: ReadonlyArray<ProfileElementInput> = [
+    const leftInputs: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875, step: -0.0625 },
       { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
       { type: "fillet", w: 0.1875, step: 0.125 },
     ];
-    expect(named(left, { mirror: true }).codes).toEqual({
+    expect(named(leftInputs, { mirror: true }).codes).toEqual({
       withSteps: "DFRrF",
       withoutSteps: "DFRF",
     });
-    const els = side(left);
+    const left = side(leftInputs);
     const r: RightSide = { ...ONE_SIDED, mirror: true };
-    const board = buildBoard(els, els, r.center);
+    const board = buildBoard(left, left, r.center);
     const off = { ...DEFAULT_NAMING_OPTIONS, stepMods: false };
-    expect(nameTwoSided(els, r, board, off).code).toBe("DFRF");
-    expect(nameTwoSidedWithCodes(els, r, board, off).codes).toEqual({
+    expect(nameTwoSided(left, r, board, off).code).toBe("DFRF");
+    expect(nameTwoSidedWithCodes(left, r, board, off).codes).toEqual({
       withSteps: "DFRrF",
       withoutSteps: "DFRF",
     });
