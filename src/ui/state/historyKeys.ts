@@ -1,4 +1,7 @@
-/** The undo or redo a key press asks for: ⌘Z or Ctrl+Z undoes; ⇧⌘Z, Ctrl+Shift+Z or Ctrl+Y redoes. */
+/**
+ * The undo or redo a key press asks for: ⌘Z or Ctrl+Z undoes; ⇧⌘Z, Ctrl+Shift+Z or Ctrl+Y
+ * redoes.
+ */
 export function historyKey(
   ev: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">,
 ): { readonly type: "undo" | "redo" } | undefined {

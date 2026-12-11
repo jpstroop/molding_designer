@@ -79,8 +79,12 @@ export function Handles({
   box: PixelBox;
   onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {
-  const xs = { [-1]: box.x0, 0: (box.x0 + box.x1) / 2, 1: box.x1 };
-  const ys = { [-1]: box.y0, 0: (box.y0 + box.y1) / 2, 1: box.y1 };
+  const xs: Readonly<Record<HandleGrip["sx"], number>> = { 0: (box.x0 + box.x1) / 2, 1: box.x1 };
+  const ys: Readonly<Record<HandleGrip["sy"], number>> = {
+    [-1]: box.y0,
+    0: (box.y0 + box.y1) / 2,
+    1: box.y1,
+  };
   return (
     <g className="handles">
       {grips(e, down).map((g) => (

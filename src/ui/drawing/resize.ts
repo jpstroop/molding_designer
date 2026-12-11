@@ -48,7 +48,8 @@ function fit(spec: ParamSpec, slider: number): number {
 
 /**
  * The step after dragging an element up by `up` inches (negative for down), snapped and kept in
- * the range of its step slider among `specs`. Up raises it; on the innermost element up brings it nearer the board face.
+ * the range of its step slider among `specs`. Up raises it; on the innermost element up brings it
+ * nearer the board face.
  */
 export function stepPatch(
   specs: ReadonlyArray<ParamSpec>,
@@ -62,8 +63,9 @@ export function stepPatch(
 
 /**
  * The width after dragging the width handle right by `dx` inches, or the height after dragging
- * the height handle down by `dy` inches, kept in the range of its sliders `specs`. With `keepRatio`, the other dimension scales
- * by the same factor, when the element has both and neither starts at zero.
+ * the height handle down by `dy` inches, kept in the range of its sliders `specs`. With
+ * `keepRatio`, the other dimension scales by the same factor, when the element has both and
+ * neither starts at zero.
  */
 export function resizePatch(
   specs: ReadonlyArray<ParamSpec>,

@@ -24,8 +24,8 @@ const MODES: ReadonlyArray<{
 ];
 
 /**
- * A switch between a one-sided profile, a mirrored one and one with a right side of its own
- *, in the drawing's heading.
+ * A switch, in the drawing's heading, between a one-sided profile, a mirrored one and one with a
+ * right side of its own.
  */
 export function SidesSwitch({
   right,
