@@ -20,6 +20,7 @@ import { NO_CENTER } from "../../core/sides";
 import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
 import { toCenter } from "../../core/sides";
+import { SIXTEENTH } from "../../core/units";
 import type { History } from "./history";
 import type { Snapshot } from "./history";
 import type { Travel } from "./history";
@@ -74,9 +75,9 @@ export type DesignerAction =
 
 /** The profile a new session starts with: FILLET, REVERSE OGEE and FILLET, all dropped. */
 export const START: ReadonlyArray<Element> = createElements([
-  { type: "fillet", w: 0.1875, step: -0.0625 },
-  { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
-  { type: "fillet", w: 0.1875, step: -0.0625 },
+  { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
+  { type: "reverseOgee", w: 0.75, h: 0.5, step: -SIXTEENTH },
+  { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
 ]);
 
 /** The sample, shown untitled when there is no profile to reopen. */
