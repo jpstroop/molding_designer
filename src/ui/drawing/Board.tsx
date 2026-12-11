@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { CONFIG } from "../../core/config";
 import type { Board as BoardLayout } from "../../core/geometry/board";
 import { boardOutline } from "../../core/geometry/board";
 import type { Profile } from "../../core/geometry/build";
@@ -12,8 +13,6 @@ import { toScreen } from "../../core/geometry/svgPath";
 import type { GridLabel } from "./viewport";
 import type { GridLine } from "./viewport";
 import type { Viewport } from "./viewport";
-
-const MIN_CHORD = 0.05;
 
 /** The bottom of the drawing in the core's coordinates, where the wood ends. */
 export function boardBase(v: Viewport): number {
@@ -72,7 +71,7 @@ function GridMarks({
 }
 
 function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | null {
-  if (profile.chord <= MIN_CHORD) return null;
+  if (profile.chord <= CONFIG.minChord) return null;
   const [c0x, c0y] = toScreen(f, profile.start);
   const [c1x, c1y] = toScreen(f, [profile.endX, profile.endY]);
   return (

@@ -1,3 +1,4 @@
+import { CONFIG } from "../../core/config";
 import type { ParamSpec } from "../../core/params";
 import { SIXTEENTH } from "../../core/units";
 import { frac } from "../../core/units";
@@ -18,8 +19,8 @@ export function storedValue(spec: ParamSpec, slider: number): number {
 /** The readout beside a slider: ↑ raised, ↓ dropped or level for steps, else a fraction. */
 export function sliderText(spec: ParamSpec, slider: number): string {
   if (spec.signed) {
-    if (slider > 1e-9) return `↑ ${frac(slider)}`;
-    if (slider < -1e-9) return `↓ ${frac(-slider)}`;
+    if (slider > CONFIG.eps) return `↑ ${frac(slider)}`;
+    if (slider < -CONFIG.eps) return `↓ ${frac(-slider)}`;
     return "level";
   }
   return spec.step < SIXTEENTH ? frac32(slider) : frac(slider);
