@@ -1,3 +1,5 @@
+import { toRadians } from "./geometry/angles";
+
 /**
  * Every angle and size threshold the core uses, in one place.
  * Angles are in degrees and sizes in inches.
@@ -30,3 +32,15 @@ export const CONFIG = {
   /** Fillet blends of a soft astragal: at most this fraction of the room the fillet leaves. */
   softRhoRoom: 0.95,
 } as const;
+
+/** The angle thresholds of {@link CONFIG} in radians, and the sines compared against them. */
+export const ANGLES = Object.freeze({
+  /** {@link CONFIG.smoothJoinDeg} in radians. */
+  smoothJoin: toRadians(CONFIG.smoothJoinDeg),
+  /** The sine of {@link CONFIG.smoothJoinDeg}: an end this close to horizontal is level. */
+  smoothJoinSine: Math.sin(toRadians(CONFIG.smoothJoinDeg)),
+  /** The sine of {@link CONFIG.nearHorizontalDeg}. */
+  nearHorizontalSine: Math.sin(toRadians(CONFIG.nearHorizontalDeg)),
+  /** {@link CONFIG.continuationDeg} in radians. */
+  continuation: toRadians(CONFIG.continuationDeg),
+});

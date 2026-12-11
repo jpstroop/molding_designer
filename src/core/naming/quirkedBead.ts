@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import { toDegrees } from "../geometry/angles";
 import type { Element } from "../element";
 import type { Profile } from "../geometry/build";
 
@@ -11,8 +12,6 @@ export interface QuirkedBead {
   readonly via: "drop" | "fillet";
   readonly partner: "bead" | "ovolo";
 }
-
-const RAD = 180 / Math.PI;
 
 function riseAt(b: Profile, k: number): number {
   let rise = 0;
@@ -32,7 +31,7 @@ export function quirkedBead(
   const e = els[k] as Element;
   if (e.type !== "bead") return undefined;
   const phi = (b.ends[k] as Profile["ends"][number]).end.phi;
-  const slope = Math.atan2(Math.abs(Math.sin(phi)), Math.abs(Math.cos(phi))) * RAD;
+  const slope = toDegrees(Math.atan2(Math.abs(Math.sin(phi)), Math.abs(Math.cos(phi))));
   if (slope < CONFIG.quirkSlopeDeg - CONFIG.eps) return undefined;
   const inner = els[k - 1];
   // INTERPRETATION: an arc is quirked only where it starts below the surface, at a drop from the

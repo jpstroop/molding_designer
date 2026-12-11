@@ -1,3 +1,4 @@
+import { ANGLES } from "../config";
 import { CONFIG } from "../config";
 import type { Element } from "../element";
 import type { ElementPatch } from "../element";
@@ -79,7 +80,6 @@ interface Item {
   readonly size: number;
 }
 
-const DEG = Math.PI / 180;
 const QUIRK_PARTNERS: ReadonlySet<ElementType> = new Set<ElementType>(["ovolo", "ogee", "bead"]);
 const SMOOTH_PAIRS: Readonly<Record<string, ElementType>> = {
   "ovolo cove": "ogee",
@@ -93,7 +93,7 @@ export function angleBetween(a: number, b: number): number {
 }
 
 function nearHorizontal(phi: number): boolean {
-  return Math.abs(Math.sin(phi)) < Math.sin(CONFIG.nearHorizontalDeg * DEG);
+  return Math.abs(Math.sin(phi)) < ANGLES.nearHorizontalSine;
 }
 
 function isZero(v: number): boolean {
@@ -138,7 +138,7 @@ function elementNotes(e: Element): ReadonlyArray<NamingNote> {
  * step's wall: a raised step's wall runs down, a dropped one's up.
  */
 export function runsOnFromStep(phi: number, step: number): boolean {
-  return angleBetween(phi, step > 0 ? -Math.PI / 2 : Math.PI / 2) < CONFIG.continuationDeg * DEG;
+  return angleBetween(phi, step > 0 ? -Math.PI / 2 : Math.PI / 2) < ANGLES.continuation;
 }
 
 /** Whether the step at element k (k ≥ 1) is named raised or dropped (Whelan p. 395). */
@@ -159,7 +159,7 @@ function stepModifier(
     innerStart.curved &&
     nearHorizontal(edgeEnd.phi) &&
     nearHorizontal(innerStart.phi) &&
-    angleBetween(edgeEnd.phi, innerStart.phi) < CONFIG.smoothJoinDeg * DEG
+    angleBetween(edgeEnd.phi, innerStart.phi) < ANGLES.smoothJoin
   ) {
     return "";
   }
@@ -181,13 +181,13 @@ export function joinsSmoothly(els: ReadonlyArray<Element>, b: Profile, k: number
     isZero(outer.step) &&
     outerEnd.curved &&
     innerStart.curved &&
-    angleBetween(outerEnd.phi, innerStart.phi) < CONFIG.smoothJoinDeg * DEG
+    angleBetween(outerEnd.phi, innerStart.phi) < ANGLES.smoothJoin
   );
 }
 
 /** True when an end is curved and runs within the smooth-join angle of horizontal. */
 export function endsLevel(end: Profile["ends"][number]["end"]): boolean {
-  return end.curved && Math.abs(Math.sin(end.phi)) < Math.sin(CONFIG.smoothJoinDeg * DEG);
+  return end.curved && Math.abs(Math.sin(end.phi)) < ANGLES.smoothJoinSine;
 }
 
 // Whelan p. 400: a fillet between two curved ends that would join smoothly is understood.
@@ -201,7 +201,7 @@ function isImpliedFillet(k: number, els: ReadonlyArray<Element>, b: Profile): bo
   return (
     tb.curved &&
     ta.curved &&
-    angleBetween(tb.phi, ta.phi) < CONFIG.smoothJoinDeg * DEG &&
+    angleBetween(tb.phi, ta.phi) < ANGLES.smoothJoin &&
     !nearHorizontal(tb.phi)
   );
 }

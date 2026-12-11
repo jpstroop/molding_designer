@@ -1,4 +1,5 @@
 import { CONFIG } from "../config";
+import { toRadians } from "../geometry/angles";
 import type { Element } from "../element";
 import type { ElementInput } from "../element";
 import { createElements } from "../element";
@@ -43,7 +44,7 @@ type Separator = "fillet" | "step" | undefined;
 // dropped BEAD, so it is seeded a sixteenth high and just wide enough to rise under that slope; a
 // half circle hiding a step is seeded the same.
 const LOW_ARC_W =
-  (Math.floor((2 * SIXTEENTH) / Math.tan((CONFIG.quirkSlopeDeg * Math.PI) / 360) / SIXTEENTH) + 1) *
+  (Math.floor((2 * SIXTEENTH) / Math.tan(toRadians(CONFIG.quirkSlopeDeg) / 2) / SIXTEENTH) + 1) *
   SIXTEENTH;
 
 /** A bead, flute or lying ogee: arcs that seed as half circles, with vertical ends. */
