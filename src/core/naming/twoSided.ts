@@ -162,10 +162,11 @@ function pluralLast(name: string): string {
  * (J) and a side from its edge inward, its last element plural when the sides match, otherwise
  * FACING (+) and the other side from its edge inward, each side named as a molding whose edge is
  * the center line. With no center element the sides meet back to back, which is a strip. A side
- * that is empty, or has nothing cited, is "nothing"; with nothing on either side, only the center
- * element is named, and with no center element either, nothing is cited. A smooth join across the
- * center line is hyphenated, in the name and the code. The more complex side has more elements, or
- * the longer name, or else is the left; a side with nothing on it has none.
+ * that is empty, or has nothing cited, is "nothing"; a facing profile with nothing on either side
+ * is named by its center element alone, and with no center element and nothing on either side,
+ * nothing is cited. A smooth join across the center line is hyphenated, in the name and the code.
+ * The more complex side has more elements, or the longer name, or else is the left; a side with
+ * nothing on it has none.
  */
 export function nameTwoSided(
   left: ReadonlyArray<Element>,
@@ -193,10 +194,11 @@ export function nameTwoSided(
     : symmetrical
       ? "joining"
       : "facing";
-  if (first === NOTHING) {
-    // INTERPRETATION: a name lists only what is there, so with nothing on either side (Whelan p.
-    // 277) only the center element is named, and with none, nothing is cited.
-    const only = centered ? named([c], opts) : { name: NOTHING_CITED, code: NO_CODE };
+  if (first === NOTHING && !centered) return { form, name: NOTHING_CITED, code: NO_CODE };
+  if (first === NOTHING && !strip) {
+    // INTERPRETATION: a name lists only what is there, so a facing profile with nothing on either
+    // side (Whelan p. 277) is named by its center element alone.
+    const only = named([c], opts);
     return { form, name: only.name, code: only.code };
   }
   if (strip && symmetrical) {
