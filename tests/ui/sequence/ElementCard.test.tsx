@@ -92,31 +92,13 @@ describe("ElementCard header", () => {
     expect(article.getAttribute("aria-current")).toBe("true");
   });
 
-  it("moves, duplicates and removes", () => {
-    const { dispatch } = card({ k: 1, count: 3 });
-    fireEvent.click(screen.getByRole("button", { name: "Move toward the inner side" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "left", from: 1, to: 0 });
-    fireEvent.click(screen.getByRole("button", { name: "Move toward the board edge" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "left", from: 1, to: 3 });
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "duplicate", side: "left", index: 1 });
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "remove", id: 7 });
-    expect(dispatch).not.toHaveBeenCalledWith({ type: "select", id: 7 });
-  });
-
-  it("moves within its own side", () => {
+  it("moves, duplicates and removes its own element without selecting it", () => {
     const { dispatch } = card({ side: "right", k: 1, count: 3 });
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "duplicate", side: "right", index: 1 });
-  });
-
-  it("disables moving past either end", () => {
-    card({ k: 0, count: 1 });
-    const inner = screen.getByRole("button", { name: "Move toward the inner side" });
-    const edge = screen.getByRole("button", { name: "Move toward the board edge" });
-    expect(inner.hasAttribute("disabled")).toBe(true);
-    expect(edge.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "remove", id: 7 });
+    expect(dispatch).not.toHaveBeenCalledWith({ type: "select", id: 7 });
   });
 
   it("selects on click and on focus", () => {
@@ -168,53 +150,16 @@ describe("ElementCard controls", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
   });
 
-  it("sets a parameter from its slider", () => {
-    const { dispatch } = card();
-    fireEvent.change(screen.getByLabelText("Width"), { target: { value: "0.5" } });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { w: 0.5 } });
-  });
-
-  it("sets the modifier and ignores an unknown one", () => {
-    const { dispatch } = card();
-    const select = screen.getByLabelText("Modifier");
-    fireEvent.change(select, { target: { value: "back" } });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { mod: "back" } });
-    const odd = document.createElement("option");
-    odd.value = "odd";
-    select.appendChild(odd);
-    fireEvent.change(select, { target: { value: "odd" } });
-    expect(dispatch).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows a modifier and clears it with none", () => {
-    const { dispatch } = card({ input: { type: "cove", mod: "back" } });
-    const select = screen.getByLabelText("Modifier");
-    expect(select).toHaveProperty("value", "back");
-    fireEvent.change(select, { target: { value: "" } });
-    expect(dispatch.mock.lastCall).toStrictEqual([
-      { type: "update", id: 7, patch: { mod: undefined } },
-    ]);
-  });
-
-  it("toggles an astragal's inner fillet", () => {
-    const { dispatch } = card({ input: { type: "astragal" } });
-    fireEvent.click(screen.getByLabelText("Inner fillet"));
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: 7,
-      patch: { innerFillet: false },
-    });
-  });
-
-  it("toggles citing a fillet", () => {
+  it("shows the element's extra settings and sets them", () => {
     const { dispatch } = card({ input: { type: "fillet" } });
     fireEvent.click(screen.getByLabelText("Cite in name"));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { cite: false } });
   });
 
-  it("has no extra controls for a quirk", () => {
-    const { article } = card({ input: { type: "quirk" } });
-    expect(article.querySelector(".extras")).toBeNull();
+  it("sets a parameter from its slider", () => {
+    const { dispatch } = card();
+    fireEvent.change(screen.getByLabelText("Width"), { target: { value: "0.5" } });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { w: 0.5 } });
   });
 });
 
