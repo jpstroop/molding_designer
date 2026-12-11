@@ -37,8 +37,8 @@ import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
 import { typingIn } from "./state/typingIn";
-import type { ProfileSides } from "./state/profileDocument";
-import { describeProfile } from "./state/profileDocument";
+import type { ProfileSides } from "./state/profileDescription";
+import { describeProfile } from "./state/profileDescription";
 import { keepsSelection } from "./state/keepsSelection";
 
 /**
@@ -53,9 +53,9 @@ export function App(): JSX.Element {
     dispatch({ type: "message", message: undefined });
   }, []);
   const drag = useRef<DragSource | undefined>(undefined);
-  const { els, right, selected, message } = state;
+  const { left, right, selected, message } = state;
 
-  const profile = useMemo<ProfileSides>(() => ({ els, right }), [els, right]);
+  const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
   const { analysis, rightAnalysis, board, title } = describeProfile(profile);
   const storage = useDesignStorage({
     app: PROFILE_APP,
@@ -73,7 +73,7 @@ export function App(): JSX.Element {
       report({ text: inputs.message, error: true });
       return;
     }
-    const seeded: ProfileSides = { els: createElements(inputs), right: ONE_SIDED };
+    const seeded: ProfileSides = { left: createElements(inputs), right: ONE_SIDED };
     void storage.guard().then((go) => {
       if (go) void storage.create(describeProfile(seeded).defaultName, seeded);
     });
@@ -123,8 +123,8 @@ export function App(): JSX.Element {
   const rightIndex = right.mirror ? -1 : right.elements.findIndex((e) => e.id === selected);
   const target =
     rightIndex >= 0
-      ? { side: "right" as const, els: right.elements, index: rightIndex }
-      : { side: "left" as const, els, index: els.findIndex((e) => e.id === selected) };
+      ? { side: "right" as const, elements: right.elements, index: rightIndex }
+      : { side: "left" as const, elements: left, index: left.findIndex((e) => e.id === selected) };
 
   return (
     <div
@@ -179,14 +179,14 @@ export function App(): JSX.Element {
                 type: "insert",
                 side: target.side,
                 elementType: type,
-                index: target.index < 0 ? target.els.length : target.index + 1,
+                index: target.index < 0 ? target.elements.length : target.index + 1,
               });
             }}
           />
           <div className="row">
             <main className="main">
               <ProfileDrawing
-                els={els}
+                left={left}
                 analysis={analysis}
                 right={right}
                 rightAnalysis={rightAnalysis}
@@ -202,7 +202,7 @@ export function App(): JSX.Element {
             </main>
             <aside className="side">
               <SequencePanel
-                els={els}
+                left={left}
                 analysis={analysis}
                 right={right}
                 rightAnalysis={rightAnalysis}
@@ -213,7 +213,7 @@ export function App(): JSX.Element {
             </aside>
           </div>
           <PrintTemplate
-            els={els}
+            left={left}
             analysis={analysis}
             right={right}
             rightAnalysis={rightAnalysis}

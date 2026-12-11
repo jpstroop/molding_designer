@@ -1,4 +1,4 @@
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import { insertElement } from "../../core/sequence";
 import { nextId } from "../../core/sequence";
@@ -27,8 +27,8 @@ export function sameDraft(a: Draft | undefined, b: Draft): boolean {
 
 /** The profile as a draft would leave it: both sides and the selection. */
 export interface Preview {
-  readonly left: ReadonlyArray<Element>;
-  readonly own: ReadonlyArray<Element>;
+  readonly left: ReadonlyArray<ProfileElement>;
+  readonly rightElements: ReadonlyArray<ProfileElement>;
   readonly selected: number | undefined;
 }
 
@@ -38,19 +38,19 @@ export interface Preview {
  * the drawing only marks the target.
  */
 export function preview(
-  els: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   draft: Draft | undefined,
 ): Preview | undefined {
   if (draft === undefined || draft.kind === "center") return undefined;
-  const list = draft.side === "left" ? els : right.elements;
+  const list = draft.side === "left" ? left : right.elements;
   const e =
     draft.kind === "place"
       ? placeElement(list, draft.from, draft.slot)
-      : insertElement(list, draft.elementType, draft.slot, nextId(els, right.elements));
+      : insertElement(list, draft.elementType, draft.slot, nextId(left, right.elements));
   return {
-    left: draft.side === "left" ? e.els : els,
-    own: draft.side === "right" ? e.els : right.elements,
+    left: draft.side === "left" ? e.elements : left,
+    rightElements: draft.side === "right" ? e.elements : right.elements,
     selected: e.selected,
   };
 }

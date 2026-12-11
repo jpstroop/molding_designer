@@ -1,4 +1,4 @@
-import type { Element } from "../element";
+import type { ProfileElement } from "../element";
 import type { Profile } from "./build";
 import type { Wall } from "./build";
 import { hasCenter } from "../sides";
@@ -17,7 +17,7 @@ import { translate } from "./primitives";
  * A board with its profile on the left edge and, for a two-sided profile, a second profile on the
  * right edge with a symmetric element on the center line between them.
  */
-export interface Board {
+export interface BoardLayout {
   readonly left: Profile;
   /** The right side in board coordinates, mirrored so its board edge is on the right. */
   readonly right: Profile | undefined;
@@ -41,7 +41,7 @@ function place(p: Primitive, axis: number, dy: number): Primitive {
   return translate(reflectX(p, axis), 0, dy);
 }
 
-function centerShape(c: Element): ReadonlyArray<Primitive> {
+function centerShape(c: ProfileElement): ReadonlyArray<Primitive> {
   if (!hasCenter(c)) return [];
   return c.type === "fillet" ? [line([0, 0], [c.w, 0])] : elementShape(c, undefined);
 }
@@ -53,10 +53,10 @@ function centerShape(c: Element): ReadonlyArray<Primitive> {
  * on the right, raised or lowered so its inner end meets the center element's other end.
  */
 export function buildBoard(
-  left: ReadonlyArray<Element>,
-  right: ReadonlyArray<Element> | undefined,
-  center: Element,
-): Board {
+  left: ReadonlyArray<ProfileElement>,
+  right: ReadonlyArray<ProfileElement> | undefined,
+  center: ProfileElement,
+): BoardLayout {
   if (right === undefined) {
     const p = buildProfile(left);
     return {
@@ -69,8 +69,8 @@ export function buildBoard(
       endY: p.endY,
     };
   }
-  const l = buildProfile(left, true);
-  const r = buildProfile(right, true);
+  const l = buildProfile(left, { open: true });
+  const r = buildProfile(right, { open: true });
   const local = centerShape(center);
   const last = local[local.length - 1];
   const cw = last === undefined ? 0 : endPoint(last)[0];
@@ -104,7 +104,7 @@ export function buildBoard(
  * element, and the right profile travelled from its inner end out to its edge. Undefined for a
  * one-sided board, whose face runs on past the profile.
  */
-export function boardOutline(b: Board): ReadonlyArray<Primitive> | undefined {
+export function boardOutline(b: BoardLayout): ReadonlyArray<Primitive> | undefined {
   if (b.right === undefined) return undefined;
   return [...b.left.path, ...b.center, ...[...b.right.path].reverse().map(reversed)];
 }

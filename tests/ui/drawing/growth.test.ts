@@ -6,14 +6,14 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { RightSide } from "../../../src/core/sides";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import { bounds } from "../../../src/core/geometry/primitives";
 import { builtRight } from "../../../src/core/sides";
 import type { Side } from "../../../src/core/sides";
 import type { DrawnAt } from "../../../src/ui/drawing/growth";
 import { growsDown } from "../../../src/ui/drawing/growth";
-import { elementSpans } from "../../../src/ui/drawing/insertion";
+import { elementSpans } from "../../../src/ui/drawing/spans";
 import { nth } from "../../support/queries";
 
 const OGEE = createElements([{ type: "ogee" }]);
@@ -27,7 +27,7 @@ function twoSided(type: "bead" | "ogee"): RightSide {
 }
 
 function drawnAt(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
@@ -50,7 +50,7 @@ function drawnAt(
 }
 
 function down(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,

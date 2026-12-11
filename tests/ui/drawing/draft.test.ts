@@ -43,7 +43,7 @@ describe("preview", () => {
   it("shows an element moved on the left or added on the right", () => {
     const moved = preview(els, right, { kind: "place", side: "left", from: 0, slot: 1 });
     expect(moved?.left.map((e) => e.type)).toEqual(["cove", "bead"]);
-    expect(moved?.own).toBe(right.elements);
+    expect(moved?.rightElements).toBe(right.elements);
     const added = preview(els, right, {
       kind: "insert",
       side: "right",
@@ -51,7 +51,7 @@ describe("preview", () => {
       slot: 0,
     });
     expect(added?.left).toBe(els);
-    expect(added?.own.map((e) => e.type)).toEqual(["bead", "fillet"]);
+    expect(added?.rightElements.map((e) => e.type)).toEqual(["bead", "fillet"]);
     expect(added?.selected).toBe(4);
   });
 });

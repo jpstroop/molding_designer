@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { Primitive } from "../../../src/core/geometry/primitives";
@@ -9,7 +9,7 @@ import { bounds } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 
-function build(inputs: ReadonlyArray<ElementInput>): ReturnType<typeof buildProfile> {
+function build(inputs: ReadonlyArray<ProfileElementInput>): ReturnType<typeof buildProfile> {
   return buildProfile(createElements(inputs));
 }
 
@@ -94,7 +94,7 @@ describe("buildProfile", () => {
 describe("buildProfile, open", () => {
   it("ends where a raised innermost step puts the center, with a wall down to it", () => {
     const els = createElements([{ type: "fillet", w: 0.25, step: 0.25 }]);
-    const p = buildProfile(els, true);
+    const p = buildProfile(els, { open: true });
     expect(p.raisedInner).toBe(false);
     expect(p.endY).toBeCloseTo(p.start[1] - 0.25);
     expect(p.walls).toEqual([{ k: 0, face: true, x: 0.25, y1: p.start[1], y2: p.endY }]);

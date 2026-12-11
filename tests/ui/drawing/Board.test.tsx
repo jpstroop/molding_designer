@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import { NO_CENTER } from "../../../src/core/sides";
@@ -15,7 +15,7 @@ import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/designer";
 import { queryRequired } from "../../support/queries";
 
-function board(empty: boolean, right?: ReadonlyArray<Element>, chord = true): SVGSVGElement {
+function board(empty: boolean, right?: ReadonlyArray<ProfileElement>, chord = true): SVGSVGElement {
   const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
   const v = viewport(b, 100);
   const g = grid(v);

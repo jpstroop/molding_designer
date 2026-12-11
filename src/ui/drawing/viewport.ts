@@ -1,4 +1,4 @@
-import type { Board } from "../../core/geometry/board";
+import type { BoardLayout } from "../../core/geometry/board";
 import { frac } from "../../core/units";
 import type { Frame } from "../../core/geometry/svgPath";
 
@@ -101,7 +101,7 @@ export interface GridLabel {
  * face a fixed distance from the top: a deeper profile makes the drawing taller below the face.
  */
 export function viewport(
-  profile: Pick<Board, "width" | "depth" | "endY" | "rise">,
+  profile: Pick<BoardLayout, "width" | "depth" | "endY" | "rise">,
   ppi: number,
 ): Viewport {
   const n = L.extentDivisions;

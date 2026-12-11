@@ -5,14 +5,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { buildBoard } from "../../../src/core/geometry/board";
-import type { Element as ProfileElement } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
@@ -22,8 +22,8 @@ import { nth } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 
 function template(
-  inputs: ReadonlyArray<ElementInput> | undefined,
-  rightInputs?: ReadonlyArray<ElementInput>,
+  inputs: ReadonlyArray<ProfileElementInput> | undefined,
+  rightInputs?: ReadonlyArray<ProfileElementInput>,
   center: ProfileElement = patchCenter(NO_CENTER, { w: 0.5 }),
   mirror = false,
 ): HTMLElement {
@@ -36,7 +36,7 @@ function template(
   const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
   render(
     <PrintTemplate
-      els={els}
+      left={els}
       analysis={analysis}
       right={right}
       rightAnalysis={rightAnalysis}
@@ -47,7 +47,7 @@ function template(
   return screen.getByRole("region", { name: "Printable template" });
 }
 
-const START_INPUTS: ReadonlyArray<ElementInput> = [
+const START_INPUTS: ReadonlyArray<ProfileElementInput> = [
   { type: "fillet", w: 0.1875, step: -0.0625 },
   { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
   { type: "fillet", w: 0.1875, step: -0.0625 },

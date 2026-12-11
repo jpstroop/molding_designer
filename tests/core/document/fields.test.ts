@@ -1,15 +1,15 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DocumentError } from "../../../src/core/schema/documentError";
-import { checkFields } from "../../../src/core/schema/fields";
-import { parseJSON } from "../../../src/core/schema/fields";
-import { readBoolean } from "../../../src/core/schema/fields";
-import { readList } from "../../../src/core/schema/fields";
-import { readNumber } from "../../../src/core/schema/fields";
-import { readObject } from "../../../src/core/schema/fields";
-import { readText } from "../../../src/core/schema/fields";
-import { withoutSchemaKey } from "../../../src/core/schema/fields";
+import { DocumentError } from "../../../src/core/document/documentError";
+import { checkFields } from "../../../src/core/document/fields";
+import { parseJSON } from "../../../src/core/document/fields";
+import { readBoolean } from "../../../src/core/document/fields";
+import { readList } from "../../../src/core/document/fields";
+import { readNumber } from "../../../src/core/document/fields";
+import { readObject } from "../../../src/core/document/fields";
+import { checkText } from "../../../src/core/document/fields";
+import { withoutSchemaKey } from "../../../src/core/document/fields";
 
 describe("parseJSON", () => {
   it("parses text, rejecting what isn't JSON", () => {
@@ -50,11 +50,11 @@ describe("the field readers", () => {
     expect(readBoolean({}, "b", "Here")).toBeUndefined();
     expect(() => readBoolean({ b: 0 }, "b", "Here")).toThrow(/should be true or false/);
     expect(() => {
-      readText({ t: "x" }, "t", "Here");
-      readText({}, "t", "Here");
+      checkText({ t: "x" }, "t", "Here");
+      checkText({}, "t", "Here");
     }).not.toThrow();
     expect(() => {
-      readText({ t: 1 }, "t", "Here");
+      checkText({ t: 1 }, "t", "Here");
     }).toThrow(/^Here: "t" should be text\.$/);
     expect(readObject({ a: 1 }, "no")).toEqual({ a: 1 });
     expect(readObject(undefined, "no")).toBeUndefined();

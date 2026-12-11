@@ -1,5 +1,5 @@
-import type { Element } from "../element";
-import type { ElementInput } from "../element";
+import type { ProfileElement } from "../element";
+import type { ProfileElementInput } from "../element";
 import type { ElementType } from "../element";
 import type { ShapeModifier } from "../element";
 import { allowedModifiers } from "../element";
@@ -10,6 +10,7 @@ import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
 import type { CodeVariants } from "../naming/codes";
 import type { RightSide } from "../sides";
+import type { Side } from "../sides";
 import { isCenterType } from "../sides";
 import { NO_CENTER } from "../sides";
 import { patchCenter } from "../sides";
@@ -24,7 +25,7 @@ import { readBoolean } from "./fields";
 import { readList } from "./fields";
 import { readNumber } from "./fields";
 import { readObject } from "./fields";
-import { readText } from "./fields";
+import { checkText } from "./fields";
 import { withoutSchemaKey } from "./fields";
 
 /** The `format` every profile document names. */
@@ -69,28 +70,28 @@ export interface ProfileDocument {
 
 /** An imported right side, before its elements get ids; the center element has its own. */
 export interface ImportedRightSide {
-  readonly elements: ReadonlyArray<ElementInput>;
+  readonly elements: ReadonlyArray<ProfileElementInput>;
   readonly mirror: boolean;
-  readonly center: Element;
+  readonly center: ProfileElement;
 }
 
 /** What an import yields: both sides; everything else is recomputed. */
 export interface ImportedProfile {
-  readonly elements: ReadonlyArray<ElementInput>;
+  readonly left: ReadonlyArray<ProfileElementInput>;
   readonly right: ImportedRightSide;
 }
 
 const NO_RIGHT: ImportedRightSide = { elements: [], mirror: false, center: NO_CENTER };
 
-function exportSide(els: ReadonlyArray<Element>): ReadonlyArray<ExportedElement> {
-  return els.map((e, k) => exportElement(e, paramSpecs(e, k === 0)));
+function exportSide(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ExportedElement> {
+  return elements.map((e, k) => exportElement(e, paramSpecs(e, { innermost: k === 0 })));
 }
 
-function exportElement(e: Element, specs: ReadonlyArray<ParamSpec>): ExportedElement {
+function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): ExportedElement {
   const out: Record<string, JSONValue> = { type: e.type };
   if (e.mod !== "") out["modifier"] = e.mod;
   for (const s of specs) out[s.json] = e[s.key];
-  if (e.type === "astragal") out["innerFillet"] = e.fi;
+  if (e.type === "astragal") out["innerFillet"] = e.innerFillet;
   if (!e.cite) out["cite"] = false;
   return out;
 }
@@ -101,7 +102,7 @@ function exportElement(e: Element, specs: ReadonlyArray<ParamSpec>): ExportedEle
  * right side is written when it mirrors the left or has elements of its own.
  */
 export function exportDocument(
-  els: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   name: string,
   codes: CodeVariants,
@@ -111,7 +112,7 @@ export function exportDocument(
     version: PROFILE_VERSION,
     units: "in",
     whelan: { name, codes },
-    elements: exportSide(els),
+    elements: exportSide(left),
   };
   if (!right.mirror && right.elements.length === 0) return doc;
   return {
@@ -139,13 +140,13 @@ function readModifier(item: JSONObject, type: ElementType, where: string): Shape
   throw new DocumentError(`${where}: ${article} ${name} can't be ${JSON.stringify(v)}.`);
 }
 
-type Shape = ElementInput & { readonly mod: ShapeModifier };
+type Shape = ProfileElementInput & { readonly mod: ShapeModifier };
 
 function readShape(
   item: JSONObject,
   type: ElementType,
   where: string,
-  specsFor: (e: Pick<Element, "type" | "mod">) => ReadonlyArray<ParamSpec>,
+  specsFor: (e: Pick<ProfileElement, "type" | "mod">) => ReadonlyArray<ParamSpec>,
   more: ReadonlyArray<string>,
 ): Shape {
   const mod = readModifier(item, type, where);
@@ -161,20 +162,24 @@ function readShape(
   return { type, mod, ...values };
 }
 
-function readElement(item: JSONValue, i: number, right: boolean): ElementInput {
-  const where = right ? `Right side, element ${i + 1}` : `Element ${i + 1}`;
+function readElement(item: JSONValue, i: number, side: Side): ProfileElementInput {
+  const where = side === "right" ? `Right side, element ${i + 1}` : `Element ${i + 1}`;
   if (!isJSONObject(item) || !isElementType(item["type"])) {
     const type = isJSONObject(item) ? JSON.stringify(item["type"] ?? null) : JSON.stringify(item);
-    const at = right ? `right side position ${i + 1}` : `position ${i + 1}`;
+    const at = side === "right" ? `right side position ${i + 1}` : `position ${i + 1}`;
     throw new DocumentError(`Unknown element type at ${at}: ${type}`);
   }
   const type = item["type"];
-  const shape = readShape(item, type, where, (e) => paramSpecs(e, i === 0), ["cite"]);
+  const shape = readShape(item, type, where, (e) => paramSpecs(e, { innermost: i === 0 }), [
+    "cite",
+  ]);
   const cite = readBoolean(item, "cite", where);
   return {
     ...shape,
     ...(cite === undefined ? {} : { cite }),
-    ...(type === "astragal" ? { fi: readBoolean(item, "innerFillet", where) ?? true } : {}),
+    ...(type === "astragal"
+      ? { innerFillet: readBoolean(item, "innerFillet", where) ?? true }
+      : {}),
   };
 }
 
@@ -184,13 +189,13 @@ function readRight(doc: JSONObject): ImportedRightSide {
   checkFields(raw, ["mirror", "center", "elements"], "Right side");
   const list = readList(raw["elements"] ?? [], 'Right side: "elements" should be a list.');
   return {
-    elements: list.map((item, i) => readElement(item, i, true)),
+    elements: list.map((item, i) => readElement(item, i, "right")),
     mirror: readBoolean(raw, "mirror", "Right side") ?? false,
     center: readCenter(raw["center"]),
   };
 }
 
-function readCenter(value: JSONValue | undefined): Element {
+function readCenter(value: JSONValue | undefined): ProfileElement {
   const raw = readObject(value, 'Right side: "center" should be an object.');
   if (raw === undefined) return NO_CENTER;
   const type = raw["type"];
@@ -211,12 +216,12 @@ function readWhelan(value: JSONValue | undefined): void {
   const raw = readObject(value, '"whelan" should be an object.');
   if (raw === undefined) return;
   checkFields(raw, ["name", "codes"], "Whelan naming");
-  readText(raw, "name", "Whelan naming");
+  checkText(raw, "name", "Whelan naming");
   const codes = readObject(raw["codes"], 'Whelan naming: "codes" should be an object.');
   if (codes === undefined) return;
   checkFields(codes, ["withSteps", "withoutSteps"], "Whelan codes");
-  readText(codes, "withSteps", "Whelan codes");
-  readText(codes, "withoutSteps", "Whelan codes");
+  checkText(codes, "withSteps", "Whelan codes");
+  checkText(codes, "withoutSteps", "Whelan codes");
 }
 
 const DOCUMENT_FIELDS = ["format", "version", "units", "whelan", "elements", "right"];
@@ -247,7 +252,7 @@ export function readDocument(doc: JSONValue): ImportedProfile {
   }
   readWhelan(doc["whelan"]);
   const list = readList(doc["elements"], '"elements" should be a list.');
-  return { elements: list.map((item, i) => readElement(item, i, false)), right: readRight(doc) };
+  return { left: list.map((item, i) => readElement(item, i, "left")), right: readRight(doc) };
 }
 
 /**

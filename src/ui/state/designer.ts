@@ -1,4 +1,4 @@
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import { createElements } from "../../core/element";
@@ -31,7 +31,7 @@ import { checkpoint } from "./history";
 import { record } from "./history";
 import { redo } from "./history";
 import { undo } from "./history";
-import type { ProfileSides } from "./profileDocument";
+import type { ProfileSides } from "./profileDescription";
 
 /** A message shown at the top of the page, green or red. */
 export interface StatusMessage {
@@ -42,7 +42,7 @@ export interface StatusMessage {
 /** Everything the designer remembers; the rest is derived through the core. */
 export interface DesignerState {
   /** The left side, the profile itself for a one-sided profile. */
-  readonly els: ReadonlyArray<Element>;
+  readonly left: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
   readonly selected: number | undefined;
   readonly ppi: number;
@@ -77,18 +77,18 @@ export type DesignerAction =
   | { readonly type: "checkpoint" };
 
 /** The profile a new session starts with: FILLET, REVERSE OGEE and FILLET, all dropped. */
-export const START: ReadonlyArray<Element> = createElements([
+export const START: ReadonlyArray<ProfileElement> = createElements([
   { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
   { type: "reverseOgee", w: 0.75, h: 0.5, step: -SIXTEENTH },
   { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
 ]);
 
 /** The sample, shown untitled when there is no profile to reopen. */
-export const SAMPLE: ProfileSides = { els: START, right: ONE_SIDED };
+export const SAMPLE: ProfileSides = { left: START, right: ONE_SIDED };
 
 /** The starting state: the sample, with its middle element selected. */
 export const INITIAL_STATE: DesignerState = {
-  els: START,
+  left: START,
   right: ONE_SIDED,
   selected: START[1]?.id,
   ppi: ZOOM.initial,
@@ -96,27 +96,31 @@ export const INITIAL_STATE: DesignerState = {
   history: EMPTY_HISTORY,
 };
 
-function sideEls(state: DesignerState, side: Side): ReadonlyArray<Element> {
-  return side === "left" ? state.els : state.right.elements;
+function sideElements(state: DesignerState, side: Side): ReadonlyArray<ProfileElement> {
+  return side === "left" ? state.left : state.right.elements;
 }
 
-function withSide(state: DesignerState, side: Side, els: ReadonlyArray<Element>): DesignerState {
-  if (els === sideEls(state, side)) return state;
+function withSide(
+  state: DesignerState,
+  side: Side,
+  elements: ReadonlyArray<ProfileElement>,
+): DesignerState {
+  if (elements === sideElements(state, side)) return state;
   return side === "left"
-    ? { ...state, els }
-    : { ...state, right: { ...state.right, elements: els } };
+    ? { ...state, left: elements }
+    : { ...state, right: { ...state.right, elements } };
 }
 
 function edit(state: DesignerState, side: Side, e: SequenceEdit): DesignerState {
-  return { ...withSide(state, side, e.els), selected: e.selected ?? state.selected };
+  return { ...withSide(state, side, e.elements), selected: e.selected ?? state.selected };
 }
 
 function freeId(state: DesignerState): number {
-  return nextId(state.els, state.right.elements);
+  return nextId(state.left, state.right.elements);
 }
 
 function snapshotOf(state: DesignerState): Snapshot {
-  return { els: state.els, right: state.right, selected: state.selected };
+  return { left: state.left, right: state.right, selected: state.selected };
 }
 
 function restore(state: DesignerState, travel: Travel | undefined): DesignerState {
@@ -130,10 +134,10 @@ function restore(state: DesignerState, travel: Travel | undefined): DesignerStat
  * the right side's own elements, so a selection among them is cleared; two-sided keeps the right
  * side's own elements, or starts them from a copy of the left side.
  */
-function sides(state: DesignerState, mode: SidesMode): DesignerState {
+function setSidesMode(state: DesignerState, mode: SidesMode): DesignerState {
   if (mode === sidesMode(state.right)) return state;
   if (mode === "one") {
-    const onLeft = state.els.some((e) => e.id === state.selected);
+    const onLeft = state.left.some((e) => e.id === state.selected);
     return { ...state, right: ONE_SIDED, selected: onLeft ? state.selected : undefined };
   }
   if (mode === "mirror") {
@@ -148,7 +152,7 @@ function sides(state: DesignerState, mode: SidesMode): DesignerState {
     return { ...state, right: { ...state.right, mirror: false } };
   }
   const first = freeId(state);
-  const elements = state.els.map((e, i) => ({ ...e, id: first + i }));
+  const elements = state.left.map((e, i) => ({ ...e, id: first + i }));
   return { ...state, right: { ...state.right, mirror: false, elements } };
 }
 
@@ -169,13 +173,13 @@ function updateGroup(id: number, patch: object): string {
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "open") {
-    const { els, right } = action.profile;
-    const shown = els === state.els && right === state.right;
+    const { left, right } = action.profile;
+    const shown = left === state.left && right === state.right;
     return {
       ...state,
-      els,
+      left,
       right,
-      selected: shown ? state.selected : els[0]?.id,
+      selected: shown ? state.selected : left[0]?.id,
       history: EMPTY_HISTORY,
     };
   }
@@ -193,7 +197,7 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
     return { ...state, selected: action.id, history };
   }
   const next = apply(state, action);
-  if (next.els === state.els && next.right === state.right) return next;
+  if (next.left === state.left && next.right === state.right) return next;
   return { ...next, history: record(state.history, snapshotOf(state), groupOf(action)) };
 }
 
@@ -206,28 +210,28 @@ function apply(
 ): DesignerState {
   switch (action.type) {
     case "insert": {
-      const els = sideEls(state, action.side);
+      const elements = sideElements(state, action.side);
       return edit(
         state,
         action.side,
-        insertElement(els, action.elementType, action.index, freeId(state)),
+        insertElement(elements, action.elementType, action.index, freeId(state)),
       );
     }
     case "move": {
-      const els = moveElement(sideEls(state, action.side), action.from, action.to);
-      return withSide(state, action.side, els);
+      const elements = moveElement(sideElements(state, action.side), action.from, action.to);
+      return withSide(state, action.side, elements);
     }
     case "place":
       return edit(
         state,
         action.side,
-        placeElement(sideEls(state, action.side), action.from, action.slot),
+        placeElement(sideElements(state, action.side), action.from, action.slot),
       );
     case "duplicate":
       return edit(
         state,
         action.side,
-        duplicateElement(sideEls(state, action.side), action.index, freeId(state)),
+        duplicateElement(sideElements(state, action.side), action.index, freeId(state)),
       );
     case "removeSelected":
       return state.selected === undefined
@@ -237,8 +241,8 @@ function apply(
       if (action.id === CENTER_ID) {
         return { ...state, right: { ...state.right, center: NO_CENTER }, selected: undefined };
       }
-      const left = removeElement(state.els, action.id).els;
-      const right = removeElement(state.right.elements, action.id).els;
+      const left = removeElement(state.left, action.id).elements;
+      const right = removeElement(state.right.elements, action.id).elements;
       return { ...withSide(withSide(state, "left", left), "right", right), selected: undefined };
     }
     case "updateCenter": {
@@ -248,17 +252,17 @@ function apply(
         : { ...state, right: { ...state.right, center } };
     }
     case "update": {
-      const left = updateElement(state.els, action.id, action.patch);
+      const left = updateElement(state.left, action.id, action.patch);
       const right = updateElement(state.right.elements, action.id, action.patch);
       return withSide(withSide(state, "left", left), "right", right);
     }
     case "sides":
-      return sides(state, action.mode);
+      return setSidesMode(state, action.mode);
     case "center": {
-      const s = toCenter(state.els, state.right, action.source);
+      const s = toCenter(state.left, state.right, action.source);
       return s === undefined
         ? state
-        : { ...state, els: s.left, right: s.right, selected: CENTER_ID };
+        : { ...state, left: s.left, right: s.right, selected: CENTER_ID };
     }
     case "zoom":
       return { ...state, ppi: action.ppi };

@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../src/core/element";
+import type { ProfileElementInput } from "../../src/core/element";
 import type { ElementType } from "../../src/core/element";
 import type { ShapeModifier } from "../../src/core/element";
 import { ELEMENT_TYPES } from "../../src/core/element";
@@ -10,11 +10,11 @@ import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
 import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
-import { DocumentError } from "../../src/core/schema/documentError";
-import type { ImportedProfile } from "../../src/core/schema/document";
-import { PROFILE_SCHEMA_ID } from "../../src/core/schema/document";
-import { parseJSON } from "../../src/core/schema/fields";
-import { parseDocument } from "../../src/core/schema/document";
+import { DocumentError } from "../../src/core/document/documentError";
+import type { ImportedProfile } from "../../src/core/document/document";
+import { PROFILE_SCHEMA_ID } from "../../src/core/document/document";
+import { parseJSON } from "../../src/core/document/fields";
+import { parseDocument } from "../../src/core/document/document";
 import type { CenterType } from "../../src/core/sides";
 import type { RightSide } from "../../src/core/sides";
 import { CENTER_ID } from "../../src/core/sides";
@@ -23,8 +23,8 @@ import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
 import { SAMPLE } from "../../src/ui/state/designer";
-import type { ProfileSides } from "../../src/ui/state/profileDocument";
-import { describeProfile } from "../../src/ui/state/profileDocument";
+import type { ProfileSides } from "../../src/ui/state/profileDescription";
+import { describeProfile } from "../../src/ui/state/profileDescription";
 import { NAMING_CASES } from "../support/namingFixtures";
 import { SCHEMAS } from "../support/schemas";
 import { objectAt } from "../support/schemas";
@@ -35,8 +35,8 @@ function written(profile: ProfileSides): JSONValue {
   return parseJSON(describeProfile(profile).json);
 }
 
-function oneSided(inputs: ReadonlyArray<ElementInput>): JSONValue {
-  return written({ els: createElements(inputs), right: ONE_SIDED });
+function oneSided(inputs: ReadonlyArray<ProfileElementInput>): JSONValue {
+  return written({ left: createElements(inputs), right: ONE_SIDED });
 }
 
 function imported(d: JSONValue): ImportedProfile {
@@ -47,11 +47,11 @@ function doc(fields: JSONObject): JSONObject {
   return { format: "molding-profile", version: 3, ...fields };
 }
 
-function variants(type: ElementType): ReadonlyArray<ElementInput> {
+function variants(type: ElementType): ReadonlyArray<ProfileElementInput> {
   const mods: ReadonlyArray<ShapeModifier> = ["", ...allowedModifiers(type)];
   return mods.flatMap((mod) => [
     { type, mod, step: -0.0625 },
-    { type, mod, step: 0.125, cite: false, ...(type === "astragal" ? { fi: false } : {}) },
+    { type, mod, step: 0.125, cite: false, ...(type === "astragal" ? { innerFillet: false } : {}) },
   ]);
 }
 
@@ -92,7 +92,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
       const inputs = variants(type);
       const d = oneSided([{ type: "fillet" }, ...inputs]);
       expect(profileErrors(d)).toEqual([]);
-      expect(createElements(imported(d).elements)).toEqual(
+      expect(createElements(imported(d).left)).toEqual(
         createElements([{ type: "fillet" }, ...inputs]),
       );
     },
@@ -110,7 +110,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
       { ...center("fillet"), center: patchCenter(NO_CENTER, { w: 0.5 }) },
     ];
     for (const r of right) {
-      const d = written({ els, right: r });
+      const d = written({ left: els, right: r });
       expect(profileErrors(d)).toEqual([]);
       expect(imported(d).right.center).toEqual(r.center);
     }
@@ -133,7 +133,7 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
     for (const type of CENTER_TYPES) {
       const right = { center: { type } };
       const filled = objectAt(withDefaults(doc({ elements: [], right })), "right", "center");
-      const made = objectAt(written({ els: [], right: center(type) }), "right", "center");
+      const made = objectAt(written({ left: [], right: center(type) }), "right", "center");
       expect(filled).toEqual(made);
       expect(imported(doc({ elements: [], right })).right.center).toEqual(
         patchCenter(NO_CENTER, { type }),

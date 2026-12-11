@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DocumentError } from "../../../src/core/schema/documentError";
+import { DocumentError } from "../../../src/core/document/documentError";
 
 describe("DocumentError", () => {
   it("is an Error named for what it is, with the message for the user", () => {

@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { QuirkedBead } from "../../../src/core/naming/quirkedBead";
@@ -10,21 +10,21 @@ import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
 
-function quirkOf(inputs: ReadonlyArray<ElementInput>, k: number): QuirkedBead | undefined {
+function quirkOf(inputs: ReadonlyArray<ProfileElementInput>, k: number): QuirkedBead | undefined {
   const els = createElements(inputs);
   return quirkedBead(k, els, buildProfile(els));
 }
 
-function nameOf(inputs: ReadonlyArray<ElementInput>, stepMods = true): NamingResult {
+function nameOf(inputs: ReadonlyArray<ProfileElementInput>, stepMods = true): NamingResult {
   const els = createElements(inputs);
   return nameProfile(els, buildProfile(els), { ...DEFAULT_NAMING_OPTIONS, stepMods });
 }
 
-const DROPPED_HALF: ReadonlyArray<ElementInput> = [
+const DROPPED_HALF: ReadonlyArray<ProfileElementInput> = [
   { type: "cove" },
   { type: "bead", w: 0.375, h: 0.1875, step: -0.125 },
 ];
-const NARROW_FILLET: ReadonlyArray<ElementInput> = [
+const NARROW_FILLET: ReadonlyArray<ProfileElementInput> = [
   { type: "cove" },
   { type: "ogee" },
   { type: "fillet", w: 0.0625, step: -0.25 },

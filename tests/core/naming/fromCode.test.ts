@@ -6,7 +6,7 @@ import { ELEMENT_TYPES } from "../../../src/core/element";
 import { MODIFIER_CODE } from "../../../src/core/element";
 import { TYPE_INFO } from "../../../src/core/element";
 import { allowedModifiers } from "../../../src/core/element";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
@@ -39,8 +39,8 @@ const CODES: ReadonlyArray<string> = [
  * The choices a seed can make for an element: a bead, flute or lying ogee as a half circle or low,
  * an astragal with or without its inner fillet.
  */
-function seedChoices(e: ElementInput): ReadonlyArray<ElementInput> {
-  if (e.type === "astragal") return [e, { ...e, fi: false }];
+function seedChoices(e: ProfileElementInput): ReadonlyArray<ProfileElementInput> {
+  if (e.type === "astragal") return [e, { ...e, innerFillet: false }];
   if (e.type === "bead" || e.type === "flute" || e.mod === "lying") {
     return [e, { ...e, w: 0.3125, h: 0.0625 }];
   }
@@ -49,7 +49,7 @@ function seedChoices(e: ElementInput): ReadonlyArray<ElementInput> {
 
 /** The code of each profile a seed of `code` could start as, over every seed choice. */
 function codesOfChoices(code: string): ReadonlyArray<string> {
-  const seeds = profileFromCode(code).reduce<ReadonlyArray<ReadonlyArray<ElementInput>>>(
+  const seeds = profileFromCode(code).reduce<ReadonlyArray<ReadonlyArray<ProfileElementInput>>>(
     (acc, e) => acc.flatMap((els) => seedChoices(e).map((c) => [...els, c])),
     [[]],
   );
@@ -137,7 +137,12 @@ describe("profileFromCode", () => {
   });
 
   it("seeds an astragal hyphenated to the element inward of it without its inner fillet", () => {
-    expect(profileFromCode("H-A")[1]).toEqual({ type: "astragal", mod: "", step: 0, fi: false });
+    expect(profileFromCode("H-A")[1]).toEqual({
+      type: "astragal",
+      mod: "",
+      step: 0,
+      innerFillet: false,
+    });
     expect(profileFromCode("HA")[1]).toEqual({ type: "astragal", mod: "", step: 0 });
     for (const code of ["H-A", "bC-sA", "lO-A"]) expect(codeOf(code)).toBe(code);
   });

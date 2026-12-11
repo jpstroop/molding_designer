@@ -1,13 +1,13 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { COLLECTION_FORMAT } from "../../../src/core/schema/collection";
-import { COLLECTION_SCHEMA_ID } from "../../../src/core/schema/collection";
-import { COLLECTION_VERSION } from "../../../src/core/schema/collection";
-import { parseCollection } from "../../../src/core/schema/collection";
-import { serializeCollection } from "../../../src/core/schema/collection";
-import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/documentError";
+import { COLLECTION_FORMAT } from "../../../src/core/document/collection";
+import { COLLECTION_SCHEMA_ID } from "../../../src/core/document/collection";
+import { COLLECTION_VERSION } from "../../../src/core/document/collection";
+import { parseCollection } from "../../../src/core/document/collection";
+import { serializeCollection } from "../../../src/core/document/collection";
+import type { ProfileDocument } from "../../../src/core/document/document";
+import { DocumentError } from "../../../src/core/document/documentError";
 import { ONE_SIDED } from "../../../src/core/sides";
 
 const cove: ProfileDocument = {
@@ -47,7 +47,7 @@ describe("parseCollection", () => {
         name: "Cove",
         saved: "2026-12-01T10:00:00.000Z",
         document: {
-          elements: [{ type: "cove", mod: "", w: 0.5, h: 0.5, step: 0 }],
+          left: [{ type: "cove", mod: "", w: 0.5, h: 0.5, step: 0 }],
           right: ONE_SIDED,
         },
       },

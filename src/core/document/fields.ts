@@ -67,7 +67,7 @@ export function readBoolean(obj: JSONObject, key: string, where: string): boolea
 }
 
 /** Checks that the value at `key`, when there is one, is text. */
-export function readText(obj: JSONObject, key: string, where: string): void {
+export function checkText(obj: JSONObject, key: string, where: string): void {
   const v = obj[key];
   if (v !== undefined && typeof v !== "string") {
     throw new DocumentError(`${where}: "${key}" should be text.`);

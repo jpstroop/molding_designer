@@ -4,24 +4,24 @@ import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/documentError";
-import { exportDocument } from "../../../src/core/schema/document";
-import { PROFILE_FORMAT } from "../../../src/core/schema/document";
-import { PROFILE_SCHEMA_ID } from "../../../src/core/schema/document";
-import { PROFILE_VERSION } from "../../../src/core/schema/document";
-import { readDocument } from "../../../src/core/schema/document";
+import type { ProfileDocument } from "../../../src/core/document/document";
+import { DocumentError } from "../../../src/core/document/documentError";
+import { exportDocument } from "../../../src/core/document/document";
+import { PROFILE_FORMAT } from "../../../src/core/document/document";
+import { PROFILE_SCHEMA_ID } from "../../../src/core/document/document";
+import { PROFILE_VERSION } from "../../../src/core/document/document";
+import { readDocument } from "../../../src/core/document/document";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { parseDocument } from "../../../src/core/schema/document";
-import { serializeDocument } from "../../../src/core/schema/document";
+import { parseDocument } from "../../../src/core/document/document";
+import { serializeDocument } from "../../../src/core/document/document";
 
 function exported(
-  inputs: ReadonlyArray<ElementInput>,
+  inputs: ReadonlyArray<ProfileElementInput>,
   opts: NamingOptions = DEFAULT_NAMING_OPTIONS,
 ): ProfileDocument {
   const els = createElements(inputs);
@@ -54,7 +54,7 @@ describe("exportDocument", () => {
   });
 
   it("writes the code with and without step letters, whichever option is on", () => {
-    const steps: ReadonlyArray<ElementInput> = [
+    const steps: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875, step: -0.0625 },
       { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
       { type: "fillet", w: 0.1875, step: 0.125 },
@@ -68,7 +68,7 @@ describe("exportDocument", () => {
 
   it("writes the astragal's inner fillet and an uncited fillet", () => {
     const doc = exported([
-      { type: "astragal", fi: false },
+      { type: "astragal", innerFillet: false },
       { type: "fillet", cite: false },
     ]);
     expect(doc.elements).toEqual([
@@ -86,18 +86,18 @@ function read(rest: string): ReturnType<typeof parseDocument> {
 
 describe("parseDocument", () => {
   it("round-trips a one-sided export", () => {
-    const inputs: ReadonlyArray<ElementInput> = [
+    const inputs: ReadonlyArray<ProfileElementInput> = [
       { type: "quirk", h: 0.125, w: 0.03125 },
       { type: "ogee", mod: "back", w: 0.5, h: 0.375 },
-      { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, fi: false, step: 0.0625 },
+      { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, innerFillet: false, step: 0.0625 },
       { type: "fillet", w: 0.125, cite: false },
     ];
     const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", grecian: false };
     const doc = exported(inputs, opts);
     const back = parseDocument(serializeDocument(doc));
     expect(back.right).toEqual(ONE_SIDED);
-    expect(createElements(back.elements)).toEqual(createElements(inputs));
-    expect(exported(back.elements, opts).whelan.name).toBe(doc.whelan.name);
+    expect(createElements(back.left)).toEqual(createElements(inputs));
+    expect(exported(back.left, opts).whelan.name).toBe(doc.whelan.name);
   });
 
   it("reads the naming and units it is given, and recomputes them", () => {
@@ -105,11 +105,11 @@ describe("parseDocument", () => {
       read(
         '"units": "in", "whelan": {"name": "X", "codes": {"withSteps": "X", "withoutSteps": "Y"}}, "elements": []',
       ),
-    ).toEqual({ elements: [], right: ONE_SIDED });
-    expect(read('"whelan": {}, "elements": []')).toEqual({ elements: [], right: ONE_SIDED });
-    expect(read('"whelan": {"codes": {}}, "elements": []').elements).toEqual([]);
-    expect(read('"elements": [{"type": "astragal"}]').elements).toEqual([
-      { type: "astragal", mod: "", fi: true },
+    ).toEqual({ left: [], right: ONE_SIDED });
+    expect(read('"whelan": {}, "elements": []')).toEqual({ left: [], right: ONE_SIDED });
+    expect(read('"whelan": {"codes": {}}, "elements": []').left).toEqual([]);
+    expect(read('"elements": [{"type": "astragal"}]').left).toEqual([
+      { type: "astragal", mod: "", innerFillet: true },
     ]);
   });
 
@@ -325,7 +325,7 @@ describe("readDocument", () => {
     expect(
       readDocument({ format: PROFILE_FORMAT, version: PROFILE_VERSION, elements: [] }),
     ).toEqual({
-      elements: [],
+      left: [],
       right: ONE_SIDED,
     });
     expect(() => readDocument([])).toThrow(/^A profile should be a JSON object\.$/);

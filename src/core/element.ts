@@ -113,7 +113,7 @@ export function allowedModifiers(type: ElementType): ReadonlyArray<Exclude<Shape
 }
 
 /** One element of a profile, with every parameter filled in. */
-export interface Element {
+export interface ProfileElement {
   readonly id: number;
   readonly type: ElementType;
   readonly mod: ShapeModifier;
@@ -125,11 +125,11 @@ export interface Element {
   readonly h: number;
   readonly r: number;
   /** Astragal only: whether it has an inner fillet. */
-  readonly fi: boolean;
+  readonly innerFillet: boolean;
 }
 
 /** An element as written in fixtures and imports: omitted fields take the type's defaults. */
-export interface ElementInput {
+export interface ProfileElementInput {
   readonly type: ElementType;
   readonly mod?: ShapeModifier;
   readonly step?: number;
@@ -137,24 +137,24 @@ export interface ElementInput {
   readonly w?: number;
   readonly h?: number;
   readonly r?: number;
-  readonly fi?: boolean;
+  readonly innerFillet?: boolean;
 }
 
 /** A change to an element, as applied by an edit or a naming note's fix. */
-export type ElementPatch = Partial<Omit<Element, "id">>;
+export type ElementPatch = Partial<Omit<ProfileElement, "id">>;
 
 /** True when the element has modifier `m` and the modifier is valid for its type. */
-export function hasModifier(e: Element, m: Exclude<ShapeModifier, "">): boolean {
+export function hasModifier(e: ProfileElement, m: Exclude<ShapeModifier, "">): boolean {
   return e.mod === m && allowedModifiers(e.type).includes(m);
 }
 
 /** True for an ogee or reverse ogee with the lying modifier (Whelan p. 398). */
-export function isLyingOgee(e: Element): boolean {
+export function isLyingOgee(e: ProfileElement): boolean {
   return (e.type === "ogee" || e.type === "reverseOgee") && hasModifier(e, "lying");
 }
 
 /** Builds an element from its input, filling omitted parameters from the type defaults. */
-export function createElement(input: ElementInput, id: number): Element {
+export function createElement(input: ProfileElementInput, id: number): ProfileElement {
   const defaults = TYPE_INFO[input.type].defaults;
   const mod = input.mod ?? "";
   return {
@@ -166,15 +166,15 @@ export function createElement(input: ElementInput, id: number): Element {
     w: input.w ?? defaults.w,
     h: input.h ?? defaults.h ?? 0,
     r: input.r ?? defaults.r ?? 0,
-    fi: input.fi ?? true,
+    innerFillet: input.innerFillet ?? true,
   };
 }
 
 /** Builds a profile's elements from inputs, numbering their ids from `firstId`. */
 export function createElements(
-  inputs: ReadonlyArray<ElementInput>,
+  inputs: ReadonlyArray<ProfileElementInput>,
   firstId = 1,
-): ReadonlyArray<Element> {
+): ReadonlyArray<ProfileElement> {
   return inputs.map((input, i) => createElement(input, firstId + i));
 }
 
@@ -199,7 +199,7 @@ function limitedHeight(type: ElementType, w: number, h: number): number {
  * Applies a patch, keeping the modifier valid for the (possibly new) type, a bead or flute no
  * deeper than a half circle, and a gothic bead tall enough to come to a point.
  */
-export function patchElement(e: Element, patch: ElementPatch): Element {
+export function patchElement(e: ProfileElement, patch: ElementPatch): ProfileElement {
   const next = { ...e, ...patch };
   const mod = next.mod !== "" && !allowedModifiers(next.type).includes(next.mod) ? "" : next.mod;
   const h = limitedHeight(next.type, next.w, next.h);

@@ -1,8 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { Element } from "../../../src/core/element";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
@@ -20,25 +20,28 @@ import { patchCenter } from "../../../src/core/sides";
 import { NAMING_OPTIONS } from "../../support/namingFixtures";
 import { TWO_SIDED_NAMING_CASES } from "../../support/namingFixtures";
 
-const FRF: ReadonlyArray<ElementInput> = [
+const FRF: ReadonlyArray<ProfileElementInput> = [
   { type: "fillet", w: 0.1875, step: -0.0625 },
   { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
   { type: "fillet", w: 0.1875, step: -0.0625 },
 ];
-const BEAD_FILLET: ReadonlyArray<ElementInput> = [
+const BEAD_FILLET: ReadonlyArray<ProfileElementInput> = [
   { type: "bead", w: 0.25, h: 0.125 },
   { type: "fillet", w: 0.25 },
 ];
 const BEAD = patchCenter(NO_CENTER, { type: "bead" });
 const FLUTE = patchCenter(NO_CENTER, { type: "flute" });
 
-function side(inputs: ReadonlyArray<ElementInput>, firstId = 1): ReadonlyArray<Element> {
+function side(
+  inputs: ReadonlyArray<ProfileElementInput>,
+  firstId = 1,
+): ReadonlyArray<ProfileElement> {
   return createElements(inputs, firstId);
 }
 
 function named(
-  leftInputs: ReadonlyArray<ElementInput>,
-  right: Partial<RightSide> & { readonly own?: ReadonlyArray<ElementInput> },
+  leftInputs: ReadonlyArray<ProfileElementInput>,
+  right: Partial<RightSide> & { readonly own?: ReadonlyArray<ProfileElementInput> },
 ): TwoSidedNaming {
   const left = side(leftInputs);
   const r: RightSide = {
@@ -50,7 +53,7 @@ function named(
   return nameTwoSidedWithCodes(left, r, board, DEFAULT_NAMING_OPTIONS);
 }
 
-const center = (patch: CenterPatch): Element => patchCenter(NO_CENTER, patch);
+const center = (patch: CenterPatch): ProfileElement => patchCenter(NO_CENTER, patch);
 
 describe("two-sided naming fixtures", () => {
   for (const c of TWO_SIDED_NAMING_CASES) {
@@ -99,10 +102,12 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("halves an astragal into an ovolo and fillet, a flute into a back cove", () => {
-    const cove: ReadonlyArray<ElementInput> = [{ type: "cove", w: 0.5, h: 0.5, step: -0.0625 }];
+    const cove: ReadonlyArray<ProfileElementInput> = [
+      { type: "cove", w: 0.5, h: 0.5, step: -0.0625 },
+    ];
     expect(named(cove, { mirror: true, center: center({ type: "astragal" }) }).code).toBe("DVFC");
     expect(named(cove, { mirror: true, center: center({ type: "gothicBead" }) }).code).toBe("DVC");
-    const low: ReadonlyArray<ElementInput> = [{ type: "fillet", step: -0.25 }];
+    const low: ReadonlyArray<ProfileElementInput> = [{ type: "fillet", step: -0.25 }];
     const flute = named(low, { mirror: true, center: center({ type: "flute" }) });
     expect(flute).toMatchObject({
       name: "SYMMETRICAL back COVE with dropped FILLET",
@@ -170,10 +175,14 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("names only the center element of a facing profile when neither side has anything cited", () => {
-    const high: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false, step: 0.25 }];
-    const highBevel: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false, step: 0.25 }];
-    const low: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false }];
-    const lowBevel: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false, h: -0.0625 }];
+    const high: ReadonlyArray<ProfileElementInput> = [{ type: "fillet", cite: false, step: 0.25 }];
+    const highBevel: ReadonlyArray<ProfileElementInput> = [
+      { type: "bevel", cite: false, step: 0.25 },
+    ];
+    const low: ReadonlyArray<ProfileElementInput> = [{ type: "fillet", cite: false }];
+    const lowBevel: ReadonlyArray<ProfileElementInput> = [
+      { type: "bevel", cite: false, h: -0.0625 },
+    ];
     const cases: ReadonlyArray<readonly [TwoSidedNaming, string, string, string]> = [
       [named(high, { mirror: true, center: FLUTE }), "joining", "FLUTE", "H"],
       [named(high, { own: highBevel, center: FLUTE }), "facing", "FLUTE", "H"],
@@ -185,7 +194,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("says nothing is cited when neither side, back to back, has anything cited", () => {
-    const uncited: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false }];
+    const uncited: ReadonlyArray<ProfileElementInput> = [{ type: "bevel", cite: false }];
     expect(named(uncited, { mirror: true })).toMatchObject({
       form: "symmetrical",
       name: "(nothing cited)",
@@ -247,7 +256,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
 
   it("turns an astragal without its inner fillet into a fillet and a bead (p. 396)", () => {
     const flute = center({ type: "flute", w: 0.5 });
-    const astragal = named([{ type: "astragal", fi: false, w: 0.25, h: 0.0625 }], {
+    const astragal = named([{ type: "astragal", innerFillet: false, w: 0.25, h: 0.0625 }], {
       mirror: true,
       center: flute,
     });
@@ -260,15 +269,18 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     );
     expect(astragal).toEqual(beadFillet);
     expect(astragal.name).toBe("FLUTE-JOINING FILLET and BEADS");
-    const plain = named([{ type: "astragal", fi: false, w: 0.25, h: 0 }], {
+    const plain = named([{ type: "astragal", innerFillet: false, w: 0.25, h: 0 }], {
       mirror: true,
       center: flute,
     });
     expect(plain.name).toBe("FLUTE-JOINING BEADS");
-    const soft = named([{ type: "astragal", mod: "soft", fi: false, w: 0.25, h: 0.0625 }], {
-      mirror: true,
-      center: flute,
-    });
+    const soft = named(
+      [{ type: "astragal", mod: "soft", innerFillet: false, w: 0.25, h: 0.0625 }],
+      {
+        mirror: true,
+        center: flute,
+      },
+    );
     expect(soft).toEqual(beadFillet);
   });
 
@@ -333,7 +345,7 @@ describe("nameTwoSided: choosing the form", () => {
 
 describe("nameTwoSidedWithCodes", () => {
   it("gives the code with and without the raised and dropped letters", () => {
-    const left: ReadonlyArray<ElementInput> = [
+    const left: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875, step: -0.0625 },
       { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
       { type: "fillet", w: 0.1875, step: 0.125 },

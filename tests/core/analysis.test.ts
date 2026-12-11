@@ -22,8 +22,10 @@ describe("analyze", () => {
 
   it("builds one side of a two-sided board open, with no wall up to the face", () => {
     const els = createElements([{ type: "fillet" }, { type: "bead", step: 0.25 }]);
-    expect(analyze(els, DEFAULT_NAMING_OPTIONS, true).profile).toEqual(buildProfile(els, true));
+    expect(analyze(els, DEFAULT_NAMING_OPTIONS, { open: true }).profile).toEqual(
+      buildProfile(els, { open: true }),
+    );
     expect(analyze(els, DEFAULT_NAMING_OPTIONS).profile.faceGap).toBeGreaterThan(0);
-    expect(analyze(els, DEFAULT_NAMING_OPTIONS, true).profile.faceGap).toBe(0);
+    expect(analyze(els, DEFAULT_NAMING_OPTIONS, { open: true }).profile.faceGap).toBe(0);
   });
 });

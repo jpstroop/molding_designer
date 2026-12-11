@@ -1,17 +1,17 @@
 import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import { createElements } from "../../core/element";
-import type { Board } from "../../core/geometry/board";
+import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import { codeVariants } from "../../core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import { NO_CODE } from "../../core/naming/whelan";
-import type { ProfileDocument } from "../../core/schema/document";
-import type { ImportedProfile } from "../../core/schema/document";
-import { exportDocument } from "../../core/schema/document";
-import { parseDocument } from "../../core/schema/document";
-import { serializeDocument } from "../../core/schema/document";
+import type { ProfileDocument } from "../../core/document/document";
+import type { ImportedProfile } from "../../core/document/document";
+import { exportDocument } from "../../core/document/document";
+import { parseDocument } from "../../core/document/document";
+import { serializeDocument } from "../../core/document/document";
 import type { RightSide } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import type { ProfileTitle } from "../summary/ProfileSummary";
@@ -19,7 +19,7 @@ import { profileTitle } from "../summary/ProfileSummary";
 
 /** A profile as the designer edits it: the left side, and the right side with its center. */
 export interface ProfileSides {
-  readonly els: ReadonlyArray<Element>;
+  readonly left: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
 }
 
@@ -30,7 +30,7 @@ export interface ProfileSides {
 export interface ProfileDescription {
   readonly analysis: Analysis;
   readonly rightAnalysis: Analysis;
-  readonly board: Board;
+  readonly board: BoardLayout;
   readonly title: ProfileTitle;
   readonly document: ProfileDocument;
   readonly json: string;
@@ -54,14 +54,14 @@ export function describeProfile(profile: ProfileSides): ProfileDescription {
   return described;
 }
 
-function describe({ els, right }: ProfileSides): ProfileDescription {
+function describe({ left, right }: ProfileSides): ProfileDescription {
   const twoSided = right.mirror || right.elements.length > 0;
-  const analysis = analyze(els, DEFAULT_NAMING_OPTIONS, twoSided);
-  const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, true);
-  const board = buildBoard(els, builtRight(els, right), right.center);
-  const codes = codeVariants(els, DEFAULT_NAMING_OPTIONS, analysis);
-  const title = profileTitle(els, right, analysis, codes, board);
-  const document = exportDocument(els, right, title.name, title.codes);
+  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, { open: twoSided });
+  const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, { open: true });
+  const board = buildBoard(left, builtRight(left, right), right.center);
+  const codes = codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis);
+  const title = profileTitle(left, right, analysis, codes, board);
+  const document = exportDocument(left, right, title.name, title.codes);
   const code = title.codes.withSteps;
   return {
     analysis,
@@ -76,9 +76,9 @@ function describe({ els, right }: ProfileSides): ProfileDescription {
 
 /** An imported profile's sides, numbering the right side's elements after the left side's. */
 export function profileSides(imported: ImportedProfile): ProfileSides {
-  const els = createElements(imported.elements);
-  const elements = createElements(imported.right.elements, els.length + 1);
-  return { els, right: { ...imported.right, elements } };
+  const left = createElements(imported.left);
+  const elements = createElements(imported.right.elements, left.length + 1);
+  return { left, right: { ...imported.right, elements } };
 }
 
 /**

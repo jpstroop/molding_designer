@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { RightSide } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
 import { toCenter } from "../../core/sides";
@@ -14,13 +14,13 @@ import { RightSidePanel } from "./RightSidePanel";
 import { SideList } from "./SideList";
 
 function CenterSection({
-  els,
+  left,
   right,
   selected,
   dispatch,
   drag,
 }: {
-  els: ReadonlyArray<Element>;
+  left: ReadonlyArray<ProfileElement>;
   right: RightSide;
   selected: number | undefined;
   dispatch: Dispatch<DesignerAction>;
@@ -36,7 +36,7 @@ function CenterSection({
         selected={selected === CENTER_ID}
         dispatch={dispatch}
         drag={drag}
-        accepts={(source) => toCenter(els, right, source) !== undefined}
+        accepts={(source) => toCenter(left, right, source) !== undefined}
       />
     </section>
   );
@@ -47,7 +47,7 @@ function CenterSection({
  * element and the right side. `rightAnalysis` is of the right side's own elements.
  */
 export function SequencePanel({
-  els,
+  left,
   analysis,
   right,
   rightAnalysis,
@@ -55,7 +55,7 @@ export function SequencePanel({
   dispatch,
   drag,
 }: {
-  els: ReadonlyArray<Element>;
+  left: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;
@@ -64,7 +64,7 @@ export function SequencePanel({
   drag: RefObject<DragSource | undefined>;
 }): JSX.Element {
   const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set());
-  const all = [...els, ...right.elements];
+  const all = [...left, ...right.elements];
   const allCollapsed = all.length > 0 && all.every((e) => collapsed.has(e.id));
   const toggle = (id: number): void => {
     setCollapsed((prev) => {
@@ -90,11 +90,11 @@ export function SequencePanel({
           </button>
         )}
       </div>
-      {els.length === 0 && <p className="empty">Empty. Add an element from the palette.</p>}
+      {left.length === 0 && <p className="empty">Empty. Add an element from the palette.</p>}
       <SideList
         side="left"
         twoSided={right.mirror || right.elements.length > 0}
-        els={els}
+        elements={left}
         analysis={analysis}
         selected={selected}
         collapsed={collapsed}
@@ -104,7 +104,7 @@ export function SequencePanel({
       />
       {(right.mirror || right.elements.length > 0) && (
         <CenterSection
-          els={els}
+          left={left}
           right={right}
           selected={selected}
           dispatch={dispatch}

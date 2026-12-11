@@ -1,14 +1,14 @@
 import type { DesignApp } from "dtaw-storage";
 import { DocumentError as ShownDocumentError } from "dtaw-storage";
-import { parseCollection } from "../../core/schema/collection";
-import { serializeCollection } from "../../core/schema/collection";
-import { DocumentError } from "../../core/schema/documentError";
+import { parseCollection } from "../../core/document/collection";
+import { serializeCollection } from "../../core/document/collection";
+import { DocumentError } from "../../core/document/documentError";
 import { ONE_SIDED } from "../../core/sides";
 import { SAMPLE } from "../state/designer";
-import type { ProfileSides } from "../state/profileDocument";
-import { describeProfile } from "../state/profileDocument";
-import { profileSides } from "../state/profileDocument";
-import { readProfile } from "../state/profileDocument";
+import type { ProfileSides } from "../state/profileDescription";
+import { describeProfile } from "../state/profileDescription";
+import { profileSides } from "../state/profileDescription";
+import { readProfile } from "../state/profileDescription";
 
 /**
  * A reader whose document errors reach saving as its own `DocumentError`, with the same message
@@ -52,6 +52,6 @@ export const PROFILE_APP: DesignApp<ProfileSides> = {
     ),
   },
   defaults: SAMPLE,
-  blank: { els: [], right: ONE_SIDED },
+  blank: { left: [], right: ONE_SIDED },
   suggestName: (profile) => describeProfile(profile).defaultName,
 };

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { CONFIG } from "../../core/config";
-import type { Board as BoardLayout } from "../../core/geometry/board";
+import type { BoardLayout } from "../../core/geometry/board";
 import { boardOutline } from "../../core/geometry/board";
 import type { Profile } from "../../core/geometry/build";
 import type { Point } from "../../core/geometry/primitives";

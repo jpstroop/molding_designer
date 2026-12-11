@@ -1,7 +1,7 @@
 import { CONFIG } from "../config";
 import { toRadians } from "../geometry/angles";
-import type { Element } from "../element";
-import type { ElementInput } from "../element";
+import type { ProfileElement } from "../element";
+import type { ProfileElementInput } from "../element";
 import { createElements } from "../element";
 import type { ElementType } from "../element";
 import type { ShapeModifier } from "../element";
@@ -51,7 +51,7 @@ const LOW_ARC_W =
   SIXTEENTH;
 
 /** A bead, flute or lying ogee: arcs that seed as half circles, with vertical ends. */
-function seedsAsHalfCircles(e: Element): boolean {
+function seedsAsHalfCircles(e: ProfileElement): boolean {
   return e.type === "bead" || e.type === "flute" || isLyingOgee(e);
 }
 
@@ -60,15 +60,15 @@ function seedsAsHalfCircles(e: Element): boolean {
  * its inner neighbor quirks with no step between, which low would turn from a QUIRK BEAD into a
  * QUIRK OVOLO (Whelan p. 397).
  */
-function lowerable(els: ReadonlyArray<Element>, j: number): boolean {
-  const e = els[j];
+function lowerable(elements: ReadonlyArray<ProfileElement>, j: number): boolean {
+  const e = elements[j];
   if (e === undefined || !seedsAsHalfCircles(e)) return false;
   // INTERPRETATION: a step modifier is optional (Whelan p. 395), so rather than change a cited
   // QUIRK BEAD to show one, the seed leaves the step understood and names less.
-  return !(e.type === "bead" && e.step === 0 && els[j - 1]?.type === "quirk");
+  return !(e.type === "bead" && e.step === 0 && elements[j - 1]?.type === "quirk");
 }
 
-function low(e: ElementInput): ElementInput {
+function low(e: ProfileElementInput): ProfileElementInput {
   return { ...e, w: LOW_ARC_W, h: SIXTEENTH };
 }
 
@@ -77,7 +77,7 @@ interface Pending {
   readonly at: number;
 }
 
-function element(type: ElementType, pending: Pending, index: number): ElementInput {
+function element(type: ElementType, pending: Pending, index: number): ProfileElementInput {
   let step = 0;
   let mod: ShapeModifier = "";
   let rank = -1;
@@ -118,20 +118,22 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
  * while a hyphen only says how two named elements meet, so every element and modifier the code
  * gives is still named.
  */
-function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementInput> {
-  const els = createElements(inputs);
-  const b = buildProfile(els);
+function stepsShown(
+  inputs: ReadonlyArray<ProfileElementInput>,
+): ReadonlyArray<ProfileElementInput> {
+  const elements = createElements(inputs);
+  const profile = buildProfile(elements);
   const lowered = new Set<number>();
-  els.forEach(({ step }, k) => {
-    const outer = b.ends[k];
-    const inner = b.ends[k - 1];
+  elements.forEach(({ step }, k) => {
+    const outer = profile.ends[k];
+    const inner = profile.ends[k - 1];
     if (step === 0 || outer === undefined || inner === undefined) return;
     const ends = [
       [k, outer.end],
       [k - 1, inner.start],
     ] as const;
     const running = ends.filter(([, t]) => runsOnFromStep(t.phi, step));
-    if (running.every(([j]) => lowerable(els, j))) {
+    if (running.every(([j]) => lowerable(elements, j))) {
       for (const [j] of running) lowered.add(j);
     }
   });
@@ -142,11 +144,11 @@ function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementI
  * What keeps two curves written side by side from joining smoothly: nothing where they wouldn't
  * anyway, otherwise a fillet where they would meet steeply and a step where they would meet level.
  */
-function separator(inner: ElementInput, outer: ElementInput): Separator {
-  const els = createElements([inner, outer]);
-  const b = buildProfile(els);
-  if (!joinsSmoothly(els, b, 1)) return undefined;
-  const outerEnds = b.ends[1];
+function separator(inner: ProfileElementInput, outer: ProfileElementInput): Separator {
+  const elements = createElements([inner, outer]);
+  const profile = buildProfile(elements);
+  if (!joinsSmoothly(elements, profile, 1)) return undefined;
+  const outerEnds = profile.ends[1];
   return outerEnds !== undefined && endsLevel(outerEnds.end) ? "step" : "fillet";
 }
 
@@ -157,11 +159,11 @@ function separator(inner: ElementInput, outer: ElementInput): Separator {
  * it from joining smoothly.
  */
 function joinedAsWritten(
-  inputs: ReadonlyArray<ElementInput>,
+  inputs: ReadonlyArray<ProfileElementInput>,
   joined: ReadonlyArray<boolean>,
-): ReadonlyArray<ElementInput> {
+): ReadonlyArray<ProfileElementInput> {
   return inputs.flatMap((e, k) => {
-    if (joined[k] === true) return [e.type === "astragal" ? { ...e, fi: false } : e];
+    if (joined[k] === true) return [e.type === "astragal" ? { ...e, innerFillet: false } : e];
     const inner = inputs[k - 1];
     // INTERPRETATION: written without a hyphen, two curves don't join smoothly, so where they
     // would, they get the fillet or step Whelan understands between such curves (p. 400).
@@ -182,15 +184,15 @@ function joinedAsWritten(
  * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A hyphen joins
  * two elements smoothly, so it stands alone between two elements, never before a raised or dropped
  * step or between modifiers and their element. A leading `left` or `e` describes the plane, not the
- * moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything it can't
+ * molding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything it can't
  * read.
  */
-export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
+export function profileFromCode(code: string): ReadonlyArray<ProfileElementInput> {
   let text = code.trim();
   const left = /^left\b/i.test(text);
   if (left) text = text.slice(4);
   const offset = code.length - code.trimStart().length + (left ? 4 : 0);
-  const elements: Array<ElementInput> = [];
+  const elements: Array<ProfileElementInput> = [];
   const joined: Array<boolean> = [];
   let skippedE = false;
   let hyphenAt = 0;

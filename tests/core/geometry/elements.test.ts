@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import type { ElementType } from "../../../src/core/element";
 import { allowedModifiers } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
@@ -12,6 +12,7 @@ import { lyingSagitta } from "../../../src/core/geometry/elements";
 import { softBlendRadius } from "../../../src/core/geometry/elements";
 import type { Primitive } from "../../../src/core/geometry/primitives";
 import { arc } from "../../../src/core/geometry/primitives";
+import { startInfo } from "../../../src/core/geometry/primitives";
 import { endInfo } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
@@ -28,8 +29,8 @@ function last(prims: ReadonlyArray<Primitive>): Primitive {
   return prims[prims.length - 1] as Primitive;
 }
 
-function every(): ReadonlyArray<Element> {
-  const out: Array<Element> = [];
+function every(): ReadonlyArray<ProfileElement> {
+  const out: Array<ProfileElement> = [];
   for (const type of ELEMENT_TYPES) {
     for (const mod of ["", ...allowedModifiers(type)] as const) {
       for (const w of GRID) {
@@ -40,7 +41,7 @@ function every(): ReadonlyArray<Element> {
   return out;
 }
 
-function shape(type: ElementType, extra: Partial<Element> = {}): ReadonlyArray<Primitive> {
+function shape(type: ElementType, extra: Partial<ProfileElement> = {}): ReadonlyArray<Primitive> {
   return elementShape({ ...createElement({ type }, 1), ...extra }, undefined);
 }
 
@@ -82,8 +83,8 @@ describe("geometry invariants", () => {
 
 describe("element tangents", () => {
   const ends = (prims: ReadonlyArray<Primitive>): readonly [number, number] => [
-    endInfo(first(prims), false).phi,
-    endInfo(last(prims), true).phi,
+    startInfo(first(prims)).phi,
+    endInfo(last(prims)).phi,
   ];
 
   it("ovolo: vertical at the edge end, horizontal at the inner end", () => {
@@ -148,9 +149,9 @@ describe("element tangents", () => {
 describe("astragal", () => {
   it("has fillets either side unless the inner one is off", () => {
     expect(endPoint(last(shape("astragal", { w: 0.25, h: 0.0625 })))[0]).toBeCloseTo(0.375);
-    expect(endPoint(last(shape("astragal", { w: 0.25, h: 0.0625, fi: false })))[0]).toBeCloseTo(
-      0.3125,
-    );
+    expect(
+      endPoint(last(shape("astragal", { w: 0.25, h: 0.0625, innerFillet: false })))[0],
+    ).toBeCloseTo(0.3125);
     expect(shape("astragal", { h: 0 })).toHaveLength(1);
   });
 
@@ -163,7 +164,9 @@ describe("astragal", () => {
       const b = startPoint(soft[i] as Primitive);
       expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1e-9);
     }
-    expect(shape("astragal", { w: 0.25, h: 0.0625, mod: "soft", fi: false })).toHaveLength(3);
+    expect(shape("astragal", { w: 0.25, h: 0.0625, mod: "soft", innerFillet: false })).toHaveLength(
+      3,
+    );
     expect(shape("astragal", { w: 0.25, h: 0, mod: "soft" })).toHaveLength(1);
   });
 });

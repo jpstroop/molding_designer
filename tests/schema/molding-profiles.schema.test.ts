@@ -4,18 +4,18 @@ import { it } from "vitest";
 import { createElements } from "../../src/core/element";
 import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
-import { COLLECTION_FORMAT } from "../../src/core/schema/collection";
-import { COLLECTION_SCHEMA_ID } from "../../src/core/schema/collection";
-import { parseCollection } from "../../src/core/schema/collection";
-import { serializeCollection } from "../../src/core/schema/collection";
-import { DocumentError } from "../../src/core/schema/documentError";
-import { parseJSON } from "../../src/core/schema/fields";
+import { COLLECTION_FORMAT } from "../../src/core/document/collection";
+import { COLLECTION_SCHEMA_ID } from "../../src/core/document/collection";
+import { parseCollection } from "../../src/core/document/collection";
+import { serializeCollection } from "../../src/core/document/collection";
+import { DocumentError } from "../../src/core/document/documentError";
+import { parseJSON } from "../../src/core/document/fields";
 import { CENTER_TYPES } from "../../src/core/sides";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
 import { SAMPLE } from "../../src/ui/state/designer";
-import { describeProfile } from "../../src/ui/state/profileDocument";
+import { describeProfile } from "../../src/ui/state/profileDescription";
 import { NAMING_CASES } from "../support/namingFixtures";
 import { SCHEMAS } from "../support/schemas";
 import { objectAt } from "../support/schemas";
@@ -23,7 +23,7 @@ import { profilesErrors } from "../support/schemas";
 
 const UPDATED = "2026-12-01T10:00:00.000Z";
 
-const coveProfile = { els: createElements([{ type: "cove" }]), right: ONE_SIDED };
+const coveProfile = { left: createElements([{ type: "cove" }]), right: ONE_SIDED };
 
 const cove = objectAt(parseJSON(JSON.stringify(describeProfile(coveProfile).document)));
 
@@ -42,11 +42,11 @@ describe("schema/molding-profiles.schema.json, the backup schema", () => {
 
   it("accepts what Back up writes", () => {
     const profiles = [
-      { els: SAMPLE.els, right: ONE_SIDED },
-      ...NAMING_CASES.map((c) => ({ els: createElements(c.elements), right: ONE_SIDED })),
-      { els: createElements([{ type: "bead" }]), right: { ...ONE_SIDED, mirror: true } },
+      { left: SAMPLE.left, right: ONE_SIDED },
+      ...NAMING_CASES.map((c) => ({ left: createElements(c.elements), right: ONE_SIDED })),
+      { left: createElements([{ type: "bead" }]), right: { ...ONE_SIDED, mirror: true } },
       ...CENTER_TYPES.map((type) => ({
-        els: createElements([{ type: "fillet" }]),
+        left: createElements([{ type: "fillet" }]),
         right: {
           ...ONE_SIDED,
           elements: createElements([{ type: "cove" }], 2),

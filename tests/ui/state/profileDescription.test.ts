@@ -2,14 +2,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
-import { DocumentError } from "../../../src/core/schema/documentError";
-import { parseDocument } from "../../../src/core/schema/document";
+import { DocumentError } from "../../../src/core/document/documentError";
+import { parseDocument } from "../../../src/core/document/document";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { SAMPLE } from "../../../src/ui/state/designer";
-import { UNCODED_NAME } from "../../../src/ui/state/profileDocument";
-import { describeProfile } from "../../../src/ui/state/profileDocument";
-import { profileSides } from "../../../src/ui/state/profileDocument";
-import { readProfile } from "../../../src/ui/state/profileDocument";
+import { UNCODED_NAME } from "../../../src/ui/state/profileDescription";
+import { describeProfile } from "../../../src/ui/state/profileDescription";
+import { profileSides } from "../../../src/ui/state/profileDescription";
+import { readProfile } from "../../../src/ui/state/profileDescription";
 import { COVE } from "../../support/profiles";
 
 describe("describeProfile", () => {
@@ -34,11 +34,11 @@ describe("describeProfile", () => {
 
   it("names a profile with nothing to code New profile", () => {
     expect(UNCODED_NAME).toBe("New profile");
-    expect(describeProfile({ els: [], right: ONE_SIDED }).defaultName).toBe(UNCODED_NAME);
+    expect(describeProfile({ left: [], right: ONE_SIDED }).defaultName).toBe(UNCODED_NAME);
   });
 
   it("names a two-sided profile as a whole", () => {
-    const mirrored = describeProfile({ els: COVE.els, right: { ...ONE_SIDED, mirror: true } });
+    const mirrored = describeProfile({ left: COVE.left, right: { ...ONE_SIDED, mirror: true } });
     expect(mirrored.document.right?.mirror).toBe(true);
     expect(mirrored.defaultName).toBe(mirrored.title.codes.withSteps);
   });
@@ -57,7 +57,7 @@ describe("readProfile", () => {
       right: { mirror: false, elements: [{ type: "bead" }] },
     });
     const sides = profileSides(parseDocument(text));
-    expect(sides.els).toEqual(createElements([{ type: "fillet" }]));
+    expect(sides.left).toEqual(createElements([{ type: "fillet" }]));
     expect(sides.right.elements.map((e) => e.id)).toEqual([2]);
   });
 

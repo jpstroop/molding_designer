@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import type { Element } from "../element";
+import type { ProfileElement } from "../element";
 import { hasModifier } from "../element";
 import { SIXTEENTH } from "../units";
 import type { Primitive } from "./primitives";
@@ -34,7 +34,7 @@ export function gothicRadius(w: number, h: number): number {
 }
 
 /** The fallback width of an element: its own, or 1/16″ if zero, never below the minimum. */
-export function elementWidth(e: Element): number {
+export function elementWidth(e: ProfileElement): number {
   return Math.max(e.w !== 0 ? e.w : SIXTEENTH, CONFIG.minDimension);
 }
 
@@ -54,14 +54,19 @@ function lying(w: number, h: number, concaveFirst: boolean): ReadonlyArray<Primi
 }
 
 /** Whelan p. 397: an astragal is a half circle with fillets; soft means curved into them. */
-function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArray<Primitive> {
+function astragal(
+  d: number,
+  f: number,
+  innerFillet: boolean,
+  soft: boolean,
+): ReadonlyArray<Primitive> {
   const r = d / 2;
   const cx = f + r;
   if (!soft || f <= CONFIG.minSoftFillet) {
     const out: Array<Primitive> = [];
     if (f > 0) out.push(line([0, 0], [f, 0]));
     out.push(arc(cx, 0, r, r, PI, 0));
-    if (fi && f > 0) out.push(line([f + d, 0], [f + d + f, 0]));
+    if (innerFillet && f > 0) out.push(line([f + d, 0], [f + d + f, 0]));
     return out;
   }
   const rho = softBlendRadius(r, f);
@@ -71,9 +76,9 @@ function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArr
   const out: Array<Primitive> = [
     line([0, 0], [bx, 0]),
     arc(bx, rho, rho, rho, -PI / 2, Math.atan2(-rho, cx - bx)),
-    arc(cx, 0, r, r, a0, fi ? PI - a0 : 0),
+    arc(cx, 0, r, r, a0, innerFillet ? PI - a0 : 0),
   ];
-  if (fi) {
+  if (innerFillet) {
     const bx2 = cx + r + s;
     out.push(arc(bx2, rho, rho, rho, Math.atan2(-rho, cx - bx2), -PI / 2));
     out.push(line([bx2, 0], [f + d + f, 0]));
@@ -82,7 +87,7 @@ function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArr
 }
 
 /** An element drawn from its edge-side end at (0, 0) to its inner end, before any mirroring. */
-function baseShape(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+function baseShape(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Primitive> {
   const w = elementWidth(e);
   const h = e.h;
   const rise = Math.max(h, CONFIG.minDimension);
@@ -109,7 +114,7 @@ function baseShape(e: Element, prev: Primitive | undefined): ReadonlyArray<Primi
     case "flute":
       return [flipY(chordArc(w, tall))];
     case "astragal":
-      return astragal(w, Math.max(h, 0), e.fi, e.mod === "soft");
+      return astragal(w, Math.max(h, 0), e.innerFillet, e.mod === "soft");
     case "scotia": {
       const rr = Math.max(e.r, 0);
       const a = (w * tall) / (2 * tall + rr);
@@ -154,7 +159,7 @@ function continuation(prev: Primitive | undefined, d: number): Primitive | undef
  * Whelan pp. 395–96: a quirk carries the edge-side arc on below the surface, then returns by a
  * vertical step; beside anything else it is a plain groove.
  */
-function quirk(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+function quirk(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Primitive> {
   const d = Math.max(e.h !== 0 ? e.h : SIXTEENTH, CONFIG.minDimension);
   const b = Math.max(e.w, 0);
   const out: Array<Primitive> = [];
@@ -178,7 +183,10 @@ function quirk(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive
  * (0, 0) to its inner end. `prev` is the last primitive of the element on its edge side,
  * translated so it ends at (0, 0), when the two meet with no step; a quirk continues it.
  */
-export function elementShape(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+export function elementShape(
+  e: ProfileElement,
+  prev: Primitive | undefined,
+): ReadonlyArray<Primitive> {
   const base = baseShape(e, prev);
   return hasModifier(e, "back") ? mirrorRun(base) : base;
 }

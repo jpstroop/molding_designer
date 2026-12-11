@@ -1,15 +1,15 @@
-import type { Element } from "../../core/element";
-import type { Board } from "../../core/geometry/board";
+import type { ProfileElement } from "../../core/element";
+import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import { bounds } from "../../core/geometry/primitives";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { SIXTEENTH } from "../../core/units";
-import { elementSpans } from "./insertion";
-import type { Span } from "./insertion";
+import { elementSpans } from "./spans";
+import type { Span } from "./spans";
 
-function spanIn(board: Board, place: Side | "center", k: number): Span | undefined {
+function spanIn(board: BoardLayout, place: Side | "center", k: number): Span | undefined {
   if (place === "center") {
     const b = bounds(board.center);
     return { lo: b.minX, hi: b.maxX, mid: (b.minX + b.maxX) / 2, top: b.maxY, bottom: b.minY };
@@ -19,22 +19,22 @@ function spanIn(board: Board, place: Side | "center", k: number): Span | undefin
 }
 
 function grown(
-  els: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
-  patch: (e: Element) => Element,
-): Board {
-  const swap = (list: ReadonlyArray<Element>): ReadonlyArray<Element> =>
+  patch: (e: ProfileElement) => ProfileElement,
+): BoardLayout {
+  const swap = (list: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> =>
     list.map((e, i) => (i === k ? patch(e) : e));
-  const left = place === "left" ? swap(els) : els;
+  const grownLeft = place === "left" ? swap(left) : left;
   const r: RightSide =
     place === "right"
       ? { ...right, elements: swap(right.elements) }
       : place === "center"
         ? { ...right, center: patch(right.center) }
         : right;
-  return buildBoard(left, builtRight(left, r), r.center);
+  return buildBoard(grownLeft, builtRight(grownLeft, r), r.center);
 }
 
 /** Where an element sits on the drawing: its span, and the height of the face it hangs from. */
@@ -60,13 +60,13 @@ function screenBox(span: Span, endY: number): ScreenBox {
  * elements beside it. Undefined when there is no such element.
  */
 export function growsDown(
-  els: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
   at: DrawnAt,
 ): boolean | undefined {
-  const board = grown(els, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH }));
+  const board = grown(left, right, place, k, (e) => ({ ...e, h: e.h + SIXTEENTH }));
   const span = spanIn(board, place, k);
   if (span === undefined) return undefined;
   const from = screenBox(at.span, at.endY);

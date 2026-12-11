@@ -2,7 +2,7 @@ import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { RefObject } from "react";
 import { useState } from "react";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import { TYPE_INFO } from "../../core/element";
 import { allowedModifiers } from "../../core/element";
 import { centerSpecs } from "../../core/params";
@@ -32,7 +32,7 @@ export function CenterCard({
   drag,
   accepts,
 }: {
-  c: Element;
+  c: ProfileElement;
   selected: boolean;
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;

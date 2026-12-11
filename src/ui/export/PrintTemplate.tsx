@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
-import type { Board } from "../../core/geometry/board";
+import type { ProfileElement } from "../../core/element";
+import type { BoardLayout } from "../../core/geometry/board";
 import { boardOutline } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { lineTo } from "../../core/geometry/svgPath";
@@ -71,7 +71,7 @@ const CALIBRATION = {
 const P = PRINT_LAYOUT;
 const C = CALIBRATION;
 
-function n(v: number): number {
+function round4(v: number): number {
   return Math.round(v * P.precision) / P.precision;
 }
 
@@ -209,7 +209,7 @@ function gridLabels(
 }
 
 /** Where the drawn board ends on the right: its right edge, or a little past a one-sided face. */
-function boardEnd(board: Board): number {
+function boardEnd(board: BoardLayout): number {
   return board.right === undefined ? board.left.endX + P.pastFace : board.right.start[0];
 }
 
@@ -223,7 +223,7 @@ function ProfileFigure({
   name,
   mirrored,
 }: {
-  board: Board;
+  board: BoardLayout;
   name: string;
   mirrored: boolean;
 }): JSX.Element {
@@ -233,12 +233,12 @@ function ProfileFigure({
   const lowest = board.endY - board.depth;
   const highest = board.endY + board.rise;
   const base = lowest - P.below;
-  const width = n(P.pad.left + xEnd - x0 + P.pad.right);
-  const height = n(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
+  const width = round4(P.pad.left + xEnd - x0 + P.pad.right);
+  const height = round4(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
   const f: Frame = { scale: 1, ox: P.pad.left - x0, oy: P.pad.top + board.rise + board.endY };
-  const X = (x: number): number => n(f.ox + x);
-  const Y = (y: number): number => n(f.oy - y);
-  const M = (x: number): number => (mirrored ? n(width - x) : x);
+  const X = (x: number): number => round4(f.ox + x);
+  const Y = (y: number): number => round4(f.oy - y);
+  const M = (x: number): number => (mirrored ? round4(width - x) : x);
   const wood = [
     polylineData(f, [[x0, base], left.start]),
     pathCommands(f, boardOutline(board) ?? left.path),
@@ -322,8 +322,8 @@ function ProfileFigure({
         <text
           key={`${l.side ? "y" : "x"} ${l.text}`}
           className="t-glab"
-          x={M(n(l.x))}
-          y={n(l.y)}
+          x={M(round4(l.x))}
+          y={round4(l.y)}
           fontSize={P.gridFont}
           textAnchor={!l.side ? "middle" : mirrored ? "start" : "end"}
         >
@@ -332,8 +332,8 @@ function ProfileFigure({
       ))}
       <text
         className="t-origin-label"
-        x={M(n(X(x0) - P.originLabelGap))}
-        y={n(Y(board.endY) - P.originLabelGap)}
+        x={M(round4(X(x0) - P.originLabelGap))}
+        y={round4(Y(board.endY) - P.originLabelGap)}
         fontSize={P.font}
         textAnchor={mirrored ? "start" : "end"}
       >
@@ -370,24 +370,28 @@ function SideHeading({ text }: { text: string }): JSX.Element {
 }
 
 function ElementRows({
-  els,
+  elements,
   naming,
   twoSided,
   center = false,
 }: {
-  els: ReadonlyArray<Element>;
+  elements: ReadonlyArray<ProfileElement>;
   naming: NamingResult;
   twoSided: boolean;
   center?: boolean;
 }): JSX.Element {
   return (
     <>
-      {els.map((e, k) => (
+      {elements.map((e, k) => (
         <tr key={e.id}>
           <td>{center ? "℄" : k + 1}</td>
           <td>{naming.labels[k]}</td>
           <td>{naming.codes[k]}</td>
-          <td>{center ? specsBrief(e, centerSpecs(e)) : cardBrief(e, k === 0 && !twoSided)}</td>
+          <td>
+            {center
+              ? specsBrief(e, centerSpecs(e))
+              : cardBrief(e, { innermost: k === 0 && !twoSided })}
+          </td>
         </tr>
       ))}
     </>
@@ -401,18 +405,18 @@ function ElementRows({
  * other for a two-sided profile. Hidden on screen; the print stylesheet shows only this.
  */
 export function PrintTemplate({
-  els,
+  left,
   analysis,
   right,
   rightAnalysis,
   board,
   title,
 }: {
-  els: ReadonlyArray<Element>;
+  left: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;
-  board: Board;
+  board: BoardLayout;
   title: ProfileTitle;
 }): JSX.Element {
   const { codes, name } = title;
@@ -464,12 +468,12 @@ export function PrintTemplate({
         </thead>
         <tbody>
           {twoSided && <SideHeading text="Left side" />}
-          <ElementRows els={els} naming={analysis.naming} twoSided={twoSided} />
+          <ElementRows elements={left} naming={analysis.naming} twoSided={twoSided} />
           {twoSided && hasCenter(right.center) && (
             <>
               <SideHeading text="Center" />
               <ElementRows
-                els={[right.center]}
+                elements={[right.center]}
                 naming={nameProfile(
                   [right.center],
                   buildProfile([right.center]),
@@ -486,7 +490,7 @@ export function PrintTemplate({
             />
           )}
           {twoSided && !right.mirror && (
-            <ElementRows els={right.elements} naming={rightAnalysis.naming} twoSided />
+            <ElementRows elements={right.elements} naming={rightAnalysis.naming} twoSided />
           )}
         </tbody>
       </table>

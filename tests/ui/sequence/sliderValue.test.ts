@@ -8,7 +8,7 @@ import { sliderValue } from "../../../src/ui/sequence/sliderValue";
 import { storedValue } from "../../../src/ui/sequence/sliderValue";
 
 function specOf(type: "fillet" | "quirk", innermost: boolean, key: string): ParamSpec {
-  const s = paramSpecs({ type, mod: "" }, innermost).find((x) => x.key === key);
+  const s = paramSpecs({ type, mod: "" }, { innermost }).find((x) => x.key === key);
   if (s === undefined) throw new Error(`no ${key}`);
   return s;
 }

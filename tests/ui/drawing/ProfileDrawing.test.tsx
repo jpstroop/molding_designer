@@ -7,7 +7,7 @@ import { it } from "vitest";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
@@ -33,8 +33,8 @@ function px(x: number): number {
 }
 
 interface Options {
-  readonly els?: ReadonlyArray<Element>;
-  readonly analysed?: ReadonlyArray<Element>;
+  readonly els?: ReadonlyArray<ProfileElement>;
+  readonly analysed?: ReadonlyArray<ProfileElement>;
   readonly selected?: number | undefined;
   readonly right?: RightSide;
 }
@@ -47,7 +47,7 @@ type Props = Parameters<typeof ProfileDrawing>[0] & {
 function props(o: Options = {}): Props {
   const els = o.els ?? START;
   return {
-    els,
+    left: els,
     analysis: analyze(o.analysed ?? els, DEFAULT_NAMING_OPTIONS),
     right: o.right ?? ONE_SIDED,
     rightAnalysis: analyze(o.right?.elements ?? [], DEFAULT_NAMING_OPTIONS),
@@ -217,7 +217,7 @@ describe("ProfileDrawing moving along the profile", () => {
   it("stops a drag whose element has gone", () => {
     const t = setup({ selected: undefined });
     fireEvent.pointerDown(t.hit(2), { button: 0, clientX: 0, clientY: 0 });
-    t.rerender({ ...t, els: START.slice(0, 1) });
+    t.rerender({ ...t, left: START.slice(0, 1) });
     fireEvent.pointerMove(t.svg, { clientX: 0, clientY: -40 });
     expect(t.dispatch).toHaveBeenCalledTimes(1);
   });

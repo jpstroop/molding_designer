@@ -1,4 +1,4 @@
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import type { ParamSpec } from "../../core/params";
@@ -32,7 +32,7 @@ const HEIGHTS: ReadonlySet<ElementType> = new Set<ElementType>([
  * its fillet width). With the board face fixed, a larger `h` always moves the element's lower edge
  * down, whatever the type or modifier.
  */
-export function hasHeight(e: Element): boolean {
+export function hasHeight(e: ProfileElement): boolean {
   return HEIGHTS.has(e.type);
 }
 

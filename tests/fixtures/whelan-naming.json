@@ -60,7 +60,7 @@
           "type": "astragal",
           "w": 0.3125,
           "h": 0.0625,
-          "fi": true
+          "innerFillet": true
         },
         {
           "type": "cove",
@@ -78,13 +78,13 @@
           "type": "astragal",
           "w": 0.25,
           "h": 0.0625,
-          "fi": true
+          "innerFillet": true
         },
         {
           "type": "astragal",
           "w": 0.25,
           "h": 0.0625,
-          "fi": true,
+          "innerFillet": true,
           "step": -0.125
         }
       ]
@@ -98,27 +98,27 @@
           "type": "astragal",
           "w": 0.25,
           "h": 0.0625,
-          "fi": true
+          "innerFillet": true
         },
         {
           "type": "astragal",
           "w": 0.25,
           "h": 0.0625,
-          "fi": true,
+          "innerFillet": true,
           "step": 0.0625
         },
         {
           "type": "astragal",
           "w": 0.25,
           "h": 0.0625,
-          "fi": true,
+          "innerFillet": true,
           "step": -0.125
         },
         {
           "type": "astragal",
           "w": 0.1875,
           "h": 0.0625,
-          "fi": true,
+          "innerFillet": true,
           "step": -0.0625
         }
       ]
@@ -197,7 +197,7 @@
           "type": "astragal",
           "w": 0.1875,
           "h": 0.0625,
-          "fi": true
+          "innerFillet": true
         }
       ]
     },
@@ -387,7 +387,7 @@
           "type": "astragal",
           "w": 0.25,
           "h": 0.0625,
-          "fi": false,
+          "innerFillet": false,
           "step": 0.125
         }
       ],

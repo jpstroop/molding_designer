@@ -4,7 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { Handles } from "../../../src/ui/drawing/Handles";
 import { gripResize } from "../../../src/ui/drawing/Handles";
@@ -14,7 +14,7 @@ import { queryRequired } from "../../support/queries";
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 
 function handles(
-  input: ElementInput,
+  input: ProfileElementInput,
   down: boolean | undefined,
 ): {
   svg: SVGSVGElement;

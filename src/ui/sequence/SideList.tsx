@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { Side } from "../../core/sides";
 import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
@@ -19,7 +19,7 @@ type Over = number | "end" | undefined;
 export function SideList({
   side,
   twoSided,
-  els,
+  elements,
   analysis,
   selected,
   collapsed,
@@ -29,7 +29,7 @@ export function SideList({
 }: {
   side: Side;
   twoSided: boolean;
-  els: ReadonlyArray<Element>;
+  elements: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   selected: number | undefined;
   collapsed: ReadonlySet<number>;
@@ -62,14 +62,14 @@ export function SideList({
 
   return (
     <>
-      {els.map((e, k) => (
+      {elements.map((e, k) => (
         <ElementCard
           key={e.id}
           e={e}
           side={side}
           twoSided={twoSided}
           k={k}
-          count={els.length}
+          count={elements.length}
           label={naming.labels[k] ?? ""}
           code={naming.codes[k] ?? ""}
           notes={naming.notes[k] ?? []}
@@ -107,7 +107,7 @@ export function SideList({
         }}
         onDrop={(ev) => {
           ev.preventDefault();
-          dropAt(els.length);
+          dropAt(elements.length);
         }}
       >
         {side === "left" ? "Board edge" : "Right board edge"} · drop here to add at the edge

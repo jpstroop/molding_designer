@@ -1,4 +1,4 @@
-import type { Element } from "./element";
+import type { ProfileElement } from "./element";
 import type { ElementPatch } from "./element";
 import type { ElementType } from "./element";
 import { createElement } from "./element";
@@ -35,27 +35,27 @@ export const CENTER_ID = 0;
  * mirror image, and the symmetric element on the center line between the two sides.
  */
 export interface RightSide {
-  readonly elements: ReadonlyArray<Element>;
+  readonly elements: ReadonlyArray<ProfileElement>;
   readonly mirror: boolean;
-  readonly center: Element;
+  readonly center: ProfileElement;
 }
 
 /** The center of a new two-sided profile: a fillet of no width, so the sides meet back to back. */
-export const NO_CENTER: Element = createElement({ type: "fillet", w: 0 }, CENTER_ID);
+export const NO_CENTER: ProfileElement = createElement({ type: "fillet", w: 0 }, CENTER_ID);
 
 /** A one-sided profile's right side: nothing there. */
 export const ONE_SIDED: RightSide = { elements: [], mirror: false, center: NO_CENTER };
 
-function symmetric(e: Element): Element {
-  if (e.step === 0 && e.fi && e.cite) return e;
-  return { ...e, step: 0, fi: true, cite: true };
+function symmetric(e: ProfileElement): ProfileElement {
+  if (e.step === 0 && e.innerFillet && e.cite) return e;
+  return { ...e, step: 0, innerFillet: true, cite: true };
 }
 
 /**
  * The center element after a change: a new type starts from that type's defaults, and the result
  * stays symmetric (no step, an astragal with both fillets).
  */
-export function patchCenter(c: Element, patch: CenterPatch): Element {
+export function patchCenter(c: ProfileElement, patch: CenterPatch): ProfileElement {
   const type = patch.type ?? c.type;
   if (type !== c.type) return symmetric(createElement({ type }, CENTER_ID));
   const next = symmetric(patchElement(c, patch));
@@ -63,15 +63,15 @@ export function patchCenter(c: Element, patch: CenterPatch): Element {
 }
 
 /** True unless the center element is a fillet of no width, which leaves the sides back to back. */
-export function hasCenter(c: Element): boolean {
+export function hasCenter(c: ProfileElement): boolean {
   return c.type !== "fillet" || c.w > 0;
 }
 
 /** The right side's elements as built: the left side's when mirrored, undefined when one-sided. */
 export function builtRight(
-  left: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
-): ReadonlyArray<Element> | undefined {
+): ReadonlyArray<ProfileElement> | undefined {
   if (right.mirror) return left;
   return right.elements.length > 0 ? right.elements : undefined;
 }
@@ -95,11 +95,11 @@ export type CenterSource =
 
 /** Both sides of a profile with its center element. */
 export interface Sides {
-  readonly left: ReadonlyArray<Element>;
+  readonly left: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
 }
 
-function centered(e: Element): Element {
+function centered(e: ProfileElement): ProfileElement {
   return symmetric({ ...e, id: CENTER_ID, mod: e.type === "astragal" ? e.mod : "" });
 }
 
@@ -110,7 +110,7 @@ function centered(e: Element): Element {
  * that isn't on an editable side, or the only element on its side.
  */
 export function toCenter(
-  left: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   source: CenterSource,
 ): Sides | undefined {

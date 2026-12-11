@@ -2,7 +2,7 @@ import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { Side } from "../../core/sides";
 import type { ShapeModifier } from "../../core/element";
@@ -100,7 +100,7 @@ export function ElementCard({
   onDrop,
   onDragEnd,
 }: {
-  e: Element;
+  e: ProfileElement;
   side: Side;
   twoSided: boolean;
   k: number;
@@ -256,7 +256,7 @@ export function ElementCard({
       </div>
       {collapsed ? (
         <p className="brief">
-          {cardBrief(e, faceBound)}
+          {cardBrief(e, { innermost: faceBound })}
           {loud.length > 0 && (
             <span className={`brief-notes level-${worst}`}>
               {" "}
@@ -293,7 +293,7 @@ export function ElementCard({
               })}
             </ul>
           )}
-          {paramSpecs(e, faceBound).map((s) => {
+          {paramSpecs(e, { innermost: faceBound }).map((s) => {
             const value = sliderValue(s, e[s.key]);
             const id = `p${e.id}${s.key}`;
             return (
@@ -341,9 +341,9 @@ export function ElementCard({
                 <label>
                   <input
                     type="checkbox"
-                    checked={e.fi}
+                    checked={e.innerFillet}
                     onChange={(ev) => {
-                      update({ fi: ev.target.checked });
+                      update({ innerFillet: ev.target.checked });
                     }}
                   />
                   Inner fillet

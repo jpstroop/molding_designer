@@ -68,8 +68,7 @@ export function endPoint(p: Primitive): Point {
   return p.kind === "line" ? p.to : arcPoint(p, p.t1);
 }
 
-/** Tangent direction and curvature at the start or end of a primitive, in walking order. */
-export function endInfo(p: Primitive, atEnd: boolean): EndInfo {
+function infoAt(p: Primitive, atEnd: boolean): EndInfo {
   if (p.kind === "line") {
     return {
       phi: Math.atan2(p.to[1] - p.from[1], p.to[0] - p.from[0]),
@@ -84,6 +83,16 @@ export function endInfo(p: Primitive, atEnd: boolean): EndInfo {
     curved: true,
     convex: dir < 0,
   };
+}
+
+/** Tangent direction and curvature where a primitive starts, in walking order. */
+export function startInfo(p: Primitive): EndInfo {
+  return infoAt(p, false);
+}
+
+/** Tangent direction and curvature where a primitive ends, in walking order. */
+export function endInfo(p: Primitive): EndInfo {
+  return infoAt(p, true);
 }
 
 /** Moves a primitive by (dx, dy). */
