@@ -4,7 +4,7 @@ import type { ElementType } from "../../core/elementType";
 import { ELEMENT_TYPES } from "../../core/elementType";
 import { TYPE_INFO } from "../../core/elementType";
 import type { DragSource } from "../drag/dragSource";
-import { GripIcon } from "../icons/GripIcon";
+import { Icon } from "../icons/Icon";
 import { ICON_LAYOUT } from "./icon";
 import { iconPath } from "./icon";
 
@@ -48,7 +48,7 @@ export function Palette({
                 drag.current = undefined;
               }}
             >
-              <GripIcon />
+              <Icon name="grip" />
               <svg
                 width={ICON_LAYOUT.shownWidth}
                 height={ICON_LAYOUT.shownHeight}

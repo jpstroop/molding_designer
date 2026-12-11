@@ -1,6 +1,5 @@
 import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
@@ -16,7 +15,8 @@ import { sliderText } from "../params/sliderValue";
 import { sliderValue } from "../params/sliderValue";
 import { storedValue } from "../params/sliderValue";
 import { leftElement } from "../drag/dragSource";
-import { GripIcon } from "../icons/GripIcon";
+import type { IconName } from "../icons/Icon";
+import { Icon } from "../icons/Icon";
 import { plural } from "../text/plural";
 import { classNames } from "../style/classNames";
 
@@ -35,14 +35,14 @@ export interface CardDragState {
 
 function IconButton({
   label,
+  icon,
   onClick,
   disabled = false,
-  children,
 }: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly onClick: () => void;
+  readonly disabled?: boolean;
 }): JSX.Element {
   return (
     <button
@@ -56,19 +56,10 @@ function IconButton({
         onClick();
       }}
     >
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-        {children}
-      </svg>
+      <Icon name={icon} />
     </button>
   );
 }
-
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.75,
-  strokeLinecap: "round",
-} as const;
 
 /**
  * One element of the sequence: its notes, sliders and modifiers. Warnings and
@@ -174,7 +165,7 @@ export function ElementCard({
             onDragStart();
           }}
         >
-          <GripIcon />
+          <Icon name="grip" />
         </span>
         <span className="num">{num}</span>
         <h3 className="title">
@@ -189,13 +180,7 @@ export function ElementCard({
               onToggle();
             }}
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-              <path
-                d={collapsed ? "M4 2l4 4-4 4" : "M2 4l4 4 4-4"}
-                {...STROKE}
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Icon name={collapsed ? "expand" : "collapse"} />
             <span>
               {label} <span className="code">{code}</span>
             </span>
@@ -218,38 +203,34 @@ export function ElementCard({
         )}
         <IconButton
           label="Move toward the inner side"
+          icon="up"
           disabled={k === 0}
           onClick={() => {
             dispatch({ type: "move", side, from: k, to: k - 1 });
           }}
-        >
-          <path d="M3 9l4-4 4 4" {...STROKE} strokeLinejoin="round" />
-        </IconButton>
+        />
         <IconButton
           label="Move toward the board edge"
+          icon="down"
           disabled={k === count - 1}
           onClick={() => {
             dispatch({ type: "move", side, from: k, to: k + 2 });
           }}
-        >
-          <path d="M3 5l4 4 4-4" {...STROKE} strokeLinejoin="round" />
-        </IconButton>
+        />
         <IconButton
           label="Duplicate"
+          icon="duplicate"
           onClick={() => {
             dispatch({ type: "duplicate", side, index: k });
           }}
-        >
-          <path d="M5 5h6v6H5zM3 9V3h6" {...STROKE} strokeWidth={1.5} strokeLinejoin="round" />
-        </IconButton>
+        />
         <IconButton
           label="Remove"
+          icon="remove"
           onClick={() => {
             dispatch({ type: "remove", id: e.id });
           }}
-        >
-          <path d="M4 4l6 6M10 4l-6 6" {...STROKE} />
-        </IconButton>
+        />
       </div>
       {collapsed ? (
         <p className="brief">
