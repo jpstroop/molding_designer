@@ -5,8 +5,8 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
 import { SAMPLE } from "../../../src/ui/state/designer";
 import { describeProfile } from "../../../src/ui/state/profileDocument";
-import { COVE } from "../state/profiles";
-import { QOB } from "../state/profiles";
+import { COVE } from "../../support/profiles";
+import { QOB } from "../../support/profiles";
 
 describe("PROFILE_APP", () => {
   it("names the designer's profiles, opens the sample and starts new profiles empty", () => {

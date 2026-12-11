@@ -6,8 +6,8 @@ import { createElements } from "../../src/core/element";
 import { buildProfile } from "../../src/core/geometry/build";
 import { nameProfile } from "../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../src/core/naming/whelan";
-import { NAMING_CASES } from "./fixtures";
-import { NAMING_OPTIONS } from "./fixtures";
+import { NAMING_CASES } from "../support/namingFixtures";
+import { NAMING_OPTIONS } from "../support/namingFixtures";
 
 describe("analyze", () => {
   it("builds and names every fixture as the geometry and naming do on their own", () => {

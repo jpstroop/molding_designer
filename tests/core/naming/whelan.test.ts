@@ -10,8 +10,8 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { angleBetween } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
 import { runsOnFromStep } from "../../../src/core/naming/whelan";
-import { NAMING_CASES } from "../fixtures";
-import { NAMING_OPTIONS } from "../fixtures";
+import { NAMING_CASES } from "../../support/namingFixtures";
+import { NAMING_OPTIONS } from "../../support/namingFixtures";
 
 function nameOf(
   inputs: ReadonlyArray<ElementInput>,
