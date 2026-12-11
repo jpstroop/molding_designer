@@ -58,8 +58,9 @@ export interface Profile {
   readonly raisedInner: boolean;
 }
 
-function shiftWall(w: Wall, sx: number, sy: number): Wall {
-  return { ...w, x: w.x + sx, y1: w.y1 + sy, y2: w.y2 + sy };
+/** A wall moved to stand at `x`, raised by `dy`. */
+export function moveWall(w: Wall, x: number, dy: number): Wall {
+  return { ...w, x, y1: w.y1 + dy, y2: w.y2 + dy };
 }
 
 /** How a profile is built: `open` for one side of a two-sided board. */
@@ -119,7 +120,7 @@ export function buildProfile(
     path: path.map((p) => translate(p, sx, sy)),
     start: [sx, sy],
     ends,
-    walls: walls.map((w) => shiftWall(w, sx, sy)),
+    walls: walls.map((w) => moveWall(w, w.x + sx, sy)),
     width: x + sx,
     depth: face - box.minY,
     endX: x + sx,

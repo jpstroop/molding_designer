@@ -54,7 +54,8 @@ export function arc(cx: number, cy: number, rx: number, ry: number, t0: number, 
   return { kind: "arc", cx, cy, rx, ry, t0, t1 };
 }
 
-function arcPoint(a: Arc, t: number): Point {
+/** The point at parameter `t` on an arc. */
+export function arcPoint(a: Arc, t: number): Point {
   return [a.cx + a.rx * Math.cos(t), a.cy + a.ry * Math.sin(t)];
 }
 
@@ -148,12 +149,7 @@ export function mapRun(run: Run, f: (p: Primitive) => Primitive): Run {
 export function mirrorRun(run: Run): Run {
   const last = lastOf(run);
   const [w, ye] = endPoint(last);
-  const turn = (p: Primitive): Primitive => {
-    if (p.kind === "line") {
-      return line([w - p.to[0], p.to[1] - ye], [w - p.from[0], p.from[1] - ye]);
-    }
-    return arc(w - p.cx, p.cy - ye, p.rx, p.ry, Math.PI - p.t1, Math.PI - p.t0);
-  };
+  const turn = (p: Primitive): Primitive => translate(reversed(reflectX(p, w)), 0, -ye);
   return [turn(last), ...run.slice(0, -1).reverse().map(turn)];
 }
 

@@ -1,5 +1,7 @@
+import type { Arc } from "./primitives";
 import type { Point } from "./primitives";
 import type { Primitive } from "./primitives";
+import { arcPoint } from "./primitives";
 import { startPoint } from "./primitives";
 
 /** A uniform map from inches to screen pixels, with y flipped: X = ox + x·s, Y = oy − y·s. */
@@ -18,11 +20,12 @@ function xy(f: Frame, x: number, y: number): string {
   return `${(f.ox + x * f.scale).toFixed(2)} ${(f.oy - y * f.scale).toFixed(2)}`;
 }
 
-function arcTo(f: Frame, p: Primitive & { readonly kind: "arc" }, t0: number, t1: number): string {
+function arcTo(f: Frame, p: Arc, t0: number, t1: number): string {
   const rx = (p.rx * f.scale).toFixed(2);
   const ry = (p.ry * f.scale).toFixed(2);
   const sweep = t1 > t0 ? 0 : 1;
-  return `A${rx} ${ry} 0 0 ${sweep} ${xy(f, p.cx + p.rx * Math.cos(t1), p.cy + p.ry * Math.sin(t1))}`;
+  const [x, y] = arcPoint(p, t1);
+  return `A${rx} ${ry} 0 0 ${sweep} ${xy(f, x, y)}`;
 }
 
 function command(f: Frame, p: Primitive): string {

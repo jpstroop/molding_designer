@@ -4,6 +4,7 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
+import { moveWall } from "../../../src/core/geometry/build";
 import { bounds } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
@@ -100,5 +101,12 @@ describe("buildProfile, open", () => {
     expect(p.endY).toBeCloseTo(p.start[1] - 0.25);
     expect(p.walls).toEqual([{ k: 0, face: true, x: 0.25, y1: p.start[1], y2: p.endY }]);
     expect(buildProfile(elements).raisedInner).toBe(true);
+  });
+});
+
+describe("moveWall", () => {
+  it("stands a wall at a new x, raised by an offset, keeping what it belongs to", () => {
+    const w = { k: 2, face: false, x: 1, y1: 0.5, y2: 0.25 };
+    expect(moveWall(w, 3, 0.125)).toEqual({ k: 2, face: false, x: 3, y1: 0.625, y2: 0.375 });
   });
 });
