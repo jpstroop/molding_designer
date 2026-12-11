@@ -13,6 +13,7 @@ import { CENTER_TYPES } from "../../core/sides";
 import type { CenterSource } from "../../core/sides";
 import type { DragSource } from "../drag";
 import { centerSource } from "../drag";
+import { leftElement } from "../drag";
 import type { DesignerAction } from "../state/designer";
 import { MODIFIER_LABELS } from "./modifierLabels";
 import { sliderText } from "./sliderValue";
@@ -69,8 +70,7 @@ export function CenterCard({
         setOver(true);
       }}
       onDragLeave={(ev) => {
-        if (ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget)) return;
-        setOver(false);
+        if (leftElement(ev)) setOver(false);
       }}
       onDrop={(ev) => {
         ev.preventDefault();

@@ -16,6 +16,7 @@ import { MODIFIER_LABELS } from "./modifierLabels";
 import { sliderText } from "./sliderValue";
 import { sliderValue } from "./sliderValue";
 import { storedValue } from "./sliderValue";
+import { leftElement } from "../drag";
 import { GripIcon } from "../GripIcon";
 import { plural } from "../plural";
 
@@ -92,6 +93,7 @@ export function ElementCard({
   dispatch,
   onDragStart,
   onDragOver,
+  onDragLeave,
   onDrop,
   onDragEnd,
 }: {
@@ -110,6 +112,7 @@ export function ElementCard({
   dispatch: Dispatch<DesignerAction>;
   onDragStart: () => void;
   onDragOver: () => void;
+  onDragLeave: () => void;
   onDrop: () => void;
   onDragEnd: () => void;
 }): JSX.Element {
@@ -144,6 +147,9 @@ export function ElementCard({
       onDragOver={(ev) => {
         ev.preventDefault();
         onDragOver();
+      }}
+      onDragLeave={(ev) => {
+        if (leftElement(ev)) onDragLeave();
       }}
       onDrop={(ev) => {
         ev.preventDefault();

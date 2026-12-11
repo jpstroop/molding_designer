@@ -13,7 +13,8 @@ type Over = number | "end" | undefined;
 
 /**
  * One side's cards, innermost first, with a drop zone at the board edge. Cards and
- * palette elements dropped here go to this side; a card from the other side is ignored.
+ * palette elements dropped here go to this side; a card from the other side is ignored. A card or
+ * the drop zone is outlined while a drag is over it, until the drag leaves it.
  */
 export function SideList({
   side,
@@ -44,6 +45,9 @@ export function SideList({
     drag.current = undefined;
     setOver(undefined);
     setDragging(undefined);
+  };
+  const leave = (from: Over): void => {
+    setOver((o) => (o === from ? undefined : o));
   };
   const dropAt = (index: number): void => {
     const d = drag.current;
@@ -83,6 +87,9 @@ export function SideList({
           onDragOver={() => {
             if (over !== k) setOver(k);
           }}
+          onDragLeave={() => {
+            leave(k);
+          }}
           onDrop={() => {
             dropAt(k);
           }}
@@ -94,6 +101,9 @@ export function SideList({
         onDragOver={(ev) => {
           ev.preventDefault();
           if (over !== "end") setOver("end");
+        }}
+        onDragLeave={() => {
+          leave("end");
         }}
         onDrop={(ev) => {
           ev.preventDefault();

@@ -187,6 +187,16 @@ describe("two-sided profiles", () => {
     expect(designerReducer(onRight, { type: "sides", mode: "one" }).selected).toBeUndefined();
   });
 
+  it("clears a selection on the right side when mirrored, so Delete can't remove a hidden one", () => {
+    const two = run({ type: "sides", mode: "two" });
+    const onRight = designerReducer(two, { type: "select", id: 5 });
+    const mirrored = designerReducer(onRight, { type: "sides", mode: "mirror" });
+    expect(mirrored.selected).toBeUndefined();
+    expect(designerReducer(mirrored, { type: "removeSelected" })).toBe(mirrored);
+    const onLeft = designerReducer(two, { type: "sides", mode: "mirror" });
+    expect(onLeft.selected).toBe(S0.selected);
+  });
+
   it("edits the right side with ids unique across both sides", () => {
     const s = run(
       { type: "insert", side: "right", elementType: "bead", index: 0 },
@@ -263,5 +273,13 @@ describe("undo and redo", () => {
   it("doesn't record the view or a change that changes nothing", () => {
     expect(run({ type: "zoom", ppi: 64 }).history.past).toHaveLength(0);
     expect(run({ type: "move", side: "left", from: 9, to: 0 }).history.past).toHaveLength(0);
+  });
+
+  it("doesn't record an element dropped in its own place", () => {
+    const moved = run({ type: "move", side: "left", from: 1, to: 2 });
+    expect(moved.history.past).toHaveLength(0);
+    const placed = run({ type: "place", side: "left", from: 1, slot: 1 });
+    expect(placed.history.past).toHaveLength(0);
+    expect(placed.els).toBe(S0.els);
   });
 });
