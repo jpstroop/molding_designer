@@ -4,14 +4,10 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
-import { joints } from "../../../src/core/naming/joints";
-import { joinsSmoothly } from "../../../src/core/naming/whelan";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import type { NamingResult } from "../../../src/core/naming/whelan";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import { angleBetween } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
-import { runsOnFromStep } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../../support/namingFixtures";
 import { NAMING_OPTIONS } from "../../support/namingFixtures";
 
@@ -31,22 +27,6 @@ describe("naming fixtures", () => {
       expect(r.name).toBe(c.expectedName);
     });
   }
-});
-
-describe("angleBetween", () => {
-  it("wraps around a full turn", () => {
-    expect(angleBetween(0.1, 2 * Math.PI - 0.1)).toBeCloseTo(0.2);
-    expect(angleBetween(0, Math.PI)).toBeCloseTo(Math.PI);
-  });
-});
-
-describe("runsOnFromStep", () => {
-  it("runs on along a raised step's wall going down and a dropped one's going up", () => {
-    expect(runsOnFromStep(-Math.PI / 2, 0.0625)).toBe(true);
-    expect(runsOnFromStep(Math.PI / 2, -0.0625)).toBe(true);
-    expect(runsOnFromStep(Math.PI / 2, 0.0625)).toBe(false);
-    expect(runsOnFromStep(Math.PI / 4, -0.0625)).toBe(false);
-  });
 });
 
 describe("nameProfile", () => {
@@ -169,28 +149,6 @@ describe("nameProfile", () => {
     expect(r.notes[0]).toEqual([]);
   });
 
-  it("flags a bead taller than a half circle", () => {
-    const r = nameOf([{ type: "bead", w: 0.25, h: 0.25 }]);
-    expect(r.notes[0]?.[0]?.fix?.patch).toEqual({ h: 0.125 });
-  });
-
-  it("flags a lying ogee deeper than half its width", () => {
-    const r = nameOf([{ type: "ogee", mod: "lying", w: 0.5, h: 0.5 }]);
-    expect(r.code).toBe("lO");
-    expect(r.notes[0]?.[0]?.fix?.patch).toEqual({ h: 0.25 });
-  });
-
-  it("flags a gothic bead too low to come to a point", () => {
-    const r = nameOf([{ type: "gothicBead", w: 0.375, h: 0.125 }]);
-    expect(r.notes[0]?.[0]?.fix?.patch).toEqual({ h: 0.25 });
-    expect(nameOf([{ type: "gothicBead" }]).notes[0]).toEqual([]);
-  });
-
-  it("warns that the innermost element can't be raised", () => {
-    const r = nameOf([{ type: "fillet", step: 0.25 }]);
-    expect(r.notes[0]?.map((n) => n.level)).toEqual(["warn"]);
-  });
-
   it("gives no note for the wall at the face or a fillet running out of a curve", () => {
     expect(nameOf([{ type: "fillet" }, { type: "bead", step: 0.25 }]).notes).toEqual([[], []]);
     expect(nameOf([{ type: "fillet" }, { type: "ovolo" }, { type: "fillet" }]).notes).toEqual([
@@ -234,16 +192,5 @@ describe("hyphens in codes", () => {
     ]);
     expect(r.name).toBe("COVE with FILLET and REVERSE OGEE-COVE");
     expect(r.code).toBe("CFR-C");
-  });
-});
-
-describe("joinsSmoothly", () => {
-  it("is false without both elements of a join", () => {
-    const [cove] = joints(
-      createElements([{ type: "cove" }]),
-      buildProfile(createElements([{ type: "cove" }])),
-    );
-    expect(joinsSmoothly(cove, undefined)).toBe(false);
-    expect(joinsSmoothly(undefined, cove)).toBe(false);
   });
 });

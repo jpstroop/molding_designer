@@ -6,7 +6,7 @@ import type { Side } from "../../core/sides";
 import { TYPE_INFO } from "../../core/elementType";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { shapeModifier } from "../../core/modifier";
-import type { NamingNote } from "../../core/naming/whelan";
+import type { NamingNote } from "../../core/naming/notes";
 import { paramSpecs } from "../params/sliders";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";

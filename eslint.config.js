@@ -143,7 +143,6 @@ export default defineConfig(
   {
     name: "long modules, until they are split",
     files: [
-      "src/core/naming/whelan.ts",
       "src/ui/drawing/ProfileDrawing.tsx",
       "src/ui/export/PrintTemplate.tsx",
       "src/ui/sequence/ElementCard.tsx",
@@ -153,7 +152,6 @@ export default defineConfig(
   {
     name: "long functions, until they are split",
     files: [
-      "src/core/naming/whelan.ts",
       "src/ui/drawing/ProfileDrawing.tsx",
       "src/ui/export/PrintTemplate.tsx",
       "src/ui/sequence/ElementCard.tsx",

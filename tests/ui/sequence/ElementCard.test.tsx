@@ -9,7 +9,7 @@ import type { Mock } from "vitest";
 import type { Side } from "../../../src/core/sides";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
-import type { NamingNote } from "../../../src/core/naming/whelan";
+import type { NamingNote } from "../../../src/core/naming/notes";
 import { ElementCard } from "../../../src/ui/sequence/ElementCard";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import { renderInDesigner } from "../../support/designer";
