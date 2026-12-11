@@ -456,7 +456,7 @@ describe("ProfileDrawing two-sided", () => {
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
     fireEvent.pointerMove(svg, { clientX: -100, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: CENTER_ID, patch: { w: 0 } });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "updateCenter", patch: { w: 0 } });
   });
 
   const mirrored: RightSide = { ...ONE_SIDED, mirror: true };

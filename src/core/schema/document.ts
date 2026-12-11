@@ -10,7 +10,7 @@ import type { JSONValue } from "../json";
 import { isJSONObject } from "../json";
 import type { CodeVariants } from "../naming/codes";
 import type { RightSide } from "../sides";
-import { CENTER_TYPES } from "../sides";
+import { isCenterType } from "../sides";
 import { NO_CENTER } from "../sides";
 import { patchCenter } from "../sides";
 import type { ParamSpec } from "../params";
@@ -190,7 +190,7 @@ function readCenter(value: JSONValue | undefined): Element {
   const raw = readObject(value, 'Right side: "center" should be an object.');
   if (raw === undefined) return NO_CENTER;
   const type = raw["type"];
-  if (!isElementType(type) || !CENTER_TYPES.includes(type)) {
+  if (!isElementType(type) || !isCenterType(type)) {
     throw new DocumentError(`Not an element for the center line: ${JSON.stringify(type ?? null)}`);
   }
   const { mod, w, h } = readShape(raw, type, "Center", centerSpecs, []);

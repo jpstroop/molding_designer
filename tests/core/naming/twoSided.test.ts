@@ -10,6 +10,7 @@ import type { TwoSidedNaming } from "../../../src/core/naming/twoSided";
 import { nameTwoSided } from "../../../src/core/naming/twoSided";
 import { nameTwoSidedWithCodes } from "../../../src/core/naming/twoSided";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
+import type { CenterPatch } from "../../../src/core/sides";
 import type { RightSide } from "../../../src/core/sides";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
@@ -49,7 +50,7 @@ function named(
   return nameTwoSidedWithCodes(left, r, board, DEFAULT_NAMING_OPTIONS);
 }
 
-const center = (patch: Partial<Element>): Element => patchCenter(NO_CENTER, patch);
+const center = (patch: CenterPatch): Element => patchCenter(NO_CENTER, patch);
 
 describe("two-sided naming fixtures", () => {
   for (const c of TWO_SIDED_NAMING_CASES) {

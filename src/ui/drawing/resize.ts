@@ -55,7 +55,7 @@ export function stepPatch(
   specs: ReadonlyArray<ParamSpec>,
   start: DragStart,
   up: number,
-): ElementPatch {
+): Pick<ElementPatch, "step"> {
   const spec = requireSpec(specs, "step");
   const from = sliderValue(spec, start.step);
   return { step: fit(spec, spec.invert ? from - up : from + up) };
@@ -73,7 +73,7 @@ export function resizePatch(
   axis: "w" | "h",
   delta: number,
   keepRatio: boolean,
-): ElementPatch {
+): Pick<ElementPatch, "w" | "h"> {
   const wSpec = requireSpec(specs, "w");
   const hSpec = specs.find((s) => s.key === "h");
   if (axis === "w") {

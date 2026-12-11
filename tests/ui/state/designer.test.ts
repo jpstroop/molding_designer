@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
-import type { ElementPatch } from "../../../src/core/element";
+import type { CenterPatch } from "../../../src/core/sides";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
@@ -103,11 +103,7 @@ describe("sequence actions", () => {
 describe("two-sided profiles", () => {
   const right = (st: DesignerState): ReadonlyArray<string> => st.right.elements.map((e) => e.type);
 
-  const center = (patch: ElementPatch): DesignerAction => ({
-    type: "update",
-    id: CENTER_ID,
-    patch,
-  });
+  const center = (patch: CenterPatch): DesignerAction => ({ type: "updateCenter", patch });
 
   it("mirrors the left side and sets the center element, as undoable changes", () => {
     const s = run({ type: "sides", mode: "mirror" }, center({ type: "bead" }));

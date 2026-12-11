@@ -255,8 +255,10 @@ export function ProfileDrawing({
   const show = (d: Draft): void => {
     if (!sameDraft(draft, d)) setDraft(d);
   };
-  const update = (e: Element, patch: ElementPatch): void => {
-    dispatch({ type: "update", id: e.id, patch });
+  const update = (side: Place, e: Element, patch: Pick<ElementPatch, "w" | "h" | "step">): void => {
+    dispatch(
+      side === "center" ? { type: "updateCenter", patch } : { type: "update", id: e.id, patch },
+    );
   };
 
   const pressOf = (x: Drawn): ((ev: PointerEvent<SVGElement>) => void) | undefined =>
@@ -293,13 +295,13 @@ export function ProfileDrawing({
     const specs = specsOf(pd.side, e, pd.k);
     if (pd.kind === "handle") {
       const r = gripResize(pd.handle, dx, dy, ev.shiftKey || ev.metaKey);
-      update(e, resizePatch(specs, pd.start, r.axis, r.delta / ppi, r.keepRatio));
+      update(pd.side, e, resizePatch(specs, pd.start, r.axis, r.delta / ppi, r.keepRatio));
       return;
     }
     if (pd.side === "center") return;
     pd.gesture ??= gestureFor(dx, dy);
     if (pd.gesture === "step") {
-      update(e, stepPatch(specs, pd.start, -dy / ppi));
+      update(pd.side, e, stepPatch(specs, pd.start, -dy / ppi));
     } else if (pd.gesture === "reorder") {
       const x = xAt(ev);
       const c = centerDraft(x, { kind: "side", side: pd.side, index: pd.k });
