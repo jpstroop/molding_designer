@@ -106,8 +106,13 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
 
 /**
  * The elements with a bead, flute or lying ogee lowered where its half circle's vertical end would
- * run straight on from a step beside it, leaving the step unnamed (Whelan p. 395), unless something
- * else at the step runs on from it too.
+ * run straight on from a step beside it, unless something else at the step runs on from it too.
+ * The raised and dropped modifiers are optional (Whelan p. 395), and our reading leaves such a step
+ * unnamed, so lowering the half circle is what lets the step show. Where showing a step and
+ * keeping a hyphen conflict, as in `LrB-C`, whose bead, lowered to show its raised step, no longer
+ * runs smoothly into the cove, the step wins: it is a modifier of the element itself (p. 405),
+ * while a hyphen only says how two named elements meet, so every element and modifier the code
+ * gives is still named.
  */
 function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementInput> {
   const els = createElements(inputs);
