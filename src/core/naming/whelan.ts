@@ -18,7 +18,7 @@ import { quirkedBead } from "./quirkedBead";
 /** How items are joined: a connective only at the last join, or at every join. */
 export type Connectives = "last" | "every";
 
-/** Naming options: choices the naming system leaves open for the moulding. */
+/** Naming options: choices the naming system leaves open for the molding. */
 export interface NamingOptions {
   readonly connectives: Connectives;
   readonly grecian: boolean;

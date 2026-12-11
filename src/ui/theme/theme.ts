@@ -1,4 +1,4 @@
-/** The colour scheme: dark by default, light on request. */
+/** The color scheme: dark by default, light on request. */
 export type Theme = "dark" | "light";
 
 /** Where the chosen theme is kept between visits. */

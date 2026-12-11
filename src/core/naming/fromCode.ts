@@ -184,7 +184,7 @@ function joinedAsWritten(
  * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A hyphen joins
  * two elements smoothly, so it stands alone between two elements, never before a raised or dropped
  * step or between modifiers and their element. A leading `left` or `e` describes the plane, not the
- * moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything it can't
+ * molding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything it can't
  * read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ProfileElementInput> {
