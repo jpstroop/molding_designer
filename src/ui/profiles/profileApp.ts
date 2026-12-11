@@ -1,12 +1,29 @@
 import type { DesignApp } from "dtaw-storage";
+import { DocumentError as ShownDocumentError } from "dtaw-storage";
 import { parseCollection } from "../../core/schema/collection";
 import { serializeCollection } from "../../core/schema/collection";
+import { DocumentError } from "../../core/schema/documentError";
 import { ONE_SIDED } from "../../core/sides";
 import { SAMPLE } from "../state/designer";
 import type { ProfileSides } from "../state/profileDocument";
 import { describeProfile } from "../state/profileDocument";
 import { profileSides } from "../state/profileDocument";
 import { readProfile } from "../state/profileDocument";
+
+/**
+ * A reader whose document errors reach saving as its own `DocumentError`, with the same message
+ * and the core's error as the cause, so they are shown to the user; anything else is let through.
+ */
+export function shown<T>(read: (text: string) => T): (text: string) => T {
+  return (text) => {
+    try {
+      return read(text);
+    } catch (err) {
+      if (err instanceof DocumentError) throw new ShownDocumentError(err.message, { cause: err });
+      throw err;
+    }
+  };
+}
 
 /**
  * The designer as saving sees it: its profiles, kept under `molding-designer` keys in the browser,
@@ -16,7 +33,7 @@ import { readProfile } from "../state/profileDocument";
 export const PROFILE_APP: DesignApp<ProfileSides> = {
   namespace: "molding-designer",
   words: { singular: "profile", plural: "profiles" },
-  codec: { serialize: (profile) => describeProfile(profile).json, parse: readProfile },
+  codec: { serialize: (profile) => describeProfile(profile).json, parse: shown(readProfile) },
   backup: {
     serialize: (entries) =>
       serializeCollection(
@@ -26,12 +43,13 @@ export const PROFILE_APP: DesignApp<ProfileSides> = {
           document: describeProfile(document).document,
         })),
       ),
-    parse: (text) =>
+    parse: shown((text) =>
       parseCollection(text).map(({ name, saved, document }) => ({
         name,
         saved,
         document: profileSides(document),
       })),
+    ),
   },
   defaults: SAMPLE,
   blank: { els: [], right: ONE_SIDED },
