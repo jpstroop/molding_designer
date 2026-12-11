@@ -1,43 +1,18 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { allowedModifiers } from "../../src/core/element";
 import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
-import { ELEMENT_TYPES } from "../../src/core/element";
 import { hasModifier } from "../../src/core/element";
-import { isCitable } from "../../src/core/element";
 import { isLyingOgee } from "../../src/core/element";
-import { gothicMinHeight } from "../../src/core/element";
 import { patchElement } from "../../src/core/element";
-import { TYPE_INFO } from "../../src/core/element";
-import { isElementType } from "../../src/core/element";
-
-describe("element types", () => {
-  it("has thirteen types with distinct letters", () => {
-    expect(ELEMENT_TYPES).toHaveLength(13);
-    expect(new Set(ELEMENT_TYPES.map((t) => TYPE_INFO[t].code)).size).toBe(13);
-  });
-
-  it("limits modifiers per type", () => {
-    expect(allowedModifiers("ogee")).toEqual(["back", "lying"]);
-    expect(allowedModifiers("astragal")).toEqual(["soft"]);
-    expect(allowedModifiers("fillet")).toEqual([]);
-  });
-
-  it("knows which types may be left uncited", () => {
-    expect(isCitable("fillet")).toBe(true);
-    expect(isCitable("bevel")).toBe(true);
-    expect(isCitable("bead")).toBe(false);
-  });
-});
 
 describe("createElement", () => {
   it("fills defaults", () => {
     expect(createElement({ type: "scotia" }, 7)).toEqual({
       id: 7,
       type: "scotia",
-      mod: "",
+      mod: undefined,
       step: 0,
       cite: true,
       w: 0.5,
@@ -49,8 +24,10 @@ describe("createElement", () => {
   });
 
   it("drops a modifier the type doesn't allow", () => {
-    expect(createElement({ type: "bead", mod: "back" }, 1).mod).toBe("");
+    expect(createElement({ type: "bead", mod: "back" }, 1).mod).toBeUndefined();
     expect(createElement({ type: "cove", mod: "back" }, 1).mod).toBe("back");
+    expect(createElement({ type: "astragal", mod: "soft" }, 1).mod).toBe("soft");
+    expect(createElement({ type: "astragal", mod: "back" }, 1).mod).toBeUndefined();
   });
 
   it("numbers a profile's elements from 1", () => {
@@ -73,8 +50,9 @@ describe("modifiers", () => {
 describe("patchElement", () => {
   it("applies a patch and clears a modifier the new type doesn't allow", () => {
     const scotia = createElement({ type: "scotia", mod: "back" }, 1);
-    expect(patchElement(scotia, { type: "flute" }).mod).toBe("");
+    expect(patchElement(scotia, { type: "flute" }).mod).toBeUndefined();
     expect(patchElement(scotia, { w: 1 }).mod).toBe("back");
+    expect(patchElement(scotia, { mod: undefined }).mod).toBeUndefined();
     expect(patchElement(createElement({ type: "bead" }, 1), { h: 0.1 }).h).toBe(0.1);
   });
 
@@ -92,15 +70,5 @@ describe("patchElement", () => {
     expect(patchElement(g, { h: 0.0625 }).h).toBe(0.25);
     expect(patchElement(g, { w: 1 }).h).toBe(0.5625);
     expect(patchElement(g, { w: 0.25 }).h).toBe(0.375);
-    expect(gothicMinHeight(0.5)).toBe(0.3125);
-  });
-});
-
-describe("isElementType", () => {
-  it("accepts the names of element types only", () => {
-    expect(ELEMENT_TYPES.every(isElementType)).toBe(true);
-    for (const value of ["Bead", "bead ", "", 3, undefined, null]) {
-      expect(isElementType(value)).toBe(false);
-    }
   });
 });

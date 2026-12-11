@@ -1,8 +1,8 @@
 import type { JSX } from "react";
 import type { RefObject } from "react";
-import type { ElementType } from "../../core/element";
-import { ELEMENT_TYPES } from "../../core/element";
-import { TYPE_INFO } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
+import { ELEMENT_TYPES } from "../../core/elementType";
+import { TYPE_INFO } from "../../core/elementType";
 import type { DragSource } from "../drag";
 import { GripIcon } from "../GripIcon";
 import { ICON_LAYOUT } from "./icon";

@@ -1,4 +1,4 @@
-import type { ElementType } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
 import { createElement } from "../../core/element";
 import { elementShape } from "../../core/geometry/elements";
 import { bounds } from "../../core/geometry/primitives";

@@ -1,6 +1,6 @@
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
-import type { ElementType } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
 import { createElements } from "../../core/element";
 import type { SequenceEdit } from "../../core/sequence";
 import { duplicateElement } from "../../core/sequence";

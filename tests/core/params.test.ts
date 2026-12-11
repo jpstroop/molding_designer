@@ -1,31 +1,31 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ELEMENT_TYPES } from "../../src/core/element";
-import { allowedModifiers } from "../../src/core/element";
+import { ELEMENT_TYPES } from "../../src/core/elementType";
 import { centerSpecs } from "../../src/core/params";
 import { paramSpecs } from "../../src/core/params";
 import { sizeSliders } from "../../src/core/params";
 import { stepSpec } from "../../src/core/params";
+import { TYPE_INFO } from "../../src/core/elementType";
 
 describe("paramSpecs", () => {
   it("ends every type with a step slider", () => {
     for (const type of ELEMENT_TYPES) {
-      const specs = paramSpecs({ type, mod: "" }, { innermost: false });
+      const specs = paramSpecs({ type, mod: undefined }, { innermost: false });
       expect(specs[specs.length - 1]?.key).toBe("step");
       expect(specs[specs.length - 1]?.signed).toBe(true);
     }
   });
 
   it("reads the innermost step as a depth below the face", () => {
-    const step = paramSpecs({ type: "fillet", mod: "" }, { innermost: true })[1];
+    const step = paramSpecs({ type: "fillet", mod: undefined }, { innermost: true })[1];
     expect(step?.label).toBe("Below board face");
     expect(step?.invert).toBe(true);
   });
 
   it("uses the documented JSON keys", () => {
     const keys = (type: (typeof ELEMENT_TYPES)[number]): ReadonlyArray<string> =>
-      paramSpecs({ type, mod: "" }, { innermost: false }).map((s) => s.json);
+      paramSpecs({ type, mod: undefined }, { innermost: false }).map((s) => s.json);
     expect(keys("quirk")).toEqual(["depth", "bottomWidth", "step"]);
     expect(keys("scotia")).toEqual(["width", "depth", "innerRise", "step"]);
     expect(keys("astragal")).toEqual(["diameter", "filletWidth", "step"]);
@@ -39,18 +39,22 @@ describe("paramSpecs", () => {
     expect(paramSpecs({ type: "ogee", mod: "lying" }, { innermost: false })[1]?.label).toBe(
       "Crest to trough",
     );
-    expect(paramSpecs({ type: "ogee", mod: "" }, { innermost: false })[1]?.label).toBe("Rise");
+    expect(paramSpecs({ type: "ogee", mod: undefined }, { innermost: false })[1]?.label).toBe(
+      "Rise",
+    );
   });
 
   it("steps a quirk's bottom width in thirty-seconds", () => {
-    expect(paramSpecs({ type: "quirk", mod: "" }, { innermost: false })[1]?.step).toBe(1 / 32);
+    expect(paramSpecs({ type: "quirk", mod: undefined }, { innermost: false })[1]?.step).toBe(
+      1 / 32,
+    );
   });
 });
 
 describe("sizeSliders", () => {
   it("gives the width and height sliders the element's cards show", () => {
     for (const type of ELEMENT_TYPES) {
-      for (const mod of ["" as const, ...allowedModifiers(type)]) {
+      for (const mod of [undefined, ...TYPE_INFO[type].modifiers]) {
         const e = { type, mod };
         const listed = paramSpecs(e, { innermost: false });
         expect(sizeSliders(e, { center: false })).toEqual({
@@ -71,7 +75,7 @@ describe("stepSpec", () => {
   it("is the step slider that ends an element's sliders", () => {
     for (const innermost of [true, false]) {
       expect(stepSpec({ innermost })).toBe(
-        paramSpecs({ type: "cove", mod: "" }, { innermost }).at(-1),
+        paramSpecs({ type: "cove", mod: undefined }, { innermost }).at(-1),
       );
     }
   });

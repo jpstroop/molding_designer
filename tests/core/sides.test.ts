@@ -3,13 +3,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
-import { ELEMENT_TYPES } from "../../src/core/element";
 import { CENTER_ID } from "../../src/core/sides";
-import { CENTER_TYPES } from "../../src/core/sides";
-import { isCenterType } from "../../src/core/sides";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { builtRight } from "../../src/core/sides";
+import { hasCenter } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
 import { toCenter } from "../../src/core/sides";
 
@@ -43,11 +41,12 @@ describe("patchCenter", () => {
   });
 });
 
-describe("isCenterType", () => {
-  it("accepts only the symmetric types with both ends level", () => {
-    expect(ELEMENT_TYPES.filter(isCenterType)).toEqual([...CENTER_TYPES]);
-    expect(isCenterType("ogee")).toBe(false);
-    expect(isCenterType("not a type")).toBe(false);
+describe("hasCenter", () => {
+  it("is true for a center element of a center type, unless a fillet of no width", () => {
+    expect(hasCenter(NO_CENTER)).toBe(false);
+    expect(hasCenter(patchCenter(NO_CENTER, { w: 0.125 }))).toBe(true);
+    expect(hasCenter(patchCenter(NO_CENTER, { type: "flute" }))).toBe(true);
+    expect(hasCenter(createElement({ type: "ogee" }, CENTER_ID))).toBe(false);
   });
 });
 

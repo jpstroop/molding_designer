@@ -2,10 +2,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { ProfileElementInput } from "../../src/core/element";
-import type { ElementType } from "../../src/core/element";
-import type { ShapeModifier } from "../../src/core/element";
-import { ELEMENT_TYPES } from "../../src/core/element";
-import { allowedModifiers } from "../../src/core/element";
+import type { ElementType } from "../../src/core/elementType";
+import type { ShapeModifier } from "../../src/core/modifier";
+import { ELEMENT_TYPES } from "../../src/core/elementType";
 import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
 import type { JSONObject } from "../../src/core/json";
@@ -15,10 +14,10 @@ import type { ImportedProfile } from "../../src/core/document/document";
 import { PROFILE_SCHEMA_ID } from "../../src/core/document/document";
 import { parseJSON } from "../../src/core/document/fields";
 import { parseDocument } from "../../src/core/document/document";
-import type { CenterType } from "../../src/core/sides";
+import type { CenterType } from "../../src/core/elementType";
 import type { RightSide } from "../../src/core/sides";
 import { CENTER_ID } from "../../src/core/sides";
-import { CENTER_TYPES } from "../../src/core/sides";
+import { CENTER_TYPES } from "../../src/core/elementType";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
@@ -30,6 +29,7 @@ import { SCHEMAS } from "../support/schemas";
 import { objectAt } from "../support/schemas";
 import { profileErrors } from "../support/schemas";
 import { withDefaults } from "../support/schemas";
+import { TYPE_INFO } from "../../src/core/elementType";
 
 function written(profile: ProfileSides): JSONValue {
   return parseJSON(describeProfile(profile).json);
@@ -48,14 +48,14 @@ function doc(fields: JSONObject): JSONObject {
 }
 
 function variants(type: ElementType): ReadonlyArray<ProfileElementInput> {
-  const mods: ReadonlyArray<ShapeModifier> = ["", ...allowedModifiers(type)];
+  const mods: ReadonlyArray<ShapeModifier | undefined> = [undefined, ...TYPE_INFO[type].modifiers];
   return mods.flatMap((mod) => [
     { type, mod, step: -0.0625 },
     { type, mod, step: 0.125, cite: false, ...(type === "astragal" ? { innerFillet: false } : {}) },
   ]);
 }
 
-const center = (type: CenterType, mod: ShapeModifier = ""): RightSide => ({
+const center = (type: CenterType, mod?: ShapeModifier): RightSide => ({
   elements: [],
   mirror: true,
   center: patchCenter(patchCenter(NO_CENTER, { type }), { mod }),

@@ -84,7 +84,7 @@ describe("buildProfile", () => {
   });
 
   it("shifts an undercut at the board edge to keep x ≥ 0", () => {
-    const b = build([{ type: "fillet" }, { type: "flute", mod: "", w: 0.25, h: 0.25, step: 0 }]);
+    const b = build([{ type: "fillet" }, { type: "flute", w: 0.25, h: 0.25, step: 0 }]);
     expect(bounds(b.path).minX).toBeCloseTo(0, 12);
     const wide = build([{ type: "bead", w: 0.25, h: 0.5 }]);
     expect(bounds(wide.path).minX).toBeCloseTo(0, 12);

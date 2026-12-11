@@ -3,10 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
 import type { ProfileElement } from "../../../src/core/element";
-import type { ElementType } from "../../../src/core/element";
-import { allowedModifiers } from "../../../src/core/element";
+import type { ElementType } from "../../../src/core/elementType";
 import { createElement } from "../../../src/core/element";
-import { ELEMENT_TYPES } from "../../../src/core/element";
+import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { elementShape } from "../../../src/core/geometry/elements";
 import { lyingSagitta } from "../../../src/core/geometry/elements";
 import { softBlendRadius } from "../../../src/core/geometry/elements";
@@ -20,6 +19,7 @@ import { translate } from "../../../src/core/geometry/primitives";
 import { lastOf } from "../../../src/core/geometry/primitives";
 import type { Run } from "../../../src/core/geometry/primitives";
 import { nth } from "../../support/queries";
+import { TYPE_INFO } from "../../../src/core/elementType";
 
 const PI = Math.PI;
 const GRID = [0.0625, 0.1875, 0.375, 0.75];
@@ -35,7 +35,7 @@ function last(prims: Run): Primitive {
 function every(): ReadonlyArray<ProfileElement> {
   const out: Array<ProfileElement> = [];
   for (const type of ELEMENT_TYPES) {
-    for (const mod of ["", ...allowedModifiers(type)] as const) {
+    for (const mod of [undefined, ...TYPE_INFO[type].modifiers]) {
       for (const w of GRID) {
         for (const h of GRID) out.push(createElement({ type, mod, w, h, r: h / 2 }, 1));
       }
@@ -76,7 +76,7 @@ describe("geometry invariants", () => {
 
   it("keeps a mirrored element's width and negates its end height", () => {
     for (const e of elements.filter((x) => x.mod === "back")) {
-      const plain = endPoint(last(elementShape({ ...e, mod: "" }, undefined)));
+      const plain = endPoint(last(elementShape({ ...e, mod: undefined }, undefined)));
       const mirrored = endPoint(last(elementShape(e, undefined)));
       expect(mirrored[0]).toBeCloseTo(plain[0], 9);
       expect(mirrored[1]).toBeCloseTo(-plain[1], 9);

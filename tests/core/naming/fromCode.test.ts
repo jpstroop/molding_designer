@@ -2,10 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import { ELEMENT_TYPES } from "../../../src/core/element";
-import { MODIFIER_CODE } from "../../../src/core/element";
-import { TYPE_INFO } from "../../../src/core/element";
-import { allowedModifiers } from "../../../src/core/element";
+import { ELEMENT_TYPES } from "../../../src/core/elementType";
+import { TYPE_INFO } from "../../../src/core/elementType";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
@@ -13,6 +11,7 @@ import { profileFromCode } from "../../../src/core/naming/fromCode";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../../support/namingFixtures";
 import { ROUND_TRIP_EXCEPTIONS } from "../../support/namingFixtures";
+import { MODIFIER_INFO } from "../../../src/core/modifier";
 
 function codeOf(code: string): string {
   return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS).naming.code;
@@ -21,7 +20,7 @@ function codeOf(code: string): string {
 /** Every element letter with each of its shape modifiers: `V`, `bV`. */
 const SINGLES: ReadonlyArray<string> = ELEMENT_TYPES.flatMap((t) => [
   TYPE_INFO[t].code,
-  ...allowedModifiers(t).map((m) => MODIFIER_CODE[m] + TYPE_INFO[t].code),
+  ...TYPE_INFO[t].modifiers.map((m) => MODIFIER_INFO[m].code + TYPE_INFO[t].code),
 ]);
 
 /**
@@ -63,15 +62,15 @@ const EXCEPTIONS: ReadonlySet<string> = new Set(ROUND_TRIP_EXCEPTIONS.flatMap((g
 describe("profileFromCode", () => {
   it("reads elements innermost first at their default sizes", () => {
     expect(profileFromCode("QOB")).toEqual([
-      { type: "quirk", mod: "", step: 0 },
-      { type: "ogee", mod: "", step: 0 },
-      { type: "bead", mod: "", step: 0 },
+      { type: "quirk", step: 0 },
+      { type: "ogee", step: 0 },
+      { type: "bead", step: 0 },
     ]);
   });
 
   it("reads modifiers, raised and dropped steps and spaces, skipping the plane's left and e", () => {
     expect(profileFromCode("  left e F rbV dlO sA ")).toEqual([
-      { type: "fillet", mod: "", step: 0 },
+      { type: "fillet", step: 0 },
       { type: "ovolo", mod: "back", step: 0.0625 },
       { type: "ogee", mod: "lying", step: -0.0625 },
       { type: "astragal", mod: "soft", step: 0 },
@@ -112,21 +111,20 @@ describe("profileFromCode", () => {
     for (const code of ["CdB", "FdB", "LdB", "AdB", "HdB"]) expect(codeOf(code)).toBe(code);
     expect(profileFromCode("CdB")[1]).toEqual({
       type: "bead",
-      mod: "",
       step: -0.0625,
       w: 0.3125,
       h: 0.0625,
     });
-    expect(profileFromCode("QB")[1]).toEqual({ type: "bead", mod: "", step: 0 });
+    expect(profileFromCode("QB")[1]).toEqual({ type: "bead", step: 0 });
   });
 
   it("seeds a bead, flute or lying ogee low where its half circle would hide a step", () => {
     const codes = ["CrB", "BdB", "FrB", "HrB", "FdH", "HrF", "FrlO", "FdlR", "lOrV", "lRdV"];
     for (const code of codes) expect(codeOf(code)).toBe(code);
     const low = { w: 0.3125, h: 0.0625 };
-    expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625, ...low });
-    expect(profileFromCode("BdB")[0]).toEqual({ type: "bead", mod: "", step: 0, ...low });
-    expect(profileFromCode("BrB")[0]).toEqual({ type: "bead", mod: "", step: 0 });
+    expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", step: 0.0625, ...low });
+    expect(profileFromCode("BdB")[0]).toEqual({ type: "bead", step: 0, ...low });
+    expect(profileFromCode("BrB")[0]).toEqual({ type: "bead", step: 0 });
   });
 
   it("keeps any two curves written side by side from joining smoothly", () => {
@@ -141,11 +139,10 @@ describe("profileFromCode", () => {
   it("seeds an astragal hyphenated to the element inward of it without its inner fillet", () => {
     expect(profileFromCode("H-A")[1]).toEqual({
       type: "astragal",
-      mod: "",
       step: 0,
       innerFillet: false,
     });
-    expect(profileFromCode("HA")[1]).toEqual({ type: "astragal", mod: "", step: 0 });
+    expect(profileFromCode("HA")[1]).toEqual({ type: "astragal", step: 0 });
     for (const code of ["H-A", "bC-sA", "lO-A"]) expect(codeOf(code)).toBe(code);
   });
 
@@ -164,12 +161,12 @@ describe("profileFromCode", () => {
   });
 
   it("leaves a quirk bead a half circle, even where its end would hide a step", () => {
-    expect(profileFromCode("QBdF")[1]).toEqual({ type: "bead", mod: "", step: 0 });
+    expect(profileFromCode("QBdF")[1]).toEqual({ type: "bead", step: 0 });
     expect(codeOf("QBdF")).toBe("QBF");
   });
 
   it("leaves the half circle where something else at the step runs on from it too", () => {
-    expect(profileFromCode("QrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625 });
+    expect(profileFromCode("QrB")[1]).toEqual({ type: "bead", step: 0.0625 });
     expect(codeOf("QrB")).toBe("QB");
   });
 

@@ -1,29 +1,14 @@
 import type { ProfileElement } from "./element";
 import type { ProfileElementInput } from "./element";
 import type { ElementPatch } from "./element";
-import type { ElementType } from "./element";
+import type { CenterType } from "./elementType";
+import type { ElementType } from "./elementType";
+import { isCenterType } from "./elementType";
 import { createElement } from "./element";
 import { patchElement } from "./element";
 
 /** Which side of the board an element is on: the left (the default) or the right. */
 export type Side = "left" | "right";
-
-/** The element types that can sit on the center line: symmetric, with both ends level. */
-export const CENTER_TYPES = [
-  "fillet",
-  "bead",
-  "astragal",
-  "flute",
-  "gothicBead",
-] as const satisfies ReadonlyArray<ElementType>;
-
-/** An element type that can sit on the center line. */
-export type CenterType = (typeof CENTER_TYPES)[number];
-
-/** True when a type can sit on the center line. */
-export function isCenterType(type: string): type is CenterType {
-  return CENTER_TYPES.some((t) => t === type);
-}
 
 /** A change to the center element: any field but the id, and only a type that can sit there. */
 export type CenterPatch = Omit<ElementPatch, "type"> & { readonly type?: CenterType };
@@ -64,9 +49,15 @@ export function patchCenter(c: ProfileElement, patch: CenterPatch): ProfileEleme
   return next.w === c.w && next.h === c.h && next.mod === c.mod ? c : next;
 }
 
-/** True unless the center element is a fillet of no width, which leaves the sides back to back. */
-export function hasCenter(c: ProfileElement): boolean {
-  return c.type !== "fillet" || c.w > 0;
+/** A center element of a type that can sit on the center line. */
+export type CenterElement = ProfileElement & { readonly type: CenterType };
+
+/**
+ * True for a center element of a type that can sit on the center line, unless it is a fillet of no
+ * width, which leaves the sides back to back.
+ */
+export function hasCenter(c: ProfileElement): c is CenterElement {
+  return isCenterType(c.type) && (c.type !== "fillet" || c.w > 0);
 }
 
 /** The right side's elements as built: the left side's when mirrored, undefined when one-sided. */
@@ -102,7 +93,7 @@ export interface Sides {
 }
 
 function centered(e: ProfileElement): ProfileElement {
-  return symmetric({ ...e, id: CENTER_ID, mod: e.type === "astragal" ? e.mod : "" });
+  return symmetric({ ...e, id: CENTER_ID, mod: e.type === "astragal" ? e.mod : undefined });
 }
 
 /**

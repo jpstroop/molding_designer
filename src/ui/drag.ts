@@ -1,5 +1,5 @@
 import type { DragEvent } from "react";
-import type { ElementType } from "../core/element";
+import type { ElementType } from "../core/elementType";
 import type { CenterSource } from "../core/sides";
 import type { Side } from "../core/sides";
 

@@ -1,6 +1,6 @@
 import type { ProfileElement } from "./element";
 import type { ElementPatch } from "./element";
-import type { ElementType } from "./element";
+import type { ElementType } from "./elementType";
 import { createElement } from "./element";
 import { patchElement } from "./element";
 

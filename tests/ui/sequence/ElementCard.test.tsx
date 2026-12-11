@@ -183,6 +183,16 @@ describe("ElementCard controls", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a modifier and clears it with none", () => {
+    const { dispatch } = card({ input: { type: "cove", mod: "back" } });
+    const select = screen.getByLabelText("Modifier");
+    expect(select).toHaveProperty("value", "back");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(dispatch.mock.lastCall).toStrictEqual([
+      { type: "update", id: 7, patch: { mod: undefined } },
+    ]);
+  });
+
   it("toggles an astragal's inner fillet", () => {
     const { dispatch } = card({ input: { type: "astragal" } });
     fireEvent.click(screen.getByLabelText("Inner fillet"));

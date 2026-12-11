@@ -1,8 +1,7 @@
 import type { ProfileElementInput } from "../../src/core/element";
-import type { ElementType } from "../../src/core/element";
-import type { ShapeModifier } from "../../src/core/element";
-import { ELEMENT_TYPES } from "../../src/core/element";
-import { SHAPE_MODIFIERS } from "../../src/core/element";
+import type { ElementType } from "../../src/core/elementType";
+import { ELEMENT_TYPES } from "../../src/core/elementType";
+import { SHAPE_MODIFIERS } from "../../src/core/modifier";
 import type { JSONArray } from "../../src/core/json";
 import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
@@ -39,7 +38,6 @@ export interface RoundTripException {
 }
 
 const DATA: JSONValue = naming;
-const MODIFIERS: ReadonlyArray<ShapeModifier> = ["", ...SHAPE_MODIFIERS];
 const CONNECTIVES: ReadonlyArray<Connectives> = ["last", "every"];
 
 function malformed(where: string): never {
@@ -93,7 +91,7 @@ function optionalFlag(o: JSONObject, key: string, where: string): boolean | unde
 function element(value: JSONValue | undefined, where: string): ProfileElementInput {
   const o = only(object(value, where), ELEMENT_KEYS, where);
   const type: ElementType = oneOf(ELEMENT_TYPES, o["type"], `${where}.type`);
-  const mod = o["mod"] === undefined ? undefined : oneOf(MODIFIERS, o["mod"], `${where}.mod`);
+  const mod = o["mod"] === undefined ? undefined : oneOf(SHAPE_MODIFIERS, o["mod"], `${where}.mod`);
   const step = optionalNumber(o, "step", where);
   const w = optionalNumber(o, "w", where);
   const h = optionalNumber(o, "h", where);

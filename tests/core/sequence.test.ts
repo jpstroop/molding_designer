@@ -122,7 +122,7 @@ describe("updateElement", () => {
     const out = updateElement(ABC, 2, { w: 0.5, mod: "back" });
     expect(out[1]).toEqual({ ...ABC[1], w: 0.5, mod: "back" });
     expect(out[0]).toBe(ABC[0]);
-    expect(updateElement(ABC, 1, { mod: "back" })[0]?.mod).toBe("");
+    expect(updateElement(ABC, 1, { mod: "back" })[0]?.mod).toBeUndefined();
   });
 
   it("gives the same sequence back when no element has the id", () => {

@@ -1,6 +1,4 @@
-import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
-import type { ElementType } from "../../core/element";
 import type { ParamSpec } from "../../core/params";
 import type { SizeSliders } from "../../core/params";
 import { sliderValue } from "../sequence/sliderValue";
@@ -11,29 +9,6 @@ export interface DragStart {
   readonly w: number;
   readonly h: number;
   readonly step: number;
-}
-
-const HEIGHTS: ReadonlySet<ElementType> = new Set<ElementType>([
-  "bevel",
-  "quirk",
-  "ovolo",
-  "bead",
-  "cove",
-  "flute",
-  "scotia",
-  "ogee",
-  "reverseOgee",
-  "beak",
-  "gothicBead",
-]);
-
-/**
- * True when an element's `h` is a height on the drawing (a fillet has none; an astragal's `h` is
- * its fillet width). With the board face fixed, a larger `h` always moves the element's lower edge
- * down, whatever the type or modifier.
- */
-export function hasHeight(e: ProfileElement): boolean {
-  return HEIGHTS.has(e.type);
 }
 
 function fit(spec: ParamSpec, slider: number): number {
