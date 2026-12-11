@@ -154,12 +154,9 @@ export default defineConfig(
     name: "long functions, until they are split",
     files: [
       "src/core/naming/whelan.ts",
-      "src/ui/App.tsx",
       "src/ui/drawing/ProfileDrawing.tsx",
       "src/ui/export/PrintTemplate.tsx",
-      "src/ui/sequence/CenterCard.tsx",
       "src/ui/sequence/ElementCard.tsx",
-      "src/ui/sequence/SideList.tsx",
     ],
     rules: { "max-lines-per-function": "off" },
   },

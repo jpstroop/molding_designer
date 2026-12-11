@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
 import { TYPE_INFO } from "../../core/elementType";
 import { centerSpecs } from "../params/sliders";
 import { CENTER_ID } from "../../core/sides";
@@ -15,6 +16,35 @@ import { useSelect } from "../state/designerContext";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { ParamSlider } from "../params/ParamSlider";
 import { classNames } from "../style/classNames";
+
+function CenterHead({
+  type,
+  onSet,
+}: {
+  readonly type: ElementType;
+  readonly onSet: (patch: CenterPatch) => void;
+}): JSX.Element {
+  return (
+    <div className="head">
+      <h3 className="title">
+        <label htmlFor="center-type">Element</label>
+      </h3>
+      <select
+        id="center-type"
+        value={type}
+        onChange={(ev) => {
+          if (isCenterType(ev.target.value)) onSet({ type: ev.target.value });
+        }}
+      >
+        {CENTER_TYPES.map((t) => (
+          <option key={t} value={t}>
+            {TYPE_INFO[t].label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 /**
  * The element on the center line of a two-sided profile: its type, one of the
@@ -66,24 +96,7 @@ export function CenterCard({
         if (source !== undefined) dispatch({ type: "center", source });
       }}
     >
-      <div className="head">
-        <h3 className="title">
-          <label htmlFor="center-type">Element</label>
-        </h3>
-        <select
-          id="center-type"
-          value={c.type}
-          onChange={(ev) => {
-            if (isCenterType(ev.target.value)) update({ type: ev.target.value });
-          }}
-        >
-          {CENTER_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {TYPE_INFO[t].label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CenterHead type={c.type} onSet={update} />
       <div className="body">
         {centerSpecs(c).map((s) => (
           <ParamSlider
