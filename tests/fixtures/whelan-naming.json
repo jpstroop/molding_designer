@@ -1,14 +1,10 @@
 {
-  "description": "Regression cases for the Whelan naming engine. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward. Two-sided cases give the left side, the center element, and the right side's own elements or a mirror of the left; each side's innermost element is next to the center. Round-trip exceptions are the codes of one or two elements, and of a QUIRK BEAD with a raised or dropped element beside it, that start a profile naming to another code, grouped by the reason.",
-  "options": {
-    "connectives": "last",
-    "grecian": true,
-    "stepMods": true
-  },
+  "description": "Regression cases for the Whelan naming engine. Each case gives the name the designer shows and, beside it, the name as printed in the book at the page cited; the two differ only where the book uses commas before the last join or GRECIAN for an elliptical QUIRK OVOLO or OGEE, since the designer puts a connective at every join and always says QUIRK. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward. Two-sided cases give the left side, the center element, and the right side's own elements or a mirror of the left; each side's innermost element is next to the center. Round-trip exceptions are the codes of one or two elements, and of a QUIRK BEAD with a raised or dropped element beside it, that start a profile naming to another code, grouped by the reason.",
   "cases": [
     {
       "expectedCode": "FRF",
-      "expectedName": "FILLET, REVERSE OGEE with FILLET",
+      "expectedName": "FILLET and REVERSE OGEE with FILLET",
+      "printed": "FILLET, REVERSE OGEE with FILLET",
       "source": "Whelan, The Wooden Plane (1993), p. 239",
       "elements": [
         {
@@ -31,7 +27,8 @@
     },
     {
       "expectedCode": "FlRF",
-      "expectedName": "FILLET, lying REVERSE OGEE with FILLET",
+      "expectedName": "FILLET and lying REVERSE OGEE with FILLET",
+      "printed": "FILLET, lying REVERSE OGEE with FILLET",
       "source": "Whelan, The Wooden Plane (1993), p. 239",
       "elements": [
         {
@@ -54,6 +51,7 @@
     {
       "expectedCode": "AC",
       "expectedName": "ASTRAGAL and COVE",
+      "printed": "ASTRAGAL and COVE",
       "source": "Whelan, The Wooden Plane (1993), p. 222",
       "elements": [
         {
@@ -72,6 +70,7 @@
     {
       "expectedCode": "AdA",
       "expectedName": "ASTRAGAL and dropped ASTRAGAL",
+      "printed": "ASTRAGAL and dropped ASTRAGAL",
       "source": "Whelan, The Wooden Plane (1993), p. 222",
       "elements": [
         {
@@ -91,7 +90,8 @@
     },
     {
       "expectedCode": "ArAdAdA",
-      "expectedName": "ASTRAGAL, raised ASTRAGAL, dropped ASTRAGAL with dropped ASTRAGAL",
+      "expectedName": "ASTRAGAL and raised ASTRAGAL and dropped ASTRAGAL with dropped ASTRAGAL",
+      "printed": "ASTRAGAL, raised ASTRAGAL, dropped ASTRAGAL with dropped ASTRAGAL",
       "source": "Whelan, The Wooden Plane (1993), p. 222",
       "elements": [
         {
@@ -125,7 +125,8 @@
     },
     {
       "expectedCode": "FBSLB",
-      "expectedName": "FILLET, BEAD, SCOTIA, BEVEL and BEAD",
+      "expectedName": "FILLET and BEAD and SCOTIA with BEVEL and BEAD",
+      "printed": "FILLET, BEAD, SCOTIA, BEVEL and BEAD",
       "source": "Whelan, The Wooden Plane (1993), p. 236",
       "elements": [
         {
@@ -158,6 +159,7 @@
     {
       "expectedCode": "QOB",
       "expectedName": "QUIRK OGEE with BEAD",
+      "printed": "QUIRK OGEE with BEAD",
       "source": "Whelan, The Wooden Plane (1993), p. 252",
       "elements": [
         {
@@ -181,6 +183,7 @@
     {
       "expectedCode": "QOA",
       "expectedName": "QUIRK OGEE with ASTRAGAL",
+      "printed": "QUIRK OGEE with ASTRAGAL",
       "source": "Whelan, The Wooden Plane (1993), p. 252",
       "elements": [
         {
@@ -203,7 +206,8 @@
     },
     {
       "expectedCode": "QV",
-      "expectedName": "GRECIAN OVOLO",
+      "expectedName": "QUIRK OVOLO",
+      "printed": "GRECIAN OVOLO",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 397",
       "elements": [
         {
@@ -221,6 +225,7 @@
     {
       "expectedCode": "VC",
       "expectedName": "OVOLO and COVE",
+      "printed": "OVOLO and COVE",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 400",
       "elements": [
         {
@@ -242,6 +247,7 @@
     {
       "expectedCode": "CV",
       "expectedName": "COVE and OVOLO",
+      "printed": "COVE and OVOLO",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 400",
       "elements": [
         {
@@ -260,6 +266,7 @@
     {
       "expectedCode": "VrC",
       "expectedName": "OVOLO and raised COVE",
+      "printed": "OVOLO and raised COVE",
       "source": "Whelan, The Wooden Plane (1993), rule, pp. 395, 400",
       "elements": [
         {
@@ -278,6 +285,7 @@
     {
       "expectedCode": "CdB",
       "expectedName": "COVE and dropped BEAD",
+      "printed": "COVE and dropped BEAD",
       "source": "Whelan, The Wooden Plane (1993), p. 231",
       "elements": [
         {
@@ -296,6 +304,7 @@
     {
       "expectedCode": "CrB",
       "expectedName": "COVE with raised BEAD",
+      "printed": "COVE with raised BEAD",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 395",
       "elements": [
         {
@@ -314,6 +323,7 @@
     {
       "expectedCode": "BdB",
       "expectedName": "BEAD and dropped BEAD",
+      "printed": "BEAD and dropped BEAD",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 395",
       "elements": [
         {
@@ -334,6 +344,7 @@
     {
       "expectedCode": "H",
       "expectedName": "FLUTE",
+      "printed": "FLUTE",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 277",
       "left": [
         {
@@ -354,6 +365,7 @@
     {
       "expectedCode": "BJC+",
       "expectedName": "BEAD JOINING COVE FACING nothing",
+      "printed": "BEAD JOINING COVE FACING nothing",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 277",
       "left": [
         {
@@ -381,6 +393,7 @@
     {
       "expectedCode": "HJFB",
       "expectedName": "FLUTE JOINING FILLET and BEADS",
+      "printed": "FLUTE JOINING FILLET and BEADS",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 396",
       "left": [
         {

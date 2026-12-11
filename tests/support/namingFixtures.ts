@@ -7,14 +7,16 @@ import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
 import { isJSONArray } from "../../src/core/json";
 import { isJSONObject } from "../../src/core/json";
-import type { Connectives } from "../../src/core/naming/whelan";
-import type { NamingOptions } from "../../src/core/naming/whelan";
 import naming from "../fixtures/whelan-naming.json";
 
 /** One naming regression case from tests/fixtures/whelan-naming.json. */
 export interface NamingCase {
   readonly expectedCode: string;
+  /** The name the designer shows. */
   readonly expectedName: string;
+  /** The name as printed in the book, which may use commas and GRECIAN where the designer doesn't. */
+  readonly printed: string;
+  /** Where in the book the case comes from, with its page. */
   readonly source: string;
   readonly elements: ReadonlyArray<ProfileElementInput>;
 }
@@ -22,7 +24,11 @@ export interface NamingCase {
 /** One two-sided naming case: the left side, the center element, and the right side or a mirror. */
 export interface TwoSidedNamingCase {
   readonly expectedCode: string;
+  /** The name the designer shows. */
   readonly expectedName: string;
+  /** The name as printed in the book, which may use commas and GRECIAN where the designer doesn't. */
+  readonly printed: string;
+  /** Where in the book the case comes from, with its page. */
   readonly source: string;
   readonly left: ReadonlyArray<ProfileElementInput>;
   readonly center: ProfileElementInput;
@@ -38,7 +44,6 @@ export interface RoundTripException {
 }
 
 const DATA: JSONValue = naming;
-const CONNECTIVES: ReadonlyArray<Connectives> = ["last", "every"];
 
 function malformed(where: string): never {
   throw new Error(`tests/fixtures/whelan-naming.json: ${where} is malformed.`);
@@ -116,7 +121,7 @@ function elements(value: JSONValue | undefined, where: string): ReadonlyArray<Pr
 
 const FILE = only(
   object(DATA, "the file"),
-  ["description", "options", "cases", "twoSidedCases", "roundTripExceptions"],
+  ["description", "cases", "twoSidedCases", "roundTripExceptions"],
   "the file",
 );
 
@@ -134,10 +139,11 @@ function entries<T>(
 /** The naming fixtures, read and checked. */
 export const NAMING_CASES: ReadonlyArray<NamingCase> = entries(
   "cases",
-  ["expectedCode", "expectedName", "source", "elements"],
+  ["expectedCode", "expectedName", "printed", "source", "elements"],
   (o, where) => ({
     expectedCode: text(o["expectedCode"], `${where}.expectedCode`),
     expectedName: text(o["expectedName"], `${where}.expectedName`),
+    printed: text(o["printed"], `${where}.printed`),
     source: text(o["source"], `${where}.source`),
     elements: elements(o["elements"], `${where}.elements`),
   }),
@@ -146,10 +152,11 @@ export const NAMING_CASES: ReadonlyArray<NamingCase> = entries(
 /** The two-sided naming fixtures, read and checked. */
 export const TWO_SIDED_NAMING_CASES: ReadonlyArray<TwoSidedNamingCase> = entries(
   "twoSidedCases",
-  ["expectedCode", "expectedName", "source", "left", "center", "mirror", "right"],
+  ["expectedCode", "expectedName", "printed", "source", "left", "center", "mirror", "right"],
   (o, where) => ({
     expectedCode: text(o["expectedCode"], `${where}.expectedCode`),
     expectedName: text(o["expectedName"], `${where}.expectedName`),
+    printed: text(o["printed"], `${where}.printed`),
     source: text(o["source"], `${where}.source`),
     left: elements(o["left"], `${where}.left`),
     center: element(o["center"], `${where}.center`),
@@ -169,15 +176,33 @@ export const ROUND_TRIP_EXCEPTIONS: ReadonlyArray<RoundTripException> = entries(
   }),
 );
 
-const OPTIONS = only(
-  object(FILE["options"], "options"),
-  ["connectives", "grecian", "stepMods"],
-  "options",
-);
+const JOIN = /( with | and |, )/;
 
-/** The options every naming fixture uses, read and checked. */
-export const NAMING_OPTIONS: NamingOptions = {
-  connectives: oneOf(CONNECTIVES, OPTIONS["connectives"], "options.connectives"),
-  grecian: flag(OPTIONS["grecian"], "options.grecian"),
-  stepMods: flag(OPTIONS["stepMods"], "options.stepMods"),
-};
+function joined(name: string): {
+  readonly items: ReadonlyArray<string>;
+  readonly joins: ReadonlyArray<string>;
+} {
+  const parts = name.split(JOIN);
+  return {
+    items: parts.filter((_, i) => i % 2 === 0),
+    joins: parts.filter((_, i) => i % 2 === 1),
+  };
+}
+
+/**
+ * Whether a name as printed in the book differs from the designer's only by the book's two
+ * choices the designer doesn't make: commas before the last join where the designer puts a
+ * connective, and GRECIAN where it says QUIRK. A name with either choice in it is never the
+ * designer's.
+ */
+export function differsOnlyByStyle(printed: string, shown: string): boolean {
+  if (shown.includes("GRECIAN")) return false;
+  const p = joined(printed.replaceAll("GRECIAN", "QUIRK"));
+  const s = joined(shown);
+  return (
+    !s.joins.includes(", ") &&
+    p.items.length === s.items.length &&
+    p.items.every((item, i) => item === s.items[i]) &&
+    p.joins.every((j, i) => j === s.joins[i] || (j === ", " && i < p.joins.length - 1))
+  );
+}

@@ -4,29 +4,44 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
-import type { NamingOptions } from "../../../src/core/naming/whelan";
 import type { NamingResult } from "../../../src/core/naming/whelan";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../../support/namingFixtures";
-import { NAMING_OPTIONS } from "../../support/namingFixtures";
+import { differsOnlyByStyle } from "../../support/namingFixtures";
 
-function nameOf(
-  inputs: ReadonlyArray<ProfileElementInput>,
-  opts: Partial<NamingOptions> = {},
-): NamingResult {
+function nameOf(inputs: ReadonlyArray<ProfileElementInput>, stepMods = true): NamingResult {
   const elements = createElements(inputs);
-  return nameProfile(elements, buildProfile(elements), { ...DEFAULT_NAMING_OPTIONS, ...opts });
+  return nameProfile(elements, buildProfile(elements), stepMods);
 }
 
 describe("naming fixtures", () => {
   for (const c of NAMING_CASES) {
     it(`${c.expectedCode}: ${c.expectedName}`, () => {
-      const r = nameOf(c.elements, NAMING_OPTIONS);
+      const r = nameOf(c.elements);
       expect(r.code).toBe(c.expectedCode);
       expect(r.name).toBe(c.expectedName);
+      expect(differsOnlyByStyle(c.printed, c.expectedName)).toBe(true);
     });
   }
+});
+
+describe("differsOnlyByStyle", () => {
+  it("allows commas for connectives before the last join, and GRECIAN for QUIRK", () => {
+    expect(differsOnlyByStyle("A, B with C", "A and B with C")).toBe(true);
+    expect(differsOnlyByStyle("GRECIAN OVOLO with C", "QUIRK OVOLO with C")).toBe(true);
+    expect(differsOnlyByStyle("A and B", "A and B")).toBe(true);
+  });
+
+  it("rejects any other difference", () => {
+    expect(differsOnlyByStyle("A, B with C", "A and B and C")).toBe(false);
+    expect(differsOnlyByStyle("A and B, C", "A and B and C")).toBe(false);
+    expect(differsOnlyByStyle("A, B with C", "A and D with C")).toBe(false);
+    expect(differsOnlyByStyle("A, B with C", "A and B")).toBe(false);
+    expect(differsOnlyByStyle("A, B with C", "A, B with C")).toBe(false);
+    expect(differsOnlyByStyle("GRECIAN OVOLO", "GRECIAN OVOLO")).toBe(false);
+    expect(differsOnlyByStyle("QUIRK OVOLO", "GRECIAN OVOLO")).toBe(false);
+    expect(differsOnlyByStyle("A with B", "A and B")).toBe(false);
+  });
 });
 
 describe("nameProfile", () => {
@@ -47,7 +62,7 @@ describe("nameProfile", () => {
     expect(r.notes[0]).toEqual([]);
   });
 
-  it("uses a connective at every join with the every option", () => {
+  it("uses a connective at every join", () => {
     const elements: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875 },
       { type: "bead", w: 0.375, h: 0.125 },
@@ -55,17 +70,15 @@ describe("nameProfile", () => {
       { type: "bevel", w: 0.25, h: 0.125 },
       { type: "bead", w: 0.375, h: 0.125 },
     ];
-    expect(nameOf(elements, { connectives: "every" }).name).toBe(
-      "FILLET and BEAD and SCOTIA with BEVEL and BEAD",
-    );
+    expect(nameOf(elements).name).toBe("FILLET and BEAD and SCOTIA with BEVEL and BEAD");
   });
 
-  it("leaves raised and dropped out when the option is off", () => {
+  it("leaves raised and dropped out when steps aren't named", () => {
     const elements: ReadonlyArray<ProfileElementInput> = [
       { type: "astragal" },
       { type: "astragal", step: -0.125 },
     ];
-    expect(nameOf(elements, { stepMods: false }).code).toBe("AA");
+    expect(nameOf(elements, false).code).toBe("AA");
   });
 
   it("codes a wide quirk as a fillet", () => {
@@ -74,15 +87,10 @@ describe("nameProfile", () => {
     expect(r.codes[0]).toBe("F");
   });
 
-  it("names QUIRK OVOLO for a circular ovolo and GRECIAN only with the option", () => {
+  it("names QUIRK OVOLO for a circular or an elliptical ovolo", () => {
     expect(nameOf([{ type: "quirk" }, { type: "ovolo" }]).name).toBe("QUIRK OVOLO");
-    const ell: ReadonlyArray<ProfileElementInput> = [
-      { type: "quirk" },
-      { type: "ovolo", w: 0.625, h: 0.3125 },
-    ];
-    expect(nameOf(ell).name).toBe("QUIRK OVOLO");
-    const r = nameOf(ell, { grecian: true });
-    expect(r.name).toBe("GRECIAN OVOLO");
+    const r = nameOf([{ type: "quirk" }, { type: "ovolo", w: 0.625, h: 0.3125 }]);
+    expect(r.name).toBe("QUIRK OVOLO");
     expect(r.code).toBe("QV");
     expect(r.listing).toBe("QUIRK › OVOLO");
   });
@@ -98,10 +106,8 @@ describe("nameProfile", () => {
   });
 
   it("doesn't pair a quirk across a step", () => {
-    const r = nameOf([{ type: "quirk" }, { type: "ovolo", step: 0.25 }, { type: "fillet" }], {
-      connectives: "last",
-    });
-    expect(r.name).toBe("QUIRK, OVOLO with FILLET");
+    const r = nameOf([{ type: "quirk" }, { type: "ovolo", step: 0.25 }, { type: "fillet" }]);
+    expect(r.name).toBe("QUIRK and OVOLO with FILLET");
     expect(r.code).toBe("QVF");
   });
 

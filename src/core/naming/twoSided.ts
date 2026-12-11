@@ -14,8 +14,6 @@ import type { CenterElement } from "../sides";
 import type { RightSide } from "../sides";
 import { hasCenter } from "../sides";
 import type { CodeVariants } from "./codes";
-import { bothCodes } from "./codes";
-import type { NamingOptions } from "./whelan";
 import { endsLevel } from "./joins";
 import { joinsSmoothly } from "./joins";
 import { NO_CODE } from "./whelan";
@@ -51,9 +49,9 @@ interface Part {
 const NOTHING: Part = { name: "nothing", code: "", count: 0 };
 
 /** Elements named as one molding, or nothing when none of them is cited. */
-function named(elements: ReadonlyArray<ProfileElement>, opts: NamingOptions): Part {
+function named(elements: ReadonlyArray<ProfileElement>, stepMods: boolean): Part {
   if (elements.length === 0) return NOTHING;
-  const r = nameProfile(elements, buildProfile(elements), opts);
+  const r = nameProfile(elements, buildProfile(elements), stepMods);
   return r.cited ? { name: r.name, code: r.code, count: elements.length } : NOTHING;
 }
 
@@ -198,19 +196,19 @@ function pluralLast(name: string): string {
  * The more complex side has more elements, or the longer name, or else is the left; a side with
  * nothing on it has none.
  */
-export function nameTwoSided(
+function nameTwoSided(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   board: BoardLayout,
-  opts: NamingOptions,
+  stepMods: boolean,
 ): TwoSidedName {
   const other = right.mirror ? left : right.elements;
   const symmetrical = right.mirror || sameElements(left, other);
   const c = right.center;
   const centered = hasCenter(c);
   const strip = !centered || bounds(board.center).maxY >= boardTop(board) - CONFIG.tol;
-  const sideA = named(strip ? left : fromCenter(left), opts);
-  const sideB = named(strip ? other : fromCenter(other), opts);
+  const sideA = named(strip ? left : fromCenter(left), stepMods);
+  const sideB = named(strip ? other : fromCenter(other), stepMods);
   const rightFirst =
     !symmetrical &&
     (sideB.count > sideA.count ||
@@ -228,15 +226,15 @@ export function nameTwoSided(
   if (first === NOTHING && !strip) {
     // INTERPRETATION: a name lists only what is there, so a facing profile with nothing on either
     // side (Whelan p. 277) is named by its center element alone.
-    const only = named([c], opts);
+    const only = named([c], stepMods);
     return { form, name: only.name, code: only.code };
   }
   if (strip && symmetrical) {
-    const half = named([...createElements(centered ? halfCenter(c) : []), ...a], opts);
+    const half = named([...createElements(centered ? halfCenter(c) : []), ...a], stepMods);
     return { form, name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
   }
   if (strip) {
-    const inner = centered ? named([c, ...a], opts) : first;
+    const inner = centered ? named([c, ...a], stepMods) : first;
     const join = (centered ? smoothFrom(c, b) : smoothBackToBack(a, b)) ? "-" : "";
     return {
       form,
@@ -244,7 +242,7 @@ export function nameTwoSided(
       code: `${inner.code}+${join}${second.code}`,
     };
   }
-  const center = named([c], opts);
+  const center = named([c], stepMods);
   const join = smoothFrom(c, a) ? "-" : "";
   const joining = `${center.name}${join === "" ? " " : join}JOINING`;
   if (symmetrical) {
@@ -262,15 +260,17 @@ export function nameTwoSided(
 }
 
 /**
- * A two-sided profile's name with both its codes: naming steps as raised or dropped (Whelan p.
- * 395) is the only option that changes the code.
+ * A two-sided profile's name with steps named as raised or dropped (Whelan p. 395), and its code
+ * with and without their letters.
  */
 export function nameTwoSidedWithCodes(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   board: BoardLayout,
-  opts: NamingOptions,
 ): TwoSidedNaming {
-  const n = nameTwoSided(left, right, board, opts);
-  return { ...n, codes: bothCodes(n.code, opts, (o) => nameTwoSided(left, right, board, o).code) };
+  const n = nameTwoSided(left, right, board, true);
+  return {
+    ...n,
+    codes: { withSteps: n.code, withoutSteps: nameTwoSided(left, right, board, false).code },
+  };
 }

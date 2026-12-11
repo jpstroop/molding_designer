@@ -1,7 +1,5 @@
-import { CONFIG } from "../config";
 import type { ElementType } from "../elementType";
 import { TYPE_INFO } from "../elementType";
-import { hasModifier } from "../element";
 import type { Profile } from "../geometry/build";
 import { boundsDiagonal } from "../geometry/primitives";
 import { joinsSmoothly } from "./joins";
@@ -38,12 +36,7 @@ function quirkPair(
 }
 
 /** The item that starts with the cited element `a`, with `b` the element outward of it. */
-function itemFrom(
-  a: ElementReading,
-  b: ElementReading | undefined,
-  profile: Profile,
-  grecian: boolean,
-): NameItem {
+function itemFrom(a: ElementReading, b: ElementReading | undefined, profile: Profile): NameItem {
   // Whelan pp. 396–97: a quirked bead is a QUIRK BEAD, or a QUIRK OVOLO short of a half circle.
   const pair = quirkPair(a, b);
   if (pair !== undefined) {
@@ -77,13 +70,10 @@ function itemFrom(
   // Whelan p. 397: QUIRK OVOLO, QUIRK OGEE and QUIRK BEAD are single items coded Q plus a letter.
   if (b?.pairsWithInner === true) {
     const partner = TYPE_INFO[b.type];
-    const ej = b.joint.element;
-    // Whelan pp. 397–98: an elliptical quirk ovolo or ogee is GRECIAN, still filed as QUIRK.
-    const elliptical =
-      ej.type !== "bead" && !hasModifier(ej, "lying") && Math.abs(ej.w - ej.h) > CONFIG.tol;
-    const word = grecian && elliptical ? "GRECIAN" : "QUIRK";
+    // INTERPRETATION: an elliptical quirk ovolo or ogee, which may be called GRECIAN, is named
+    // QUIRK, as it is coded and filed (Whelan pp. 397–98).
     return {
-      label: modifierWords(a.mods) + word + " " + modifierWords(b.mods) + partner.name,
+      label: modifierWords(a.mods) + "QUIRK " + modifierWords(b.mods) + partner.name,
       code: modifierLetters(a.mods) + "Q" + modifierLetters(b.mods) + partner.code,
       keys: ["QUIRK", partner.name],
       first: a,
@@ -104,12 +94,11 @@ function itemFrom(
 
 /**
  * The items of a name, innermost first: the cited elements, with those Whelan names together
- * grouped as one. `grecian` names an elliptical quirk ovolo or ogee GRECIAN.
+ * grouped as one.
  */
 export function nameItems(
   readings: ReadonlyArray<ElementReading>,
   profile: Profile,
-  grecian: boolean,
 ): ReadonlyArray<NameItem> {
   const items: Array<NameItem> = [];
   let i = 0;
@@ -118,7 +107,7 @@ export function nameItems(
       i++;
       continue;
     }
-    const item = itemFrom(a, readings[i + 1], profile, grecian);
+    const item = itemFrom(a, readings[i + 1], profile);
     items.push(item);
     i = item.last.k + 1;
   }

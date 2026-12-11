@@ -7,9 +7,7 @@ import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import type { TwoSidedNaming } from "../../../src/core/naming/twoSided";
-import { nameTwoSided } from "../../../src/core/naming/twoSided";
 import { nameTwoSidedWithCodes } from "../../../src/core/naming/twoSided";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { CenterPatch } from "../../../src/core/sides";
 import type { RightSide } from "../../../src/core/sides";
 import { CENTER_ID } from "../../../src/core/sides";
@@ -17,7 +15,7 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { NAMING_OPTIONS } from "../../support/namingFixtures";
+import { differsOnlyByStyle } from "../../support/namingFixtures";
 import { TWO_SIDED_NAMING_CASES } from "../../support/namingFixtures";
 
 const FRF: ReadonlyArray<ProfileElementInput> = [
@@ -50,7 +48,7 @@ function named(
     elements: side(right.rightElements ?? [], left.length + 1),
   };
   const board = buildBoard(left, builtRight(left, r), r.center);
-  return nameTwoSidedWithCodes(left, r, board, DEFAULT_NAMING_OPTIONS);
+  return nameTwoSidedWithCodes(left, r, board);
 }
 
 const center = (patch: CenterPatch): ProfileElement => patchCenter(NO_CENTER, patch);
@@ -65,9 +63,10 @@ describe("two-sided naming fixtures", () => {
         center: createElement(c.center, CENTER_ID),
       };
       const board = buildBoard(left, builtRight(left, r), r.center);
-      const n = nameTwoSided(left, r, board, NAMING_OPTIONS);
+      const n = nameTwoSidedWithCodes(left, r, board);
       expect(n.code).toBe(c.expectedCode);
       expect(n.name).toBe(c.expectedName);
+      expect(differsOnlyByStyle(c.printed, c.expectedName)).toBe(true);
     });
   }
 });
@@ -367,15 +366,6 @@ describe("nameTwoSidedWithCodes", () => {
       { type: "fillet", w: 0.1875, step: 0.125 },
     ];
     expect(named(leftInputs, { mirror: true }).codes).toEqual({
-      withSteps: "DFRrF",
-      withoutSteps: "DFRF",
-    });
-    const left = side(leftInputs);
-    const r: RightSide = { ...ONE_SIDED, mirror: true };
-    const board = buildBoard(left, left, r.center);
-    const off = { ...DEFAULT_NAMING_OPTIONS, stepMods: false };
-    expect(nameTwoSided(left, r, board, off).code).toBe("DFRF");
-    expect(nameTwoSidedWithCodes(left, r, board, off).codes).toEqual({
       withSteps: "DFRrF",
       withoutSteps: "DFRF",
     });

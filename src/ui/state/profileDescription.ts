@@ -6,7 +6,6 @@ import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import { buildProfile } from "../../core/geometry/build";
 import type { NamingResult } from "../../core/naming/whelan";
-import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import { nameProfile } from "../../core/naming/whelan";
 import { NO_CODE } from "../../core/naming/whelan";
 import type { ProfileDocument } from "../../core/document/document";
@@ -63,12 +62,12 @@ export function describeProfile(profile: ProfileSides): ProfileDescription {
 }
 
 function describe({ left, right }: ProfileSides): ProfileDescription {
-  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, { open: isTwoSided(right) });
-  const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, { open: true });
+  const analysis = analyze(left, { open: isTwoSided(right) });
+  const rightAnalysis = analyze(right.elements, { open: true });
   const board = buildBoard(left, builtRight(left, right), right.center);
   const centerNaming =
     board.right !== undefined && hasCenter(right.center)
-      ? nameProfile([right.center], buildProfile([right.center]), DEFAULT_NAMING_OPTIONS)
+      ? nameProfile([right.center], buildProfile([right.center]))
       : undefined;
   const title = profileTitle(left, right, analysis, board);
   const document = exportDocument(left, right, title.name, title.codes);

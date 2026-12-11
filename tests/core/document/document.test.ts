@@ -7,9 +7,7 @@ import { createElements } from "../../../src/core/element";
 import type { ProfileElementInput } from "../../../src/core/element";
 import type { ElementType } from "../../../src/core/elementType";
 import { ELEMENT_TYPES } from "../../../src/core/elementType";
-import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { ProfileDocument } from "../../../src/core/document/document";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { exportDocument } from "../../../src/core/document/document";
@@ -22,19 +20,15 @@ import { patchCenter } from "../../../src/core/sides";
 import { parseDocument } from "../../../src/core/document/document";
 import { serializeDocument } from "../../../src/core/document/document";
 
-function exported(
-  inputs: ReadonlyArray<ProfileElementInput>,
-  opts: NamingOptions = DEFAULT_NAMING_OPTIONS,
-): ProfileDocument {
+function exported(inputs: ReadonlyArray<ProfileElementInput>): ProfileDocument {
   const left = createElements(inputs);
-  const a = analyze(left, opts);
-  return exportDocument(left, ONE_SIDED, a.naming.name, codeVariants(left, opts, a));
+  const a = analyze(left);
+  return exportDocument(left, ONE_SIDED, a.naming.name, codeVariants(left, a));
 }
 
 describe("exportDocument", () => {
   it("writes the name, both codes and each element's settings", () => {
-    const opts = { ...DEFAULT_NAMING_OPTIONS, grecian: false };
-    const doc = exported([{ type: "quirk" }, { type: "ogee", mod: "back", step: 0.0625 }], opts);
+    const doc = exported([{ type: "quirk" }, { type: "ogee", mod: "back", step: 0.0625 }]);
     expect(doc).toEqual({
       format: "molding-profile",
       version: 3,
@@ -55,17 +49,13 @@ describe("exportDocument", () => {
     expect(JSON.parse(text)).toEqual({ $schema: PROFILE_SCHEMA_ID, ...doc });
   });
 
-  it("writes the code with and without step letters, whichever option is on", () => {
+  it("writes the code with and without step letters", () => {
     const steps: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875, step: -0.0625 },
       { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
       { type: "fillet", w: 0.1875, step: 0.125 },
     ];
-    const both = { withSteps: "FRrF", withoutSteps: "FRF" };
-    expect(exported(steps).whelan.codes).toEqual(both);
-    expect(exported(steps, { ...DEFAULT_NAMING_OPTIONS, stepMods: false }).whelan.codes).toEqual(
-      both,
-    );
+    expect(exported(steps).whelan.codes).toEqual({ withSteps: "FRrF", withoutSteps: "FRF" });
   });
 
   it("writes each type's settings under its keys, in a fixed order", () => {
@@ -115,12 +105,11 @@ describe("parseDocument", () => {
       { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, innerFillet: false, step: 0.0625 },
       { type: "fillet", w: 0.125, cite: false },
     ];
-    const opts: NamingOptions = { ...DEFAULT_NAMING_OPTIONS, connectives: "every", grecian: false };
-    const doc = exported(inputs, opts);
+    const doc = exported(inputs);
     const back = parseDocument(serializeDocument(doc));
     expect(back.right).toEqual(ONE_SIDED);
     expect(createElements(back.left)).toEqual(createElements(inputs));
-    expect(exported(back.left, opts).whelan.name).toBe(doc.whelan.name);
+    expect(exported(back.left).whelan.name).toBe(doc.whelan.name);
   });
 
   it("reads the naming and units it is given, and recomputes them", () => {
@@ -259,13 +248,8 @@ describe("parseDocument", () => {
     const left = createElements([{ type: "fillet" }]);
     const center = patchCenter(patchCenter(NO_CENTER, { type: "astragal" }), { mod: "soft" });
     const right = { elements: createElements([{ type: "bead" }], 2), mirror: false, center };
-    const a = analyze(left, DEFAULT_NAMING_OPTIONS);
-    const doc = exportDocument(
-      left,
-      right,
-      a.naming.name,
-      codeVariants(left, DEFAULT_NAMING_OPTIONS, a),
-    );
+    const a = analyze(left);
+    const doc = exportDocument(left, right, a.naming.name, codeVariants(left, a));
     expect(doc.right).toEqual({
       mirror: false,
       center: {

@@ -11,26 +11,6 @@ import { readElements } from "./readings";
 import { readingCode } from "./readings";
 import { readingLabel } from "./readings";
 
-/** How items are joined: a connective only at the last join, or at every join. */
-export type Connectives = "last" | "every";
-
-/** Naming options: choices the naming system leaves open for the molding. */
-export interface NamingOptions {
-  readonly connectives: Connectives;
-  readonly grecian: boolean;
-  readonly stepMods: boolean;
-}
-
-/**
- * The options the designer names every profile with: "with" or "and" at every join,
- * no GRECIAN, and steps named as raised or dropped. The naming tests also use the others.
- */
-export const DEFAULT_NAMING_OPTIONS: NamingOptions = {
-  connectives: "every",
-  grecian: false,
-  stepMods: true,
-};
-
 /** The code of a profile with nothing in its name: empty, or with nothing cited. */
 export const NO_CODE = "none";
 
@@ -66,10 +46,10 @@ const EMPTY: NamingResult = {
 };
 
 /** The name and code of a profile's items, joined as Whelan joins them. */
-function joinItems(
-  items: ReadonlyArray<NameItem>,
-  connectives: Connectives,
-): { readonly name: string; readonly code: string } {
+function joinItems(items: ReadonlyArray<NameItem>): {
+  readonly name: string;
+  readonly code: string;
+} {
   if (items.length === 0) return { name: NOTHING_CITED, code: NO_CODE };
   let name = "";
   let code = "";
@@ -80,12 +60,11 @@ function joinItems(
         // Whelan p. 400: smoothly joined curves are hyphenated, in the code too (pp. 226–28).
         name += "-";
         code += "-";
-      } else if (connectives === "every" || idx === items.length - 1) {
+      } else {
         // Whelan p. 401: "with" when the next item is smaller, otherwise "and".
         // INTERPRETATION: size is the diagonal of each element's bounding box.
+        // INTERPRETATION: a connective at every join, where some of his examples use commas.
         name += it.size < pv.size - CONFIG.tol ? " with " : " and ";
-      } else {
-        name += ", ";
       }
     }
     name += it.label;
@@ -94,17 +73,21 @@ function joinItems(
   return { name, code };
 }
 
-/** Names and codes a profile by Whelan's systematic naming (appendix 2, pp. 393–405). */
+/**
+ * Names and codes a profile by Whelan's systematic naming (appendix 2, pp. 393–405). `stepMods`
+ * names steps as raised or dropped (p. 395); the designer always does, and leaves them out only
+ * for the code without step letters.
+ */
 export function nameProfile(
   elements: ReadonlyArray<ProfileElement>,
   profile: Profile,
-  opts: NamingOptions,
+  stepMods = true,
 ): NamingResult {
   if (elements.length === 0) return EMPTY;
-  const readings = readElements(joints(elements, profile), opts.stepMods);
-  const items = nameItems(readings, profile, opts.grecian);
+  const readings = readElements(joints(elements, profile), stepMods);
+  const items = nameItems(readings, profile);
   return {
-    ...joinItems(items, opts.connectives),
+    ...joinItems(items),
     cited: items.length > 0,
     listing: items.map((it) => it.keys.join(" › ")).join(" › "),
     notes: profileNotes(elements, profile.raisedInner),
