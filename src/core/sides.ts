@@ -11,6 +11,9 @@ import { sameShape } from "./element";
 /** Which side of the board an element is on: the left (the default) or the right. */
 export type Side = "left" | "right";
 
+/** Where an element sits: on one side, or on the center line between the two sides. */
+export type Place = Side | "center";
+
 /** A change to the center element: any field but the id, and only a type that can sit there. */
 export type CenterPatch = Omit<ElementPatch, "type"> & { readonly type?: CenterType };
 

@@ -16,6 +16,7 @@ import { sizeSliders } from "../../core/params";
 import { stepSpec } from "../../core/params";
 import type { Profile } from "../../core/geometry/build";
 import type { CenterSource } from "../../core/sides";
+import type { Place } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { bounds } from "../../core/geometry/primitives";
@@ -53,9 +54,6 @@ import { screenGrid } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
-
-/** Where a drawn element is: on one side, or on the center line between them. */
-type Place = Side | "center";
 
 /** A press on the drawing: on an element, or on one of the selected element's handles. */
 type PointerDrag =
