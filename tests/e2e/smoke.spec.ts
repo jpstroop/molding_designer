@@ -285,6 +285,7 @@ test("sets the saved theme before the app runs", async ({ page }) => {
   await page.route("**/assets/*.js", (route) => route.abort());
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.locator("head > :first-child").textContent()).toMatch(/data-theme/);
 });
 
 test("draws in the page's theme and switches it", async ({ page }) => {

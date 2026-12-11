@@ -17,7 +17,7 @@ export default defineConfig({
     {
       name: "theme-script",
       transformIndexHtml: (): Array<HtmlTagDescriptor> => [
-        { tag: "script", children: THEME_SCRIPT, injectTo: "head" },
+        { tag: "script", children: THEME_SCRIPT, injectTo: "head-prepend" },
       ],
     },
   ],
