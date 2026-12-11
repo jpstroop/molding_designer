@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import type { PointerEvent } from "react";
-import type { Span } from "./insertion";
+import type { Span } from "./spans";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
 import { SCREEN_LAYOUT } from "./viewport";

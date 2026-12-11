@@ -3,9 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
-import type { Span } from "../../../src/ui/drawing/insertion";
-import { elementSpans } from "../../../src/ui/drawing/insertion";
-import { slotAt } from "../../../src/ui/drawing/insertion";
+import type { Span } from "../../../src/ui/drawing/spans";
+import { elementSpans } from "../../../src/ui/drawing/spans";
+import { slotAt } from "../../../src/ui/drawing/spans";
 
 function span(lo: number, hi: number): Span {
   return { lo, hi, mid: (lo + hi) / 2, top: 0, bottom: 0 };

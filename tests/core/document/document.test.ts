@@ -8,17 +8,17 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/documentError";
-import { exportDocument } from "../../../src/core/schema/document";
-import { PROFILE_FORMAT } from "../../../src/core/schema/document";
-import { PROFILE_SCHEMA_ID } from "../../../src/core/schema/document";
-import { PROFILE_VERSION } from "../../../src/core/schema/document";
-import { readDocument } from "../../../src/core/schema/document";
+import type { ProfileDocument } from "../../../src/core/document/document";
+import { DocumentError } from "../../../src/core/document/documentError";
+import { exportDocument } from "../../../src/core/document/document";
+import { PROFILE_FORMAT } from "../../../src/core/document/document";
+import { PROFILE_SCHEMA_ID } from "../../../src/core/document/document";
+import { PROFILE_VERSION } from "../../../src/core/document/document";
+import { readDocument } from "../../../src/core/document/document";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { parseDocument } from "../../../src/core/schema/document";
-import { serializeDocument } from "../../../src/core/schema/document";
+import { parseDocument } from "../../../src/core/document/document";
+import { serializeDocument } from "../../../src/core/document/document";
 
 function exported(
   inputs: ReadonlyArray<ProfileElementInput>,

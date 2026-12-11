@@ -3,11 +3,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DocumentError as ShownDocumentError } from "dtaw-storage";
-import { DocumentError } from "../../../src/core/schema/documentError";
+import { DocumentError } from "../../../src/core/document/documentError";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
 import { shown } from "../../../src/ui/profiles/profileApp";
 import { SAMPLE } from "../../../src/ui/state/designer";
-import { describeProfile } from "../../../src/ui/state/profileDocument";
+import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { COVE } from "../../support/profiles";
 import { QOB } from "../../support/profiles";
 

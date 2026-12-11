@@ -13,7 +13,7 @@ import { builtRight } from "../../../src/core/sides";
 import type { Side } from "../../../src/core/sides";
 import type { DrawnAt } from "../../../src/ui/drawing/growth";
 import { growsDown } from "../../../src/ui/drawing/growth";
-import { elementSpans } from "../../../src/ui/drawing/insertion";
+import { elementSpans } from "../../../src/ui/drawing/spans";
 import { nth } from "../../support/queries";
 
 const OGEE = createElements([{ type: "ogee" }]);

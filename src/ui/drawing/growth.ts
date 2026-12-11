@@ -6,8 +6,8 @@ import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { SIXTEENTH } from "../../core/units";
-import { elementSpans } from "./insertion";
-import type { Span } from "./insertion";
+import { elementSpans } from "./spans";
+import type { Span } from "./spans";
 
 function spanIn(board: BoardLayout, place: Side | "center", k: number): Span | undefined {
   if (place === "center") {

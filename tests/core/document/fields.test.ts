@@ -1,15 +1,15 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DocumentError } from "../../../src/core/schema/documentError";
-import { checkFields } from "../../../src/core/schema/fields";
-import { parseJSON } from "../../../src/core/schema/fields";
-import { readBoolean } from "../../../src/core/schema/fields";
-import { readList } from "../../../src/core/schema/fields";
-import { readNumber } from "../../../src/core/schema/fields";
-import { readObject } from "../../../src/core/schema/fields";
-import { readText } from "../../../src/core/schema/fields";
-import { withoutSchemaKey } from "../../../src/core/schema/fields";
+import { DocumentError } from "../../../src/core/document/documentError";
+import { checkFields } from "../../../src/core/document/fields";
+import { parseJSON } from "../../../src/core/document/fields";
+import { readBoolean } from "../../../src/core/document/fields";
+import { readList } from "../../../src/core/document/fields";
+import { readNumber } from "../../../src/core/document/fields";
+import { readObject } from "../../../src/core/document/fields";
+import { readText } from "../../../src/core/document/fields";
+import { withoutSchemaKey } from "../../../src/core/document/fields";
 
 describe("parseJSON", () => {
   it("parses text, rejecting what isn't JSON", () => {

@@ -37,8 +37,8 @@ import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
 import { typingIn } from "./state/typingIn";
-import type { ProfileSides } from "./state/profileDocument";
-import { describeProfile } from "./state/profileDocument";
+import type { ProfileSides } from "./state/profileDescription";
+import { describeProfile } from "./state/profileDescription";
 import { keepsSelection } from "./state/keepsSelection";
 
 /**

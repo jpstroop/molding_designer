@@ -31,7 +31,7 @@ import { checkpoint } from "./history";
 import { record } from "./history";
 import { redo } from "./history";
 import { undo } from "./history";
-import type { ProfileSides } from "./profileDocument";
+import type { ProfileSides } from "./profileDescription";
 
 /** A message shown at the top of the page, green or red. */
 export interface StatusMessage {
