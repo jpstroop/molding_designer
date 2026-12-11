@@ -1,12 +1,9 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { Side } from "../../core/sides";
-import type { DragSource } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
 import { ElementCard } from "./ElementCard";
 import { classNames } from "../style/classNames";
 
@@ -25,8 +22,6 @@ export function SideList({
   selected,
   collapsed,
   onToggle,
-  dispatch,
-  drag,
 }: {
   side: Side;
   twoSided: boolean;
@@ -35,15 +30,14 @@ export function SideList({
   selected: number | undefined;
   collapsed: ReadonlySet<number>;
   onToggle: (id: number) => void;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
 }): JSX.Element {
+  const { dispatch, drag } = useDesigner();
   const [over, setOver] = useState<Over>(undefined);
   const [dragging, setDragging] = useState<number | undefined>(undefined);
   const { naming } = analysis;
 
   const reset = (): void => {
-    drag.current = undefined;
+    drag.end();
     setOver(undefined);
     setDragging(undefined);
   };
@@ -51,7 +45,7 @@ export function SideList({
     setOver((o) => (o === from ? undefined : o));
   };
   const dropAt = (index: number): void => {
-    const d = drag.current;
+    const d = drag.current();
     reset();
     if (d === undefined) return;
     if (d.kind === "palette") {
@@ -80,9 +74,8 @@ export function SideList({
             onToggle(e.id);
           }}
           dragState={{ over: over === k, dragging: dragging === k }}
-          dispatch={dispatch}
           onDragStart={() => {
-            drag.current = { kind: "sequence", side, index: k };
+            drag.begin({ kind: "sequence", side, index: k });
             setDragging(k);
           }}
           onDragOver={() => {

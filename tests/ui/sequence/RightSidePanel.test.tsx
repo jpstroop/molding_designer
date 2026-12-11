@@ -1,4 +1,3 @@
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -10,21 +9,18 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { RightSidePanel } from "../../../src/ui/sequence/RightSidePanel";
+import { renderInDesigner } from "../../support/designer";
 
-function panel(right: RightSide): ReturnType<typeof vi.fn> {
-  const dispatch = vi.fn();
-  render(
+function panel(right: RightSide): void {
+  renderInDesigner(
     <RightSidePanel
       right={right}
       analysis={analyze(right.elements, DEFAULT_NAMING_OPTIONS)}
       selected={undefined}
       collapsed={new Set()}
       onToggle={vi.fn()}
-      dispatch={dispatch}
-      drag={{ current: undefined }}
     />,
   );
-  return dispatch;
 }
 
 describe("RightSidePanel", () => {

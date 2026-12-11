@@ -1,6 +1,4 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { RefObject } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import { TYPE_INFO } from "../../core/elementType";
@@ -10,10 +8,10 @@ import { CENTER_TYPES } from "../../core/elementType";
 import type { CenterPatch } from "../../core/sides";
 import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
-import type { DragSource } from "../drag/dragSource";
 import { centerSource } from "../drag/dragSource";
-import { leftElement } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import { leftTarget } from "../drag/leftTarget";
+import { useDesigner } from "../state/designerContext";
+import { useSelect } from "../state/designerContext";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { sliderText } from "../params/sliderValue";
 import { sliderValue } from "../params/sliderValue";
@@ -28,19 +26,17 @@ import { classNames } from "../style/classNames";
 export function CenterCard({
   c,
   selected,
-  dispatch,
-  drag,
   accepts,
 }: {
-  c: ProfileElement;
-  selected: boolean;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
-  accepts: (source: CenterSource) => boolean;
+  readonly c: ProfileElement;
+  readonly selected: boolean;
+  readonly accepts: (source: CenterSource) => boolean;
 }): JSX.Element {
+  const { dispatch, drag } = useDesigner();
+  const select = useSelect(CENTER_ID);
   const [over, setOver] = useState(false);
   const dropping = (): CenterSource | undefined => {
-    const d = drag.current;
+    const d = drag.current();
     if (d === undefined) return undefined;
     const source = centerSource(d);
     return accepts(source) ? source : undefined;
@@ -54,25 +50,21 @@ export function CenterCard({
       className={classNames("card center", selected && "selected", over && "over")}
       aria-label={`Center ${TYPE_INFO[c.type].label}`}
       aria-current={selected ? "true" : undefined}
-      onClick={() => {
-        dispatch({ type: "select", id: CENTER_ID });
-      }}
-      onFocus={() => {
-        dispatch({ type: "select", id: CENTER_ID });
-      }}
+      onClick={select}
+      onFocus={select}
       onDragOver={(ev) => {
         if (dropping() === undefined) return;
         ev.preventDefault();
         setOver(true);
       }}
       onDragLeave={(ev) => {
-        if (leftElement(ev)) setOver(false);
+        if (leftTarget(ev)) setOver(false);
       }}
       onDrop={(ev) => {
         ev.preventDefault();
         const source = dropping();
         setOver(false);
-        drag.current = undefined;
+        drag.end();
         if (source !== undefined) dispatch({ type: "center", source });
       }}
     >

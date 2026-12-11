@@ -1,9 +1,7 @@
-import type { Dispatch } from "react";
 import type { DragEvent } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { PointerEvent } from "react";
-import type { RefObject } from "react";
 import { useMemo } from "react";
 import { useRef } from "react";
 import { useState } from "react";
@@ -20,10 +18,9 @@ import type { Place } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { bounds } from "../../core/geometry/primitives";
-import type { DragSource } from "../drag/dragSource";
 import { centerSource } from "../drag/dragSource";
-import { leftElement } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
+import { leftTarget } from "../drag/leftTarget";
+import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
@@ -106,19 +103,16 @@ export function ProfileDrawing({
   profile,
   selected,
   ppi,
-  dispatch,
-  drag,
   actions,
   summary,
 }: {
-  profile: ProfileSides;
-  selected: number | undefined;
-  ppi: number;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
-  actions: ReactNode;
-  summary: ReactNode;
+  readonly profile: ProfileSides;
+  readonly selected: number | undefined;
+  readonly ppi: number;
+  readonly actions: ReactNode;
+  readonly summary: ReactNode;
 }): JSX.Element {
+  const { dispatch, drag } = useDesigner();
   const { left, right } = profile;
   const pointer = useRef<PointerDrag | undefined>(undefined);
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
@@ -290,7 +284,7 @@ export function ProfileDrawing({
   };
 
   const onDragOver = (ev: DragEvent<SVGSVGElement>): void => {
-    const d = drag.current;
+    const d = drag.current();
     if (d === undefined) return;
     ev.preventDefault();
     const x = xAt(ev);
@@ -319,7 +313,7 @@ export function ProfileDrawing({
   const onDrop = (ev: DragEvent<SVGSVGElement>): void => {
     ev.preventDefault();
     const d = draft;
-    drag.current = undefined;
+    drag.end();
     setDraft(undefined);
     if (d === undefined) return;
     if (d.kind === "center") {
@@ -332,7 +326,7 @@ export function ProfileDrawing({
   };
 
   const onDragLeave = (ev: DragEvent<SVGSVGElement>): void => {
-    if (leftElement(ev) && pointer.current === undefined) setDraft(undefined);
+    if (leftTarget(ev) && pointer.current === undefined) setDraft(undefined);
   };
 
   const selection = drawn.find((x) => x.editable && x.e.id === shownSelected);

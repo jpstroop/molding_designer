@@ -1,9 +1,8 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { FootnoteMark } from "../sources/NamingFootnote";
-import type { DesignerAction } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
 
 /**
  * The profile tools, in their own box under the title: the file actions given as `files`, and
@@ -12,16 +11,15 @@ import type { DesignerAction } from "../state/designer";
 export function ProfileTools({
   canUndo,
   canRedo,
-  dispatch,
   files,
   onSeed,
 }: {
   readonly canUndo: boolean;
   readonly canRedo: boolean;
-  readonly dispatch: Dispatch<DesignerAction>;
   readonly files: ReactNode;
   readonly onSeed: (code: string) => void;
 }): JSX.Element {
+  const { dispatch } = useDesigner();
   const [code, setCode] = useState("");
   return (
     <section className="panel tools" aria-label="Profile tools">

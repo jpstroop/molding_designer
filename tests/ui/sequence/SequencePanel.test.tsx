@@ -1,14 +1,16 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import type { ProfileElement } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { DragSource } from "../../../src/ui/drag/dragSource";
+import type { DragChannel } from "../../../src/ui/drag/dragChannel";
+import type { DesignerAction } from "../../../src/ui/state/designer";
+import { renderInDesigner } from "../../support/designer";
 import { SequencePanel } from "../../../src/ui/sequence/SequencePanel";
 import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
@@ -20,21 +22,17 @@ function setup(
   analysed: ReadonlyArray<ProfileElement> = left,
   right: RightSide = ONE_SIDED,
 ): {
-  dispatch: ReturnType<typeof vi.fn>;
-  drag: { current: DragSource | undefined };
+  dispatch: Mock<(action: DesignerAction) => void>;
+  drag: DragChannel;
   cards: () => ReadonlyArray<HTMLElement>;
 } {
-  const dispatch = vi.fn();
-  const drag: { current: DragSource | undefined } = { current: undefined };
-  render(
+  const { dispatch, drag } = renderInDesigner(
     <SequencePanel
       left={left}
       analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS)}
       right={right}
       rightAnalysis={analyze(right.elements, DEFAULT_NAMING_OPTIONS)}
       selected={START[1]?.id}
-      dispatch={dispatch}
-      drag={drag}
     />,
   );
   return { dispatch, drag, cards: () => screen.getAllByRole("article") };
@@ -100,21 +98,21 @@ describe("SequencePanel dragging", () => {
     fireEvent.dragStart(nth(screen.getAllByTitle("Drag to reorder"), 2), {
       dataTransfer: data,
     });
-    expect(drag.current).toEqual({ kind: "sequence", side: "left", index: 2 });
+    expect(drag.current()).toEqual({ kind: "sequence", side: "left", index: 2 });
     expect(cards()[2]?.className).toContain("dragging");
     fireEvent.dragOver(nth(cards(), 0));
     fireEvent.dragOver(nth(cards(), 0));
     expect(cards()[0]?.className).toContain("over");
     fireEvent.drop(nth(cards(), 0));
     expect(dispatch).toHaveBeenCalledWith({ type: "move", side: "left", from: 2, to: 0 });
-    expect(drag.current).toBeUndefined();
+    expect(drag.current()).toBeUndefined();
     expect(cards()[0]?.className).not.toContain("over");
   });
 
   it("inserts a palette element dropped on a card or the board edge", () => {
     const { dispatch, drag } = setup();
     const end = screen.getByText("Board edge · drop here to add at the edge");
-    drag.current = { kind: "palette", elementType: "bead" };
+    drag.begin({ kind: "palette", elementType: "bead" });
     fireEvent.dragOver(end);
     fireEvent.dragOver(end);
     expect(end.className).toBe("drop-end over");
@@ -131,7 +129,7 @@ describe("SequencePanel dragging", () => {
   it("drops a card on the Center card to make it the center element", () => {
     const { dispatch, drag, cards } = setup(START, START, { ...ONE_SIDED, mirror: true });
     const center = nth(cards(), 3);
-    drag.current = { kind: "sequence", side: "left", index: 0 };
+    drag.begin({ kind: "sequence", side: "left", index: 0 });
     fireEvent.drop(center);
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "center",
@@ -143,8 +141,8 @@ describe("SequencePanel dragging", () => {
     const { dispatch, drag, cards } = setup();
     fireEvent.drop(nth(cards(), 1));
     expect(dispatch).not.toHaveBeenCalled();
-    drag.current = { kind: "sequence", side: "left", index: 0 };
+    drag.begin({ kind: "sequence", side: "left", index: 0 });
     fireEvent.dragEnd(nth(cards(), 0));
-    expect(drag.current).toBeUndefined();
+    expect(drag.current()).toBeUndefined();
   });
 });

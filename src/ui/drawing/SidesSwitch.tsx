@@ -1,9 +1,8 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { RightSide } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
 import { sidesMode } from "../../core/sides";
-import type { DesignerAction } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
 import { classNames } from "../style/classNames";
 
 const MODES: ReadonlyArray<{
@@ -28,13 +27,8 @@ const MODES: ReadonlyArray<{
  * A switch, in the drawing's heading, between a one-sided profile, a mirrored one and one with a
  * right side of its own.
  */
-export function SidesSwitch({
-  right,
-  dispatch,
-}: {
-  right: RightSide;
-  dispatch: Dispatch<DesignerAction>;
-}): JSX.Element {
+export function SidesSwitch({ right }: { readonly right: RightSide }): JSX.Element {
+  const { dispatch } = useDesigner();
   const current = sidesMode(right);
   return (
     <div className="segmented" role="radiogroup" aria-label="Sides">

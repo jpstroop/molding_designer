@@ -1,4 +1,3 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
@@ -9,12 +8,13 @@ import { MODIFIER_INFO } from "../../core/modifier";
 import { shapeModifier } from "../../core/modifier";
 import type { NamingNote } from "../../core/naming/whelan";
 import { paramSpecs } from "../params/sliders";
-import type { DesignerAction } from "../state/designer";
+import { useDesigner } from "../state/designerContext";
+import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
 import { sliderText } from "../params/sliderValue";
 import { sliderValue } from "../params/sliderValue";
 import { storedValue } from "../params/sliderValue";
-import { leftElement } from "../drag/dragSource";
+import { leftTarget } from "../drag/leftTarget";
 import type { IconName } from "../icons/Icon";
 import { Icon } from "../icons/Icon";
 import { plural } from "../text/plural";
@@ -80,7 +80,6 @@ export function ElementCard({
   collapsed,
   onToggle,
   dragState,
-  dispatch,
   onDragStart,
   onDragOver,
   onDragLeave,
@@ -99,13 +98,14 @@ export function ElementCard({
   collapsed: boolean;
   onToggle: () => void;
   dragState: CardDragState;
-  dispatch: Dispatch<DesignerAction>;
   onDragStart: () => void;
   onDragOver: () => void;
   onDragLeave: () => void;
   onDrop: () => void;
   onDragEnd: () => void;
 }): JSX.Element {
+  const { dispatch } = useDesigner();
+  const select = useSelect(e.id);
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
@@ -129,18 +129,14 @@ export function ElementCard({
       )}
       aria-label={`${num} ${label} ${code}`}
       aria-current={selected ? "true" : undefined}
-      onClick={() => {
-        dispatch({ type: "select", id: e.id });
-      }}
-      onFocus={() => {
-        dispatch({ type: "select", id: e.id });
-      }}
+      onClick={select}
+      onFocus={select}
       onDragOver={(ev) => {
         ev.preventDefault();
         onDragOver();
       }}
       onDragLeave={(ev) => {
-        if (leftElement(ev)) onDragLeave();
+        if (leftTarget(ev)) onDragLeave();
       }}
       onDrop={(ev) => {
         ev.preventDefault();

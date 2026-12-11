@@ -1,9 +1,7 @@
 import type { JSX } from "react";
-import { useCallback } from "react";
 import { useEffect } from "react";
 import { useMemo } from "react";
 import { useReducer } from "react";
-import { useRef } from "react";
 import { useState } from "react";
 import { DesignStatus } from "dtaw-storage";
 import { Toolbar } from "dtaw-storage";
@@ -14,7 +12,7 @@ import { createElements } from "../core/element";
 import { CodeError } from "../core/naming/fromCode";
 import { profileFromCode } from "../core/naming/fromCode";
 import { ONE_SIDED } from "../core/sides";
-import type { DragSource } from "./drag/dragSource";
+import { dragChannel } from "./drag/dragChannel";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ProfileSummary } from "./summary/ProfileSummary";
 import { SidesSwitch } from "./drawing/SidesSwitch";
@@ -40,6 +38,8 @@ import { typingIn } from "./events/typingIn";
 import type { ProfileSides } from "./state/profileDescription";
 import { describeProfile } from "./state/profileDescription";
 import { keepsSelection } from "./events/keepsSelection";
+import type { DesignerControls } from "./state/designerContext";
+import { DesignerContext } from "./state/designerContext";
 
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are
@@ -49,10 +49,8 @@ import { keepsSelection } from "./events/keepsSelection";
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(() => loadTheme(localStorageArea));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
-  const dismissMessage = useCallback(() => {
-    dispatch({ type: "message", message: undefined });
-  }, []);
-  const drag = useRef<DragSource | undefined>(undefined);
+  const [drag] = useState(dragChannel);
+  const controls = useMemo<DesignerControls>(() => ({ dispatch, drag }), [drag]);
   const { left, right, selected, message } = state;
 
   const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
@@ -127,99 +125,95 @@ export function App(): JSX.Element {
       : { side: "left" as const, elements: left, index: left.findIndex((e) => e.id === selected) };
 
   return (
-    <div
-      className="molding-designer"
-      data-theme={theme}
-      onPointerDown={(ev) => {
-        if (ev.button === 0 && !keepsSelection(ev.target)) dispatch({ type: "deselect" });
-      }}
-    >
-      <header className="header">
-        <div className="header-title">
-          <h1>Molding Profile Designer</h1>
-          {storage.ready && (
-            <DesignStatus
-              storage={storage}
-              name={
-                <ProfileName
-                  key={storage.id}
-                  name={storage.name}
-                  onRename={(name) => {
-                    void storage.rename(name);
-                  }}
-                />
-              }
-            />
-          )}
-        </div>
-        <div className="header-actions">
-          <Help />
-          <ThemeToggle
-            theme={theme}
-            onChange={(next) => {
-              setTheme(next);
-              saveTheme(localStorageArea, next);
-            }}
-          />
-        </div>
-      </header>
-      {storage.ready && (
-        <>
-          <ProfileTools
-            canUndo={state.history.past.length > 0}
-            canRedo={state.history.future.length > 0}
-            dispatch={dispatch}
-            files={<Toolbar storage={storage} />}
-            onSeed={seed}
-          />
-          <Palette
-            drag={drag}
-            onAdd={(type) => {
-              dispatch({
-                type: "insert",
-                side: target.side,
-                elementType: type,
-                index: target.index < 0 ? target.elements.length : target.index + 1,
-              });
-            }}
-          />
-          <div className="row">
-            <main className="main">
-              <ProfileDrawing
-                profile={profile}
-                selected={selected}
-                ppi={state.ppi}
-                dispatch={dispatch}
-                drag={drag}
-                actions={<SidesSwitch right={right} dispatch={dispatch} />}
-                summary={<ProfileSummary title={title} measures={measures} />}
+    <DesignerContext value={controls}>
+      <div
+        className="molding-designer"
+        data-theme={theme}
+        onPointerDown={(ev) => {
+          if (ev.button === 0 && !keepsSelection(ev.target)) dispatch({ type: "deselect" });
+        }}
+      >
+        <header className="header">
+          <div className="header-title">
+            <h1>Molding Profile Designer</h1>
+            {storage.ready && (
+              <DesignStatus
+                storage={storage}
+                name={
+                  <ProfileName
+                    key={storage.id}
+                    name={storage.name}
+                    onRename={(name) => {
+                      void storage.rename(name);
+                    }}
+                  />
+                }
               />
-              <NamingFootnote />
-            </main>
-            <aside className="side">
-              <SequencePanel
-                left={left}
-                analysis={analysis}
-                right={right}
-                rightAnalysis={rightAnalysis}
-                selected={selected}
-                dispatch={dispatch}
-                drag={drag}
-              />
-            </aside>
+            )}
           </div>
-          <PrintTemplate
-            left={left}
-            analysis={analysis}
-            right={right}
-            rightAnalysis={rightAnalysis}
-            board={board}
-            title={title}
-            measures={measures}
-          />
-        </>
-      )}
-      <MessageBar message={message} onDismiss={dismissMessage} />
-    </div>
+          <div className="header-actions">
+            <Help />
+            <ThemeToggle
+              theme={theme}
+              onChange={(next) => {
+                setTheme(next);
+                saveTheme(localStorageArea, next);
+              }}
+            />
+          </div>
+        </header>
+        {storage.ready && (
+          <>
+            <ProfileTools
+              canUndo={state.history.past.length > 0}
+              canRedo={state.history.future.length > 0}
+              files={<Toolbar storage={storage} />}
+              onSeed={seed}
+            />
+            <Palette
+              onAdd={(type) => {
+                dispatch({
+                  type: "insert",
+                  side: target.side,
+                  elementType: type,
+                  index: target.index < 0 ? target.elements.length : target.index + 1,
+                });
+              }}
+            />
+            <div className="row">
+              <main className="main">
+                <ProfileDrawing
+                  profile={profile}
+                  selected={selected}
+                  ppi={state.ppi}
+                  actions={<SidesSwitch right={right} />}
+                  summary={<ProfileSummary title={title} measures={measures} />}
+                />
+                <NamingFootnote />
+              </main>
+              <aside className="side">
+                <SequencePanel
+                  left={left}
+                  analysis={analysis}
+                  right={right}
+                  rightAnalysis={rightAnalysis}
+                  selected={selected}
+                />
+              </aside>
+            </div>
+            <PrintTemplate
+              left={left}
+              analysis={analysis}
+              right={right}
+              rightAnalysis={rightAnalysis}
+              board={board}
+              title={title}
+              measures={measures}
+            />
+          </>
+        )}
+        <MessageBar message={message} />
+      </div>
+    </DesignerContext>
   );
 }

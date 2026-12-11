@@ -1,5 +1,4 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -8,19 +7,15 @@ import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { DragSource } from "../../../src/ui/drag/dragSource";
+import type { DesignerHarness } from "../../support/designer";
+import { renderInDesigner } from "../../support/designer";
 import { SideList } from "../../../src/ui/sequence/SideList";
 import { nth } from "../../support/queries";
 
 const ELS = createElements([{ type: "fillet" }, { type: "bead" }], 5);
 
-function setup(): {
-  dispatch: ReturnType<typeof vi.fn>;
-  drag: { current: DragSource | undefined };
-} {
-  const dispatch = vi.fn();
-  const drag: { current: DragSource | undefined } = { current: undefined };
-  render(
+function setup(): DesignerHarness {
+  return renderInDesigner(
     <SideList
       side="right"
       twoSided
@@ -29,11 +24,8 @@ function setup(): {
       selected={undefined}
       collapsed={new Set()}
       onToggle={vi.fn()}
-      dispatch={dispatch}
-      drag={drag}
     />,
   );
-  return { dispatch, drag };
 }
 
 describe("SideList", () => {
@@ -49,7 +41,7 @@ describe("SideList", () => {
   it("adds palette elements and moves its own cards on its own side", () => {
     const { dispatch, drag } = setup();
     const end = screen.getByText(/^Right board edge/);
-    drag.current = { kind: "palette", elementType: "cove" };
+    drag.begin({ kind: "palette", elementType: "cove" });
     fireEvent.drop(end);
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "insert",
@@ -57,17 +49,17 @@ describe("SideList", () => {
       elementType: "cove",
       index: 2,
     });
-    drag.current = { kind: "sequence", side: "right", index: 1 };
+    drag.begin({ kind: "sequence", side: "right", index: 1 });
     fireEvent.drop(nth(screen.getAllByRole("article"), 0));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "right", from: 1, to: 0 });
   });
 
   it("ignores a card dragged from the other side", () => {
     const { dispatch, drag } = setup();
-    drag.current = { kind: "sequence", side: "left", index: 0 };
+    drag.begin({ kind: "sequence", side: "left", index: 0 });
     fireEvent.drop(screen.getByText(/^Right board edge/));
     expect(dispatch).not.toHaveBeenCalled();
-    expect(drag.current).toBeUndefined();
+    expect(drag.current()).toBeUndefined();
   });
 
   it("clears a card's or the board edge's drop outline when the drag leaves it", () => {
@@ -91,6 +83,6 @@ describe("SideList", () => {
     fireEvent.dragStart(grip, {
       dataTransfer: { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" },
     });
-    expect(drag.current).toEqual({ kind: "sequence", side: "right", index: 0 });
+    expect(drag.current()).toEqual({ kind: "sequence", side: "right", index: 0 });
   });
 });

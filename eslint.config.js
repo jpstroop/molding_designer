@@ -136,15 +136,6 @@ export default defineConfig(
     },
   },
   {
-    name: "a drag ref passed as a prop and written, until it moves to a context",
-    files: [
-      "src/ui/drawing/ProfileDrawing.tsx",
-      "src/ui/sequence/CenterCard.tsx",
-      "src/ui/sequence/SideList.tsx",
-    ],
-    rules: { "react-hooks/immutability": "off" },
-  },
-  {
     name: "a ref read while rendering, until the pointer gesture moves to a reducer",
     files: ["src/ui/drawing/ProfileDrawing.tsx"],
     rules: { "react-hooks/refs": "off" },

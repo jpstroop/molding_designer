@@ -1,11 +1,7 @@
-import type { Dispatch } from "react";
 import type { JSX } from "react";
-import type { RefObject } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { RightSide } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
-import type { DragSource } from "../drag/dragSource";
-import type { DesignerAction } from "../state/designer";
 import { SideList } from "./SideList";
 
 /**
@@ -19,16 +15,12 @@ export function RightSidePanel({
   selected,
   collapsed,
   onToggle,
-  dispatch,
-  drag,
 }: {
   right: RightSide;
   analysis: Analysis;
   selected: number | undefined;
   collapsed: ReadonlySet<number>;
   onToggle: (id: number) => void;
-  dispatch: Dispatch<DesignerAction>;
-  drag: RefObject<DragSource | undefined>;
 }): JSX.Element | null {
   if (!isTwoSided(right)) return null;
   return (
@@ -48,8 +40,6 @@ export function RightSidePanel({
           selected={selected}
           collapsed={collapsed}
           onToggle={onToggle}
-          dispatch={dispatch}
-          drag={drag}
         />
       )}
     </section>
