@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { RefObject } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { RightSide } from "../../core/sides";
+import { isTwoSided } from "../../core/sides";
 import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
 import { SideList } from "./SideList";
@@ -29,7 +30,7 @@ export function RightSidePanel({
   dispatch: Dispatch<DesignerAction>;
   drag: RefObject<DragSource | undefined>;
 }): JSX.Element | null {
-  if (!right.mirror && right.elements.length === 0) return null;
+  if (!isTwoSided(right)) return null;
   return (
     <section className="right-side" aria-labelledby="right-side-heading">
       <h2 className="heading" id="right-side-heading">

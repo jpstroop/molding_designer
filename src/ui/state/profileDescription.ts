@@ -4,7 +4,6 @@ import type { ProfileElement } from "../../core/element";
 import { createElements } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
-import { codeVariants } from "../../core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
 import { NO_CODE } from "../../core/naming/whelan";
 import type { ProfileDocument } from "../../core/document/document";
@@ -14,6 +13,7 @@ import { parseDocument } from "../../core/document/document";
 import { serializeDocument } from "../../core/document/document";
 import type { RightSide } from "../../core/sides";
 import { builtRight } from "../../core/sides";
+import { isTwoSided } from "../../core/sides";
 import type { ProfileTitle } from "../summary/ProfileSummary";
 import { profileTitle } from "../summary/ProfileSummary";
 
@@ -55,12 +55,10 @@ export function describeProfile(profile: ProfileSides): ProfileDescription {
 }
 
 function describe({ left, right }: ProfileSides): ProfileDescription {
-  const twoSided = right.mirror || right.elements.length > 0;
-  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, { open: twoSided });
+  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, { open: isTwoSided(right) });
   const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, { open: true });
   const board = buildBoard(left, builtRight(left, right), right.center);
-  const codes = codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis);
-  const title = profileTitle(left, right, analysis, codes, board);
+  const title = profileTitle(left, right, analysis, board);
   const document = exportDocument(left, right, title.name, title.codes);
   const code = title.codes.withSteps;
   return {

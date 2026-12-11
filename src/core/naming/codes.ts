@@ -10,6 +10,21 @@ export interface CodeVariants {
 }
 
 /**
+ * Both codes of a profile from its `code` under `opts`, coding it again with `recode` under the
+ * other choice of naming steps as raised or dropped (Whelan p. 395).
+ */
+export function bothCodes(
+  code: string,
+  opts: NamingOptions,
+  recode: (other: NamingOptions) => string,
+): CodeVariants {
+  const other = recode({ ...opts, stepMods: !opts.stepMods });
+  return opts.stepMods
+    ? { withSteps: code, withoutSteps: other }
+    : { withSteps: other, withoutSteps: code };
+}
+
+/**
  * Both codes for a profile. Naming steps as raised or dropped (Whelan p. 395) is the only naming
  * option that changes the code, so these are all the codes a profile can have.
  */
@@ -18,8 +33,5 @@ export function codeVariants(
   opts: NamingOptions,
   a: Analysis,
 ): CodeVariants {
-  const other = nameProfile(elements, a.profile, { ...opts, stepMods: !opts.stepMods }).code;
-  return opts.stepMods
-    ? { withSteps: a.naming.code, withoutSteps: other }
-    : { withSteps: other, withoutSteps: a.naming.code };
+  return bothCodes(a.naming.code, opts, (o) => nameProfile(elements, a.profile, o).code);
 }

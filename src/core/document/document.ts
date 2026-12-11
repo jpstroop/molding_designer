@@ -14,6 +14,7 @@ import { isCenterType } from "../elementType";
 import { NO_CENTER } from "../sides";
 import { ONE_SIDED } from "../sides";
 import { patchCenter } from "../sides";
+import { isTwoSided } from "../sides";
 import type { ParamKey } from "../params";
 import type { ParamJsonKey } from "../params";
 import type { ParamSpec } from "../params";
@@ -116,7 +117,7 @@ export function exportDocument(
     whelan: { name, codes },
     elements: exportSide(left),
   };
-  if (!right.mirror && right.elements.length === 0) return doc;
+  if (!isTwoSided(right)) return doc;
   return {
     ...doc,
     right: {

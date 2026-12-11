@@ -3,15 +3,18 @@ import type { ProfileElement } from "../element";
 import type { ProfileElementInput } from "../element";
 import { createElements } from "../element";
 import { isLyingOgee } from "../element";
+import { sameShape } from "../element";
 import { TYPE_INFO } from "../elementType";
 import type { BoardLayout } from "../geometry/board";
 import { joints } from "./joints";
 import { buildProfile } from "../geometry/build";
 import { bounds } from "../geometry/primitives";
+import { pairUp } from "../pairs";
 import type { CenterElement } from "../sides";
 import type { RightSide } from "../sides";
 import { hasCenter } from "../sides";
 import type { CodeVariants } from "./codes";
+import { bothCodes } from "./codes";
 import type { NamingOptions } from "./whelan";
 import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
@@ -55,23 +58,7 @@ function named(elements: ReadonlyArray<ProfileElement>, opts: NamingOptions): Pa
 }
 
 function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<ProfileElement>): boolean {
-  return (
-    a.length === b.length &&
-    a.every((e, k) => {
-      const f = b[k];
-      return (
-        f !== undefined &&
-        e.type === f.type &&
-        e.mod === f.mod &&
-        e.step === f.step &&
-        e.cite === f.cite &&
-        e.w === f.w &&
-        e.h === f.h &&
-        e.r === f.r &&
-        e.innerFillet === f.innerFillet
-      );
-    })
-  );
+  return a.length === b.length && pairUp(a, b).every(([e, f]) => sameShape(e, f));
 }
 
 function boardTop(board: BoardLayout): number {
@@ -285,11 +272,5 @@ export function nameTwoSidedWithCodes(
   opts: NamingOptions,
 ): TwoSidedNaming {
   const n = nameTwoSided(left, right, board, opts);
-  const other = nameTwoSided(left, right, board, { ...opts, stepMods: !opts.stepMods }).code;
-  return {
-    ...n,
-    codes: opts.stepMods
-      ? { withSteps: n.code, withoutSteps: other }
-      : { withSteps: other, withoutSteps: n.code },
-  };
+  return { ...n, codes: bothCodes(n.code, opts, (o) => nameTwoSided(left, right, board, o).code) };
 }

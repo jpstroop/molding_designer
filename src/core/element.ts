@@ -71,6 +71,20 @@ export function createElements(
   return inputs.map((input, i) => createElement(input, firstId + i));
 }
 
+/** True when two elements have the same type, modifier, step, citation and sizes, whatever their ids. */
+export function sameShape(a: ProfileElement, b: ProfileElement): boolean {
+  return (
+    a.type === b.type &&
+    a.mod === b.mod &&
+    a.step === b.step &&
+    a.cite === b.cite &&
+    a.w === b.w &&
+    a.h === b.h &&
+    a.r === b.r &&
+    a.innerFillet === b.innerFillet
+  );
+}
+
 function allowed(type: ElementType, m: ShapeModifier): boolean {
   return TYPE_INFO[type].modifiers.includes(m);
 }

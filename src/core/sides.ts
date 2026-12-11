@@ -6,6 +6,7 @@ import type { ElementType } from "./elementType";
 import { isCenterType } from "./elementType";
 import { createElement } from "./element";
 import { patchElement } from "./element";
+import { sameShape } from "./element";
 
 /** Which side of the board an element is on: the left (the default) or the right. */
 export type Side = "left" | "right";
@@ -46,7 +47,7 @@ export function patchCenter(c: ProfileElement, patch: CenterPatch): ProfileEleme
   const type = patch.type ?? c.type;
   if (type !== c.type) return symmetric(createElement({ type }, CENTER_ID));
   const next = symmetric(patchElement(c, patch));
-  return next.w === c.w && next.h === c.h && next.mod === c.mod ? c : next;
+  return sameShape(next, c) ? c : next;
 }
 
 /** A center element of a type that can sit on the center line. */
@@ -58,6 +59,11 @@ export type CenterElement = ProfileElement & { readonly type: CenterType };
  */
 export function hasCenter(c: ProfileElement): c is CenterElement {
   return isCenterType(c.type) && (c.type !== "fillet" || c.w > 0);
+}
+
+/** True for a two-sided profile's right side: the left side's mirror image, or elements of its own. */
+export function isTwoSided(right: RightSide): boolean {
+  return right.mirror || right.elements.length > 0;
 }
 
 /** The right side's elements as built: the left side's when mirrored, undefined when one-sided. */

@@ -8,6 +8,7 @@ import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { builtRight } from "../../src/core/sides";
 import { hasCenter } from "../../src/core/sides";
+import { isTwoSided } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
 import { toCenter } from "../../src/core/sides";
 
@@ -47,6 +48,14 @@ describe("hasCenter", () => {
     expect(hasCenter(patchCenter(NO_CENTER, { w: 0.125 }))).toBe(true);
     expect(hasCenter(patchCenter(NO_CENTER, { type: "flute" }))).toBe(true);
     expect(hasCenter(createElement({ type: "ogee" }, CENTER_ID))).toBe(false);
+  });
+});
+
+describe("isTwoSided", () => {
+  it("is true for a mirrored right side or one with elements of its own", () => {
+    expect(isTwoSided(ONE_SIDED)).toBe(false);
+    expect(isTwoSided({ ...ONE_SIDED, mirror: true })).toBe(true);
+    expect(isTwoSided({ ...ONE_SIDED, elements: createElements([{ type: "cove" }]) })).toBe(true);
   });
 });
 
