@@ -42,6 +42,7 @@ describe("nameProfile", () => {
     const r = nameOf([]);
     expect(r.name).toBe("(empty profile)");
     expect(r.code).toBe("none");
+    expect(r.cited).toBe(false);
     expect(r.listing).toBe("");
   });
 
@@ -49,6 +50,8 @@ describe("nameProfile", () => {
     const r = nameOf([{ type: "fillet", cite: false }]);
     expect(r.name).toBe("(nothing cited)");
     expect(r.code).toBe("none");
+    expect(r.cited).toBe(false);
+    expect(nameOf([{ type: "fillet" }]).cited).toBe(true);
     expect(r.notes[0]).toEqual([]);
   });
 

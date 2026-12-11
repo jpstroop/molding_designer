@@ -1,5 +1,5 @@
 {
-  "description": "Regression cases for the Whelan naming engine. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward.",
+  "description": "Regression cases for the Whelan naming engine. Dimensions are invented test inputs, not reconstructions of the planes Whelan lists. Elements are innermost first; units are inches; omitted parameters take the type defaults; step is raised (+) or dropped (-) relative to the next element inward. Two-sided cases give the left side, the center element, and the right side's own elements or a mirror of the left; each side's innermost element is next to the center.",
   "options": {
     "connectives": "last",
     "grecian": true,
@@ -254,6 +254,35 @@
           "w": 0.375,
           "h": 0.375,
           "step": 0.125
+        }
+      ]
+    }
+  ],
+  "twoSidedCases": [
+    {
+      "expectedCode": "BJC+",
+      "expectedName": "BEAD JOINING COVE FACING nothing",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 277",
+      "left": [
+        {
+          "type": "fillet",
+          "w": 0.25,
+          "step": 0.375,
+          "cite": false
+        }
+      ],
+      "center": {
+        "type": "bead",
+        "w": 0.5,
+        "h": 0.25
+      },
+      "mirror": false,
+      "right": [
+        {
+          "type": "cove",
+          "mod": "back",
+          "w": 0.5,
+          "h": 0.5
         }
       ]
     }

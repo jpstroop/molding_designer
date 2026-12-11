@@ -14,6 +14,8 @@ import type { CodeVariants } from "./codes";
 import type { NamingOptions } from "./whelan";
 import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
+import { NO_CODE } from "./whelan";
+import { NOTHING_CITED } from "./whelan";
 import { nameProfile } from "./whelan";
 
 /**
@@ -38,14 +40,17 @@ export interface TwoSidedNaming extends TwoSidedName {
 interface Part {
   readonly name: string;
   readonly code: string;
+  readonly count: number;
 }
 
-const NOTHING: Part = { name: "nothing", code: "" };
+// Whelan p. 277: a side with nothing on it is "nothing", with a bare + in the code.
+const NOTHING: Part = { name: "nothing", code: "", count: 0 };
 
+/** Elements named as one molding, or nothing when none of them is cited. */
 function named(els: ReadonlyArray<Element>, opts: NamingOptions): Part {
   if (els.length === 0) return NOTHING;
   const r = nameProfile(els, buildProfile(els), opts);
-  return { name: r.name, code: r.code };
+  return r.cited ? { name: r.name, code: r.code, count: els.length } : NOTHING;
 }
 
 function sameElements(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boolean {
@@ -145,9 +150,11 @@ function pluralLast(name: string): string {
  * stand higher, it is cut down from the center as by a facing plane: the center element, JOINING
  * (J) and a side from its edge inward, its last element plural when the sides match, otherwise
  * FACING (+) and the other side from its edge inward, each side named as a molding whose edge is
- * the center line. With no center element the sides meet back to back, which is a strip. An empty
- * side is "nothing", and a smooth join across the center line is hyphenated, in the name and the code. The more complex side
- * has more elements, or the longer name, or else is the left.
+ * the center line. With no center element the sides meet back to back, which is a strip. A side
+ * that is empty, or has nothing cited, is "nothing"; with no center element and nothing on either
+ * side, nothing is cited. A smooth join across the center line is hyphenated, in the name and the
+ * code. The more complex side has more elements, or the longer name, or else is the left; a side
+ * with nothing on it has none.
  */
 export function nameTwoSided(
   left: ReadonlyArray<Element>,
@@ -164,10 +171,13 @@ export function nameTwoSided(
   const sideB = named(strip ? other : fromCenter(other), opts);
   const rightFirst =
     !symmetrical &&
-    (other.length > left.length ||
-      (other.length === left.length && sideB.name.length > sideA.name.length));
+    (sideB.count > sideA.count ||
+      (sideB.count === sideA.count && sideB.name.length > sideA.name.length));
   const [a, b] = rightFirst ? [other, left] : [left, other];
   const [first, second] = rightFirst ? [sideB, sideA] : [sideA, sideB];
+  if (!centered && first === NOTHING) {
+    return { form: symmetrical ? "symmetrical" : "opposite", name: NOTHING_CITED, code: NO_CODE };
+  }
   if (strip && symmetrical) {
     const half = named([...createElements(centered ? halfCenter(c) : []), ...a], opts);
     return { form: "symmetrical", name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
@@ -187,7 +197,7 @@ export function nameTwoSided(
   if (symmetrical) {
     return {
       form: "joining",
-      name: `${joining} ${pluralLast(first.name)}`,
+      name: `${joining} ${first === NOTHING ? first.name : pluralLast(first.name)}`,
       code: `${center.code}${join}J${first.code}`,
     };
   }

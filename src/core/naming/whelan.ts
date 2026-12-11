@@ -34,6 +34,12 @@ export const DEFAULT_NAMING_OPTIONS: NamingOptions = {
   stepMods: true,
 };
 
+/** The code of a profile with nothing in its name: empty, or with nothing cited. */
+export const NO_CODE = "none";
+
+/** The name of a profile whose elements are all left out of the name. */
+export const NOTHING_CITED = "(nothing cited)";
+
 /** A one-click fix offered with a note. */
 export interface Fix {
   readonly label: string;
@@ -51,6 +57,8 @@ export interface NamingNote {
 export interface NamingResult {
   readonly name: string;
   readonly code: string;
+  /** Whether anything is named: false for an empty profile or one with nothing cited. */
+  readonly cited: boolean;
   /** Where the profile falls in Whelan's chapter 11 list. */
   readonly listing: string;
   readonly notes: ReadonlyArray<ReadonlyArray<NamingNote>>;
@@ -207,7 +215,8 @@ export function nameProfile(
   if (n === 0) {
     return {
       name: "(empty profile)",
-      code: "none",
+      code: NO_CODE,
+      cited: false,
       listing: "",
       notes: [],
       labels: [],
@@ -371,12 +380,13 @@ export function nameProfile(
     code += it.code;
   });
   if (items.length === 0) {
-    name = "(nothing cited)";
-    code = "none";
+    name = NOTHING_CITED;
+    code = NO_CODE;
   }
   return {
     name,
     code,
+    cited: items.length > 0,
     listing: items.map((it) => it.keys.join(" › ")).join(" › "),
     notes,
     labels: els.map((_, k) => words(mods(k)) + quirkWord(quirked[k]) + TYPE_INFO[typeOf(k)].name),
