@@ -264,4 +264,12 @@ describe("undo and redo", () => {
     expect(run({ type: "zoom", ppi: 64 }).history.past).toHaveLength(0);
     expect(run({ type: "move", side: "left", from: 9, to: 0 }).history.past).toHaveLength(0);
   });
+
+  it("doesn't record an element dropped in its own place", () => {
+    const moved = run({ type: "move", side: "left", from: 1, to: 2 });
+    expect(moved.history.past).toHaveLength(0);
+    const placed = run({ type: "place", side: "left", from: 1, slot: 1 });
+    expect(placed.history.past).toHaveLength(0);
+    expect(placed.els).toBe(S0.els);
+  });
 });

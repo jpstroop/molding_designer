@@ -36,7 +36,8 @@ export function insertElement(
 
 /**
  * Moves the element at `from` to the slot before the element now at `to` (`to` = length puts it
- * at the board edge). Out-of-range `from` leaves the sequence unchanged.
+ * at the board edge). Out-of-range `from`, or a slot on either side of the element itself, leaves
+ * the sequence unchanged and returns it as given.
  */
 export function moveElement(
   els: ReadonlyArray<Element>,
@@ -46,6 +47,7 @@ export function moveElement(
   const e = els[from];
   if (e === undefined) return els;
   const slot = clamp(to, els.length);
+  if (slot === from || slot === from + 1) return els;
   const out = els.slice();
   out.splice(from, 1);
   out.splice(slot > from ? slot - 1 : slot, 0, e);
@@ -54,7 +56,8 @@ export function moveElement(
 
 /**
  * Removes the element at `from` and puts it at `slot`, counted among the remaining elements:
- * the placement used when dragging along the profile.
+ * the placement used when dragging along the profile. Put back in its own place, the sequence is
+ * returned as given.
  */
 export function placeElement(
   els: ReadonlyArray<Element>,
@@ -63,9 +66,11 @@ export function placeElement(
 ): SequenceEdit {
   const e = els[from];
   if (e === undefined) return { els, selected: undefined };
+  const at = clamp(slot, els.length - 1);
+  if (at === from) return { els, selected: e.id };
   const out = els.slice();
   out.splice(from, 1);
-  out.splice(clamp(slot, out.length), 0, e);
+  out.splice(at, 0, e);
   return { els: out, selected: e.id };
 }
 

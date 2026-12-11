@@ -61,6 +61,12 @@ describe("moveElement", () => {
   it("ignores an out-of-range source", () => {
     expect(moveElement(ABC, 5, 0)).toBe(ABC);
   });
+
+  it("returns the same sequence when the element is dropped in its own place", () => {
+    expect(moveElement(ABC, 1, 1)).toBe(ABC);
+    expect(moveElement(ABC, 1, 2)).toBe(ABC);
+    expect(moveElement(ABC, 2, 9)).toBe(ABC);
+  });
 });
 
 describe("placeElement", () => {
@@ -74,6 +80,12 @@ describe("placeElement", () => {
 
   it("ignores an out-of-range source", () => {
     expect(placeElement(ABC, -1, 0)).toEqual({ els: ABC, selected: undefined });
+  });
+
+  it("returns the same sequence when the element is put back in its own place", () => {
+    expect(placeElement(ABC, 1, 1).els).toBe(ABC);
+    expect(placeElement(ABC, 2, 9)).toEqual({ els: ABC, selected: 3 });
+    expect(placeElement(ABC, 2, 9).els).toBe(ABC);
   });
 });
 
