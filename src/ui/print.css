@@ -1,0 +1,149 @@
+@page {
+  size: letter;
+  margin: 0.5in;
+}
+
+.molding-designer {
+  /* Printable template: hidden on screen, the only thing printed */
+
+  .print-template {
+    display: none;
+  }
+
+  @media print {
+    & {
+      background: var(--print-paper);
+      padding: 0;
+      min-height: 0;
+    }
+    & > :not(.print-template) {
+      display: none !important;
+    }
+    .print-template {
+      display: block;
+      color: var(--print-ink);
+      font-family: var(--sans);
+    }
+    .print-template h1 {
+      margin: 0 0 4pt;
+      font-size: 16pt;
+    }
+    .print-template p {
+      margin: 0 0 6pt;
+      font-size: 10pt;
+    }
+    .print-template .codes {
+      font-family: var(--mono);
+    }
+    .calibration-row {
+      display: flex;
+      align-items: center;
+      gap: 12pt;
+      margin: 8pt 0;
+    }
+    .calibration-row p {
+      max-width: 3.5in;
+    }
+    .cal-bar {
+      fill: var(--print-ink);
+    }
+    .cal-tick {
+      stroke: var(--print-ink);
+      stroke-width: 0.01;
+    }
+    .cal-label,
+    .t-glab {
+      font-family: var(--sans);
+      fill: var(--print-soft);
+    }
+    .t-label,
+    .t-origin-label {
+      font-size: 0.11px;
+      font-family: var(--sans);
+      fill: var(--print-ink);
+    }
+    .figures {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 24pt;
+    }
+    .figures figure {
+      margin: 6pt 0 10pt;
+      break-inside: avoid;
+    }
+    .figures figcaption {
+      font-size: 8pt;
+      color: var(--print-caption);
+    }
+    .template-profile {
+      display: block;
+    }
+    .t-wood {
+      fill: var(--print-wood);
+      stroke: none;
+    }
+    .t-grid path {
+      fill: none;
+    }
+    .t-g16 {
+      stroke: var(--print-grid16);
+      stroke-width: 0.003;
+    }
+    .t-g4 {
+      stroke: var(--print-grid4);
+      stroke-width: 0.004;
+    }
+    .t-gin {
+      stroke: var(--print-grid-in);
+      stroke-width: 0.006;
+    }
+    .t-profile {
+      fill: none;
+      stroke: var(--print-ink);
+      stroke-width: 0.015;
+      stroke-linejoin: round;
+    }
+    .t-edge {
+      fill: none;
+      stroke: var(--print-ink);
+      stroke-width: 0.01;
+    }
+    .t-uncut {
+      fill: none;
+      stroke: var(--print-uncut);
+      stroke-width: 0.008;
+      stroke-dasharray: 0.04 0.03;
+    }
+    .t-origin {
+      fill: var(--print-ink);
+    }
+    .t-face {
+      fill: none;
+      stroke: var(--print-ink);
+      stroke-width: 0.01;
+      stroke-dasharray: 0.05 0.04;
+    }
+    .t-dim {
+      stroke: var(--print-soft);
+      stroke-width: 0.008;
+    }
+    .template-elements {
+      border-collapse: collapse;
+      font-size: 9pt;
+    }
+    .template-elements .side-heading th {
+      padding-top: 6pt;
+    }
+    .template-elements th,
+    .template-elements td {
+      text-align: left;
+      padding: 2pt 10pt 2pt 0;
+      border-bottom: 0.5pt solid var(--print-rule);
+    }
+    .print-template .foot {
+      margin-top: 10pt;
+      font-size: 8pt;
+      color: var(--print-caption);
+    }
+  }
+}

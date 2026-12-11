@@ -35,7 +35,7 @@ import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
 import { historyKey } from "./state/historyKeys";
-import { typingIn } from "./state/historyKeys";
+import { typingIn } from "./state/typingIn";
 import type { ProfileSides } from "./state/profileDocument";
 import { describeProfile } from "./state/profileDocument";
 import { keepsSelection } from "./state/keepsSelection";

@@ -11,8 +11,8 @@ import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import { NAMING_CASES } from "../fixtures";
-import { ROUND_TRIP_EXCEPTIONS } from "../fixtures";
+import { NAMING_CASES } from "../../support/namingFixtures";
+import { ROUND_TRIP_EXCEPTIONS } from "../../support/namingFixtures";
 
 function codeOf(code: string): string {
   return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS).naming.code;

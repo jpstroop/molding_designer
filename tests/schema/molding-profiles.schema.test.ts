@@ -16,10 +16,10 @@ import { ONE_SIDED } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
 import { SAMPLE } from "../../src/ui/state/designer";
 import { describeProfile } from "../../src/ui/state/profileDocument";
-import { NAMING_CASES } from "../core/fixtures";
-import { SCHEMAS } from "./validate";
-import { objectAt } from "./validate";
-import { profilesErrors } from "./validate";
+import { NAMING_CASES } from "../support/namingFixtures";
+import { SCHEMAS } from "../support/schemas";
+import { objectAt } from "../support/schemas";
+import { profilesErrors } from "../support/schemas";
 
 const UPDATED = "2026-12-01T10:00:00.000Z";
 
@@ -35,7 +35,7 @@ function entry(fields: JSONObject): JSONObject {
   return { name: "Cove", updated: UPDATED, document: cove, ...fields };
 }
 
-describe("the backup schema", () => {
+describe("schema/molding-profiles.schema.json, the backup schema", () => {
   it("has the $id the app writes", () => {
     expect(SCHEMAS.profiles.$id).toBe(COLLECTION_SCHEMA_ID);
   });

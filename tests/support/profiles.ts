@@ -1,6 +1,6 @@
-import { createElements } from "../../../src/core/element";
-import { ONE_SIDED } from "../../../src/core/sides";
-import type { ProfileSides } from "../../../src/ui/state/profileDocument";
+import { createElements } from "../../src/core/element";
+import { ONE_SIDED } from "../../src/core/sides";
+import type { ProfileSides } from "../../src/ui/state/profileDocument";
 
 /** A one-sided profile of a single cove, coded C. */
 export const COVE: ProfileSides = { els: createElements([{ type: "cove" }]), right: ONE_SIDED };

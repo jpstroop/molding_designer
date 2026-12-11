@@ -186,8 +186,9 @@ export function gothicMinHeight(w: number): number {
 }
 
 function limitedHeight(type: ElementType, w: number, h: number): number {
-  // Whelan p. 403: a bead taller than a half circle isn't a bead. A flute is the same arc
-  // mirrored, and past a half circle either one curls back under itself, which no plane can cut.
+  // Whelan p. 403: a bead taller than a half circle isn't a bead.
+  // INTERPRETATION: a flute is the same arc mirrored, and past a half circle either one curls back
+  // under itself, which no plane can cut, so both stop there.
   if ((type === "bead" || type === "flute") && h > w / 2) return w / 2;
   if (type === "gothicBead") return Math.max(h, gothicMinHeight(w));
   return h;

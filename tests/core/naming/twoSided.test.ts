@@ -16,8 +16,8 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { NAMING_OPTIONS } from "../fixtures";
-import { TWO_SIDED_NAMING_CASES } from "../fixtures";
+import { NAMING_OPTIONS } from "../../support/namingFixtures";
+import { TWO_SIDED_NAMING_CASES } from "../../support/namingFixtures";
 
 const FRF: ReadonlyArray<ElementInput> = [
   { type: "fillet", w: 0.1875, step: -0.0625 },

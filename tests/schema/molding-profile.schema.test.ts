@@ -24,11 +24,11 @@ import { patchCenter } from "../../src/core/sides";
 import { SAMPLE } from "../../src/ui/state/designer";
 import type { ProfileSides } from "../../src/ui/state/profileDocument";
 import { describeProfile } from "../../src/ui/state/profileDocument";
-import { NAMING_CASES } from "../core/fixtures";
-import { SCHEMAS } from "./validate";
-import { objectAt } from "./validate";
-import { profileErrors } from "./validate";
-import { withDefaults } from "./validate";
+import { NAMING_CASES } from "../support/namingFixtures";
+import { SCHEMAS } from "../support/schemas";
+import { objectAt } from "../support/schemas";
+import { profileErrors } from "../support/schemas";
+import { withDefaults } from "../support/schemas";
 
 function written(profile: ProfileSides): JSONValue {
   return parseJSON(describeProfile(profile).json);
@@ -60,7 +60,7 @@ const center = (type: ElementType, mod: ShapeModifier = ""): RightSide => ({
   center: patchCenter(patchCenter(NO_CENTER, { type }), { mod }),
 });
 
-describe("the profile schema", () => {
+describe("schema/molding-profile.schema.json, the profile schema", () => {
   it("has the $id the app writes", () => {
     expect(SCHEMAS.profile.$id).toBe(PROFILE_SCHEMA_ID);
   });

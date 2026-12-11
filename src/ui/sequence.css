@@ -1,0 +1,225 @@
+.molding-designer {
+  .side {
+    flex: 1 1 360px;
+    max-width: 440px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .sequence {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+  .empty {
+    margin: 0;
+    padding: 16px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card.selected {
+    border: 2px solid var(--blue);
+    background: var(--blue-tint);
+  }
+  .card.over {
+    border-top: 4px solid var(--blue);
+  }
+  .card.center.over {
+    border: 2px dashed var(--blue);
+  }
+  .card.dragging {
+    opacity: 0.45;
+  }
+  .card .head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card .grip {
+    cursor: grab;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 32px;
+    margin-left: -6px;
+  }
+  .card .toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+  }
+  .card .toggle svg {
+    flex: none;
+  }
+  .card .body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card .brief {
+    margin: 0;
+    padding-left: 50px;
+    font: 500 12px var(--mono);
+    color: var(--muted);
+  }
+  .sequence-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card .num {
+    font: 600 11px var(--mono);
+    color: var(--faint);
+    flex: none;
+  }
+  .card .title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .card select {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 6px;
+    min-height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .note-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--panel);
+    color: var(--info);
+    font:
+      italic 700 11px/1 Georgia,
+      serif;
+    cursor: help;
+  }
+  .note-icon.on {
+    background: var(--blue-tint);
+    color: var(--blue-dark);
+  }
+  .notes {
+    list-style: none;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--note-bg);
+    border-radius: 6px;
+  }
+  .note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .note .mark {
+    font-weight: 700;
+    width: 12px;
+    flex: none;
+    text-align: center;
+  }
+  .note .text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .note .button {
+    flex: none;
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .param {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) 72px;
+    align-items: center;
+    gap: 8px;
+  }
+  .param label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .param input {
+    width: 100%;
+    min-height: 28px;
+  }
+  .param output {
+    font: 500 12px var(--mono);
+    text-align: right;
+  }
+  .card .extras {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .card .extras label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .drop-end {
+    padding: 10px;
+    border: 2px dashed var(--line-strong);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .drop-end.over {
+    border-color: var(--blue);
+  }
+
+  .right-side,
+  .center-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 600px) {
+    .param {
+      grid-template-columns: 88px minmax(0, 1fr) 64px;
+    }
+  }
+}

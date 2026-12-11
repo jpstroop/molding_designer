@@ -10,7 +10,7 @@ import { UNCODED_NAME } from "../../../src/ui/state/profileDocument";
 import { describeProfile } from "../../../src/ui/state/profileDocument";
 import { profileSides } from "../../../src/ui/state/profileDocument";
 import { readProfile } from "../../../src/ui/state/profileDocument";
-import { COVE } from "./profiles";
+import { COVE } from "../../support/profiles";
 
 describe("describeProfile", () => {
   it("names, codes and writes a profile, defaulting its name to its code", () => {

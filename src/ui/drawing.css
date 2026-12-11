@@ -1,0 +1,212 @@
+.molding-designer {
+  .main {
+    flex: 999 1 520px;
+    min-width: 0;
+  }
+  .drawing {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+  .drawing .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .drawing .marks,
+  .drawing .zoom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .drawing .zoom input {
+    width: 160px;
+  }
+  .drawing .zoom .mono {
+    color: var(--ink);
+  }
+  .canvas {
+    overflow: auto;
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    background: var(--panel);
+    max-height: 720px;
+  }
+  .canvas svg {
+    display: block;
+    user-select: none;
+  }
+  .drawing .legend {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .g16 {
+    stroke: var(--grid16);
+    stroke-width: 1;
+  }
+  .g8 {
+    stroke: var(--grid8);
+    stroke-width: 1;
+  }
+  .g4 {
+    stroke: var(--grid4);
+    stroke-width: 1;
+  }
+  .g2 {
+    stroke: var(--grid2);
+    stroke-width: 1.25;
+  }
+  .gIn {
+    stroke: var(--grid-in);
+    stroke-width: 1.5;
+  }
+  .glab {
+    font: 500 11px var(--sans);
+    fill: var(--info);
+  }
+  .wood {
+    fill: var(--wood);
+    stroke: none;
+  }
+  .face {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .wall {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .chord {
+    stroke: var(--chord);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 4;
+  }
+  .chord-label {
+    font: 600 11px var(--sans);
+    fill: var(--chord-text);
+    pointer-events: none;
+  }
+  .seg {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .seg.selected {
+    stroke: var(--blue);
+    stroke-width: 4;
+  }
+  .element-end {
+    fill: var(--panel);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+  .seg.mirror {
+    stroke: var(--faint);
+    stroke-dasharray: 6 4;
+  }
+  .elabel.mirror {
+    fill: var(--faint);
+  }
+  .hit-box {
+    fill: transparent;
+    stroke: none;
+    cursor: move;
+    pointer-events: all;
+    touch-action: none;
+  }
+  .hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 18;
+    cursor: move;
+    pointer-events: stroke;
+    touch-action: none;
+  }
+  .select-box {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+    pointer-events: none;
+  }
+  .uncut {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    opacity: 0.5;
+  }
+  .origin {
+    fill: var(--ink);
+  }
+  .origin-label {
+    font: 600 11px var(--sans);
+    fill: var(--ink);
+  }
+  .center-line {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .center-target {
+    fill: var(--blue);
+    fill-opacity: 0.12;
+    stroke: var(--blue);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    pointer-events: none;
+  }
+  .handle {
+    fill: var(--panel);
+    stroke: var(--blue);
+    stroke-width: 2;
+  }
+  .handle-left,
+  .handle-right {
+    cursor: ew-resize;
+  }
+  .handle-top,
+  .handle-bottom {
+    cursor: ns-resize;
+  }
+  .handle-top-left,
+  .handle-bottom-right {
+    cursor: nwse-resize;
+  }
+  .handle-top-right,
+  .handle-bottom-left {
+    cursor: nesw-resize;
+  }
+  .elabel {
+    font: 600 12px var(--sans);
+    fill: var(--ink);
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .elabel.selected {
+    font: 700 13px var(--sans);
+    fill: var(--blue);
+  }
+}

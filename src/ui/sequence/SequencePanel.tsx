@@ -43,8 +43,8 @@ function CenterSection({
 }
 
 /**
- * One card per element, innermost first: the left side, then for a two-sided
- * profile the center element and the right side. `rightAnalysis` is of the right side's own elements.
+ * One card per element, innermost first: the left side, then for a two-sided profile the center
+ * element and the right side. `rightAnalysis` is of the right side's own elements.
  */
 export function SequencePanel({
   els,

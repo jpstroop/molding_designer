@@ -7,8 +7,24 @@ function name(page: Page): Locator {
   return page.locator(".profile-summary .title-text");
 }
 
+function cards(page: Page): Locator {
+  return page.getByRole("article");
+}
+
 function cardTitles(page: Page): Locator {
-  return page.locator(".card .title");
+  return cards(page).getByRole("heading", { level: 3 });
+}
+
+function selectedCard(page: Page): Locator {
+  return page.locator('article[aria-current="true"]');
+}
+
+function panel(page: Page): Locator {
+  return page.getByRole("region", { name: "Profile", exact: true });
+}
+
+function drawing(page: Page): Locator {
+  return page.getByRole("img", { name: /^Molding profile: / });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -24,27 +40,23 @@ test.beforeEach(async ({ page }) => {
 
 test("shows the starting profile with its cards and drawing", async ({ page }) => {
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
-  await expect(page.locator(".card.selected .title")).toHaveText("REVERSE OGEE R");
-  await expect(page.locator("svg[role=img] path.seg")).toHaveCount(3);
+  await expect(selectedCard(page).getByRole("heading", { level: 3 })).toHaveText("REVERSE OGEE R");
+  await expect(drawing(page).locator("path.seg")).toHaveCount(3);
 });
 
 test("adds a palette element after the selection", async ({ page }) => {
   await page.getByRole("button", { name: "Bead B" }).click();
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "BEAD B", "FILLET F"]);
-  await expect(page.locator(".card.selected .title")).toHaveText("BEAD B");
+  await expect(selectedCard(page).getByRole("heading", { level: 3 })).toHaveText("BEAD B");
 });
 
 test("edits the sequence from the cards", async ({ page }) => {
-  const ogee = page.locator(".card").nth(1);
+  const ogee = cards(page).nth(1);
   await ogee.getByRole("button", { name: "Duplicate" }).click();
   await expect(cardTitles(page)).toHaveCount(4);
-  await page.locator(".card").nth(2).getByRole("button", { name: "Remove" }).click();
+  await cards(page).nth(2).getByRole("button", { name: "Remove" }).click();
   await expect(cardTitles(page)).toHaveCount(3);
-  await page
-    .locator(".card")
-    .nth(1)
-    .getByRole("button", { name: "Move toward the inner side" })
-    .click();
+  await cards(page).nth(1).getByRole("button", { name: "Move toward the inner side" }).click();
   await expect(cardTitles(page).first()).toHaveText("REVERSE OGEE R");
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page
@@ -59,18 +71,18 @@ test("edits the sequence from the cards", async ({ page }) => {
 });
 
 test("changes a parameter with its slider and applies a modifier", async ({ page }) => {
-  const ogee = page.locator(".card").nth(1);
+  const ogee = cards(page).nth(1);
   await ogee.getByLabel("Width").fill("1");
   await expect(ogee.locator("output").first()).toHaveText("1″");
   await ogee.getByLabel("Modifier").selectOption("back");
-  await expect(ogee.locator(".title")).toHaveText(/back REVERSE OGEE/);
+  await expect(ogee.getByRole("heading", { level: 3 })).toHaveText(/back REVERSE OGEE/);
 });
 
 test("moves an element by dragging it along the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
-  await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
+  await drawing(page).scrollIntoViewIfNeeded();
   const box = await hit.boundingBox();
-  const svg = await page.locator(".drawing svg[role=img]").boundingBox();
+  const svg = await drawing(page).boundingBox();
   if (box === null || svg === null) throw new Error("The drawing isn't laid out.");
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + box.width / 2, y);
@@ -81,7 +93,7 @@ test("moves an element by dragging it along the profile", async ({ page }) => {
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
   await page.mouse.up();
   await expect(cardTitles(page).first()).toHaveText(/FILLET/);
-  await expect(page.locator(".card.selected .num")).toHaveText("01");
+  await expect(selectedCard(page).locator(".num")).toHaveText("01");
   await expect(cardTitles(page).nth(2)).toHaveText("REVERSE OGEE R");
 });
 
@@ -116,18 +128,18 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
   const sides = page.getByRole("radiogroup", { name: "Sides" });
   const right = page.getByRole("region", { name: /Right side/ });
   await sides.getByRole("radio", { name: "Mirrored" }).click();
-  await expect(page.locator(".drawing path.seg.mirror")).toHaveCount(3);
+  await expect(drawing(page).locator("path.seg.mirror")).toHaveCount(3);
   const center = page.getByRole("region", { name: /^Center/ });
   await center.getByLabel("Width").fill("0.5");
   await expect(center.locator("output")).toHaveText("1⁄2″");
   await center.getByRole("combobox", { name: "Element" }).selectOption("bead");
-  await expect(page.locator(".drawing text.elabel").last()).toHaveText("℄ B");
+  await expect(drawing(page).locator("text.elabel").last()).toHaveText("℄ B");
   await expect(page.locator(".profile-summary .title-text")).toHaveText(
     "SYMMETRICAL OVOLO and FILLET and REVERSE OGEE with FILLET (DVFRF)",
   );
   await sides.getByRole("radio", { name: "Two-sided" }).click();
   await expect(right.getByRole("article")).toHaveCount(3);
-  await expect(page.locator(".drawing path.hit")).toHaveCount(7);
+  await expect(drawing(page).locator("path.hit")).toHaveCount(7);
   await page
     .getByRole("region", { name: "Profile tools" })
     .getByRole("button", { name: "Save", exact: true })
@@ -149,11 +161,15 @@ test("drops a card on the Center card to make it the center element", async ({ p
     .click();
   const right = page.getByRole("region", { name: /Right side/ });
   const center = page.getByRole("region", { name: /^Center/ });
-  await right.locator(".card").first().locator(".grip").dragTo(center.getByRole("article"));
+  await right
+    .getByRole("article")
+    .first()
+    .getByTitle("Drag to reorder")
+    .dragTo(center.getByRole("article"));
   await expect(right.getByRole("article")).toHaveCount(2);
   await expect(center.getByRole("combobox", { name: "Element" })).toHaveValue("fillet");
   await expect(center.locator("output")).toHaveText("3⁄16″");
-  await expect(page.locator(".drawing text.elabel").last()).toHaveText("℄ F");
+  await expect(drawing(page).locator("text.elabel").last()).toHaveText("℄ F");
 });
 
 test("keeps the profile in this browser", async ({ page }) => {
@@ -166,7 +182,7 @@ test("keeps the profile in this browser", async ({ page }) => {
 
 test("drops a palette element onto the profile", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1400 });
-  const svg = page.locator(".drawing svg[role=img]");
+  const svg = drawing(page);
   const box = await svg.boundingBox();
   if (box === null) throw new Error("The drawing isn't laid out.");
   await page
@@ -176,7 +192,7 @@ test("drops a palette element onto the profile", async ({ page }) => {
 });
 
 test("drags a card's slider with the mouse without moving the card", async ({ page }) => {
-  const card = page.locator(".card").first();
+  const card = cards(page).first();
   const slider = card.getByLabel("Width");
   await slider.scrollIntoViewIfNeeded();
   const box = await slider.boundingBox();
@@ -192,12 +208,12 @@ test("drags a card's slider with the mouse without moving the card", async ({ pa
 
 test("reorders cards by dragging the grip", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 2000 });
-  await page.locator(".card").nth(1).locator(".grip").dragTo(page.locator(".card").first());
+  await cards(page).nth(1).getByTitle("Drag to reorder").dragTo(cards(page).first());
   await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", /FILLET/, /FILLET/]);
 });
 
 test("collapses and expands cards", async ({ page }) => {
-  const first = page.locator(".card").first();
+  const first = cards(page).first();
   const toggle = first.getByRole("button", { name: /FILLET F/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await toggle.click();
@@ -205,14 +221,14 @@ test("collapses and expands cards", async ({ page }) => {
   await expect(first.getByLabel("Width")).toHaveCount(0);
   await expect(first.locator(".brief")).toHaveText(/^Width 3⁄16″ · Below board face 1⁄16″/);
   await page.getByRole("button", { name: "Collapse all" }).click();
-  await expect(page.locator(".card input[type=range]")).toHaveCount(0);
+  await expect(cards(page).getByRole("slider")).toHaveCount(0);
   await page.getByRole("button", { name: "Expand all" }).click();
-  await expect(page.locator(".card .brief")).toHaveCount(0);
+  await expect(cards(page).locator(".brief")).toHaveCount(0);
 });
 
 test("sets a step by dragging an element up on the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
-  await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
+  await drawing(page).scrollIntoViewIfNeeded();
   const box = await hit.boundingBox();
   if (box === null) throw new Error("The drawing isn't laid out.");
   const x = box.x + box.width / 2;
@@ -226,7 +242,7 @@ test("sets a step by dragging an element up on the profile", async ({ page }) =>
 });
 
 test("resizes the selected element with its width handle", async ({ page }) => {
-  await page.locator(".drawing svg[role=img]").scrollIntoViewIfNeeded();
+  await drawing(page).scrollIntoViewIfNeeded();
   const handle = await page.locator("rect.handle-right").boundingBox();
   if (handle === null) throw new Error("The handle isn't laid out.");
   const x = handle.x + handle.width / 2;
@@ -235,16 +251,14 @@ test("resizes the selected element with its width handle", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(x + 48, y, { steps: 6 });
   await page.mouse.up();
-  await expect(page.locator(".card").nth(1).locator("output").first()).toHaveText("1″");
+  await expect(cards(page).nth(1).locator("output").first()).toHaveText("1″");
 });
 
 test("prints only the full-size template", async ({ page }) => {
-  await expect(
-    page.locator(".drawing").getByRole("button", { name: "Print template" }),
-  ).toBeEnabled();
+  await expect(panel(page).getByRole("button", { name: "Print template" })).toBeEnabled();
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("region", { name: "Printable template" })).toBeVisible();
-  await expect(page.locator(".drawing")).toBeHidden();
+  await expect(panel(page)).toBeHidden();
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await expect(page).toHaveTitle("FRF_profile");
   const bar = await page.getByRole("img", { name: "Calibration bar, 2 inches" }).boundingBox();
@@ -252,14 +266,14 @@ test("prints only the full-size template", async ({ page }) => {
 });
 
 test("deselects with a click on empty space or Escape", async ({ page }) => {
-  const drawing = page.locator(".drawing svg[role=img]");
-  await drawing.scrollIntoViewIfNeeded();
+  const svg = drawing(page);
+  await svg.scrollIntoViewIfNeeded();
   await expect(page.locator(".select-box")).toHaveCount(1);
-  await drawing.click({ position: { x: 20, y: 20 } });
+  await svg.click({ position: { x: 20, y: 20 } });
   await expect(page.locator(".select-box")).toHaveCount(0);
   await page.locator("path.hit").nth(1).click({ force: true });
   await expect(page.locator(".select-box")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.locator(".select-box")).toHaveCount(0);
-  await expect(page.locator(".card.selected")).toHaveCount(0);
+  await expect(selectedCard(page)).toHaveCount(0);
 });

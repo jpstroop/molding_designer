@@ -7,6 +7,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { DrawingBar } from "../../../src/ui/drawing/DrawingBar";
+import { required } from "../../support/queries";
 
 describe("DrawingBar", () => {
   it("shows the grid sizes and the scale, and zooms", () => {
@@ -33,8 +34,11 @@ describe("DrawingBar", () => {
     render(
       <DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={onMarks} actions={null} printable />,
     );
-    const box = screen.getByRole("checkbox", { name: "Ends, chord and numbers" });
-    expect((box as HTMLInputElement).checked).toBe(true);
+    const box = required(
+      screen.getByRole("checkbox", { name: "Ends, chord and numbers" }),
+      HTMLInputElement,
+    );
+    expect(box.checked).toBe(true);
     fireEvent.click(box);
     expect(onMarks).toHaveBeenCalledWith(false);
   });

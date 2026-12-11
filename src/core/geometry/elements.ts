@@ -44,7 +44,7 @@ function chordArc(w: number, h: number): Primitive {
   return arc(w / 2, h - r, r, r, PI - a1, a1);
 }
 
-// Whelan p. 398: a lying ogee is a bead and a flute joined smoothly, both ends level.
+/** Whelan p. 398: a lying ogee is a bead and a flute joined smoothly, both ends level. */
 function lying(w: number, h: number, concaveFirst: boolean): ReadonlyArray<Primitive> {
   const c = w / 2;
   const bump = chordArc(c, lyingSagitta(w, h));
@@ -53,7 +53,7 @@ function lying(w: number, h: number, concaveFirst: boolean): ReadonlyArray<Primi
   return [first, translate(second, c, 0)];
 }
 
-// Whelan p. 397: an astragal is a half circle with fillets; soft means curved into them.
+/** Whelan p. 397: an astragal is a half circle with fillets; soft means curved into them. */
 function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArray<Primitive> {
   const r = d / 2;
   const cx = f + r;
@@ -148,8 +148,10 @@ function continuation(prev: Primitive | undefined, d: number): Primitive | undef
   return tStop < t0 - 1e-6 ? arc(cx, cy, prev.rx, prev.ry, t0, tStop) : undefined;
 }
 
-// Whelan pp. 395–96: a quirk carries the edge-side arc on below the surface, then returns by a
-// vertical step; beside anything else it is a plain groove.
+/**
+ * Whelan pp. 395–96: a quirk carries the edge-side arc on below the surface, then returns by a
+ * vertical step; beside anything else it is a plain groove.
+ */
 function quirk(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
   const d = Math.max(e.h !== 0 ? e.h : SIXTEENTH, CONFIG.minDimension);
   const b = Math.max(e.w, 0);
@@ -170,9 +172,9 @@ function quirk(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive
 }
 
 /**
- * An element as analytic primitives (never none) in its local frame, from its edge-side end at (0, 0) to its
- * inner end. `prev` is the last primitive of the element on its edge side, translated so it ends
- * at (0, 0), when the two meet with no step; a quirk continues it.
+ * An element as one or more analytic primitives in its local frame, from its edge-side end at
+ * (0, 0) to its inner end. `prev` is the last primitive of the element on its edge side,
+ * translated so it ends at (0, 0), when the two meet with no step; a quirk continues it.
  */
 export function elementShape(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
   const base = baseShape(e, prev);

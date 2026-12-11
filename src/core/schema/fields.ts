@@ -10,7 +10,10 @@ export class DocumentError extends Error {
   override readonly name = "DocumentError";
 }
 
-/** Parses JSON text, throwing a {@link DocumentError} with a message for the user when it isn't JSON. */
+/**
+ * Parses JSON text, throwing a {@link DocumentError} with a message for the user when it isn't
+ * JSON.
+ */
 export function parseJSON(text: string): JSONValue {
   const parsed = attempt((): unknown => JSON.parse(text), SyntaxError);
   if (parsed instanceof SyntaxError) {

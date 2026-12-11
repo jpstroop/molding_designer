@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -17,6 +18,7 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { profileTitle } from "../../../src/ui/summary/ProfileSummary";
 import { START } from "../../../src/ui/state/designer";
+import { nth } from "../../support/queries";
 
 function template(
   inputs: ReadonlyArray<ElementInput> | undefined,
@@ -53,17 +55,20 @@ const START_INPUTS: ReadonlyArray<ElementInput> = [
 describe("PrintTemplate", () => {
   it("shows the name, code, measures, calibration bar and element table", () => {
     const t = template(undefined);
-    expect(t.querySelector("h1")?.textContent).toBe("FILLET and REVERSE OGEE with FILLET");
-    expect(t.querySelector(".codes")?.textContent).toBe("Code FRF");
+    expect(within(t).getByRole("heading", { level: 1 }).textContent).toBe(
+      "FILLET and REVERSE OGEE with FILLET",
+    );
+    expect(within(t).getByText(/^Code /).textContent).toBe("Code FRF");
     expect(t.textContent).toContain("Cuts 1 1⁄8″ on");
     expect(
       screen.getByRole("img", { name: "Calibration bar, 2 inches" }).getAttribute("width"),
     ).toBe("2.2in");
-    expect(t.querySelectorAll("tbody tr")).toHaveLength(3);
-    expect(t.querySelector("tbody td:last-child")?.textContent).toBe(
+    const rows = within(t).getAllByRole("row");
+    expect(rows).toHaveLength(4);
+    expect(within(nth(rows, 1)).getAllByRole("cell").at(-1)?.textContent).toBe(
       "Width 3⁄16″ · Below board face 1⁄16″",
     );
-    expect(t.querySelector(".warning")).toBeNull();
+    expect(within(t).queryByText(/wider than a letter page/)).toBeNull();
   });
 
   it("draws the profile full size, in inches, with its dimensions", () => {
@@ -165,7 +170,7 @@ describe("PrintTemplate", () => {
       { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
       { type: "fillet", w: 0.1875, step: 0.125 },
     ]);
-    expect(t.querySelector(".codes")?.textContent).toBe("Code FRrF · without step letters FRF");
+    expect(within(t).getByText(/^Code /).textContent).toBe("Code FRrF · without step letters FRF");
   });
 
   it("warns when the profile is wider than a letter page", () => {
@@ -174,6 +179,6 @@ describe("PrintTemplate", () => {
       { type: "fillet", w: 3 },
       { type: "fillet", w: 1 },
     ]);
-    expect(t.querySelector(".warning")?.textContent).toMatch(/wider than a letter page/);
+    expect(within(t).getByText(/wider than a letter page/)).toBeTruthy();
   });
 });

@@ -37,7 +37,7 @@ npm run dev
 
 Other commands:
 
-- `npm test`: the unit and component tests.
+- `npm test`: the unit and component tests, which mirror `src/`, and the tests in `tests/schema/` of the JSON Schemas in `schema/`. Shared test helpers are in `tests/support/`.
 - `npm run gates`: formatting, lint, type check, and the tests with coverage.
 - `npm run build`: the static site, in `dist/`.
 - `npm run build:lib`: the React component, in `lib/`.
