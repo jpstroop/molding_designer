@@ -441,3 +441,40 @@ describe("App reading files", () => {
     expect(await within(header()).findByRole("button", { name: "Rename Untitled" })).toBeTruthy();
   });
 });
+
+describe("App with storage blocked", () => {
+  function blockStorage(): () => void {
+    const kept = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const refuse = (): never => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    };
+    Object.defineProperty(window, "localStorage", { get: refuse, configurable: true });
+    Object.defineProperty(globalThis, "localStorage", { get: refuse, configurable: true });
+    return () => {
+      if (kept === undefined) throw new Error("No local storage to put back.");
+      Object.defineProperty(window, "localStorage", kept);
+      Object.defineProperty(globalThis, "localStorage", kept);
+    };
+  }
+
+  it("starts dark with the sample and says profiles can't be saved", async () => {
+    const unblock = blockStorage();
+    try {
+      const { container } = render(<App />);
+      await screen.findByRole("region", { name: "Profile tools" });
+      expect(container.firstElementChild?.getAttribute("data-theme")).toBe("dark");
+      expect(name()).toBe(SAMPLE_NAME);
+      fireEvent.click(screen.getByRole("button", { name: "Light mode" }));
+      expect(container.firstElementChild?.getAttribute("data-theme")).toBe("light");
+      fireEvent.click(tools().getByRole("button", { name: "Save as" }));
+      await named("Save profile as", "Cornice", "Save");
+      await waitFor(() => {
+        expect(tools().getByRole("alert").textContent).toMatch(
+          /blocks storage for this site, so your profiles can’t be saved/,
+        );
+      });
+    } finally {
+      unblock();
+    }
+  });
+});
