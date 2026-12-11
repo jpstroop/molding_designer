@@ -69,6 +69,21 @@ describe("SideList", () => {
     expect(drag.current).toBeUndefined();
   });
 
+  it("clears a card's or the board edge's drop outline when the drag leaves it", () => {
+    setup();
+    const card = screen.getAllByRole("article")[0] as HTMLElement;
+    fireEvent.dragOver(card);
+    expect(card.classList.contains("over")).toBe(true);
+    fireEvent.dragLeave(card, { relatedTarget: document.body });
+    expect(card.classList.contains("over")).toBe(false);
+    const end = screen.getByText(/^Right board edge/);
+    fireEvent.dragOver(end);
+    fireEvent.dragLeave(card, { relatedTarget: document.body });
+    expect(end.classList.contains("over")).toBe(true);
+    fireEvent.dragLeave(end, { relatedTarget: null });
+    expect(end.classList.contains("over")).toBe(false);
+  });
+
   it("marks where a card is dragged from", () => {
     const { drag } = setup();
     const grip = screen.getAllByTitle("Drag to reorder")[0] as HTMLElement;

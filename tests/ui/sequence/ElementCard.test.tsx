@@ -30,6 +30,7 @@ function card(o: Options = {}): {
   onToggle: ReturnType<typeof vi.fn>;
   onDragStart: ReturnType<typeof vi.fn>;
   onDragOver: ReturnType<typeof vi.fn>;
+  onDragLeave: ReturnType<typeof vi.fn>;
   onDrop: ReturnType<typeof vi.fn>;
   onDragEnd: ReturnType<typeof vi.fn>;
   article: HTMLElement;
@@ -39,6 +40,7 @@ function card(o: Options = {}): {
     onToggle: vi.fn(),
     onDragStart: vi.fn(),
     onDragOver: vi.fn(),
+    onDragLeave: vi.fn(),
     onDrop: vi.fn(),
     onDragEnd: vi.fn(),
   };
@@ -59,6 +61,7 @@ function card(o: Options = {}): {
       dispatch={spies.dispatch}
       onDragStart={spies.onDragStart}
       onDragOver={spies.onDragOver}
+      onDragLeave={spies.onDragLeave}
       onDrop={spies.onDrop}
       onDragEnd={spies.onDragEnd}
     />,
@@ -261,6 +264,14 @@ describe("ElementCard dragging", () => {
     expect(onDragOver).toHaveBeenCalled();
     expect(onDrop).toHaveBeenCalled();
     expect(onDragEnd).toHaveBeenCalled();
+  });
+
+  it("tells the list when a drag leaves the card, not when it moves onto a child", () => {
+    const { onDragLeave, article } = card();
+    fireEvent.dragLeave(article, { relatedTarget: screen.getByText("V") });
+    expect(onDragLeave).not.toHaveBeenCalled();
+    fireEvent.dragLeave(article, { relatedTarget: document.body });
+    expect(onDragLeave).toHaveBeenCalledTimes(1);
   });
 
   it("reads the innermost step as raised or dropped from the center on a two-sided profile", () => {

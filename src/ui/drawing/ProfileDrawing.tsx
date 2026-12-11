@@ -30,6 +30,7 @@ import { endPoint } from "../../core/geometry/primitives";
 import { startPoint } from "../../core/geometry/primitives";
 import type { DragSource } from "../drag";
 import { centerSource } from "../drag";
+import { leftElement } from "../drag";
 import type { DesignerAction } from "../state/designer";
 import { Board } from "./Board";
 import type { Draft } from "./draft";
@@ -365,8 +366,7 @@ export function ProfileDrawing({
   };
 
   const onDragLeave = (ev: DragEvent<SVGSVGElement>): void => {
-    if (ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget)) return;
-    if (pointer.current === undefined) setDraft(undefined);
+    if (leftElement(ev) && pointer.current === undefined) setDraft(undefined);
   };
 
   const sel = drawn.find((x) => x.editable && x.e.id === shownSelected);

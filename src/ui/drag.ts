@@ -1,3 +1,4 @@
+import type { DragEvent } from "react";
 import type { ElementType } from "../core/element";
 import type { CenterSource } from "../core/sides";
 import type { Side } from "../core/sides";
@@ -12,4 +13,9 @@ export function centerSource(d: DragSource): CenterSource {
   return d.kind === "palette"
     ? { kind: "new", type: d.elementType }
     : { kind: "side", side: d.side, index: d.index };
+}
+
+/** Whether a drag leaving an element has left it, rather than moved onto one of its children. */
+export function leftElement(ev: DragEvent): boolean {
+  return !(ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget));
 }
