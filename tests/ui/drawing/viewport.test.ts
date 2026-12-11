@@ -5,6 +5,8 @@ import { toScreen } from "../../../src/core/geometry/svgPath";
 import { grid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { ZOOM } from "../../../src/ui/drawing/viewport";
 
 describe("viewport", () => {
   it("has a minimum size and room around a small profile", () => {
@@ -66,5 +68,24 @@ describe("grid", () => {
     expect(x).toEqual(["−1⁄2″", "0″", "1⁄2″", "1″", "1 1⁄2″", "2″", "2 1⁄2″"]);
     const y = g.labels.filter((l) => l.anchor === "end").map((l) => l.text);
     expect(y).toEqual(["1″", "1⁄2″", "0″"]);
+  });
+});
+
+describe("ZOOM", () => {
+  it("starts on a step of the scale slider, within its range", () => {
+    expect(ZOOM.min).toBeLessThan(ZOOM.max);
+    expect(ZOOM.initial).toBeGreaterThanOrEqual(ZOOM.min);
+    expect(ZOOM.initial).toBeLessThanOrEqual(ZOOM.max);
+    expect((ZOOM.initial - ZOOM.min) % ZOOM.step).toBe(0);
+    expect((ZOOM.max - ZOOM.min) % ZOOM.step).toBe(0);
+  });
+});
+
+describe("SCREEN_LAYOUT", () => {
+  it("leaves the gutter room for the board edge and its labels", () => {
+    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min);
+    expect(v.frame.ox).toBe(SCREEN_LAYOUT.gutter + SCREEN_LAYOUT.leftOfEdge * ZOOM.min);
+    expect(SCREEN_LAYOUT.yLabelInset).toBeLessThan(SCREEN_LAYOUT.gutter);
+    expect(SCREEN_LAYOUT.xLabelDrop).toBeLessThan(SCREEN_LAYOUT.gutter);
   });
 });

@@ -2,8 +2,7 @@ import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { Element } from "../../core/element";
 import { hasHeight } from "./resize";
-
-const SIZE = 10;
+import { SCREEN_LAYOUT } from "./viewport";
 
 /** A box in screen pixels. */
 export interface PixelBox {
@@ -91,10 +90,10 @@ export function Handles({
         <rect
           key={name(g)}
           className={`handle handle-${name(g)}`}
-          x={xs[g.sx] - SIZE / 2}
-          y={ys[g.sy] - SIZE / 2}
-          width={SIZE}
-          height={SIZE}
+          x={xs[g.sx] - SCREEN_LAYOUT.handleSize / 2}
+          y={ys[g.sy] - SCREEN_LAYOUT.handleSize / 2}
+          width={SCREEN_LAYOUT.handleSize}
+          height={SCREEN_LAYOUT.handleSize}
           onPointerDown={(ev) => {
             onStart(g, ev);
           }}

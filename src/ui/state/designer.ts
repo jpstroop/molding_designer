@@ -21,6 +21,7 @@ import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { SIXTEENTH } from "../../core/units";
+import { ZOOM } from "../drawing/viewport";
 import type { History } from "./history";
 import type { Snapshot } from "./history";
 import type { Travel } from "./history";
@@ -88,7 +89,7 @@ export const INITIAL_STATE: DesignerState = {
   els: START,
   right: ONE_SIDED,
   selected: START[1]?.id,
-  ppi: 192,
+  ppi: ZOOM.initial,
   message: undefined,
   history: EMPTY_HISTORY,
 };

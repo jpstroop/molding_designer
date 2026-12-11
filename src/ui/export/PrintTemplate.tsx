@@ -20,56 +20,101 @@ import type { ProfileTitle } from "../summary/ProfileSummary";
 import { cardBrief } from "../sequence/cardBrief";
 import { specsBrief } from "../sequence/cardBrief";
 
-/** Room around the drawing, in inches, for the dimension lines and labels. */
-const PAD = { left: 0.6, top: 0.3, right: 1.05, bottom: 0.75 };
-/** How far the wood is drawn below the deepest point, and the face past the profile. */
-const BELOW = 0.25;
-const PAST_FACE = 0.4;
-const FONT = 0.11;
-/** The printable width of a letter page with half-inch margins. */
-const PAGE_WIDTH = 7.5;
+/** The printed template's layout, in inches unless a name says otherwise. */
+const PRINT_LAYOUT = {
+  /** Room around the drawing for the dimension lines and labels. */
+  pad: { left: 0.6, top: 0.3, right: 1.05, bottom: 0.75 },
+  /** How far the wood is drawn below the deepest point, and the face past the profile. */
+  below: 0.25,
+  pastFace: 0.4,
+  /** The labels' size. */
+  font: 0.11,
+  /** The printable width of a letter page with half-inch margins. */
+  pageWidth: 7.5,
+  /** Coordinates are rounded to this many parts of an inch. */
+  precision: 10000,
+  /** How far the grid runs past the board edge and above the highest point. */
+  gridMargin: 0.25,
+  /** The grid labels' size, and their gap from the grid. */
+  gridFont: 0.075,
+  gridGap: 0.05,
+  /** How far the width's dimension line sits below the grid labels, and its label below it. */
+  dimDrop: 0.15,
+  dimLabelDrop: 0.2,
+  /** How far the depth's dimension line sits right of the board, and its label right of it. */
+  dimGap: 0.25,
+  dimLabelGap: 0.1,
+  /** Half the length of the ticks that end a dimension line. */
+  dimTick: 0.06,
+  /** The 0,0 dot's radius, and its label's offset up and left. */
+  originRadius: 0.025,
+  originLabelGap: 0.05,
+} as const;
+
+/** The calibration bar's length, and its layout in inches. */
 const CALIBRATION_IN = 2;
+const CALIBRATION = {
+  /** Room on each side of the bar, and the drawing's height. */
+  inset: 0.1,
+  height: 0.45,
+  /** The bar's top and thickness, where its ticks start, and their ends. */
+  barTop: 0.05,
+  barHeight: 0.08,
+  tickTop: 0.13,
+  inchTickEnd: 0.3,
+  quarterTickEnd: 0.2,
+  /** The ticks per inch, and the inch labels' baseline. */
+  ticksPerInch: 4,
+  labelY: 0.42,
+} as const;
+
+const P = PRINT_LAYOUT;
+const C = CALIBRATION;
 
 function n(v: number): number {
-  return Math.round(v * 10000) / 10000;
+  return Math.round(v * P.precision) / P.precision;
 }
 
 function Calibration(): JSX.Element {
-  const ticks = Array.from({ length: CALIBRATION_IN * 4 + 1 }, (_, i) => i / 4);
+  const ticks = Array.from(
+    { length: CALIBRATION_IN * C.ticksPerInch + 1 },
+    (_, i) => i / C.ticksPerInch,
+  );
+  const inches = Array.from({ length: CALIBRATION_IN + 1 }, (_, i) => i);
   return (
     <svg
       className="calibration"
-      width={`${CALIBRATION_IN + 0.2}in`}
-      height="0.45in"
-      viewBox={`0 0 ${CALIBRATION_IN + 0.2} 0.45`}
+      width={`${CALIBRATION_IN + 2 * C.inset}in`}
+      height={`${C.height}in`}
+      viewBox={`0 0 ${CALIBRATION_IN + 2 * C.inset} ${C.height}`}
       role="img"
       aria-label={`Calibration bar, ${CALIBRATION_IN} inches`}
     >
-      <rect x={0.1} y={0.05} width={CALIBRATION_IN} height={0.08} className="cal-bar" />
+      <rect
+        x={C.inset}
+        y={C.barTop}
+        width={CALIBRATION_IN}
+        height={C.barHeight}
+        className="cal-bar"
+      />
       {ticks.map((t) => (
         <line
           key={t}
-          x1={0.1 + t}
-          x2={0.1 + t}
-          y1={0.13}
-          y2={t % 1 === 0 ? 0.3 : 0.2}
+          x1={C.inset + t}
+          x2={C.inset + t}
+          y1={C.tickTop}
+          y2={t % 1 === 0 ? C.inchTickEnd : C.quarterTickEnd}
           className="cal-tick"
         />
       ))}
-      {[0, 1, 2].map((t) => (
-        <text key={t} x={0.1 + t} y={0.42} className="cal-label" textAnchor="middle">
+      {inches.map((t) => (
+        <text key={t} x={C.inset + t} y={C.labelY} className="cal-label" textAnchor="middle">
           {t}″
         </text>
       ))}
     </svg>
   );
 }
-
-/** How far the grid runs past the board edge and above the highest point, in inches. */
-const GRID_MARGIN = 0.25;
-/** The grid labels' size, and their gap from the grid. */
-const GRID_FONT = 0.075;
-const GRID_GAP = 0.05;
 
 type GridWeight = "t-g16" | "t-g4" | "t-gin";
 
@@ -100,7 +145,7 @@ function TemplateGrid({
   y1: number;
 }): JSX.Element {
   const lines: Array<{ readonly w: GridWeight; readonly d: string }> = [];
-  const x0 = edge - GRID_MARGIN;
+  const x0 = edge - P.gridMargin;
   for (let i = Math.ceil((x0 - edge) * 16); i <= Math.floor((x1 - edge) * 16); i++) {
     const x = edge + i / 16;
     lines.push({
@@ -152,20 +197,20 @@ function gridLabels(
   Y: (y: number) => number,
 ): ReadonlyArray<GridLabel> {
   const out: Array<GridLabel> = [];
-  const below = Y(y0) + GRID_GAP + GRID_FONT;
+  const below = Y(y0) + P.gridGap + P.gridFont;
   for (let i = 0; i <= Math.floor((x1 - edge) * 2); i++) {
     out.push({ x: X(edge + i / 2), y: below, text: frac(i / 2), side: false });
   }
-  const beside = X(edge - GRID_MARGIN) - GRID_GAP;
+  const beside = X(edge - P.gridMargin) - P.gridGap;
   for (let j = 0; j >= Math.ceil((y0 - face) * 2); j--) {
-    out.push({ x: beside, y: Y(face + j / 2) + GRID_FONT / 3, text: frac(-j / 2), side: true });
+    out.push({ x: beside, y: Y(face + j / 2) + P.gridFont / 3, text: frac(-j / 2), side: true });
   }
   return out;
 }
 
 /** Where the drawn board ends on the right: its right edge, or a little past a one-sided face. */
 function boardEnd(board: Board): number {
-  return board.right === undefined ? board.left.endX + PAST_FACE : board.right.start[0];
+  return board.right === undefined ? board.left.endX + P.pastFace : board.right.start[0];
 }
 
 /**
@@ -187,10 +232,10 @@ function ProfileFigure({
   const xEnd = boardEnd(board);
   const lowest = board.endY - board.depth;
   const highest = board.endY + board.rise;
-  const base = lowest - BELOW;
-  const width = n(PAD.left + xEnd - x0 + PAD.right);
-  const height = n(PAD.top + board.rise + board.endY - base + PAD.bottom);
-  const f: Frame = { scale: 1, ox: PAD.left - x0, oy: PAD.top + board.rise + board.endY };
+  const base = lowest - P.below;
+  const width = n(P.pad.left + xEnd - x0 + P.pad.right);
+  const height = n(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
+  const f: Frame = { scale: 1, ox: P.pad.left - x0, oy: P.pad.top + board.rise + board.endY };
   const X = (x: number): number => n(f.ox + x);
   const Y = (y: number): number => n(f.oy - y);
   const M = (x: number): number => (mirrored ? n(width - x) : x);
@@ -208,9 +253,9 @@ function ProfileFigure({
     ...(right === undefined ? [] : [right.start]),
   ]);
   const dimRight = right === undefined ? left.endX : xEnd;
-  const dimY = Y(base) + GRID_GAP + GRID_FONT + 0.15;
+  const dimY = Y(base) + P.gridGap + P.gridFont + P.dimDrop;
   const labels = gridLabels(x0, board.endY, xEnd, base, X, Y);
-  const dimX = X(xEnd) + 0.25;
+  const dimX = X(xEnd) + P.dimGap;
   return (
     <svg
       className="template-profile"
@@ -229,7 +274,7 @@ function ProfileFigure({
           face={board.endY}
           x1={xEnd}
           y0={base}
-          y1={board.endY + board.rise + GRID_MARGIN}
+          y1={board.endY + board.rise + P.gridMargin}
         />
         {right === undefined && (
           <path
@@ -247,19 +292,31 @@ function ProfileFigure({
         {right !== undefined && (
           <path className="t-edge" d={polylineData(f, [[xEnd, base], right.start])} />
         )}
-        <circle className="t-origin" cx={X(x0)} cy={Y(board.endY)} r={0.025} />
+        <circle className="t-origin" cx={X(x0)} cy={Y(board.endY)} r={P.originRadius} />
         <line className="t-dim" x1={X(x0)} x2={X(dimRight)} y1={dimY} y2={dimY} />
-        <line className="t-dim" x1={X(x0)} x2={X(x0)} y1={dimY - 0.06} y2={dimY + 0.06} />
+        <line className="t-dim" x1={X(x0)} x2={X(x0)} y1={dimY - P.dimTick} y2={dimY + P.dimTick} />
         <line
           className="t-dim"
           x1={X(dimRight)}
           x2={X(dimRight)}
-          y1={dimY - 0.06}
-          y2={dimY + 0.06}
+          y1={dimY - P.dimTick}
+          y2={dimY + P.dimTick}
         />
         <line className="t-dim" x1={dimX} x2={dimX} y1={Y(lowest)} y2={Y(highest)} />
-        <line className="t-dim" x1={dimX - 0.06} x2={dimX + 0.06} y1={Y(lowest)} y2={Y(lowest)} />
-        <line className="t-dim" x1={dimX - 0.06} x2={dimX + 0.06} y1={Y(highest)} y2={Y(highest)} />
+        <line
+          className="t-dim"
+          x1={dimX - P.dimTick}
+          x2={dimX + P.dimTick}
+          y1={Y(lowest)}
+          y2={Y(lowest)}
+        />
+        <line
+          className="t-dim"
+          x1={dimX - P.dimTick}
+          x2={dimX + P.dimTick}
+          y1={Y(highest)}
+          y2={Y(highest)}
+        />
       </g>
       {labels.map((l) => (
         <text
@@ -267,7 +324,7 @@ function ProfileFigure({
           className="t-glab"
           x={M(n(l.x))}
           y={n(l.y)}
-          fontSize={GRID_FONT}
+          fontSize={P.gridFont}
           textAnchor={!l.side ? "middle" : mirrored ? "start" : "end"}
         >
           {l.text}
@@ -275,9 +332,9 @@ function ProfileFigure({
       ))}
       <text
         className="t-origin-label"
-        x={M(n(X(x0) - 0.05))}
-        y={n(Y(board.endY) - 0.05)}
-        fontSize={FONT}
+        x={M(n(X(x0) - P.originLabelGap))}
+        y={n(Y(board.endY) - P.originLabelGap)}
+        fontSize={P.font}
         textAnchor={mirrored ? "start" : "end"}
       >
         0,0
@@ -285,17 +342,17 @@ function ProfileFigure({
       <text
         className="t-label"
         x={M((X(x0) + X(dimRight)) / 2)}
-        y={dimY + 0.2}
-        fontSize={FONT}
+        y={dimY + P.dimLabelDrop}
+        fontSize={P.font}
         textAnchor="middle"
       >
         {frac(dimRight - x0)} {right === undefined ? "on" : "wide"}
       </text>
       <text
         className="t-label"
-        x={M(dimX + 0.1)}
-        y={(Y(lowest) + Y(highest)) / 2 + FONT / 3}
-        fontSize={FONT}
+        x={M(dimX + P.dimLabelGap)}
+        y={(Y(lowest) + Y(highest)) / 2 + P.font / 3}
+        fontSize={P.font}
         textAnchor={mirrored ? "end" : "start"}
       >
         {frac(board.depth + board.rise)} {right === undefined ? "down" : "deep"}
@@ -360,7 +417,7 @@ export function PrintTemplate({
 }): JSX.Element {
   const { codes, name } = title;
   const twoSided = board.right !== undefined;
-  const tooWide = PAD.left + boardEnd(board) - board.left.start[0] + PAD.right > PAGE_WIDTH;
+  const tooWide = P.pad.left + boardEnd(board) - board.left.start[0] + P.pad.right > P.pageWidth;
 
   return (
     <section className="print-template" aria-label="Printable template">

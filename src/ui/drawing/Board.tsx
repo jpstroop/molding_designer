@@ -13,6 +13,7 @@ import { toScreen } from "../../core/geometry/svgPath";
 import type { GridLabel } from "./viewport";
 import type { GridLine } from "./viewport";
 import type { Viewport } from "./viewport";
+import { SCREEN_LAYOUT } from "./viewport";
 
 /** The bottom of the drawing in the core's coordinates, where the wood ends. */
 export function boardBase(v: Viewport): number {
@@ -77,7 +78,11 @@ function Chord({ f, profile }: { f: Frame; profile: Profile }): JSX.Element | nu
   return (
     <>
       <line className="chord" x1={c0x} y1={c0y} x2={c1x} y2={c1y} />
-      <text className="chord-label" x={(c0x + c1x) / 2 + 8} y={(c0y + c1y) / 2 + 16}>
+      <text
+        className="chord-label"
+        x={(c0x + c1x) / 2 + SCREEN_LAYOUT.chordLabelDx}
+        y={(c0y + c1y) / 2 + SCREEN_LAYOUT.chordLabelDy}
+      >
         chord {frac(profile.chord)}
       </text>
     </>
@@ -149,8 +154,13 @@ export function Board({
       <Walls f={f} profile={left} />
       {right !== undefined && <Walls f={f} profile={right} />}
       {chord && !empty && right === undefined && <Chord f={f} profile={left} />}
-      <circle className="origin" cx={ox} cy={oy} r={3.5} />
-      <text className="origin-label" x={ox - 6} y={oy - 6} textAnchor="end">
+      <circle className="origin" cx={ox} cy={oy} r={SCREEN_LAYOUT.originRadius} />
+      <text
+        className="origin-label"
+        x={ox - SCREEN_LAYOUT.originLabelGap}
+        y={oy - SCREEN_LAYOUT.originLabelGap}
+        textAnchor="end"
+      >
         0,0
       </text>
       {right !== undefined && (
