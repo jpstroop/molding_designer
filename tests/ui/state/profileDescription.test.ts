@@ -5,7 +5,7 @@ import { createElements } from "../../../src/core/element";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/document";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { SAMPLE } from "../../../src/ui/state/designer";
+import { SAMPLE } from "../../../src/ui/state/sample";
 import { UNCODED_NAME } from "../../../src/ui/state/profileDescription";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { profileSides } from "../../../src/ui/state/profileDescription";

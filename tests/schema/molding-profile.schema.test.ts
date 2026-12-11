@@ -21,7 +21,7 @@ import { CENTER_TYPES } from "../../src/core/elementType";
 import { NO_CENTER } from "../../src/core/sides";
 import { ONE_SIDED } from "../../src/core/sides";
 import { patchCenter } from "../../src/core/sides";
-import { SAMPLE } from "../../src/ui/state/designer";
+import { SAMPLE } from "../../src/ui/state/sample";
 import type { ProfileSides } from "../../src/ui/state/profileDescription";
 import { describeProfile } from "../../src/ui/state/profileDescription";
 import { NAMING_CASES } from "../support/namingFixtures";

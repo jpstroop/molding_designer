@@ -12,7 +12,7 @@ import { Board } from "../../../src/ui/drawing/Board";
 import { boardBase } from "../../../src/ui/drawing/Board";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
-import { START } from "../../../src/ui/state/designer";
+import { START } from "../../../src/ui/state/sample";
 import { queryRequired } from "../../support/queries";
 
 function board(empty: boolean, right?: ReadonlyArray<ProfileElement>, chord = true): SVGSVGElement {

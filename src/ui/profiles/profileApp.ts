@@ -4,7 +4,7 @@ import { parseCollection } from "../../core/document/collection";
 import { serializeCollection } from "../../core/document/collection";
 import { DocumentError } from "../../core/document/documentError";
 import { ONE_SIDED } from "../../core/sides";
-import { SAMPLE } from "../state/designer";
+import { SAMPLE } from "../state/sample";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { profileSides } from "../state/profileDescription";

@@ -17,7 +17,7 @@ import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { profileTitle } from "../../../src/core/naming/title";
 import { measuresText } from "../../../src/ui/summary/dimensions";
-import { START } from "../../../src/ui/state/designer";
+import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 

@@ -1,7 +1,6 @@
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/elementType";
-import { createElements } from "../../core/element";
 import type { SequenceEdit } from "../../core/sequence";
 import { duplicateElement } from "../../core/sequence";
 import { insertElement } from "../../core/sequence";
@@ -21,7 +20,6 @@ import { NO_CENTER } from "../../core/sides";
 import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
 import { toCenter } from "../../core/sides";
-import { SIXTEENTH } from "../../core/units";
 import { ZOOM } from "../drawing/viewport";
 import type { History } from "./history";
 import type { Snapshot } from "./history";
@@ -32,6 +30,7 @@ import { record } from "./history";
 import { redo } from "./history";
 import { undo } from "./history";
 import type { ProfileSides } from "./profileDescription";
+import { START } from "./sample";
 
 /** A message shown at the top of the page, green or red. */
 export interface StatusMessage {
@@ -75,16 +74,6 @@ export type DesignerAction =
   | { readonly type: "undo" }
   | { readonly type: "redo" }
   | { readonly type: "checkpoint" };
-
-/** The profile a new session starts with: FILLET, REVERSE OGEE and FILLET, all dropped. */
-export const START: ReadonlyArray<ProfileElement> = createElements([
-  { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
-  { type: "reverseOgee", w: 0.75, h: 0.5, step: -SIXTEENTH },
-  { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
-]);
-
-/** The sample, shown untitled when there is no profile to reopen. */
-export const SAMPLE: ProfileSides = { left: START, right: ONE_SIDED };
 
 /** The starting state: the sample, with its middle element selected. */
 export const INITIAL_STATE: DesignerState = {

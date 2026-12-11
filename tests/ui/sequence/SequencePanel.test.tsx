@@ -12,7 +12,7 @@ import type { DragSource } from "../../../src/ui/drag";
 import { SequencePanel } from "../../../src/ui/sequence/SequencePanel";
 import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { START } from "../../../src/ui/state/designer";
+import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
 
 function setup(

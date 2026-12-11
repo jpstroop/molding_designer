@@ -11,7 +11,7 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { builtRight } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
-import { START } from "../../../src/ui/state/designer";
+import { START } from "../../../src/ui/state/sample";
 import { dimensionsText } from "../../../src/ui/summary/dimensions";
 import { measuresText } from "../../../src/ui/summary/dimensions";
 
