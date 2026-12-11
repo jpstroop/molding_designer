@@ -7,7 +7,6 @@ import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DesignerHarness } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
 import { SideList } from "../../../src/ui/sequence/SideList";
@@ -21,7 +20,7 @@ function setup(analysed: ReadonlyArray<ProfileElement> = ELS): DesignerHarness {
       side="right"
       twoSided
       elements={ELS}
-      analysis={analyze(analysed, DEFAULT_NAMING_OPTIONS)}
+      analysis={analyze(analysed)}
       selected={undefined}
       collapsed={new Set()}
       onToggle={vi.fn()}

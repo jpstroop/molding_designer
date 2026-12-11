@@ -13,7 +13,7 @@ import type { Viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
 
 /** The bottom of the drawing in the core's coordinates, where the wood ends. */
-export function boardBase(view: Viewport): number {
+function boardBase(view: Viewport): number {
   return view.yb + view.faceY;
 }
 

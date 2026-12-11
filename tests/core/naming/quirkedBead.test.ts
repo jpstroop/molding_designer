@@ -8,7 +8,6 @@ import type { QuirkedBead } from "../../../src/core/naming/quirkedBead";
 import { quirkedBead } from "../../../src/core/naming/quirkedBead";
 import { joints } from "../../../src/core/naming/joints";
 import type { NamingResult } from "../../../src/core/naming/whelan";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
 import { nth } from "../../support/queries";
 
@@ -20,7 +19,7 @@ function quirkOf(inputs: ReadonlyArray<ProfileElementInput>, k: number): Quirked
 
 function nameOf(inputs: ReadonlyArray<ProfileElementInput>, stepMods = true): NamingResult {
   const elements = createElements(inputs);
-  return nameProfile(elements, buildProfile(elements), { ...DEFAULT_NAMING_OPTIONS, stepMods });
+  return nameProfile(elements, buildProfile(elements), stepMods);
 }
 
 const DROPPED_HALF: ReadonlyArray<ProfileElementInput> = [

@@ -8,13 +8,12 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../../support/namingFixtures";
 import { ROUND_TRIP_EXCEPTIONS } from "../../support/namingFixtures";
 import { MODIFIER_INFO } from "../../../src/core/modifier";
 
 function codeOf(code: string): string {
-  return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS).naming.code;
+  return analyze(createElements(profileFromCode(code))).naming.code;
 }
 
 /** Every element letter with each of its shape modifiers: `V`, `bV`. */
@@ -52,9 +51,7 @@ function codesOfChoices(code: string): ReadonlyArray<string> {
     (acc, e) => acc.flatMap((elements) => seedChoices(e).map((c) => [...elements, c])),
     [[]],
   );
-  return seeds.map(
-    (elements) => analyze(createElements(elements), DEFAULT_NAMING_OPTIONS).naming.code,
-  );
+  return seeds.map((elements) => analyze(createElements(elements)).naming.code);
 }
 
 const EXCEPTIONS: ReadonlySet<string> = new Set(ROUND_TRIP_EXCEPTIONS.flatMap((g) => g.codes));

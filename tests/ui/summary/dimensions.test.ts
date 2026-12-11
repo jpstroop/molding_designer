@@ -5,7 +5,6 @@ import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import { buildProfile } from "../../../src/core/geometry/build";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
@@ -31,7 +30,7 @@ describe("dimensionsText", () => {
 });
 
 function measures(right: RightSide): string {
-  const a = analyze(START, DEFAULT_NAMING_OPTIONS);
+  const a = analyze(START);
   return measuresText(START, right, a, buildBoard(START, builtRight(START, right), right.center));
 }
 

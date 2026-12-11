@@ -5,7 +5,6 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { RightSidePanel } from "../../../src/ui/sequence/RightSidePanel";
@@ -15,7 +14,7 @@ function panel(right: RightSide): void {
   renderInDesigner(
     <RightSidePanel
       right={right}
-      analysis={analyze(right.elements, DEFAULT_NAMING_OPTIONS)}
+      analysis={analyze(right.elements)}
       selected={undefined}
       collapsed={new Set()}
       onToggle={vi.fn()}

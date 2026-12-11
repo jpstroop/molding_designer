@@ -6,7 +6,6 @@ import { builtRight } from "../sides";
 import type { CodeVariants } from "./codes";
 import { codeVariants } from "./codes";
 import { nameTwoSidedWithCodes } from "./twoSided";
-import { DEFAULT_NAMING_OPTIONS } from "./whelan";
 
 /** What a profile is called: its name and codes in Whelan's systematic naming. */
 export interface ProfileTitle {
@@ -27,9 +26,9 @@ export function profileTitle(
   if (builtRight(left, right) === undefined) {
     return {
       name: analysis.naming.name,
-      codes: codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis),
+      codes: codeVariants(left, analysis),
     };
   }
-  const { name, codes } = nameTwoSidedWithCodes(left, right, board, DEFAULT_NAMING_OPTIONS);
+  const { name, codes } = nameTwoSidedWithCodes(left, right, board);
   return { name, codes };
 }

@@ -7,7 +7,6 @@ import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import type { ProfileTitle } from "../../../src/core/naming/title";
 import { profileTitle } from "../../../src/core/naming/title";
-import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
@@ -21,7 +20,7 @@ const LEFT: ReadonlyArray<ProfileElement> = createElements([
 ]);
 
 function title(right: RightSide): ProfileTitle {
-  const a = analyze(LEFT, DEFAULT_NAMING_OPTIONS);
+  const a = analyze(LEFT);
   return profileTitle(LEFT, right, a, buildBoard(LEFT, builtRight(LEFT, right), right.center));
 }
 

@@ -9,13 +9,10 @@ import { nameItems } from "../../../src/core/naming/items";
 import { joints } from "../../../src/core/naming/joints";
 import { readElements } from "../../../src/core/naming/readings";
 
-function items(
-  inputs: ReadonlyArray<ProfileElementInput>,
-  grecian = false,
-): ReadonlyArray<NameItem> {
+function items(inputs: ReadonlyArray<ProfileElementInput>): ReadonlyArray<NameItem> {
   const elements = createElements(inputs);
   const profile = buildProfile(elements);
-  return nameItems(readElements(joints(elements, profile), true), profile, grecian);
+  return nameItems(readElements(joints(elements, profile), true), profile);
 }
 
 function spans(list: ReadonlyArray<NameItem>): ReadonlyArray<string> {
@@ -36,16 +33,15 @@ describe("nameItems", () => {
     expect(r[0]?.size).toBeGreaterThan(r[0]?.last.joint.size ?? Infinity);
   });
 
-  it("pairs a quirk with its partner as one item, GRECIAN only when asked and elliptical", () => {
+  it("pairs a quirk with its partner as one QUIRK item, elliptical or not", () => {
     const ell: ReadonlyArray<ProfileElementInput> = [
       { type: "quirk" },
       { type: "ovolo", w: 0.625, h: 0.3125 },
     ];
     expect(spans(items(ell))).toEqual(["0-1 QV"]);
     expect(items(ell)[0]?.label).toBe("QUIRK OVOLO");
-    expect(items(ell, true)[0]?.label).toBe("GRECIAN OVOLO");
-    expect(items(ell, true)[0]?.keys).toEqual(["QUIRK", "OVOLO"]);
-    expect(items([{ type: "quirk" }, { type: "ovolo" }], true)[0]?.label).toBe("QUIRK OVOLO");
+    expect(items(ell)[0]?.keys).toEqual(["QUIRK", "OVOLO"]);
+    expect(items([{ type: "quirk" }, { type: "ovolo" }])[0]?.label).toBe("QUIRK OVOLO");
   });
 
   it("makes a quirked bead a QUIRK BEAD", () => {

@@ -2,7 +2,7 @@
 export type ElementGesture = "reorder" | "step";
 
 /** How far the pointer moves before a press becomes a drag, in pixels. */
-export const DRAG_THRESHOLD_PX = 4;
+const DRAG_THRESHOLD_PX = 4;
 
 /**
  * The gesture a drag has become once the pointer has moved (dx, dy) pixels: mostly sideways
