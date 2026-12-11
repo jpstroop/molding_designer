@@ -1,3 +1,4 @@
+import { CONFIG } from "../config";
 import type { ElementInput } from "../element";
 import { createElements } from "../element";
 import type { ElementType } from "../element";
@@ -28,6 +29,12 @@ const SHAPE: Readonly<Record<string, Exclude<ShapeModifier, "">>> = {
 };
 
 type Separator = "fillet" | "step" | undefined;
+
+// Whelan pp. 231, 397: a dropped bead rising under the quirk slope stays a BEAD, as in COVE and
+// dropped BEAD, so it is seeded a sixteenth high and just wide enough to rise under that slope.
+const DROPPED_BEAD_W =
+  (Math.floor((2 * SIXTEENTH) / Math.tan((CONFIG.quirkSlopeDeg * Math.PI) / 360) / SIXTEENTH) + 1) *
+  SIXTEENTH;
 
 interface Pending {
   readonly letters: string;
@@ -62,7 +69,9 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
     }
     mod = shape;
   }
-  return { type, mod, step };
+  return type === "bead" && step < 0
+    ? { type, mod, step, w: DROPPED_BEAD_W, h: SIXTEENTH }
+    : { type, mod, step };
 }
 
 /**
@@ -82,7 +91,8 @@ function separator(inner: ElementInput, outer: ElementInput): Separator {
 /**
  * Reads a code such as `QOB` or `left eFrRF` into elements at their default sizes.
  * Capitals are elements, innermost first; lower-case letters before a capital are its modifiers;
- * `r` and `d` set a raised or dropped step of 1⁄16″. An ovolo and cove written side by side, with no
+ * `r` and `d` set a raised or dropped step of 1⁄16″, and a dropped bead is seeded low enough to stay
+ * a bead rather than a quirk bead. An ovolo and cove written side by side, with no
  * hyphen, are kept from joining smoothly into an ogee or reverse ogee: where nothing else keeps them
  * apart, OVOLO and COVE gets an understood fillet between them, COVE and OVOLO an understood step.
  * A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for anything

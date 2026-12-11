@@ -60,6 +60,18 @@ describe("profileFromCode", () => {
     expect(codeOf("VdC")).toBe("VC");
   });
 
+  it("seeds a dropped bead low enough to stay a dropped bead (Whelan's CdB, p. 231)", () => {
+    for (const code of ["CdB", "FdB", "LdB", "AdB", "HdB"]) expect(codeOf(code)).toBe(code);
+    expect(profileFromCode("CdB")[1]).toEqual({
+      type: "bead",
+      mod: "",
+      step: -0.0625,
+      w: 0.3125,
+      h: 0.0625,
+    });
+    expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625 });
+  });
+
   it("reads a hyphenated code (Whelan's LO-B, p. 228)", () => {
     expect(profileFromCode("LO-B").map((e) => e.type)).toEqual(["bevel", "ogee", "bead"]);
   });
