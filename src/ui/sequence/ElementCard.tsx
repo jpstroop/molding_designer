@@ -11,9 +11,7 @@ import { paramSpecs } from "../params/sliders";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
-import { sliderText } from "../params/sliderValue";
-import { sliderValue } from "../params/sliderValue";
-import { storedValue } from "../params/sliderValue";
+import { ParamSlider } from "../params/ParamSlider";
 import { leftTarget } from "../drag/leftTarget";
 import type { IconName } from "../icons/Icon";
 import { Icon } from "../icons/Icon";
@@ -267,30 +265,15 @@ export function ElementCard({
               })}
             </ul>
           )}
-          {paramSpecs(e, { innermost: faceBound }).map((s) => {
-            const value = sliderValue(s, e[s.key]);
-            const id = `p${e.id}${s.key}`;
-            return (
-              <div key={s.key} className="param">
-                <label htmlFor={id}>{s.label}</label>
-                <input
-                  id={id}
-                  type="range"
-                  min={s.min}
-                  max={s.max}
-                  step={s.step}
-                  value={value}
-                  onPointerDown={() => {
-                    dispatch({ type: "checkpoint" });
-                  }}
-                  onChange={(ev) => {
-                    update({ [s.key]: storedValue(s, Number(ev.target.value)) });
-                  }}
-                />
-                <output htmlFor={id}>{sliderText(s, value)}</output>
-              </div>
-            );
-          })}
+          {paramSpecs(e, { innermost: faceBound }).map((s) => (
+            <ParamSlider
+              key={s.key}
+              spec={s}
+              id={`p${e.id}${s.key}`}
+              stored={e[s.key]}
+              onSet={update}
+            />
+          ))}
           {(mods.length > 0 || e.type === "astragal" || citable) && (
             <div className="extras">
               {mods.length > 0 && (

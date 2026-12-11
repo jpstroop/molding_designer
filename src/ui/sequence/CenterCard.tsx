@@ -13,9 +13,7 @@ import { leftTarget } from "../drag/leftTarget";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
 import { MODIFIER_INFO } from "../../core/modifier";
-import { sliderText } from "../params/sliderValue";
-import { sliderValue } from "../params/sliderValue";
-import { storedValue } from "../params/sliderValue";
+import { ParamSlider } from "../params/ParamSlider";
 import { classNames } from "../style/classNames";
 
 /**
@@ -87,30 +85,15 @@ export function CenterCard({
         </select>
       </div>
       <div className="body">
-        {centerSpecs(c).map((s) => {
-          const value = sliderValue(s, c[s.key]);
-          const id = `center-${s.key}`;
-          return (
-            <div key={s.key} className="param">
-              <label htmlFor={id}>{s.label}</label>
-              <input
-                id={id}
-                type="range"
-                min={s.min}
-                max={s.max}
-                step={s.step}
-                value={value}
-                onPointerDown={() => {
-                  dispatch({ type: "checkpoint" });
-                }}
-                onChange={(ev) => {
-                  update({ [s.key]: storedValue(s, Number(ev.target.value)) });
-                }}
-              />
-              <output htmlFor={id}>{sliderText(s, value)}</output>
-            </div>
-          );
-        })}
+        {centerSpecs(c).map((s) => (
+          <ParamSlider
+            key={s.key}
+            spec={s}
+            id={`center-${s.key}`}
+            stored={c[s.key]}
+            onSet={update}
+          />
+        ))}
         {soft && (
           <div className="extras">
             <label>
