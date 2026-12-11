@@ -13,7 +13,7 @@ import { centerSpecs } from "../../core/params";
 import type { RightSide } from "../../core/sides";
 import { hasCenter } from "../../core/sides";
 import { frac } from "../../core/units";
-import type { ProfileTitle } from "../summary/ProfileSummary";
+import type { ProfileTitle } from "../../core/naming/title";
 import { cardBrief } from "../sequence/cardBrief";
 import { specsBrief } from "../sequence/cardBrief";
 import { boardPaths } from "../drawing/boardPaths";
@@ -363,6 +363,7 @@ export function PrintTemplate({
   rightAnalysis,
   board,
   title,
+  measures,
 }: {
   left: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
@@ -370,6 +371,7 @@ export function PrintTemplate({
   rightAnalysis: Analysis;
   board: BoardLayout;
   title: ProfileTitle;
+  measures: string;
 }): JSX.Element {
   const { codes, name } = title;
   const twoSided = board.right !== undefined;
@@ -384,7 +386,7 @@ export function PrintTemplate({
           <> · without step letters {codes.withoutSteps}</>
         )}
       </p>
-      <p>{title.measures}</p>
+      <p>{measures}</p>
       <div className="calibration-row">
         <Calibration />
         <p>

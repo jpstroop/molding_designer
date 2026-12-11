@@ -56,7 +56,7 @@ export function App(): JSX.Element {
   const { left, right, selected, message } = state;
 
   const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
-  const { analysis, rightAnalysis, board, title } = describeProfile(profile);
+  const { analysis, rightAnalysis, board, title, measures } = describeProfile(profile);
   const storage = useDesignStorage({
     app: PROFILE_APP,
     document: profile,
@@ -192,7 +192,7 @@ export function App(): JSX.Element {
                 dispatch={dispatch}
                 drag={drag}
                 actions={<SidesSwitch right={right} dispatch={dispatch} />}
-                summary={<ProfileSummary title={title} />}
+                summary={<ProfileSummary title={title} measures={measures} />}
               />
               <NamingFootnote />
             </main>
@@ -215,6 +215,7 @@ export function App(): JSX.Element {
             rightAnalysis={rightAnalysis}
             board={board}
             title={title}
+            measures={measures}
           />
         </>
       )}

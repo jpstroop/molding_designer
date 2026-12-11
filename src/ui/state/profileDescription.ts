@@ -14,8 +14,9 @@ import { serializeDocument } from "../../core/document/document";
 import type { RightSide } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
-import type { ProfileTitle } from "../summary/ProfileSummary";
-import { profileTitle } from "../summary/ProfileSummary";
+import type { ProfileTitle } from "../../core/naming/title";
+import { profileTitle } from "../../core/naming/title";
+import { measuresText } from "../summary/dimensions";
 
 /** A profile as the designer edits it: the left side, and the right side with its center. */
 export interface ProfileSides {
@@ -24,14 +25,15 @@ export interface ProfileSides {
 }
 
 /**
- * Everything the app shows of a profile: its analysis, the right side's, the board, its title,
- * its document and that document's text, and the name it is first saved under.
+ * Everything the app shows of a profile: its analysis, the right side's, the board, its title and
+ * measures, its document and that document's text, and the name it is first saved under.
  */
 export interface ProfileDescription {
   readonly analysis: Analysis;
   readonly rightAnalysis: Analysis;
   readonly board: BoardLayout;
   readonly title: ProfileTitle;
+  readonly measures: string;
   readonly document: ProfileDocument;
   readonly json: string;
   readonly defaultName: string;
@@ -66,6 +68,7 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
     rightAnalysis,
     board,
     title,
+    measures: measuresText(left, right, analysis, board),
     document,
     json: serializeDocument(document),
     defaultName: code === NO_CODE ? UNCODED_NAME : code,
