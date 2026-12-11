@@ -88,30 +88,21 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
 }
 
 /**
- * The elements with a bead, flute or lying ogee lowered wherever its half circle's vertical end
- * would hide what the code says: where it would run straight on from a step beside it, leaving the
- * step unnamed (Whelan p. 395), unless something else at the step runs on from it too; and where it
- * would join smoothly a curve it isn't hyphenated to (p. 400). `joined[k]` is whether element k is
- * hyphenated to the one inward of it.
+ * The elements with a bead, flute or lying ogee lowered where its half circle's vertical end would
+ * run straight on from a step beside it, leaving the step unnamed (Whelan p. 395), unless something
+ * else at the step runs on from it too.
  */
-function shown(
-  inputs: ReadonlyArray<ElementInput>,
-  joined: ReadonlyArray<boolean>,
-): ReadonlyArray<ElementInput> {
+function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementInput> {
   const els = createElements(inputs);
   const b = buildProfile(els);
   const lowered = new Set<number>();
   for (let k = 1; k < els.length; k++) {
     const step = (els[k] as Element).step;
+    if (step === 0) continue;
     const ends: ReadonlyArray<readonly [number, EndInfo]> = [
       [k, (b.ends[k] as Profile["ends"][number]).end],
       [k - 1, (b.ends[k - 1] as Profile["ends"][number]).start],
     ];
-    if (step === 0) {
-      const arc = ends.find(([j]) => seedsAsHalfCircles(els[j] as Element));
-      if (arc !== undefined && joined[k] !== true && joinsSmoothly(els, b, k)) lowered.add(arc[0]);
-      continue;
-    }
     const running = ends.filter(([, t]) => runsOnFromStep(t.phi, step));
     if (running.every(([j]) => seedsAsHalfCircles(els[j] as Element))) {
       for (const [j] of running) lowered.add(j);
@@ -121,17 +112,31 @@ function shown(
 }
 
 /**
- * What keeps an ovolo and a cove written side by side from joining smoothly: nothing where a step
- * or a modifier already keeps them apart, otherwise a fillet where they would meet steeply and a
- * step where they would meet level.
+ * What keeps two curves written side by side from joining smoothly: nothing where they wouldn't
+ * anyway, otherwise a fillet where they would meet steeply and a step where they would meet level.
  */
 function separator(inner: ElementInput, outer: ElementInput): Separator {
-  const pair = `${inner.type} ${outer.type}`;
-  if (pair !== "ovolo cove" && pair !== "cove ovolo") return undefined;
   const els = createElements([inner, outer]);
   const b = buildProfile(els);
   if (!joinsSmoothly(els, b, 1)) return undefined;
-  return b.ends.some((t, k) => k === 1 && endsLevel(t.end)) ? "step" : "fillet";
+  return endsLevel((b.ends[1] as Profile["ends"][number]).end) ? "step" : "fillet";
+}
+
+/**
+ * The elements with what keeps each pair not hyphenated together (`joined[k]` false) from joining
+ * smoothly. INTERPRETATION: written without a hyphen, two curves don't join smoothly, so where they
+ * would, they get the fillet or step Whelan understands between such curves (p. 400).
+ */
+function keptApart(
+  inputs: ReadonlyArray<ElementInput>,
+  joined: ReadonlyArray<boolean>,
+): ReadonlyArray<ElementInput> {
+  return inputs.flatMap((e, k) => {
+    const inner = inputs[k - 1];
+    const apart = inner === undefined || joined[k] === true ? undefined : separator(inner, e);
+    if (apart === "fillet") return [{ type: "fillet", mod: "", step: 0 }, e];
+    return [apart === "step" ? { ...e, step: SIXTEENTH } : e];
+  });
 }
 
 /**
@@ -139,10 +144,10 @@ function separator(inner: ElementInput, outer: ElementInput): Separator {
  * elements, innermost first; lower-case letters before a capital are its modifiers; `r` and `d` set
  * a raised or dropped step of 1⁄16″. A dropped bead is seeded low enough to stay a bead rather than
  * a quirk bead, and a bead, flute or lying ogee whose half circle would run straight on from a step
- * beside it is seeded as low, so the step shows. An ovolo and cove written side by side, with no
- * hyphen, are kept from joining smoothly into an ogee or reverse ogee: where nothing else keeps
- * them apart, OVOLO and COVE gets an understood fillet between them, COVE and OVOLO an understood
- * step. A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are
+ * beside it is seeded as low, so the step shows. Two curves written side by side, with no hyphen,
+ * are kept from joining smoothly, as into an ogee or reverse ogee: where nothing else keeps them
+ * apart, they get an understood fillet between them where they would meet steeply, as in OVOLO and
+ * COVE, and an understood step where they would meet level, as in COVE and OVOLO. A leading `left` or `e` describes the plane, not the moulding, so it is skipped. Spaces are
  * ignored. Throws a {@link CodeError} for anything it can't read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
@@ -169,16 +174,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     }
     const type = BY_LETTER.get(c);
     if (type !== undefined) {
-      const e = element(type, pending, elements.length);
-      const inner = elements[elements.length - 1];
-      // INTERPRETATION: written without a hyphen, an ovolo and a cove don't join smoothly, so where
-      // they would, they get the fillet or step Whelan understands between such curves (p. 400).
-      const apart = hyphen || inner === undefined ? undefined : separator(inner, e);
-      if (apart === "fillet") {
-        elements.push({ type: "fillet", mod: "", step: 0 });
-        joined.push(false);
-      }
-      elements.push(apart === "step" ? { ...e, step: SIXTEENTH } : e);
+      elements.push(element(type, pending, elements.length));
       joined.push(hyphen);
       pending = { letters: "", at: 0 };
       hyphen = false;
@@ -193,5 +189,5 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);
   }
   if (elements.length === 0) throw new CodeError("The code has no element letters.");
-  return shown(elements, joined);
+  return keptApart(stepsShown(elements), joined);
 }

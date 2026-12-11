@@ -103,24 +103,13 @@ describe("profileFromCode", () => {
     expect(profileFromCode("BrB")[0]).toEqual({ type: "bead", mod: "", step: 0 });
   });
 
-  it("seeds a half circle low where it would join a curve smoothly without a hyphen", () => {
-    expect(profileFromCode("BC")[0]).toEqual({
-      type: "bead",
-      mod: "",
-      step: 0,
-      w: 0.3125,
-      h: 0.0625,
-    });
-    expect(codeOf("BC")).toBe("BC");
-    expect(profileFromCode("B-C")[0]).toEqual({ type: "bead", mod: "", step: 0 });
+  it("keeps any two curves written side by side from joining smoothly", () => {
+    for (const code of ["BC", "VH", "VS", "CO", "GS", "bKK"]) expect(codeOf(code)).toBe(code);
+    const types = (code: string): ReadonlyArray<string> => profileFromCode(code).map((e) => e.type);
+    expect(types("BC")).toEqual(["bead", "fillet", "cove"]);
+    expect(types("VS")).toEqual(["ovolo", "fillet", "scotia"]);
+    expect(types("B-C")).toEqual(["bead", "cove"]);
     expect(codeOf("B-C")).toBe("B-C");
-    expect(profileFromCode("VH")[1]).toEqual({
-      type: "flute",
-      mod: "",
-      step: 0,
-      w: 0.3125,
-      h: 0.0625,
-    });
   });
 
   it("names every code of one or two elements back to itself, but the known exceptions", () => {
