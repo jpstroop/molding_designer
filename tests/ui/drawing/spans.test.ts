@@ -37,19 +37,19 @@ describe("slotAt", () => {
   const spans = [span(1, 1.5), span(0.5, 1), span(0, 0.5)];
 
   it("counts the elements whose middle is on the inner side of the pointer", () => {
-    expect(slotAt(spans, 2, -1, false)).toBe(0);
-    expect(slotAt(spans, 0.9, -1, false)).toBe(1);
-    expect(slotAt(spans, 0.1, -1, false)).toBe(3);
+    expect(slotAt(spans, 2, -1, { mirrored: false })).toBe(0);
+    expect(slotAt(spans, 0.9, -1, { mirrored: false })).toBe(1);
+    expect(slotAt(spans, 0.1, -1, { mirrored: false })).toBe(3);
   });
 
   it("leaves out the dragged element", () => {
-    expect(slotAt(spans, 0.9, 1, false)).toBe(1);
+    expect(slotAt(spans, 0.9, 1, { mirrored: false })).toBe(1);
   });
 
   it("counts to the left on the mirrored right side", () => {
     const right = [span(2, 2.5), span(2.5, 3)];
-    expect(slotAt(right, 1.9, -1, true)).toBe(0);
-    expect(slotAt(right, 2.6, -1, true)).toBe(1);
-    expect(slotAt(right, 3.1, -1, true)).toBe(2);
+    expect(slotAt(right, 1.9, -1, { mirrored: true })).toBe(0);
+    expect(slotAt(right, 2.6, -1, { mirrored: true })).toBe(1);
+    expect(slotAt(right, 3.1, -1, { mirrored: true })).toBe(2);
   });
 });

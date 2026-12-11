@@ -8,7 +8,7 @@ import { readBoolean } from "../../../src/core/document/fields";
 import { readList } from "../../../src/core/document/fields";
 import { readNumber } from "../../../src/core/document/fields";
 import { readObject } from "../../../src/core/document/fields";
-import { readText } from "../../../src/core/document/fields";
+import { checkText } from "../../../src/core/document/fields";
 import { withoutSchemaKey } from "../../../src/core/document/fields";
 
 describe("parseJSON", () => {
@@ -50,11 +50,11 @@ describe("the field readers", () => {
     expect(readBoolean({}, "b", "Here")).toBeUndefined();
     expect(() => readBoolean({ b: 0 }, "b", "Here")).toThrow(/should be true or false/);
     expect(() => {
-      readText({ t: "x" }, "t", "Here");
-      readText({}, "t", "Here");
+      checkText({ t: "x" }, "t", "Here");
+      checkText({}, "t", "Here");
     }).not.toThrow();
     expect(() => {
-      readText({ t: 1 }, "t", "Here");
+      checkText({ t: 1 }, "t", "Here");
     }).toThrow(/^Here: "t" should be text\.$/);
     expect(readObject({ a: 1 }, "no")).toEqual({ a: 1 });
     expect(readObject(undefined, "no")).toBeUndefined();

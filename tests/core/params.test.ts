@@ -11,21 +11,21 @@ import { stepSpec } from "../../src/core/params";
 describe("paramSpecs", () => {
   it("ends every type with a step slider", () => {
     for (const type of ELEMENT_TYPES) {
-      const specs = paramSpecs({ type, mod: "" }, false);
+      const specs = paramSpecs({ type, mod: "" }, { innermost: false });
       expect(specs[specs.length - 1]?.key).toBe("step");
       expect(specs[specs.length - 1]?.signed).toBe(true);
     }
   });
 
   it("reads the innermost step as a depth below the face", () => {
-    const step = paramSpecs({ type: "fillet", mod: "" }, true)[1];
+    const step = paramSpecs({ type: "fillet", mod: "" }, { innermost: true })[1];
     expect(step?.label).toBe("Below board face");
     expect(step?.invert).toBe(true);
   });
 
   it("uses the documented JSON keys", () => {
     const keys = (type: (typeof ELEMENT_TYPES)[number]): ReadonlyArray<string> =>
-      paramSpecs({ type, mod: "" }, false).map((s) => s.json);
+      paramSpecs({ type, mod: "" }, { innermost: false }).map((s) => s.json);
     expect(keys("quirk")).toEqual(["depth", "bottomWidth", "step"]);
     expect(keys("scotia")).toEqual(["width", "depth", "innerRise", "step"]);
     expect(keys("astragal")).toEqual(["diameter", "filletWidth", "step"]);
@@ -36,12 +36,14 @@ describe("paramSpecs", () => {
   });
 
   it("labels a lying ogee's height crest to trough", () => {
-    expect(paramSpecs({ type: "ogee", mod: "lying" }, false)[1]?.label).toBe("Crest to trough");
-    expect(paramSpecs({ type: "ogee", mod: "" }, false)[1]?.label).toBe("Rise");
+    expect(paramSpecs({ type: "ogee", mod: "lying" }, { innermost: false })[1]?.label).toBe(
+      "Crest to trough",
+    );
+    expect(paramSpecs({ type: "ogee", mod: "" }, { innermost: false })[1]?.label).toBe("Rise");
   });
 
   it("steps a quirk's bottom width in thirty-seconds", () => {
-    expect(paramSpecs({ type: "quirk", mod: "" }, false)[1]?.step).toBe(1 / 32);
+    expect(paramSpecs({ type: "quirk", mod: "" }, { innermost: false })[1]?.step).toBe(1 / 32);
   });
 });
 
@@ -50,13 +52,13 @@ describe("sizeSliders", () => {
     for (const type of ELEMENT_TYPES) {
       for (const mod of ["" as const, ...allowedModifiers(type)]) {
         const e = { type, mod };
-        const listed = paramSpecs(e, false);
-        expect(sizeSliders(e, false)).toEqual({
+        const listed = paramSpecs(e, { innermost: false });
+        expect(sizeSliders(e, { center: false })).toEqual({
           w: listed.find((s) => s.key === "w"),
           h: listed.find((s) => s.key === "h"),
         });
         const centered = centerSpecs(e);
-        expect(sizeSliders(e, true)).toEqual({
+        expect(sizeSliders(e, { center: true })).toEqual({
           w: centered.find((s) => s.key === "w"),
           h: centered.find((s) => s.key === "h"),
         });
@@ -68,7 +70,9 @@ describe("sizeSliders", () => {
 describe("stepSpec", () => {
   it("is the step slider that ends an element's sliders", () => {
     for (const innermost of [true, false]) {
-      expect(stepSpec(innermost)).toBe(paramSpecs({ type: "cove", mod: "" }, innermost).at(-1));
+      expect(stepSpec({ innermost })).toBe(
+        paramSpecs({ type: "cove", mod: "" }, { innermost }).at(-1),
+      );
     }
   });
 });

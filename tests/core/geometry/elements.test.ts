@@ -12,6 +12,7 @@ import { lyingSagitta } from "../../../src/core/geometry/elements";
 import { softBlendRadius } from "../../../src/core/geometry/elements";
 import type { Primitive } from "../../../src/core/geometry/primitives";
 import { arc } from "../../../src/core/geometry/primitives";
+import { startInfo } from "../../../src/core/geometry/primitives";
 import { endInfo } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
@@ -82,8 +83,8 @@ describe("geometry invariants", () => {
 
 describe("element tangents", () => {
   const ends = (prims: ReadonlyArray<Primitive>): readonly [number, number] => [
-    endInfo(first(prims), false).phi,
-    endInfo(last(prims), true).phi,
+    startInfo(first(prims)).phi,
+    endInfo(last(prims)).phi,
   ];
 
   it("ovolo: vertical at the edge end, horizontal at the inner end", () => {

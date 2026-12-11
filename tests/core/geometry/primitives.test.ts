@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { arc } from "../../../src/core/geometry/primitives";
 import { bounds } from "../../../src/core/geometry/primitives";
 import { boundsDiagonal } from "../../../src/core/geometry/primitives";
+import { startInfo } from "../../../src/core/geometry/primitives";
 import { endInfo } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { flipY } from "../../../src/core/geometry/primitives";
@@ -27,14 +28,14 @@ describe("primitives", () => {
 
   it("gives exact tangents and curvature sign", () => {
     const ovolo = arc(1, 0, 1, 1, PI, PI / 2);
-    expect(endInfo(ovolo, false).phi).toBeCloseTo(PI / 2);
-    expect(endInfo(ovolo, true).phi).toBeCloseTo(0);
-    expect(endInfo(ovolo, true).convex).toBe(true);
+    expect(startInfo(ovolo).phi).toBeCloseTo(PI / 2);
+    expect(endInfo(ovolo).phi).toBeCloseTo(0);
+    expect(endInfo(ovolo).convex).toBe(true);
     const cove = arc(0, 1, 1, 1, -PI / 2, 0);
-    expect(endInfo(cove, false).phi).toBeCloseTo(0);
-    expect(endInfo(cove, true).phi).toBeCloseTo(PI / 2);
-    expect(endInfo(cove, true).convex).toBe(false);
-    expect(endInfo(line([0, 0], [1, 1]), true)).toEqual({
+    expect(startInfo(cove).phi).toBeCloseTo(0);
+    expect(endInfo(cove).phi).toBeCloseTo(PI / 2);
+    expect(endInfo(cove).convex).toBe(false);
+    expect(endInfo(line([0, 0], [1, 1]))).toEqual({
       phi: PI / 4,
       curved: false,
       convex: false,

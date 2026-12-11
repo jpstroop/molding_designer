@@ -6,6 +6,7 @@ import type { EndInfo } from "./primitives";
 import type { Point } from "./primitives";
 import type { Primitive } from "./primitives";
 import { bounds } from "./primitives";
+import { startInfo } from "./primitives";
 import { endInfo } from "./primitives";
 import { endPoint } from "./primitives";
 import { line } from "./primitives";
@@ -58,13 +59,21 @@ function shiftWall(w: Wall, sx: number, sy: number): Wall {
   return { ...w, x: w.x + sx, y1: w.y1 + sy, y2: w.y2 + sy };
 }
 
+/** How a profile is built: `open` for one side of a two-sided board. */
+export interface BuildOptions {
+  readonly open?: boolean;
+}
+
 /**
  * Builds a profile walking from the board edge inward: after element k (k ≥ 1),
  * the next starts at y_end − step_k. Then shifts it so its lowest point is y = 0. An `open`
  * profile is one side of a two-sided board: it ends where its innermost step puts
  * the center, raised or dropped, with no face wall up to its highest point.
  */
-export function buildProfile(els: ReadonlyArray<ProfileElement>, open = false): Profile {
+export function buildProfile(
+  els: ReadonlyArray<ProfileElement>,
+  { open = false }: BuildOptions = {},
+): Profile {
   const n = els.length;
   const segments: Array<ReadonlyArray<Primitive>> = new Array<ReadonlyArray<Primitive>>(n);
   const ends: Array<ElementEnds> = new Array<ElementEnds>(n);
@@ -81,7 +90,7 @@ export function buildProfile(els: ReadonlyArray<ProfileElement>, open = false): 
     const abs = local.map((p) => translate(p, x, y));
     segments[k] = abs;
     path.push(...abs);
-    ends[k] = { start: endInfo(first, false), end: endInfo(last, true) };
+    ends[k] = { start: startInfo(first), end: endInfo(last) };
     const [lx, ly] = endPoint(last);
     prev = translate(last, -lx, -ly);
     x += lx;

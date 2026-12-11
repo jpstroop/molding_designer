@@ -56,8 +56,8 @@ export function describeProfile(profile: ProfileSides): ProfileDescription {
 
 function describe({ left, right }: ProfileSides): ProfileDescription {
   const twoSided = right.mirror || right.elements.length > 0;
-  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, twoSided);
-  const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, true);
+  const analysis = analyze(left, DEFAULT_NAMING_OPTIONS, { open: twoSided });
+  const rightAnalysis = analyze(right.elements, DEFAULT_NAMING_OPTIONS, { open: true });
   const board = buildBoard(left, builtRight(left, right), right.center);
   const codes = codeVariants(left, DEFAULT_NAMING_OPTIONS, analysis);
   const title = profileTitle(left, right, analysis, codes, board);

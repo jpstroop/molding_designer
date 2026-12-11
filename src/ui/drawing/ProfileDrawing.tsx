@@ -230,7 +230,7 @@ export function ProfileDrawing({
     inchesAt(view, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
   const slotOn = (side: Side, x: number, exclude: number): number => {
     const profile = (side === "left" ? committed.left : committed.right) as Profile;
-    return slotAt(elementSpans(profile), x, exclude, side === "right");
+    return slotAt(elementSpans(profile), x, exclude, { mirrored: side === "right" });
   };
   const dropSide = (x: number): Side => {
     const r = committed.right;
@@ -295,7 +295,7 @@ export function ProfileDrawing({
     if (e === undefined) return;
     if (held.kind === "handle") {
       const r = gripResize(held.handle, dx, dy, ev.shiftKey || ev.metaKey);
-      const sliders = sizeSliders(e, held.side === "center");
+      const sliders = sizeSliders(e, { center: held.side === "center" });
       update(held.side, e, resizePatch(sliders, held.start, r.axis, r.delta / ppi, r.keepRatio));
       return;
     }
@@ -303,7 +303,7 @@ export function ProfileDrawing({
     const gesture = held.gesture ?? gestureFor(dx, dy);
     if (gesture !== held.gesture) pointer.current = { ...held, gesture };
     if (gesture === "step") {
-      const spec = stepSpec(held.k === 0 && committed.right === undefined);
+      const spec = stepSpec({ innermost: held.k === 0 && committed.right === undefined });
       update(held.side, e, stepPatch(spec, held.start, -dy / ppi));
     } else if (gesture === "reorder") {
       const x = xAt(ev);

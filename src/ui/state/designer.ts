@@ -134,7 +134,7 @@ function restore(state: DesignerState, travel: Travel | undefined): DesignerStat
  * the right side's own elements, so a selection among them is cleared; two-sided keeps the right
  * side's own elements, or starts them from a copy of the left side.
  */
-function sides(state: DesignerState, mode: SidesMode): DesignerState {
+function setSidesMode(state: DesignerState, mode: SidesMode): DesignerState {
   if (mode === sidesMode(state.right)) return state;
   if (mode === "one") {
     const onLeft = state.left.some((e) => e.id === state.selected);
@@ -257,7 +257,7 @@ function apply(
       return withSide(withSide(state, "left", left), "right", right);
     }
     case "sides":
-      return sides(state, action.mode);
+      return setSidesMode(state, action.mode);
     case "center": {
       const s = toCenter(state.left, state.right, action.source);
       return s === undefined

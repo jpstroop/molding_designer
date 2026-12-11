@@ -27,7 +27,7 @@ export function slotAt(
   spans: ReadonlyArray<Span>,
   x: number,
   exclude: number,
-  mirrored: boolean,
+  { mirrored }: { readonly mirrored: boolean },
 ): number {
   let slot = 0;
   spans.forEach((s, k) => {

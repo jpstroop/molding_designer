@@ -69,8 +69,8 @@ export function buildBoard(
       endY: p.endY,
     };
   }
-  const l = buildProfile(left, true);
-  const r = buildProfile(right, true);
+  const l = buildProfile(left, { open: true });
+  const r = buildProfile(right, { open: true });
   const local = centerShape(center);
   const last = local[local.length - 1];
   const cw = last === undefined ? 0 : endPoint(last)[0];

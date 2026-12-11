@@ -1,5 +1,6 @@
 import type { ProfileElement } from "./element";
 import type { Profile } from "./geometry/build";
+import type { BuildOptions } from "./geometry/build";
 import { buildProfile } from "./geometry/build";
 import type { NamingOptions } from "./naming/whelan";
 import type { NamingResult } from "./naming/whelan";
@@ -18,8 +19,8 @@ export interface Analysis {
 export function analyze(
   els: ReadonlyArray<ProfileElement>,
   opts: NamingOptions,
-  open = false,
+  build: BuildOptions = {},
 ): Analysis {
-  const profile = buildProfile(els, open);
+  const profile = buildProfile(els, build);
   return { profile, naming: nameProfile(els, profile, opts) };
 }

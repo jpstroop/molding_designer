@@ -387,7 +387,11 @@ function ElementRows({
           <td>{center ? "℄" : k + 1}</td>
           <td>{naming.labels[k]}</td>
           <td>{naming.codes[k]}</td>
-          <td>{center ? specsBrief(e, centerSpecs(e)) : cardBrief(e, k === 0 && !twoSided)}</td>
+          <td>
+            {center
+              ? specsBrief(e, centerSpecs(e))
+              : cardBrief(e, { innermost: k === 0 && !twoSided })}
+          </td>
         </tr>
       ))}
     </>

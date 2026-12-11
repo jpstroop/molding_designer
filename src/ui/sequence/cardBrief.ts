@@ -8,8 +8,11 @@ import { sliderValue } from "./sliderValue";
  * A collapsed card's one-line summary of its sliders: "Width 3⁄16″ · ↓ 1⁄16″". Steps read on their
  * own, since the arrow says what they are.
  */
-export function cardBrief(e: ProfileElement, innermost: boolean): string {
-  return specsBrief(e, paramSpecs(e, innermost));
+export function cardBrief(
+  e: ProfileElement,
+  { innermost }: { readonly innermost: boolean },
+): string {
+  return specsBrief(e, paramSpecs(e, { innermost }));
 }
 
 /** The settings of `e` that the sliders `specs` show, one after another. */

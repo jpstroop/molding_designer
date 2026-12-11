@@ -256,7 +256,7 @@ export function ElementCard({
       </div>
       {collapsed ? (
         <p className="brief">
-          {cardBrief(e, faceBound)}
+          {cardBrief(e, { innermost: faceBound })}
           {loud.length > 0 && (
             <span className={`brief-notes level-${worst}`}>
               {" "}
@@ -293,7 +293,7 @@ export function ElementCard({
               })}
             </ul>
           )}
-          {paramSpecs(e, faceBound).map((s) => {
+          {paramSpecs(e, { innermost: faceBound }).map((s) => {
             const value = sliderValue(s, e[s.key]);
             const id = `p${e.id}${s.key}`;
             return (
