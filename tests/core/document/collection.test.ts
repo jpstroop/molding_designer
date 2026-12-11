@@ -61,6 +61,19 @@ describe("parseCollection", () => {
     const cases: ReadonlyArray<readonly [string, RegExp]> = [
       ["{", /^That is not valid JSON: /],
       ["[]", /^A backup should be a JSON object\.$/],
+      [`${"[".repeat(200_000)}${"]".repeat(200_000)}`, /^A backup should be a JSON object\.$/],
+      ["1e999", /^A backup should be a JSON object\.$/],
+      [
+        `{"format": "${COLLECTION_FORMAT}", "version": 1e999, "profiles": []}`,
+        /^"version" should be 1\.$/,
+      ],
+      [
+        file([{ name: "A", updated: "2026-12-01", document: cove }]).replace(
+          '"width":0.5',
+          '"width":1e999',
+        ),
+        /^Profile 1: Element 1: "width" should be a number\.$/,
+      ],
       ["{}", /^"format" should be "molding-profiles"\.$/],
       [JSON.stringify({ $schema: 1 }), /^"\$schema" should be text\.$/],
       [

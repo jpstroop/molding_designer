@@ -31,15 +31,29 @@ describe("isJSONValue", () => {
     }
   });
 
+  it("accepts any number, as JSON.parse reads one too large for a double as Infinity", () => {
+    const parsed: unknown = JSON.parse("[1e999, -1e999]");
+    expect(parsed).toEqual([Infinity, -Infinity]);
+    expect(isJSONValue(parsed)).toBe(true);
+    expect(isJSONValue(Number.NaN)).toBe(true);
+  });
+
+  it("checks nesting deeper than the call stack", () => {
+    const depth = 200_000;
+    const text = `${"[".repeat(depth)}${"]".repeat(depth)}`;
+    expect(isJSONValue(JSON.parse(text))).toBe(true);
+    expect(isJSONValue(JSON.parse(`${"[".repeat(depth)}"x"${"]".repeat(depth)}`))).toBe(true);
+  });
+
   it("rejects anything JSON can't hold", () => {
     for (const value of [
       undefined,
-      Number.NaN,
-      Infinity,
       (): number => 1,
+      Symbol("x"),
       new Date(0),
       [undefined],
       { a: 1n },
+      [[[new Date(0)]]],
     ]) {
       expect(isJSONValue(value)).toBe(false);
     }

@@ -20,18 +20,31 @@ export function isJSONArray(value: JSONValue | undefined): value is JSONArray {
 }
 
 /**
- * True when a value is JSON: text, a finite number, true or false, null, or a list or plain object
- * of JSON values.
+ * True when a value is JSON: text, a number, true or false, null, or a list or plain object of JSON
+ * values. Any number passes, since `JSON.parse` reads one too large for a double as `Infinity`; the
+ * readers of each field check it is finite. Nesting of any depth is checked without recursion.
  */
 export function isJSONValue(value: unknown): value is JSONValue {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
-  if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(isJSONValue);
-  return (
-    typeof value === "object" &&
-    Object.getPrototypeOf(value) === Object.prototype &&
-    Object.values(value).every(isJSONValue)
-  );
+  const pending: Array<unknown> = [value];
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (
+      item === null ||
+      typeof item === "string" ||
+      typeof item === "number" ||
+      typeof item === "boolean"
+    ) {
+      continue;
+    }
+    if (Array.isArray(item)) {
+      for (const entry of item) pending.push(entry);
+    } else if (typeof item === "object" && Object.getPrototypeOf(item) === Object.prototype) {
+      for (const entry of Object.values(item)) pending.push(entry);
+    } else {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** A value known to be JSON, such as `JSON.parse` returns; throws a `TypeError` when it isn't. */

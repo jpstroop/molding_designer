@@ -132,6 +132,16 @@ describe("parseDocument", () => {
     const cases: ReadonlyArray<readonly [string, RegExp]> = [
       ["{", /^That is not valid JSON: /],
       ["[]", /^A profile should be a JSON object\.$/],
+      [`${"[".repeat(200_000)}${"]".repeat(200_000)}`, /^A profile should be a JSON object\.$/],
+      ["1e999", /^A profile should be a JSON object\.$/],
+      [
+        '{"format": "molding-profile", "version": 1e999, "elements": []}',
+        /^This profile file is version Infinity; only version 3 can be opened\.$/,
+      ],
+      [
+        `{${V3}, "elements": [{"type": "bead", "width": 1e999}]}`,
+        /^Element 1: "width" should be a number\.$/,
+      ],
       ['{"elements": []}', /^"format" should be "molding-profile"\.$/],
       ['{"format": "molding-profile", "elements": []}', /^"version" should be 3\.$/],
       ['{"format": "molding-profile", "version": "3"}', /^"version" should be 3\.$/],

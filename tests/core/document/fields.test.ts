@@ -18,6 +18,12 @@ describe("parseJSON", () => {
     expect(() => parseJSON("{")).toThrow(DocumentError);
     expect(() => parseJSON("{")).toThrow(/^That is not valid JSON: /);
   });
+
+  it("passes on numbers too large for a double and nesting of any depth", () => {
+    expect(parseJSON("[1e999]")).toEqual([Infinity]);
+    const depth = 200_000;
+    expect(parseJSON(`${"[".repeat(depth)}${"]".repeat(depth)}`)).toHaveLength(1);
+  });
 });
 
 describe("checkFields", () => {
