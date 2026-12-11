@@ -8,9 +8,7 @@ import { ELEMENT_TYPES } from "../element";
 import { TYPE_INFO } from "../element";
 import { allowedModifiers } from "../element";
 import { isLyingOgee } from "../element";
-import type { Profile } from "../geometry/build";
 import { buildProfile } from "../geometry/build";
-import type { EndInfo } from "../geometry/primitives";
 import { SIXTEENTH } from "../units";
 import { endsLevel } from "./whelan";
 import { joinsSmoothly } from "./whelan";
@@ -25,9 +23,15 @@ const BY_LETTER: ReadonlyMap<string, ElementType> = new Map(
   ELEMENT_TYPES.map((t) => [TYPE_INFO[t].code, t]),
 );
 
+type ModifierLetter = "r" | "d" | "b" | "l" | "s";
+
+function isModifierLetter(c: string): c is ModifierLetter {
+  return Object.hasOwn(MODIFIER_RANK, c);
+}
+
 // Whelan p. 405: lower-case modifiers precede the letter, in the order r or d, b, l, s.
-const MODIFIER_RANK: Readonly<Record<string, number>> = { r: 0, d: 0, b: 1, l: 2, s: 3 };
-const SHAPE: Readonly<Record<string, Exclude<ShapeModifier, "">>> = {
+const MODIFIER_RANK: Readonly<Record<ModifierLetter, number>> = { r: 0, d: 0, b: 1, l: 2, s: 3 };
+const SHAPE: Readonly<Record<Exclude<ModifierLetter, "r" | "d">, Exclude<ShapeModifier, "">>> = {
   b: "back",
   l: "lying",
   s: "soft",
@@ -65,7 +69,7 @@ function low(e: ElementInput): ElementInput {
 }
 
 interface Pending {
-  readonly letters: string;
+  readonly letters: ReadonlyArray<ModifierLetter>;
   readonly at: number;
 }
 
@@ -73,10 +77,9 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
   let step = 0;
   let mod: ShapeModifier = "";
   let rank = -1;
-  for (let i = 0; i < pending.letters.length; i++) {
-    const m = pending.letters.charAt(i);
+  for (const [i, m] of pending.letters.entries()) {
     const at = pending.at + i;
-    const r = MODIFIER_RANK[m] as number;
+    const r = MODIFIER_RANK[m];
     if (r <= rank) {
       throw new CodeError(`Position ${at}: "${m}" is out of order; modifiers go r or d, b, l, s.`);
     }
@@ -92,7 +95,7 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
       step = m === "r" ? SIXTEENTH : -SIXTEENTH;
       continue;
     }
-    const shape = SHAPE[m] as Exclude<ShapeModifier, "">;
+    const shape = SHAPE[m];
     if (!allowedModifiers(type).includes(shape)) {
       throw new CodeError(`Position ${at}: a ${TYPE_INFO[type].name} can't be ${shape} ("${m}").`);
     }
@@ -110,18 +113,19 @@ function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementI
   const els = createElements(inputs);
   const b = buildProfile(els);
   const lowered = new Set<number>();
-  for (let k = 1; k < els.length; k++) {
-    const step = (els[k] as Element).step;
-    if (step === 0) continue;
-    const ends: ReadonlyArray<readonly [number, EndInfo]> = [
-      [k, (b.ends[k] as Profile["ends"][number]).end],
-      [k - 1, (b.ends[k - 1] as Profile["ends"][number]).start],
-    ];
+  els.forEach(({ step }, k) => {
+    const outer = b.ends[k];
+    const inner = b.ends[k - 1];
+    if (step === 0 || outer === undefined || inner === undefined) return;
+    const ends = [
+      [k, outer.end],
+      [k - 1, inner.start],
+    ] as const;
     const running = ends.filter(([, t]) => runsOnFromStep(t.phi, step));
     if (running.every(([j]) => lowerable(els, j))) {
       for (const [j] of running) lowered.add(j);
     }
-  }
+  });
   return inputs.map((e, k) => (lowered.has(k) ? low(e) : e));
 }
 
@@ -133,7 +137,8 @@ function separator(inner: ElementInput, outer: ElementInput): Separator {
   const els = createElements([inner, outer]);
   const b = buildProfile(els);
   if (!joinsSmoothly(els, b, 1)) return undefined;
-  return endsLevel((b.ends[1] as Profile["ends"][number]).end) ? "step" : "fillet";
+  const outerEnds = b.ends[1];
+  return outerEnds !== undefined && endsLevel(outerEnds.end) ? "step" : "fillet";
 }
 
 /**
@@ -180,7 +185,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   const joined: Array<boolean> = [];
   let skippedE = false;
   let hyphenAt = 0;
-  let pending: Pending = { letters: "", at: 0 };
+  let pending: Pending = { letters: [], at: 0 };
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     const at = offset + i + 1;
@@ -188,7 +193,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     const hyphen = hyphenAt > 0;
     if (c === "-") {
       if (hyphen) throw new CodeError(`Position ${at}: only one hyphen can join two elements.`);
-      if (pending.letters !== "") {
+      if (pending.letters.length > 0) {
         throw new CodeError(
           `Position ${at}: a hyphen can't come between modifiers and their element.`,
         );
@@ -199,7 +204,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
       hyphenAt = at;
       continue;
     }
-    if (c === "e" && elements.length === 0 && pending.letters === "" && !skippedE) {
+    if (c === "e" && elements.length === 0 && pending.letters.length === 0 && !skippedE) {
       skippedE = true;
       continue;
     }
@@ -207,11 +212,11 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     if (type !== undefined) {
       elements.push(element(type, pending, elements.length));
       joined.push(hyphen);
-      pending = { letters: "", at: 0 };
+      pending = { letters: [], at: 0 };
       hyphenAt = 0;
       continue;
     }
-    if (MODIFIER_RANK[c] === undefined) {
+    if (!isModifierLetter(c)) {
       throw new CodeError(`Position ${at}: "${c}" isn't an element letter or a modifier.`);
     }
     // Whelan p. 400: a hyphen marks a smooth join, which has no step between.
@@ -221,12 +226,15 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
           `so "${c}" can't follow it.`,
       );
     }
-    pending = { letters: pending.letters + c, at: pending.letters === "" ? at : pending.at };
+    pending = {
+      letters: [...pending.letters, c],
+      at: pending.letters.length === 0 ? at : pending.at,
+    };
   }
   if (hyphenAt > 0) {
     throw new CodeError(`Position ${hyphenAt}: a hyphen has to come between two elements.`);
   }
-  if (pending.letters !== "") {
+  if (pending.letters.length > 0) {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);
   }
   if (elements.length === 0) throw new CodeError("The code has no element letters.");

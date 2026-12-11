@@ -176,7 +176,6 @@ export default defineConfig(
     name: "type assertions, until they are replaced by real types",
     files: [
       "src/core/geometry/build.ts",
-      "src/core/naming/fromCode.ts",
       "src/core/naming/quirkedBead.ts",
       "src/core/naming/twoSided.ts",
       "src/core/naming/whelan.ts",
@@ -185,7 +184,6 @@ export default defineConfig(
       "src/ui/drawing/ProfileDrawing.tsx",
       "src/ui/drawing/elementEnds.ts",
       "src/ui/sequence/CenterCard.tsx",
-      "tests/core/fixtures.ts",
       "tests/core/geometry/build.test.ts",
       "tests/core/geometry/elements.test.ts",
       "tests/core/geometry/primitives.test.ts",
