@@ -69,9 +69,9 @@ type PointerDrag =
       readonly x0: number;
       readonly y0: number;
       readonly start: DragStart;
-      gesture: ElementGesture | undefined;
-      slot: number | undefined;
-      center: boolean;
+      readonly gesture: ElementGesture | undefined;
+      readonly slot: number | undefined;
+      readonly center: boolean;
     }
   | {
       readonly kind: "handle";
@@ -296,16 +296,17 @@ export function ProfileDrawing({
       return;
     }
     if (pd.side === "center") return;
-    pd.gesture ??= gestureFor(dx, dy);
-    if (pd.gesture === "step") {
+    const gesture = pd.gesture ?? gestureFor(dx, dy);
+    if (gesture !== pd.gesture) pointer.current = { ...pd, gesture };
+    if (gesture === "step") {
       const spec = stepSpec(pd.k === 0 && committed.right === undefined);
       update(pd.side, e, stepPatch(spec, pd.start, -dy / ppi));
-    } else if (pd.gesture === "reorder") {
+    } else if (gesture === "reorder") {
       const x = xAt(ev);
       const c = centerDraft(x, { kind: "side", side: pd.side, index: pd.k });
-      pd.center = c !== undefined;
-      pd.slot = slotOn(pd.side, x, pd.k);
-      show(c ?? { kind: "place", side: pd.side, from: pd.k, slot: pd.slot });
+      const slot = slotOn(pd.side, x, pd.k);
+      pointer.current = { ...pd, gesture, center: c !== undefined, slot };
+      show(c ?? { kind: "place", side: pd.side, from: pd.k, slot });
     }
   };
 

@@ -13,6 +13,7 @@ import type { RightSide } from "../sides";
 import { isCenterType } from "../sides";
 import { NO_CENTER } from "../sides";
 import { patchCenter } from "../sides";
+import type { ParamKey } from "../params";
 import type { ParamSpec } from "../params";
 import { centerSpecs } from "../params";
 import { paramSpecs } from "../params";
@@ -138,7 +139,7 @@ function readModifier(item: JSONObject, type: ElementType, where: string): Shape
   throw new DocumentError(`${where}: ${article} ${name} can't be ${JSON.stringify(v)}.`);
 }
 
-type Shape = { -readonly [K in keyof ElementInput]: ElementInput[K] } & { mod: ShapeModifier };
+type Shape = ElementInput & { readonly mod: ShapeModifier };
 
 function readShape(
   item: JSONObject,
@@ -151,12 +152,13 @@ function readShape(
   const specs = specsFor({ type, mod });
   const astragal = type === "astragal" ? ["innerFillet"] : [];
   checkFields(item, ["type", "modifier", ...specs.map((s) => s.json), ...astragal, ...more], where);
-  const out: Shape = { type, mod };
-  for (const s of specs) {
-    const v = readNumber(item, s.json, where);
-    if (v !== undefined) out[s.key] = v;
-  }
-  return out;
+  const values: Partial<Record<ParamKey, number>> = Object.fromEntries(
+    specs.flatMap((s) => {
+      const v = readNumber(item, s.json, where);
+      return v === undefined ? [] : [[s.key, v]];
+    }),
+  );
+  return { type, mod, ...values };
 }
 
 function readElement(item: JSONValue, i: number, right: boolean): ElementInput {
@@ -167,11 +169,13 @@ function readElement(item: JSONValue, i: number, right: boolean): ElementInput {
     throw new DocumentError(`Unknown element type at ${at}: ${type}`);
   }
   const type = item["type"];
-  const out = readShape(item, type, where, (e) => paramSpecs(e, i === 0), ["cite"]);
+  const shape = readShape(item, type, where, (e) => paramSpecs(e, i === 0), ["cite"]);
   const cite = readBoolean(item, "cite", where);
-  if (cite !== undefined) out.cite = cite;
-  if (type === "astragal") out.fi = readBoolean(item, "innerFillet", where) ?? true;
-  return out;
+  return {
+    ...shape,
+    ...(cite === undefined ? {} : { cite }),
+    ...(type === "astragal" ? { fi: readBoolean(item, "innerFillet", where) ?? true } : {}),
+  };
 }
 
 function readRight(doc: JSONObject): ImportedRightSide {
