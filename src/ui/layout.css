@@ -119,11 +119,6 @@
     opacity: 0.45;
     cursor: default;
   }
-  .button.primary {
-    background: var(--blue-tint);
-    border-color: var(--blue);
-    color: var(--blue-dark);
-  }
   .icon-button {
     display: inline-flex;
     align-items: center;
