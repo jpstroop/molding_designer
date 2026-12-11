@@ -1,4 +1,4 @@
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import { createElements } from "../../core/element";
@@ -42,7 +42,7 @@ export interface StatusMessage {
 /** Everything the designer remembers; the rest is derived through the core. */
 export interface DesignerState {
   /** The left side, the profile itself for a one-sided profile. */
-  readonly els: ReadonlyArray<Element>;
+  readonly els: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
   readonly selected: number | undefined;
   readonly ppi: number;
@@ -77,7 +77,7 @@ export type DesignerAction =
   | { readonly type: "checkpoint" };
 
 /** The profile a new session starts with: FILLET, REVERSE OGEE and FILLET, all dropped. */
-export const START: ReadonlyArray<Element> = createElements([
+export const START: ReadonlyArray<ProfileElement> = createElements([
   { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
   { type: "reverseOgee", w: 0.75, h: 0.5, step: -SIXTEENTH },
   { type: "fillet", w: 3 * SIXTEENTH, step: -SIXTEENTH },
@@ -96,11 +96,15 @@ export const INITIAL_STATE: DesignerState = {
   history: EMPTY_HISTORY,
 };
 
-function sideEls(state: DesignerState, side: Side): ReadonlyArray<Element> {
+function sideEls(state: DesignerState, side: Side): ReadonlyArray<ProfileElement> {
   return side === "left" ? state.els : state.right.elements;
 }
 
-function withSide(state: DesignerState, side: Side, els: ReadonlyArray<Element>): DesignerState {
+function withSide(
+  state: DesignerState,
+  side: Side,
+  els: ReadonlyArray<ProfileElement>,
+): DesignerState {
   if (els === sideEls(state, side)) return state;
   return side === "left"
     ? { ...state, els }

@@ -7,13 +7,13 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Side } from "../../../src/core/sides";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/whelan";
 import { ElementCard } from "../../../src/ui/sequence/ElementCard";
 
 interface Options {
-  readonly input?: ElementInput;
+  readonly input?: ProfileElementInput;
   readonly side?: Side;
   readonly twoSided?: boolean;
   readonly k?: number;

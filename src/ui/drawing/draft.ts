@@ -1,4 +1,4 @@
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementType } from "../../core/element";
 import { insertElement } from "../../core/sequence";
 import { nextId } from "../../core/sequence";
@@ -27,8 +27,8 @@ export function sameDraft(a: Draft | undefined, b: Draft): boolean {
 
 /** The profile as a draft would leave it: both sides and the selection. */
 export interface Preview {
-  readonly left: ReadonlyArray<Element>;
-  readonly own: ReadonlyArray<Element>;
+  readonly left: ReadonlyArray<ProfileElement>;
+  readonly own: ReadonlyArray<ProfileElement>;
   readonly selected: number | undefined;
 }
 
@@ -38,7 +38,7 @@ export interface Preview {
  * the drawing only marks the target.
  */
 export function preview(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   right: RightSide,
   draft: Draft | undefined,
 ): Preview | undefined {

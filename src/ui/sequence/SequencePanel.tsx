@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { RightSide } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
 import { toCenter } from "../../core/sides";
@@ -20,7 +20,7 @@ function CenterSection({
   dispatch,
   drag,
 }: {
-  els: ReadonlyArray<Element>;
+  els: ReadonlyArray<ProfileElement>;
   right: RightSide;
   selected: number | undefined;
   dispatch: Dispatch<DesignerAction>;
@@ -55,7 +55,7 @@ export function SequencePanel({
   dispatch,
   drag,
 }: {
-  els: ReadonlyArray<Element>;
+  els: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;

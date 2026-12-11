@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
@@ -18,7 +18,7 @@ const LEFT_ELS = createElements([
 const LEFT = buildProfile(LEFT_ELS);
 const SHALLOW_ELS = createElements([{ type: "cove", w: 0.25, h: 0.25 }]);
 const SHALLOW = buildProfile(SHALLOW_ELS);
-const FLAT = (w: number): Element => patchCenter(NO_CENTER, { w });
+const FLAT = (w: number): ProfileElement => patchCenter(NO_CENTER, { w });
 
 describe("buildBoard", () => {
   it("is the left profile alone when there is no right side", () => {

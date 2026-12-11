@@ -7,7 +7,7 @@ import { it } from "vitest";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
@@ -33,8 +33,8 @@ function px(x: number): number {
 }
 
 interface Options {
-  readonly els?: ReadonlyArray<Element>;
-  readonly analysed?: ReadonlyArray<Element>;
+  readonly els?: ReadonlyArray<ProfileElement>;
+  readonly analysed?: ReadonlyArray<ProfileElement>;
   readonly selected?: number | undefined;
   readonly right?: RightSide;
 }

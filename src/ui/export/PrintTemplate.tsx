@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
-import type { Board } from "../../core/geometry/board";
+import type { ProfileElement } from "../../core/element";
+import type { BoardLayout } from "../../core/geometry/board";
 import { boardOutline } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { lineTo } from "../../core/geometry/svgPath";
@@ -209,7 +209,7 @@ function gridLabels(
 }
 
 /** Where the drawn board ends on the right: its right edge, or a little past a one-sided face. */
-function boardEnd(board: Board): number {
+function boardEnd(board: BoardLayout): number {
   return board.right === undefined ? board.left.endX + P.pastFace : board.right.start[0];
 }
 
@@ -223,7 +223,7 @@ function ProfileFigure({
   name,
   mirrored,
 }: {
-  board: Board;
+  board: BoardLayout;
   name: string;
   mirrored: boolean;
 }): JSX.Element {
@@ -375,7 +375,7 @@ function ElementRows({
   twoSided,
   center = false,
 }: {
-  els: ReadonlyArray<Element>;
+  els: ReadonlyArray<ProfileElement>;
   naming: NamingResult;
   twoSided: boolean;
   center?: boolean;
@@ -408,11 +408,11 @@ export function PrintTemplate({
   board,
   title,
 }: {
-  els: ReadonlyArray<Element>;
+  els: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;
-  board: Board;
+  board: BoardLayout;
   title: ProfileTitle;
 }): JSX.Element {
   const { codes, name } = title;

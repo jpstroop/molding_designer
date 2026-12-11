@@ -1,4 +1,4 @@
-import type { Board } from "../../core/geometry/board";
+import type { BoardLayout } from "../../core/geometry/board";
 import type { Profile } from "../../core/geometry/build";
 import { frac } from "../../core/units";
 import { plural } from "../plural";
@@ -14,7 +14,7 @@ export function dimensionsText(profile: Profile, elementCount: number): string {
  * The measures line for a two-sided profile: the board's width, its depth from the highest point
  * of the profile to the lowest, and the element count.
  */
-export function boardDimensionsText(board: Board, elementCount: number): string {
+export function boardDimensionsText(board: BoardLayout, elementCount: number): string {
   const deep = frac(board.depth + board.rise);
   return `${frac(board.width)} wide × ${deep} deep · ${plural(elementCount, "element")}`;
 }

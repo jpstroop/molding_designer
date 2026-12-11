@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import type { Element } from "../element";
+import type { ProfileElement } from "../element";
 import { hasModifier } from "../element";
 import { SIXTEENTH } from "../units";
 import type { Primitive } from "./primitives";
@@ -34,7 +34,7 @@ export function gothicRadius(w: number, h: number): number {
 }
 
 /** The fallback width of an element: its own, or 1/16″ if zero, never below the minimum. */
-export function elementWidth(e: Element): number {
+export function elementWidth(e: ProfileElement): number {
   return Math.max(e.w !== 0 ? e.w : SIXTEENTH, CONFIG.minDimension);
 }
 
@@ -82,7 +82,7 @@ function astragal(d: number, f: number, fi: boolean, soft: boolean): ReadonlyArr
 }
 
 /** An element drawn from its edge-side end at (0, 0) to its inner end, before any mirroring. */
-function baseShape(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+function baseShape(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Primitive> {
   const w = elementWidth(e);
   const h = e.h;
   const rise = Math.max(h, CONFIG.minDimension);
@@ -154,7 +154,7 @@ function continuation(prev: Primitive | undefined, d: number): Primitive | undef
  * Whelan pp. 395–96: a quirk carries the edge-side arc on below the surface, then returns by a
  * vertical step; beside anything else it is a plain groove.
  */
-function quirk(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+function quirk(e: ProfileElement, prev: Primitive | undefined): ReadonlyArray<Primitive> {
   const d = Math.max(e.h !== 0 ? e.h : SIXTEENTH, CONFIG.minDimension);
   const b = Math.max(e.w, 0);
   const out: Array<Primitive> = [];
@@ -178,7 +178,10 @@ function quirk(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive
  * (0, 0) to its inner end. `prev` is the last primitive of the element on its edge side,
  * translated so it ends at (0, 0), when the two meet with no step; a quirk continues it.
  */
-export function elementShape(e: Element, prev: Primitive | undefined): ReadonlyArray<Primitive> {
+export function elementShape(
+  e: ProfileElement,
+  prev: Primitive | undefined,
+): ReadonlyArray<Primitive> {
   const base = baseShape(e, prev);
   return hasModifier(e, "back") ? mirrorRun(base) : base;
 }

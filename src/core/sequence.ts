@@ -1,4 +1,4 @@
-import type { Element } from "./element";
+import type { ProfileElement } from "./element";
 import type { ElementPatch } from "./element";
 import type { ElementType } from "./element";
 import { createElement } from "./element";
@@ -6,7 +6,7 @@ import { patchElement } from "./element";
 
 /** A sequence after an edit, with the element that should be selected. */
 export interface SequenceEdit {
-  readonly els: ReadonlyArray<Element>;
+  readonly els: ReadonlyArray<ProfileElement>;
   readonly selected: number | undefined;
 }
 
@@ -15,7 +15,7 @@ function clamp(i: number, n: number): number {
 }
 
 /** An id no element in the given sequences uses. */
-export function nextId(...sides: ReadonlyArray<ReadonlyArray<Element>>): number {
+export function nextId(...sides: ReadonlyArray<ReadonlyArray<ProfileElement>>): number {
   let max = 0;
   for (const els of sides) for (const e of els) if (e.id > max) max = e.id;
   return max + 1;
@@ -23,7 +23,7 @@ export function nextId(...sides: ReadonlyArray<ReadonlyArray<Element>>): number 
 
 /** Inserts a new element of `type` with default parameters at `index` (clamped), with `id`. */
 export function insertElement(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   type: ElementType,
   index: number,
   id: number = nextId(els),
@@ -40,10 +40,10 @@ export function insertElement(
  * the sequence unchanged and returns it as given.
  */
 export function moveElement(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   from: number,
   to: number,
-): ReadonlyArray<Element> {
+): ReadonlyArray<ProfileElement> {
   const e = els[from];
   if (e === undefined) return els;
   const slot = clamp(to, els.length);
@@ -60,7 +60,7 @@ export function moveElement(
  * returned as given.
  */
 export function placeElement(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   from: number,
   slot: number,
 ): SequenceEdit {
@@ -76,7 +76,7 @@ export function placeElement(
 
 /** Puts a copy of the element at `index` right after it, on the board-edge side, with `id`. */
 export function duplicateElement(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   index: number,
   id: number = nextId(els),
 ): SequenceEdit {
@@ -89,17 +89,17 @@ export function duplicateElement(
 }
 
 /** Removes the element with `id`. Nothing is selected afterward. */
-export function removeElement(els: ReadonlyArray<Element>, id: number): SequenceEdit {
+export function removeElement(els: ReadonlyArray<ProfileElement>, id: number): SequenceEdit {
   const out = els.filter((e) => e.id !== id);
   return { els: out.length === els.length ? els : out, selected: undefined };
 }
 
 /** Applies a patch to the element with `id`; the same sequence back when there is none. */
 export function updateElement(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   id: number,
   patch: ElementPatch,
-): ReadonlyArray<Element> {
+): ReadonlyArray<ProfileElement> {
   if (!els.some((e) => e.id === id)) return els;
   return els.map((e) => (e.id === id ? patchElement(e, patch) : e));
 }

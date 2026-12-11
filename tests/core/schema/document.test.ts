@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -21,7 +21,7 @@ import { parseDocument } from "../../../src/core/schema/document";
 import { serializeDocument } from "../../../src/core/schema/document";
 
 function exported(
-  inputs: ReadonlyArray<ElementInput>,
+  inputs: ReadonlyArray<ProfileElementInput>,
   opts: NamingOptions = DEFAULT_NAMING_OPTIONS,
 ): ProfileDocument {
   const els = createElements(inputs);
@@ -54,7 +54,7 @@ describe("exportDocument", () => {
   });
 
   it("writes the code with and without step letters, whichever option is on", () => {
-    const steps: ReadonlyArray<ElementInput> = [
+    const steps: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875, step: -0.0625 },
       { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
       { type: "fillet", w: 0.1875, step: 0.125 },
@@ -86,7 +86,7 @@ function read(rest: string): ReturnType<typeof parseDocument> {
 
 describe("parseDocument", () => {
   it("round-trips a one-sided export", () => {
-    const inputs: ReadonlyArray<ElementInput> = [
+    const inputs: ReadonlyArray<ProfileElementInput> = [
       { type: "quirk", h: 0.125, w: 0.03125 },
       { type: "ogee", mod: "back", w: 0.5, h: 0.375 },
       { type: "astragal", mod: "soft", w: 0.25, h: 0.0625, fi: false, step: 0.0625 },

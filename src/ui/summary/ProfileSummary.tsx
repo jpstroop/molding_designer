@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
-import type { Board } from "../../core/geometry/board";
+import type { ProfileElement } from "../../core/element";
+import type { BoardLayout } from "../../core/geometry/board";
 import { FootnoteMark } from "../sources/NamingFootnote";
 import type { CodeVariants } from "../../core/naming/codes";
 import { nameTwoSidedWithCodes } from "../../core/naming/twoSided";
@@ -24,11 +24,11 @@ export interface ProfileTitle {
  * one, Whelan's name for the whole molding and the board's width and depth.
  */
 export function profileTitle(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   right: RightSide,
   analysis: Analysis,
   codes: CodeVariants,
-  board: Board,
+  board: BoardLayout,
 ): ProfileTitle {
   const other = builtRight(els, right);
   if (other === undefined) {

@@ -1,4 +1,4 @@
-import type { ElementInput } from "../../src/core/element";
+import type { ProfileElementInput } from "../../src/core/element";
 import type { ElementType } from "../../src/core/element";
 import type { ShapeModifier } from "../../src/core/element";
 import { ELEMENT_TYPES } from "../../src/core/element";
@@ -17,7 +17,7 @@ export interface NamingCase {
   readonly expectedCode: string;
   readonly expectedName: string;
   readonly source: string;
-  readonly elements: ReadonlyArray<ElementInput>;
+  readonly elements: ReadonlyArray<ProfileElementInput>;
 }
 
 /** One two-sided naming case: the left side, the center element, and the right side or a mirror. */
@@ -25,10 +25,10 @@ export interface TwoSidedNamingCase {
   readonly expectedCode: string;
   readonly expectedName: string;
   readonly source: string;
-  readonly left: ReadonlyArray<ElementInput>;
-  readonly center: ElementInput;
+  readonly left: ReadonlyArray<ProfileElementInput>;
+  readonly center: ProfileElementInput;
   readonly mirror: boolean;
-  readonly right: ReadonlyArray<ElementInput>;
+  readonly right: ReadonlyArray<ProfileElementInput>;
 }
 
 /** Codes that start a profile naming to another code, with the reason they can't name back. */
@@ -80,7 +80,7 @@ function optionalFlag(o: JSONObject, key: string, where: string): boolean | unde
   return v === undefined ? undefined : flag(v, `${where}.${key}`);
 }
 
-function element(value: JSONValue | undefined, where: string): ElementInput {
+function element(value: JSONValue | undefined, where: string): ProfileElementInput {
   const o = object(value, where);
   const type: ElementType = oneOf(ELEMENT_TYPES, o["type"], `${where}.type`);
   const mod = o["mod"] === undefined ? undefined : oneOf(MODIFIERS, o["mod"], `${where}.mod`);
@@ -102,7 +102,7 @@ function element(value: JSONValue | undefined, where: string): ElementInput {
   };
 }
 
-function elements(value: JSONValue | undefined, where: string): ReadonlyArray<ElementInput> {
+function elements(value: JSONValue | undefined, where: string): ReadonlyArray<ProfileElementInput> {
   return list(value, where).map((e, i) => element(e, `${where}[${i}]`));
 }
 

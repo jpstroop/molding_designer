@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { RefObject } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { Side } from "../../core/sides";
 import type { DragSource } from "../drag";
 import type { DesignerAction } from "../state/designer";
@@ -29,7 +29,7 @@ export function SideList({
 }: {
   side: Side;
   twoSided: boolean;
-  els: ReadonlyArray<Element>;
+  els: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   selected: number | undefined;
   collapsed: ReadonlySet<number>;

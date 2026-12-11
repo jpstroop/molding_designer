@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
@@ -14,7 +14,7 @@ import { NAMING_CASES } from "../../support/namingFixtures";
 import { NAMING_OPTIONS } from "../../support/namingFixtures";
 
 function nameOf(
-  inputs: ReadonlyArray<ElementInput>,
+  inputs: ReadonlyArray<ProfileElementInput>,
   opts: Partial<NamingOptions> = {},
 ): NamingResult {
   const els = createElements(inputs);
@@ -66,7 +66,7 @@ describe("nameProfile", () => {
   });
 
   it("uses a connective at every join with the every option", () => {
-    const els: ReadonlyArray<ElementInput> = [
+    const els: ReadonlyArray<ProfileElementInput> = [
       { type: "fillet", w: 0.1875 },
       { type: "bead", w: 0.375, h: 0.125 },
       { type: "scotia", w: 0.625, h: 0.1875, r: 0.25 },
@@ -79,7 +79,7 @@ describe("nameProfile", () => {
   });
 
   it("leaves raised and dropped out when the option is off", () => {
-    const els: ReadonlyArray<ElementInput> = [
+    const els: ReadonlyArray<ProfileElementInput> = [
       { type: "astragal" },
       { type: "astragal", step: -0.125 },
     ];
@@ -94,7 +94,7 @@ describe("nameProfile", () => {
 
   it("names QUIRK OVOLO for a circular ovolo and GRECIAN only with the option", () => {
     expect(nameOf([{ type: "quirk" }, { type: "ovolo" }]).name).toBe("QUIRK OVOLO");
-    const ell: ReadonlyArray<ElementInput> = [
+    const ell: ReadonlyArray<ProfileElementInput> = [
       { type: "quirk" },
       { type: "ovolo", w: 0.625, h: 0.3125 },
     ];

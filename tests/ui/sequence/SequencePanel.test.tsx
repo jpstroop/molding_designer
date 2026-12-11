@@ -6,7 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
 import { SequencePanel } from "../../../src/ui/sequence/SequencePanel";
@@ -15,8 +15,8 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/designer";
 
 function setup(
-  els: ReadonlyArray<Element> = START,
-  analysed: ReadonlyArray<Element> = els,
+  els: ReadonlyArray<ProfileElement> = START,
+  analysed: ReadonlyArray<ProfileElement> = els,
   right: RightSide = ONE_SIDED,
 ): {
   dispatch: ReturnType<typeof vi.fn>;

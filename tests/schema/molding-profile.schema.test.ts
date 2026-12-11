@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../src/core/element";
+import type { ProfileElementInput } from "../../src/core/element";
 import type { ElementType } from "../../src/core/element";
 import type { ShapeModifier } from "../../src/core/element";
 import { ELEMENT_TYPES } from "../../src/core/element";
@@ -35,7 +35,7 @@ function written(profile: ProfileSides): JSONValue {
   return parseJSON(describeProfile(profile).json);
 }
 
-function oneSided(inputs: ReadonlyArray<ElementInput>): JSONValue {
+function oneSided(inputs: ReadonlyArray<ProfileElementInput>): JSONValue {
   return written({ els: createElements(inputs), right: ONE_SIDED });
 }
 
@@ -47,7 +47,7 @@ function doc(fields: JSONObject): JSONObject {
   return { format: "molding-profile", version: 3, ...fields };
 }
 
-function variants(type: ElementType): ReadonlyArray<ElementInput> {
+function variants(type: ElementType): ReadonlyArray<ProfileElementInput> {
   const mods: ReadonlyArray<ShapeModifier> = ["", ...allowedModifiers(type)];
   return mods.flatMap((mod) => [
     { type, mod, step: -0.0625 },

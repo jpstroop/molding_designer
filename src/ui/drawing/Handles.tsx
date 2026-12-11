@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import type { PointerEvent } from "react";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import { hasHeight } from "./resize";
 import { SCREEN_LAYOUT } from "./viewport";
 
@@ -41,7 +41,7 @@ export function gripResize(
     : { axis: "h", delta: grip.sy * dy, keepRatio: keepRatio || corner };
 }
 
-function grips(e: Element, down: boolean | undefined): ReadonlyArray<HandleGrip> {
+function grips(e: ProfileElement, down: boolean | undefined): ReadonlyArray<HandleGrip> {
   const side: HandleGrip = { sx: 1, sy: 0 };
   if (down === undefined || !hasHeight(e)) return [side];
   const sy = down ? 1 : -1;
@@ -75,7 +75,7 @@ export function Handles({
   box,
   onStart,
 }: {
-  e: Element;
+  e: ProfileElement;
   down: boolean | undefined;
   box: PixelBox;
   onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;

@@ -1,5 +1,5 @@
 import type { Analysis } from "../analysis";
-import type { Element } from "../element";
+import type { ProfileElement } from "../element";
 import type { NamingOptions } from "./whelan";
 import { nameProfile } from "./whelan";
 
@@ -14,7 +14,7 @@ export interface CodeVariants {
  * option that changes the code, so these are all the codes a profile can have.
  */
 export function codeVariants(
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   opts: NamingOptions,
   a: Analysis,
 ): CodeVariants {

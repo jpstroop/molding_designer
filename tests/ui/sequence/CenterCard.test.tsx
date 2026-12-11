@@ -5,7 +5,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
@@ -14,7 +14,7 @@ import type { DragSource } from "../../../src/ui/drag";
 import { CenterCard } from "../../../src/ui/sequence/CenterCard";
 
 function card(
-  c: Element,
+  c: ProfileElement,
   selected = false,
   drag: { current: DragSource | undefined } = { current: undefined },
 ): ReturnType<typeof vi.fn> {

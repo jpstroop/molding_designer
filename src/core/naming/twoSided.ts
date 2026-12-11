@@ -1,10 +1,10 @@
 import { CONFIG } from "../config";
-import type { Element } from "../element";
-import type { ElementInput } from "../element";
+import type { ProfileElement } from "../element";
+import type { ProfileElementInput } from "../element";
 import { allowedModifiers } from "../element";
 import { createElements } from "../element";
 import { isLyingOgee } from "../element";
-import type { Board } from "../geometry/board";
+import type { BoardLayout } from "../geometry/board";
 import type { Profile } from "../geometry/build";
 import { buildProfile } from "../geometry/build";
 import { bounds } from "../geometry/primitives";
@@ -47,17 +47,17 @@ interface Part {
 const NOTHING: Part = { name: "nothing", code: "", count: 0 };
 
 /** Elements named as one molding, or nothing when none of them is cited. */
-function named(els: ReadonlyArray<Element>, opts: NamingOptions): Part {
+function named(els: ReadonlyArray<ProfileElement>, opts: NamingOptions): Part {
   if (els.length === 0) return NOTHING;
   const r = nameProfile(els, buildProfile(els), opts);
   return r.cited ? { name: r.name, code: r.code, count: els.length } : NOTHING;
 }
 
-function sameElements(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boolean {
+function sameElements(a: ReadonlyArray<ProfileElement>, b: ReadonlyArray<ProfileElement>): boolean {
   return (
     a.length === b.length &&
     a.every((e, k) => {
-      const f = b[k] as Element;
+      const f = b[k] as ProfileElement;
       return (
         e.type === f.type &&
         e.mod === f.mod &&
@@ -72,7 +72,7 @@ function sameElements(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boo
   );
 }
 
-function top(b: Board): number {
+function top(b: BoardLayout): number {
   const sides = [...b.left.path, ...(b.right as Profile).path];
   return bounds(sides, sides.length === 0 ? [[0, b.endY]] : []).maxY;
 }
@@ -83,7 +83,7 @@ function top(b: Board): number {
  * OVOLO and COVE, p. 280); half an astragal an OVOLO and its FILLET; half a flute, whose low point
  * is at the center, a back COVE (p. 398).
  */
-function halfCenter(c: Element): ReadonlyArray<ElementInput> {
+function halfCenter(c: ProfileElement): ReadonlyArray<ProfileElementInput> {
   if (c.type === "bead" || c.type === "gothicBead") return [{ type: "ovolo", w: c.w / 2, h: c.h }];
   if (c.type === "astragal") {
     return [
@@ -102,7 +102,7 @@ function halfCenter(c: Element): ReadonlyArray<ElementInput> {
  * is an astragal's modifier, and whether a straight line running smoothly out of an arc is cited
  * (p. 395) is the fillet's own choice, kept from the astragal.
  */
-function turned(e: Element, step: number): ReadonlyArray<Element> {
+function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> {
   // Whelan p. 396: an astragal without its outer fillet is a bead.
   if (e.type === "astragal" && !e.fi && e.h >= CONFIG.tol) {
     return [
@@ -122,27 +122,30 @@ function turned(e: Element, step: number): ReadonlyArray<Element> {
  * each step reversed, since it now reads from the other end. The elements are numbered afresh,
  * since turning an astragal can make two of one.
  */
-function fromCenter(els: ReadonlyArray<Element>): ReadonlyArray<Element> {
+function fromCenter(els: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> {
   const n = els.length;
   return els
     .flatMap((_, i) =>
-      turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
+      turned(els[n - 1 - i] as ProfileElement, i === 0 ? 0 : -(els[n - i] as ProfileElement).step),
     )
     .map((e, i) => ({ ...e, id: i + 1 }));
 }
 
 /** Whether a side's first element runs smoothly out of the element inward of it. */
-function smoothFrom(inner: Element, side: ReadonlyArray<Element>): boolean {
+function smoothFrom(inner: ProfileElement, side: ReadonlyArray<ProfileElement>): boolean {
   if (side.length === 0) return false;
   const seq = [inner, ...side];
   return joinsSmoothly(seq, buildProfile(seq), 1);
 }
 
 /** Whether two sides meeting back to back at their innermost elements join smoothly there. */
-function smoothBackToBack(a: ReadonlyArray<Element>, b: ReadonlyArray<Element>): boolean {
+function smoothBackToBack(
+  a: ReadonlyArray<ProfileElement>,
+  b: ReadonlyArray<ProfileElement>,
+): boolean {
   const [ea, eb] = [a[0], b[0]];
   if (ea === undefined || eb === undefined || ea.step !== 0 || eb.step !== 0) return false;
-  const end = (els: ReadonlyArray<Element>): Profile["ends"][number]["end"] =>
+  const end = (els: ReadonlyArray<ProfileElement>): Profile["ends"][number]["end"] =>
     (buildProfile(els).ends[0] as Profile["ends"][number]).end;
   return endsLevel(end(a)) && endsLevel(end(b));
 }
@@ -174,9 +177,9 @@ function pluralLast(name: string): string {
  * nothing on it has none.
  */
 export function nameTwoSided(
-  left: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
-  board: Board,
+  board: BoardLayout,
   opts: NamingOptions,
 ): TwoSidedName {
   const other = right.mirror ? left : right.elements;
@@ -241,9 +244,9 @@ export function nameTwoSided(
  * 395) is the only option that changes the code.
  */
 export function nameTwoSidedWithCodes(
-  left: ReadonlyArray<Element>,
+  left: ReadonlyArray<ProfileElement>,
   right: RightSide,
-  board: Board,
+  board: BoardLayout,
   opts: NamingOptions,
 ): TwoSidedNaming {
   const n = nameTwoSided(left, right, board, opts);

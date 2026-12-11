@@ -1,5 +1,5 @@
 import { CONFIG } from "../config";
-import type { Element } from "../element";
+import type { ProfileElement } from "../element";
 import { toDegrees } from "./angles";
 import { elementShape } from "./elements";
 import type { EndInfo } from "./primitives";
@@ -64,7 +64,7 @@ function shiftWall(w: Wall, sx: number, sy: number): Wall {
  * profile is one side of a two-sided board: it ends where its innermost step puts
  * the center, raised or dropped, with no face wall up to its highest point.
  */
-export function buildProfile(els: ReadonlyArray<Element>, open = false): Profile {
+export function buildProfile(els: ReadonlyArray<ProfileElement>, open = false): Profile {
   const n = els.length;
   const segments: Array<ReadonlyArray<Primitive>> = new Array<ReadonlyArray<Primitive>>(n);
   const ends: Array<ElementEnds> = new Array<ElementEnds>(n);
@@ -74,7 +74,7 @@ export function buildProfile(els: ReadonlyArray<Element>, open = false): Profile
   let y = 0;
   let prev: Primitive | undefined;
   for (let k = n - 1; k >= 0; k--) {
-    const e = els[k] as Element;
+    const e = els[k] as ProfileElement;
     const local = elementShape(e, prev);
     const first = local[0] as Primitive;
     const last = local[local.length - 1] as Primitive;

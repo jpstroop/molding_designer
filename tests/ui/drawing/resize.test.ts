@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { sizeSliders } from "../../../src/core/params";
 import { stepSpec } from "../../../src/core/params";
@@ -10,7 +10,7 @@ import { hasHeight } from "../../../src/ui/drawing/resize";
 import { resizePatch } from "../../../src/ui/drawing/resize";
 import { stepPatch } from "../../../src/ui/drawing/resize";
 
-function el(input: ElementInput): ReturnType<typeof createElement> {
+function el(input: ProfileElementInput): ReturnType<typeof createElement> {
   return createElement(input, 1);
 }
 

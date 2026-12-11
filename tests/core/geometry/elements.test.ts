@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { CONFIG } from "../../../src/core/config";
-import type { Element } from "../../../src/core/element";
+import type { ProfileElement } from "../../../src/core/element";
 import type { ElementType } from "../../../src/core/element";
 import { allowedModifiers } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
@@ -28,8 +28,8 @@ function last(prims: ReadonlyArray<Primitive>): Primitive {
   return prims[prims.length - 1] as Primitive;
 }
 
-function every(): ReadonlyArray<Element> {
-  const out: Array<Element> = [];
+function every(): ReadonlyArray<ProfileElement> {
+  const out: Array<ProfileElement> = [];
   for (const type of ELEMENT_TYPES) {
     for (const mod of ["", ...allowedModifiers(type)] as const) {
       for (const w of GRID) {
@@ -40,7 +40,7 @@ function every(): ReadonlyArray<Element> {
   return out;
 }
 
-function shape(type: ElementType, extra: Partial<Element> = {}): ReadonlyArray<Primitive> {
+function shape(type: ElementType, extra: Partial<ProfileElement> = {}): ReadonlyArray<Primitive> {
   return elementShape({ ...createElement({ type }, 1), ...extra }, undefined);
 }
 

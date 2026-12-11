@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ElementInput } from "../../../src/core/element";
+import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { Primitive } from "../../../src/core/geometry/primitives";
@@ -9,7 +9,7 @@ import { bounds } from "../../../src/core/geometry/primitives";
 import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 
-function build(inputs: ReadonlyArray<ElementInput>): ReturnType<typeof buildProfile> {
+function build(inputs: ReadonlyArray<ProfileElementInput>): ReturnType<typeof buildProfile> {
   return buildProfile(createElements(inputs));
 }
 

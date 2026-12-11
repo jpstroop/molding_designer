@@ -1,6 +1,6 @@
 import { CONFIG } from "../config";
 import { toDegrees } from "../geometry/angles";
-import type { Element } from "../element";
+import type { ProfileElement } from "../element";
 import type { Profile } from "../geometry/build";
 
 /**
@@ -25,10 +25,10 @@ function riseAt(b: Profile, k: number): number {
  */
 export function quirkedBead(
   k: number,
-  els: ReadonlyArray<Element>,
+  els: ReadonlyArray<ProfileElement>,
   b: Profile,
 ): QuirkedBead | undefined {
-  const e = els[k] as Element;
+  const e = els[k] as ProfileElement;
   if (e.type !== "bead") return undefined;
   const phi = (b.ends[k] as Profile["ends"][number]).end.phi;
   const slope = toDegrees(Math.atan2(Math.abs(Math.sin(phi)), Math.abs(Math.cos(phi))));

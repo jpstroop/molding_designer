@@ -9,7 +9,7 @@ import { useRef } from "react";
 import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import { buildBoard } from "../../core/geometry/board";
 import { elementShape } from "../../core/geometry/elements";
@@ -85,7 +85,7 @@ type PointerDrag =
 
 /** One element as drawn: which side it is on, and whether it can be pressed. */
 interface Drawn {
-  readonly e: Element;
+  readonly e: ProfileElement;
   readonly side: Place;
   readonly k: number;
   readonly d: string;
@@ -94,7 +94,7 @@ interface Drawn {
   readonly editable: boolean;
 }
 
-function startOf(e: Element): DragStart {
+function startOf(e: ProfileElement): DragStart {
   return { w: e.w, h: e.h, step: e.step };
 }
 
@@ -120,7 +120,7 @@ export function ProfileDrawing({
   summary,
   name,
 }: {
-  els: ReadonlyArray<Element>;
+  els: ReadonlyArray<ProfileElement>;
   analysis: Analysis;
   right: RightSide;
   rightAnalysis: Analysis;
@@ -139,7 +139,7 @@ export function ProfileDrawing({
     () => buildBoard(els, builtRight(els, right), right.center),
     [els, right],
   );
-  const elementAt = (side: Place, k: number): Element | undefined =>
+  const elementAt = (side: Place, k: number): ProfileElement | undefined =>
     side === "center" ? right.center : (side === "left" ? els : right.elements)[k];
 
   const pv = useMemo(() => preview(els, right, draft), [els, right, draft]);
@@ -173,7 +173,7 @@ export function ProfileDrawing({
   const drawn = useMemo((): ReadonlyArray<Drawn> => {
     const sideItems = (
       side: Side,
-      list: ReadonlyArray<Element>,
+      list: ReadonlyArray<ProfileElement>,
       profile: Profile,
       a: Analysis,
       editable: boolean,
@@ -252,7 +252,11 @@ export function ProfileDrawing({
   const show = (d: Draft): void => {
     if (!sameDraft(draft, d)) setDraft(d);
   };
-  const update = (side: Place, e: Element, patch: Pick<ElementPatch, "w" | "h" | "step">): void => {
+  const update = (
+    side: Place,
+    e: ProfileElement,
+    patch: Pick<ElementPatch, "w" | "h" | "step">,
+  ): void => {
     dispatch(
       side === "center" ? { type: "updateCenter", patch } : { type: "update", id: e.id, patch },
     );

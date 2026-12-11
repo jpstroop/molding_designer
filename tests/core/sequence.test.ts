@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { Element } from "../../src/core/element";
+import type { ProfileElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
 import { duplicateElement } from "../../src/core/sequence";
 import { insertElement } from "../../src/core/sequence";
@@ -13,7 +13,7 @@ import { updateElement } from "../../src/core/sequence";
 
 const ABC = createElements([{ type: "fillet" }, { type: "ovolo" }, { type: "cove" }]);
 
-function types(els: ReadonlyArray<Element>): ReadonlyArray<string> {
+function types(els: ReadonlyArray<ProfileElement>): ReadonlyArray<string> {
   return els.map((e) => e.type);
 }
 
@@ -21,8 +21,8 @@ describe("nextId", () => {
   it("is one past the largest id, or 1 for an empty sequence", () => {
     expect(nextId(ABC)).toBe(4);
     expect(nextId([])).toBe(1);
-    expect(nextId([{ ...(ABC[0] as Element), id: 9 }, ABC[1] as Element])).toBe(10);
-    expect(nextId(ABC, [{ ...(ABC[0] as Element), id: 7 }])).toBe(8);
+    expect(nextId([{ ...(ABC[0] as ProfileElement), id: 9 }, ABC[1] as ProfileElement])).toBe(10);
+    expect(nextId(ABC, [{ ...(ABC[0] as ProfileElement), id: 7 }])).toBe(8);
     expect(nextId()).toBe(1);
   });
 });
@@ -105,7 +105,7 @@ describe("duplicateElement", () => {
 describe("removeElement", () => {
   it("removes the element and selects nothing", () => {
     expect(removeElement(ABC, 2)).toEqual({ els: [ABC[0], ABC[2]], selected: undefined });
-    expect(removeElement([ABC[0] as Element], 1)).toEqual({ els: [], selected: undefined });
+    expect(removeElement([ABC[0] as ProfileElement], 1)).toEqual({ els: [], selected: undefined });
   });
 
   it("ignores an unknown id", () => {

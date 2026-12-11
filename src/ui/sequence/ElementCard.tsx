@@ -2,7 +2,7 @@ import type { Dispatch } from "react";
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { Side } from "../../core/sides";
 import type { ShapeModifier } from "../../core/element";
@@ -100,7 +100,7 @@ export function ElementCard({
   onDrop,
   onDragEnd,
 }: {
-  e: Element;
+  e: ProfileElement;
   side: Side;
   twoSided: boolean;
   k: number;

@@ -1,8 +1,8 @@
 import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
-import type { Element } from "../../core/element";
+import type { ProfileElement } from "../../core/element";
 import { createElements } from "../../core/element";
-import type { Board } from "../../core/geometry/board";
+import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import { codeVariants } from "../../core/naming/codes";
 import { DEFAULT_NAMING_OPTIONS } from "../../core/naming/whelan";
@@ -19,7 +19,7 @@ import { profileTitle } from "../summary/ProfileSummary";
 
 /** A profile as the designer edits it: the left side, and the right side with its center. */
 export interface ProfileSides {
-  readonly els: ReadonlyArray<Element>;
+  readonly els: ReadonlyArray<ProfileElement>;
   readonly right: RightSide;
 }
 
@@ -30,7 +30,7 @@ export interface ProfileSides {
 export interface ProfileDescription {
   readonly analysis: Analysis;
   readonly rightAnalysis: Analysis;
-  readonly board: Board;
+  readonly board: BoardLayout;
   readonly title: ProfileTitle;
   readonly document: ProfileDocument;
   readonly json: string;
