@@ -16,6 +16,7 @@ import { localStorageArea } from "dtaw-storage";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
 import { THEME_STORAGE_KEY } from "../../src/ui/theme/theme";
+import { nth } from "../support/queries";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -23,6 +24,10 @@ afterEach(() => {
 
 function name(): string | null {
   return document.querySelector(".profile-summary .title-text")?.textContent ?? null;
+}
+
+function selectedCard(): HTMLElement | null {
+  return screen.queryByRole("article", { current: true });
 }
 
 function titles(): ReadonlyArray<string> {
@@ -158,7 +163,7 @@ describe("App", () => {
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
     expect(titles()[2]).toBe("03 BEAD B");
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[2] as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole("button", { name: "Remove" }), 2));
     fireEvent.click(screen.getByRole("button", { name: "Cove C" }));
     expect(titles().at(-1)).toBe("04 COVE C");
   });
@@ -286,21 +291,21 @@ describe("App", () => {
   it("deselects with Escape, except while typing", async () => {
     await ready();
     fireEvent.keyDown(screen.getByLabelText("Start from a code"), { key: "Escape" });
-    expect(document.querySelector(".card.selected")).not.toBeNull();
+    expect(selectedCard()).not.toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(document.querySelector(".card.selected")).toBeNull();
+    expect(selectedCard()).toBeNull();
     expect(document.querySelector(".select-box")).toBeNull();
   });
 
   it("deselects on a press anywhere but an element, a card or a control", async () => {
     await ready();
-    const selected = (): boolean => document.querySelector(".card.selected") !== null;
+    const legend = screen.getByText(/^Viewed from the rear of the plane/);
     fireEvent.pointerDown(screen.getByRole("button", { name: "Help" }), { button: 0 });
-    fireEvent.pointerDown(document.querySelector(".card") as HTMLElement, { button: 0 });
-    fireEvent.pointerDown(document.querySelector(".legend") as HTMLElement, { button: 2 });
-    expect(selected()).toBe(true);
-    fireEvent.pointerDown(document.querySelector(".legend") as HTMLElement, { button: 0 });
-    expect(selected()).toBe(false);
+    fireEvent.pointerDown(nth(screen.getAllByRole("article"), 0), { button: 0 });
+    fireEvent.pointerDown(legend, { button: 2 });
+    expect(selectedCard()).not.toBeNull();
+    fireEvent.pointerDown(legend, { button: 0 });
+    expect(selectedCard()).toBeNull();
   });
 
   it("leaves the profile alone while the help is open", async () => {
@@ -311,7 +316,7 @@ describe("App", () => {
     fireEvent.keyDown(help, { key: "Escape" });
     fireEvent.pointerDown(help, { button: 0 });
     expect(name()).toBe(SAMPLE_NAME);
-    expect(document.querySelector(".card.selected")).not.toBeNull();
+    expect(selectedCard()).not.toBeNull();
   });
 
   it("titles the page after the code while printing, so a saved PDF is named for it", async () => {
@@ -339,7 +344,7 @@ describe("App", () => {
     expect(name()).toBe("FILLET and dropped FILLET (FdF)");
     fireEvent.keyDown(window, { key: "Backspace" });
     expect(name()).toBe("FILLET and dropped FILLET (FdF)");
-    fireEvent.click(screen.getAllByRole("article")[0] as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole("article"), 0));
     fireEvent.keyDown(window, { key: "Backspace", metaKey: true });
     fireEvent.keyDown(screen.getByLabelText("Start from a code"), { key: "Backspace" });
     expect(name()).toBe("FILLET and dropped FILLET (FdF)");

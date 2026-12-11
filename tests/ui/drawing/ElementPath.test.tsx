@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { line } from "../../../src/core/geometry/primitives";
 import { ElementPath } from "../../../src/ui/drawing/ElementPath";
 import { runData } from "../../../src/core/geometry/svgPath";
+import { queryRequired } from "../../support/queries";
 
 const PRIMS = [line([0, 0], [1, 0])];
 
@@ -27,7 +28,7 @@ function draw(
       />
     </svg>,
   );
-  return { svg: container.querySelector("svg") as SVGSVGElement, onPress };
+  return { svg: queryRequired(container, "svg", SVGSVGElement), onPress };
 }
 
 function classes(svg: SVGSVGElement): ReadonlyArray<string | null> {
@@ -43,7 +44,7 @@ describe("ElementPath", () => {
     expect(svg.querySelector("path")?.getAttribute("d")).toBe("M0.00 100.00 L100.00 100.00");
     expect(svg.querySelector("text")?.textContent).toBe("1 F");
     expect(svg.querySelector("text")?.getAttribute("x")).toBe("50");
-    fireEvent.pointerDown(svg.querySelector("path.hit") as SVGPathElement);
+    fireEvent.pointerDown(queryRequired(svg, "path.hit", SVGElement));
     expect(onPress).toHaveBeenCalled();
   });
 

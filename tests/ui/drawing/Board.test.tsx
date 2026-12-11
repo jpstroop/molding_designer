@@ -13,6 +13,7 @@ import { boardBase } from "../../../src/ui/drawing/Board";
 import { grid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/designer";
+import { queryRequired } from "../../support/queries";
 
 function board(empty: boolean, right?: ReadonlyArray<Element>, chord = true): SVGSVGElement {
   const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
@@ -23,7 +24,7 @@ function board(empty: boolean, right?: ReadonlyArray<Element>, chord = true): SV
       <Board v={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={chord} />
     </svg>,
   );
-  return container.querySelector("svg") as SVGSVGElement;
+  return queryRequired(container, "svg", SVGSVGElement);
 }
 
 describe("Board", () => {

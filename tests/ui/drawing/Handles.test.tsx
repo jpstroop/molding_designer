@@ -8,6 +8,7 @@ import type { ElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { Handles } from "../../../src/ui/drawing/Handles";
 import { gripResize } from "../../../src/ui/drawing/Handles";
+import { queryRequired } from "../../support/queries";
 
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 
@@ -24,7 +25,7 @@ function handles(
       <Handles e={createElement(input, 1)} down={down} box={BOX} onStart={onStart} />
     </svg>,
   );
-  return { svg: container.querySelector("svg") as SVGSVGElement, onStart };
+  return { svg: queryRequired(container, "svg", SVGSVGElement), onStart };
 }
 
 function at(svg: SVGSVGElement, name: string): ReadonlyArray<string | null> {
@@ -39,7 +40,7 @@ describe("Handles", () => {
     expect(at(svg, "right")).toEqual(["105", "40"]);
     expect(at(svg, "bottom")).toEqual(["55", "65"]);
     expect(at(svg, "bottom-right")).toEqual(["105", "65"]);
-    fireEvent.pointerDown(svg.querySelector("rect.handle-bottom-right") as SVGRectElement);
+    fireEvent.pointerDown(queryRequired(svg, "rect.handle-bottom-right", SVGElement));
     expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 1 }, expect.anything());
     expect(svg.querySelector("rect.handle-bottom-right title")?.textContent).toMatch(/proportions/);
     expect(svg.querySelector("rect.handle-right title")?.textContent).toMatch(/the width/);
