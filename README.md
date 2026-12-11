@@ -45,10 +45,10 @@ Other commands:
 
 ## Deployment in another site
 
-The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside. It saves profiles with [`dtaw-storage`](https://github.com/jpstroop/dtaw-storage), which installs with it:
+The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 and [`dtaw-common`](https://github.com/jpstroop/dtaw-common) alongside; `dtaw-common` saves the profiles, and the page supplies one version of it for all the tools it hosts:
 
 ```bash
-npm install github:jpstroop/molding_designer#<tag>
+npm install github:jpstroop/molding_designer#<tag> github:jpstroop/dtaw-common#v0.5.0
 ```
 
 ```tsx

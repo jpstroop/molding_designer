@@ -116,19 +116,16 @@ export default defineConfig(
       "no-restricted-imports": [
         "error",
         {
+          paths: [
+            {
+              name: "dtaw-common",
+              message: "The core takes only dtaw-common/core, which has no React or storage.",
+            },
+          ],
           patterns: [
             {
-              group: [
-                "react",
-                "react/*",
-                "react-*",
-                "react-dom/*",
-                "three",
-                "three/*",
-                "dtaw-storage",
-                "**/ui/**",
-              ],
-              message: "The core stays free of the UI, React, three.js and storage.",
+              group: ["react", "react/*", "react-*", "react-dom/*", "three", "three/*", "**/ui/**"],
+              message: "The core stays free of the UI, React, and three.js.",
             },
           ],
         },

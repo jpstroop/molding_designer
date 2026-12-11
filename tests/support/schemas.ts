@@ -1,9 +1,9 @@
 import { Ajv2020 } from "ajv/dist/2020";
 import type { ErrorObject } from "ajv/dist/2020";
-import type { JSONObject } from "../../src/core/json";
-import type { JSONValue } from "../../src/core/json";
-import { isJSONArray } from "../../src/core/json";
-import { isJSONObject } from "../../src/core/json";
+import type { JSONObject } from "dtaw-common/core";
+import type { JSONValue } from "dtaw-common/core";
+import { isJSONArray } from "dtaw-common/core";
+import { isJSONObject } from "dtaw-common/core";
 import profileSchema from "../../schema/molding-profile.schema.json";
 import profilesSchema from "../../schema/molding-profiles.schema.json";
 

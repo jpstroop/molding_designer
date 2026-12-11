@@ -2,11 +2,11 @@ import type { ProfileElementInput } from "../../src/core/element";
 import type { ElementType } from "../../src/core/elementType";
 import { ELEMENT_TYPES } from "../../src/core/elementType";
 import { SHAPE_MODIFIERS } from "../../src/core/modifier";
-import type { JSONArray } from "../../src/core/json";
-import type { JSONObject } from "../../src/core/json";
-import type { JSONValue } from "../../src/core/json";
-import { isJSONArray } from "../../src/core/json";
-import { isJSONObject } from "../../src/core/json";
+import type { JSONArray } from "dtaw-common/core";
+import type { JSONObject } from "dtaw-common/core";
+import type { JSONValue } from "dtaw-common/core";
+import { isJSONArray } from "dtaw-common/core";
+import { isJSONObject } from "dtaw-common/core";
 import naming from "../fixtures/whelan-naming.json";
 
 /** One naming regression case from tests/fixtures/whelan-naming.json. */

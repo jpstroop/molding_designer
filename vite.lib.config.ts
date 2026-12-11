@@ -14,7 +14,7 @@ export default defineConfig({
       cssFileName: "molding-designer",
     },
     rolldownOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime", "dtaw-storage"],
+      external: ["react", "react-dom", "react/jsx-runtime", "dtaw-common", "dtaw-common/core"],
     },
   },
 });

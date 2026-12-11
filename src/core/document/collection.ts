@@ -1,7 +1,7 @@
-import { attempt } from "../attempt";
-import type { JSONValue } from "../json";
-import { isJSONArray } from "../json";
-import { isJSONObject } from "../json";
+import { attempt } from "dtaw-common/core";
+import type { JSONValue } from "dtaw-common/core";
+import { isJSONArray } from "dtaw-common/core";
+import { isJSONObject } from "dtaw-common/core";
 import type { ImportedProfile } from "./document";
 import type { ProfileDocument } from "./document";
 import { DocumentError } from "./documentError";
