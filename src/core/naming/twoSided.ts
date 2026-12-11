@@ -95,12 +95,23 @@ function halfCenter(c: Element): ReadonlyArray<ElementInput> {
   return [{ type: "fillet", w: c.w / 2 }];
 }
 
-/** An element seen from the other side: facing the other way, with the given step. */
-function turned(e: Element, step: number): Element {
-  if (isLyingOgee(e)) return { ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step };
-  if (e.type === "bevel") return { ...e, h: -e.h, step };
-  if (!allowedModifiers(e.type).includes("back")) return { ...e, step };
-  return { ...e, mod: e.mod === "back" ? "" : "back", step };
+/**
+ * An element seen from the other side: facing the other way, with the given step. An astragal
+ * without its inner fillet has its one fillet on the inner side once turned, so it is a fillet and
+ * a bead.
+ */
+function turned(e: Element, step: number): ReadonlyArray<Element> {
+  // Whelan p. 396: an astragal without its outer fillet is a bead.
+  if (e.type === "astragal" && !e.fi && e.h >= CONFIG.tol) {
+    return [
+      { ...e, type: "fillet", mod: "", w: e.h, h: 0, step },
+      { ...e, type: "bead", mod: "", h: e.w / 2, step: 0 },
+    ];
+  }
+  if (isLyingOgee(e)) return [{ ...e, type: e.type === "ogee" ? "reverseOgee" : "ogee", step }];
+  if (e.type === "bevel") return [{ ...e, h: -e.h, step }];
+  if (!allowedModifiers(e.type).includes("back")) return [{ ...e, step }];
+  return [{ ...e, mod: e.mod === "back" ? "" : "back", step }];
 }
 
 /**
@@ -110,7 +121,7 @@ function turned(e: Element, step: number): Element {
  */
 function fromCenter(els: ReadonlyArray<Element>): ReadonlyArray<Element> {
   const n = els.length;
-  return els.map((_, i) =>
+  return els.flatMap((_, i) =>
     turned(els[n - 1 - i] as Element, i === 0 ? 0 : -(els[n - i] as Element).step),
   );
 }

@@ -235,6 +235,28 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     expect(n.code).toMatch(/^HJbC.*lO$/);
   });
 
+  it("turns an astragal without its inner fillet into a fillet and a bead (p. 396)", () => {
+    const flute = center({ type: "flute", w: 0.5 });
+    const astragal = named([{ type: "astragal", fi: false, w: 0.25, h: 0.0625 }], {
+      mirror: true,
+      center: flute,
+    });
+    const beadFillet = named(
+      [
+        { type: "bead", w: 0.25, h: 0.125 },
+        { type: "fillet", w: 0.0625 },
+      ],
+      { mirror: true, center: flute },
+    );
+    expect(astragal).toEqual(beadFillet);
+    expect(astragal.name).toBe("FLUTE-JOINING FILLET and BEADS");
+    const plain = named([{ type: "astragal", fi: false, w: 0.25, h: 0 }], {
+      mirror: true,
+      center: flute,
+    });
+    expect(plain.name).toBe("FLUTE-JOINING BEADS");
+  });
+
   it("reverses each step, since a side reads from its outer face to the center", () => {
     const n = named(
       [

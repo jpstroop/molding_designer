@@ -285,6 +285,27 @@
           "h": 0.5
         }
       ]
+    },
+    {
+      "expectedCode": "HJFB",
+      "expectedName": "FLUTE JOINING FILLET and BEADS",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 396",
+      "left": [
+        {
+          "type": "astragal",
+          "w": 0.25,
+          "h": 0.0625,
+          "fi": false,
+          "step": 0.125
+        }
+      ],
+      "center": {
+        "type": "flute",
+        "w": 0.5,
+        "h": 0.1875
+      },
+      "mirror": true,
+      "right": []
     }
   ]
 }
