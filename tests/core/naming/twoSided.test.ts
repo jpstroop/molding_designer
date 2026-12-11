@@ -164,14 +164,22 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   });
 
   it("names a side with nothing cited as nothing, never more complex than the other", () => {
-    const uncited: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false, step: 0.25 }];
-    expect(named(uncited, { mirror: true, center: FLUTE })).toMatchObject({
-      form: "joining",
-      name: "FLUTE JOINING nothing",
-      code: "HJ",
-    });
     const opposite = named([{ type: "fillet", cite: false }], { own: [{ type: "cove" }] });
     expect(opposite).toMatchObject({ name: "COVE OPPOSITE nothing", code: "C+" });
+  });
+
+  it("names only the center element when neither side has anything cited", () => {
+    const high: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false, step: 0.25 }];
+    const highBevel: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false, step: 0.25 }];
+    const low: ReadonlyArray<ElementInput> = [{ type: "fillet", cite: false }];
+    const lowBevel: ReadonlyArray<ElementInput> = [{ type: "bevel", cite: false, h: -0.0625 }];
+    const cases: ReadonlyArray<readonly [TwoSidedNaming, string, string, string]> = [
+      [named(high, { mirror: true, center: FLUTE }), "joining", "FLUTE", "H"],
+      [named(high, { own: highBevel, center: FLUTE }), "facing", "FLUTE", "H"],
+      [named(low, { mirror: true, center: BEAD }), "symmetrical", "BEAD", "B"],
+      [named(low, { own: lowBevel, center: BEAD }), "opposite", "BEAD", "B"],
+    ];
+    for (const [n, form, name, code] of cases) expect(n).toMatchObject({ form, name, code });
   });
 
   it("says nothing is cited when neither side, back to back, has anything cited", () => {
@@ -296,7 +304,10 @@ describe("nameTwoSided: choosing the form", () => {
   it("calls a mirrored right side, or one the same as the left, symmetrical", () => {
     expect(named(FRF, { mirror: true }).code).toBe("DFRF");
     expect(named(FRF, { own: FRF, center: BEAD }).form).toBe("symmetrical");
-    expect(named([], { mirror: true, center: BEAD }).name).toBe("SYMMETRICAL OVOLO");
+    expect(named([], { mirror: true, center: BEAD })).toMatchObject({
+      form: "symmetrical",
+      name: "BEAD",
+    });
   });
 
   it("puts the side with more elements first, then the longer name, then the left", () => {

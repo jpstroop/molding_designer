@@ -162,10 +162,10 @@ function pluralLast(name: string): string {
  * (J) and a side from its edge inward, its last element plural when the sides match, otherwise
  * FACING (+) and the other side from its edge inward, each side named as a molding whose edge is
  * the center line. With no center element the sides meet back to back, which is a strip. A side
- * that is empty, or has nothing cited, is "nothing"; with no center element and nothing on either
- * side, nothing is cited. A smooth join across the center line is hyphenated, in the name and the
- * code. The more complex side has more elements, or the longer name, or else is the left; a side
- * with nothing on it has none.
+ * that is empty, or has nothing cited, is "nothing"; with nothing on either side, only the center
+ * element is named, and with no center element either, nothing is cited. A smooth join across the
+ * center line is hyphenated, in the name and the code. The more complex side has more elements, or
+ * the longer name, or else is the left; a side with nothing on it has none.
  */
 export function nameTwoSided(
   left: ReadonlyArray<Element>,
@@ -186,18 +186,28 @@ export function nameTwoSided(
       (sideB.count === sideA.count && sideB.name.length > sideA.name.length));
   const [a, b] = rightFirst ? [other, left] : [left, other];
   const [first, second] = rightFirst ? [sideB, sideA] : [sideA, sideB];
-  if (!centered && first === NOTHING) {
-    return { form: symmetrical ? "symmetrical" : "opposite", name: NOTHING_CITED, code: NO_CODE };
+  const form: TwoSidedForm = strip
+    ? symmetrical
+      ? "symmetrical"
+      : "opposite"
+    : symmetrical
+      ? "joining"
+      : "facing";
+  if (first === NOTHING) {
+    // INTERPRETATION: a name lists only what is there, so with nothing on either side (Whelan p.
+    // 277) only the center element is named, and with none, nothing is cited.
+    const only = centered ? named([c], opts) : { name: NOTHING_CITED, code: NO_CODE };
+    return { form, name: only.name, code: only.code };
   }
   if (strip && symmetrical) {
     const half = named([...createElements(centered ? halfCenter(c) : []), ...a], opts);
-    return { form: "symmetrical", name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
+    return { form, name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
   }
   if (strip) {
     const inner = centered ? named([c, ...a], opts) : first;
     const join = (centered ? smoothFrom(c, b) : smoothBackToBack(a, b)) ? "-" : "";
     return {
-      form: "opposite",
+      form,
       name: `${inner.name} OPPOSITE${join === "" ? " " : join}${second.name}`,
       code: `${inner.code}+${join}${second.code}`,
     };
@@ -207,13 +217,13 @@ export function nameTwoSided(
   const joining = `${center.name}${join === "" ? " " : join}JOINING`;
   if (symmetrical) {
     return {
-      form: "joining",
-      name: `${joining} ${first === NOTHING ? first.name : pluralLast(first.name)}`,
+      form,
+      name: `${joining} ${pluralLast(first.name)}`,
       code: `${center.code}${join}J${first.code}`,
     };
   }
   return {
-    form: "facing",
+    form,
     name: `${joining} ${first.name} FACING ${second.name}`,
     code: `${center.code}${join}J${first.code}+${second.code}`,
   };

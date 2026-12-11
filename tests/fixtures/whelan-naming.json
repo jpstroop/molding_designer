@@ -296,6 +296,26 @@
   ],
   "twoSidedCases": [
     {
+      "expectedCode": "H",
+      "expectedName": "FLUTE",
+      "source": "Whelan, The Wooden Plane (1993), rule, p. 277",
+      "left": [
+        {
+          "type": "fillet",
+          "w": 0.25,
+          "step": 0.25,
+          "cite": false
+        }
+      ],
+      "center": {
+        "type": "flute",
+        "w": 0.5,
+        "h": 0.1875
+      },
+      "mirror": true,
+      "right": []
+    },
+    {
       "expectedCode": "BJC+",
       "expectedName": "BEAD JOINING COVE FACING nothing",
       "source": "Whelan, The Wooden Plane (1993), rule, p. 277",
