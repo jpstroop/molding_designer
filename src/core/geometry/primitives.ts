@@ -126,7 +126,7 @@ export type Run = readonly [Primitive, ...Primitive[]];
 
 /** The last primitive of a run. */
 export function lastOf(run: Run): Primitive {
-  return run.reduce((_, p) => p);
+  return run.slice(-1).reduce((_, p) => p, run[0]);
 }
 
 /** A run of the primitives `before`, then `last`. */
