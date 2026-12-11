@@ -10,7 +10,7 @@ import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { CenterSource } from "../../../src/core/sides";
-import type { DragSource } from "../../../src/ui/drag";
+import type { DragSource } from "../../../src/ui/drag/dragSource";
 import { CenterCard } from "../../../src/ui/sequence/CenterCard";
 
 function card(

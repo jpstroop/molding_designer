@@ -12,16 +12,17 @@ import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import { elementShape } from "../../core/geometry/elements";
 import { TYPE_INFO } from "../../core/elementType";
-import { sizeSliders } from "../../core/params";
-import { stepSpec } from "../../core/params";
+import { sizeSliders } from "../params/sliders";
+import { stepSpec } from "../params/sliders";
 import type { Profile } from "../../core/geometry/build";
 import type { CenterSource } from "../../core/sides";
+import type { Place } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { bounds } from "../../core/geometry/primitives";
-import type { DragSource } from "../drag";
-import { centerSource } from "../drag";
-import { leftElement } from "../drag";
+import type { DragSource } from "../drag/dragSource";
+import { centerSource } from "../drag/dragSource";
+import { leftElement } from "../drag/dragSource";
 import type { DesignerAction } from "../state/designer";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
@@ -53,9 +54,6 @@ import { screenGrid } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
-
-/** Where a drawn element is: on one side, or on the center line between them. */
-type Place = Side | "center";
 
 /** A press on the drawing: on an element, or on one of the selected element's handles. */
 type PointerDrag =

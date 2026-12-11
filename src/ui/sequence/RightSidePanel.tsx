@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { RightSide } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
-import type { DragSource } from "../drag";
+import type { DragSource } from "../drag/dragSource";
 import type { DesignerAction } from "../state/designer";
 import { SideList } from "./SideList";
 

@@ -1,27 +1,12 @@
-import type { ProfileElement } from "./element";
-import type { ElementType } from "./elementType";
-import { SIXTEENTH } from "./units";
-import { THIRTY_SECOND } from "./units";
+import type { ParamKey } from "../../core/document/paramFields";
+import type { ProfileElement } from "../../core/element";
+import type { ElementType } from "../../core/elementType";
+import { SIXTEENTH } from "../../core/units";
+import { THIRTY_SECOND } from "../../core/units";
 
-/** A numeric element field that has a slider. */
-export type ParamKey = "w" | "h" | "r" | "step";
-
-/** The key a slider's setting is written under in a profile document. */
-export type ParamJsonKey =
-  | "width"
-  | "rise"
-  | "depth"
-  | "height"
-  | "bottomWidth"
-  | "innerRise"
-  | "diameter"
-  | "filletWidth"
-  | "step";
-
-/** One slider: which field it sets, its JSON key, label and range. */
+/** One slider: which field it sets, its label and range. */
 export interface ParamSpec {
   readonly key: ParamKey;
-  readonly json: ParamJsonKey;
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -34,19 +19,18 @@ export interface ParamSpec {
 
 function spec(
   key: ParamKey,
-  json: ParamJsonKey,
   label: string,
   min: number,
   max: number,
   step: number = SIXTEENTH,
 ): ParamSpec {
-  return { key, json, label, min, max, step, invert: false, signed: false };
+  return { key, label, min, max, step, invert: false, signed: false };
 }
 
-const WIDTH = spec("w", "width", "Width", SIXTEENTH, 3);
-const CENTER_FLAT = spec("w", "width", "Width", 0, 4);
-const INNER_STEP: ParamSpec = { ...spec("step", "step", "Below board face", 0, 1), invert: true };
-const STEP: ParamSpec = { ...spec("step", "step", "Step ↑ raised ↓ dropped", -1, 1), signed: true };
+const WIDTH = spec("w", "Width", SIXTEENTH, 3);
+const CENTER_FLAT = spec("w", "Width", 0, 4);
+const INNER_STEP: ParamSpec = { ...spec("step", "Below board face", 0, 1), invert: true };
+const STEP: ParamSpec = { ...spec("step", "Step ↑ raised ↓ dropped", -1, 1), signed: true };
 
 /** The sliders a drag on the drawing sets: the width, and the height where there is one. */
 export interface SizeSliders {
@@ -68,37 +52,30 @@ function shapeSliders(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
     case "fillet":
       return sized(WIDTH);
     case "bevel":
-      return sized(WIDTH, spec("h", "rise", "Rise", -2, 2));
+      return sized(WIDTH, spec("h", "Rise", -2, 2));
     case "quirk": {
-      const h = spec("h", "depth", "Depth", SIXTEENTH, 1);
-      const w = spec("w", "bottomWidth", "Bottom width", 0, 0.25, THIRTY_SECOND);
+      const h = spec("h", "Depth", SIXTEENTH, 1);
+      const w = spec("w", "Bottom width", 0, 0.25, THIRTY_SECOND);
       return { w, h, list: [h, w] };
     }
     case "ovolo":
     case "cove":
-      return sized(WIDTH, spec("h", "rise", "Rise", SIXTEENTH, 2));
+      return sized(WIDTH, spec("h", "Rise", SIXTEENTH, 2));
     case "ogee":
     case "reverseOgee": {
       const lying = e.mod === "lying";
-      return sized(WIDTH, spec("h", "rise", lying ? "Crest to trough" : "Rise", SIXTEENTH, 2));
+      return sized(WIDTH, spec("h", lying ? "Crest to trough" : "Rise", SIXTEENTH, 2));
     }
     case "bead":
     case "beak":
     case "gothicBead":
-      return sized(WIDTH, spec("h", "height", "Height", SIXTEENTH, 1.5));
+      return sized(WIDTH, spec("h", "Height", SIXTEENTH, 1.5));
     case "flute":
-      return sized(WIDTH, spec("h", "depth", "Depth", SIXTEENTH, 1.5));
+      return sized(WIDTH, spec("h", "Depth", SIXTEENTH, 1.5));
     case "scotia":
-      return sized(
-        WIDTH,
-        spec("h", "depth", "Depth", SIXTEENTH, 1),
-        spec("r", "innerRise", "Inner end higher", 0, 1.5),
-      );
+      return sized(WIDTH, spec("h", "Depth", SIXTEENTH, 1), spec("r", "Inner end higher", 0, 1.5));
     case "astragal":
-      return sized(
-        spec("w", "diameter", "Diameter", SIXTEENTH, 2),
-        spec("h", "filletWidth", "Fillet width", 0, 0.5),
-      );
+      return sized(spec("w", "Diameter", SIXTEENTH, 2), spec("h", "Fillet width", 0, 0.5));
   }
 }
 

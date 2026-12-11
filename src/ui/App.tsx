@@ -14,7 +14,7 @@ import { createElements } from "../core/element";
 import { CodeError } from "../core/naming/fromCode";
 import { profileFromCode } from "../core/naming/fromCode";
 import { ONE_SIDED } from "../core/sides";
-import type { DragSource } from "./drag";
+import type { DragSource } from "./drag/dragSource";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ProfileSummary } from "./summary/ProfileSummary";
 import { SidesSwitch } from "./drawing/SidesSwitch";
@@ -35,11 +35,11 @@ import { saveTheme } from "./theme/theme";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
 import type { StatusMessage } from "./state/designer";
-import { historyKey } from "./state/historyKeys";
-import { typingIn } from "./state/typingIn";
+import { historyKey } from "./events/historyKeys";
+import { typingIn } from "./events/typingIn";
 import type { ProfileSides } from "./state/profileDescription";
 import { describeProfile } from "./state/profileDescription";
-import { keepsSelection } from "./state/keepsSelection";
+import { keepsSelection } from "./events/keepsSelection";
 
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are
@@ -56,7 +56,7 @@ export function App(): JSX.Element {
   const { left, right, selected, message } = state;
 
   const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
-  const { analysis, rightAnalysis, board, title } = describeProfile(profile);
+  const { analysis, rightAnalysis, board, title, measures } = describeProfile(profile);
   const storage = useDesignStorage({
     app: PROFILE_APP,
     document: profile,
@@ -192,7 +192,7 @@ export function App(): JSX.Element {
                 dispatch={dispatch}
                 drag={drag}
                 actions={<SidesSwitch right={right} dispatch={dispatch} />}
-                summary={<ProfileSummary title={title} />}
+                summary={<ProfileSummary title={title} measures={measures} />}
               />
               <NamingFootnote />
             </main>
@@ -215,6 +215,7 @@ export function App(): JSX.Element {
             rightAnalysis={rightAnalysis}
             board={board}
             title={title}
+            measures={measures}
           />
         </>
       )}

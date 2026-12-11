@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { historyKey } from "../../../src/ui/state/historyKeys";
+import { historyKey } from "../../../src/ui/events/historyKeys";
 
 const NONE = { key: "z", metaKey: false, ctrlKey: false, shiftKey: false, altKey: false };
 

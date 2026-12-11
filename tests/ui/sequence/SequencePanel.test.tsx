@@ -8,11 +8,11 @@ import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import type { ProfileElement } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { DragSource } from "../../../src/ui/drag";
+import type { DragSource } from "../../../src/ui/drag/dragSource";
 import { SequencePanel } from "../../../src/ui/sequence/SequencePanel";
 import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { START } from "../../../src/ui/state/designer";
+import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
 
 function setup(

@@ -5,8 +5,8 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { centerSource } from "../../src/ui/drag";
-import { leftElement } from "../../src/ui/drag";
+import { centerSource } from "../../../src/ui/drag/dragSource";
+import { leftElement } from "../../../src/ui/drag/dragSource";
 
 describe("centerSource", () => {
   it("puts a new element of a palette type on the center line", () => {

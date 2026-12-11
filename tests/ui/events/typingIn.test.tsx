@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { typingIn } from "../../../src/ui/state/typingIn";
+import { typingIn } from "../../../src/ui/events/typingIn";
 
 function input(type: string): HTMLInputElement {
   const i = document.createElement("input");

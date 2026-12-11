@@ -5,7 +5,7 @@ import { createElements } from "../../../src/core/element";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/document";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { SAMPLE } from "../../../src/ui/state/designer";
+import { SAMPLE } from "../../../src/ui/state/sample";
 import { UNCODED_NAME } from "../../../src/ui/state/profileDescription";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { profileSides } from "../../../src/ui/state/profileDescription";
@@ -17,6 +17,7 @@ describe("describeProfile", () => {
     const sample = describeProfile(SAMPLE);
     expect(sample.title.name).toBe("FILLET and REVERSE OGEE with FILLET");
     expect(sample.title.codes.withSteps).toBe("FRF");
+    expect(sample.measures).toMatch(/^Cuts .* · 3 elements$/);
     expect(sample.defaultName).toBe("FRF");
     expect(sample.analysis.naming.code).toBe("FRF");
     expect(sample.rightAnalysis.profile).toBeDefined();

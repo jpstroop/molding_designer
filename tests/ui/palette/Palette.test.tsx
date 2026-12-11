@@ -5,7 +5,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import type { DragSource } from "../../../src/ui/drag";
+import type { DragSource } from "../../../src/ui/drag/dragSource";
 import { Palette } from "../../../src/ui/palette/Palette";
 
 function setup(): {

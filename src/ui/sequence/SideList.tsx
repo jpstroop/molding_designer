@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { Side } from "../../core/sides";
-import type { DragSource } from "../drag";
+import type { DragSource } from "../drag/dragSource";
 import type { DesignerAction } from "../state/designer";
 import { ElementCard } from "./ElementCard";
 

@@ -4,20 +4,20 @@ import type { RefObject } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import { TYPE_INFO } from "../../core/elementType";
-import { centerSpecs } from "../../core/params";
+import { centerSpecs } from "../params/sliders";
 import { CENTER_ID } from "../../core/sides";
 import { CENTER_TYPES } from "../../core/elementType";
 import type { CenterPatch } from "../../core/sides";
 import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
-import type { DragSource } from "../drag";
-import { centerSource } from "../drag";
-import { leftElement } from "../drag";
+import type { DragSource } from "../drag/dragSource";
+import { centerSource } from "../drag/dragSource";
+import { leftElement } from "../drag/dragSource";
 import type { DesignerAction } from "../state/designer";
 import { MODIFIER_INFO } from "../../core/modifier";
-import { sliderText } from "./sliderValue";
-import { sliderValue } from "./sliderValue";
-import { storedValue } from "./sliderValue";
+import { sliderText } from "../params/sliderValue";
+import { sliderValue } from "../params/sliderValue";
+import { storedValue } from "../params/sliderValue";
 
 /**
  * The element on the center line of a two-sided profile: its type, one of the

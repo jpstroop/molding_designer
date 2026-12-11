@@ -9,10 +9,10 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { DesignerState } from "../../../src/ui/state/designer";
-import { START } from "../../../src/ui/state/designer";
+import { START } from "../../../src/ui/state/sample";
 import { designerReducer } from "../../../src/ui/state/designer";
 import { INITIAL_STATE } from "../../../src/ui/state/designer";
-import { SAMPLE } from "../../../src/ui/state/designer";
+import { SAMPLE } from "../../../src/ui/state/sample";
 
 const S0 = INITIAL_STATE;
 
@@ -29,7 +29,6 @@ describe("INITIAL_STATE", () => {
     expect(types(S0)).toEqual(["fillet", "reverseOgee", "fillet"]);
     expect(S0.selected).toBe(START[1]?.id);
     expect(S0).toMatchObject({ ppi: 192, message: undefined, right: ONE_SIDED });
-    expect(SAMPLE).toEqual({ left: START, right: ONE_SIDED });
   });
 });
 

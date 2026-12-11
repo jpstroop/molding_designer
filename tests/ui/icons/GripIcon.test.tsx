@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GripIcon } from "../../src/ui/GripIcon";
+import { GripIcon } from "../../../src/ui/icons/GripIcon";
 
 describe("GripIcon", () => {
   it("draws six dots, hidden from assistive technology", () => {

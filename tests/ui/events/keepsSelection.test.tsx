@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { keepsSelection } from "../../../src/ui/state/keepsSelection";
+import { keepsSelection } from "../../../src/ui/events/keepsSelection";
 
 describe("keepsSelection", () => {
   it("keeps the selection on elements, cards, controls and dialogs, and clears it elsewhere", () => {

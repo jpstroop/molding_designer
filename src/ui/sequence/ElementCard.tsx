@@ -9,15 +9,15 @@ import { TYPE_INFO } from "../../core/elementType";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { shapeModifier } from "../../core/modifier";
 import type { NamingNote } from "../../core/naming/whelan";
-import { paramSpecs } from "../../core/params";
+import { paramSpecs } from "../params/sliders";
 import type { DesignerAction } from "../state/designer";
-import { cardBrief } from "./cardBrief";
-import { sliderText } from "./sliderValue";
-import { sliderValue } from "./sliderValue";
-import { storedValue } from "./sliderValue";
-import { leftElement } from "../drag";
-import { GripIcon } from "../GripIcon";
-import { plural } from "../plural";
+import { cardBrief } from "../params/cardBrief";
+import { sliderText } from "../params/sliderValue";
+import { sliderValue } from "../params/sliderValue";
+import { storedValue } from "../params/sliderValue";
+import { leftElement } from "../drag/dragSource";
+import { GripIcon } from "../icons/GripIcon";
+import { plural } from "../text/plural";
 
 type NoteLevel = NamingNote["level"];
 

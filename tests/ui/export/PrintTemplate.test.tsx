@@ -15,8 +15,9 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
-import { profileTitle } from "../../../src/ui/summary/ProfileSummary";
-import { START } from "../../../src/ui/state/designer";
+import { profileTitle } from "../../../src/core/naming/title";
+import { measuresText } from "../../../src/ui/summary/dimensions";
+import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 
@@ -40,6 +41,7 @@ function template(
       rightAnalysis={rightAnalysis}
       board={board}
       title={profileTitle(left, right, analysis, board)}
+      measures={measuresText(left, right, analysis, board)}
     />,
   );
   return screen.getByRole("region", { name: "Printable template" });

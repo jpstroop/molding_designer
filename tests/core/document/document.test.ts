@@ -5,6 +5,8 @@ import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
 import { createElements } from "../../../src/core/element";
 import type { ProfileElementInput } from "../../../src/core/element";
+import type { ElementType } from "../../../src/core/elementType";
+import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
@@ -64,6 +66,27 @@ describe("exportDocument", () => {
     expect(exported(steps, { ...DEFAULT_NAMING_OPTIONS, stepMods: false }).whelan.codes).toEqual(
       both,
     );
+  });
+
+  it("writes each type's settings under its keys, in a fixed order", () => {
+    const keys: Readonly<Record<ElementType, ReadonlyArray<string>>> = {
+      fillet: ["type", "width", "step"],
+      bevel: ["type", "width", "rise", "step"],
+      quirk: ["type", "depth", "bottomWidth", "step"],
+      ovolo: ["type", "width", "rise", "step"],
+      cove: ["type", "width", "rise", "step"],
+      ogee: ["type", "width", "rise", "step"],
+      reverseOgee: ["type", "width", "rise", "step"],
+      bead: ["type", "width", "height", "step"],
+      beak: ["type", "width", "height", "step"],
+      gothicBead: ["type", "width", "height", "step"],
+      flute: ["type", "width", "depth", "step"],
+      scotia: ["type", "width", "depth", "innerRise", "step"],
+      astragal: ["type", "diameter", "filletWidth", "step", "innerFillet"],
+    };
+    for (const type of ELEMENT_TYPES) {
+      expect(Object.keys(exported([{ type }]).elements[0] ?? {})).toEqual(keys[type]);
+    }
   });
 
   it("writes the astragal's inner fillet and an uncited fillet", () => {
@@ -254,6 +277,13 @@ describe("parseDocument", () => {
       },
       elements: [{ type: "bead", width: 0.25, height: 0.125, step: 0 }],
     });
+    expect(Object.keys(doc.right?.center ?? {})).toEqual([
+      "type",
+      "modifier",
+      "diameter",
+      "filletWidth",
+      "innerFillet",
+    ]);
     const back = parseDocument(serializeDocument(doc));
     expect(back.right).toEqual({
       elements: [{ type: "bead", w: 0.25, h: 0.125, step: 0 }],

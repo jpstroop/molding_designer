@@ -2,7 +2,7 @@ import type { ProfileElement } from "../../core/element";
 import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import type { RightSide } from "../../core/sides";
-import type { Side } from "../../core/sides";
+import type { Place } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { SIXTEENTH } from "../../core/units";
 import { elementSpans } from "./spans";
@@ -10,7 +10,7 @@ import type { PixelBox } from "./spans";
 import { screenBox } from "./spans";
 import { spanOf } from "./spans";
 
-function spanBox(board: BoardLayout, place: Side | "center", k: number): PixelBox | undefined {
+function spanBox(board: BoardLayout, place: Place, k: number): PixelBox | undefined {
   const frame = { scale: 1, ox: 0, oy: board.endY };
   if (place === "center") return screenBox(frame, spanOf(board.center), 0);
   const profile = place === "left" ? board.left : board.right;
@@ -21,7 +21,7 @@ function spanBox(board: BoardLayout, place: Side | "center", k: number): PixelBo
 function grown(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
-  place: Side | "center",
+  place: Place,
   k: number,
   patch: (e: ProfileElement) => ProfileElement,
 ): BoardLayout {
@@ -47,7 +47,7 @@ function grown(
 export function growsDown(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
-  place: Side | "center",
+  place: Place,
   k: number,
   board: BoardLayout,
 ): boolean | undefined {

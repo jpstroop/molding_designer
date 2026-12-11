@@ -1,11 +1,11 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ParamSpec } from "../../../src/core/params";
-import { paramSpecs } from "../../../src/core/params";
-import { sliderText } from "../../../src/ui/sequence/sliderValue";
-import { sliderValue } from "../../../src/ui/sequence/sliderValue";
-import { storedValue } from "../../../src/ui/sequence/sliderValue";
+import type { ParamSpec } from "../../../src/ui/params/sliders";
+import { paramSpecs } from "../../../src/ui/params/sliders";
+import { sliderText } from "../../../src/ui/params/sliderValue";
+import { sliderValue } from "../../../src/ui/params/sliderValue";
+import { storedValue } from "../../../src/ui/params/sliderValue";
 
 function specOf(type: "fillet" | "quirk", innermost: boolean, key: string): ParamSpec {
   const s = paramSpecs({ type, mod: undefined }, { innermost }).find((x) => x.key === key);

@@ -1,8 +1,8 @@
 import type { ElementPatch } from "../../core/element";
-import type { ParamSpec } from "../../core/params";
-import type { SizeSliders } from "../../core/params";
-import { sliderValue } from "../sequence/sliderValue";
-import { storedValue } from "../sequence/sliderValue";
+import type { ParamSpec } from "../params/sliders";
+import type { SizeSliders } from "../params/sliders";
+import { sliderValue } from "../params/sliderValue";
+import { storedValue } from "../params/sliderValue";
 
 /** The values a drag on the drawing starts from. */
 export interface DragStart {
