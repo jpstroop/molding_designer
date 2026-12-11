@@ -7,8 +7,6 @@ import type { ElementType } from "../../../src/core/elementType";
 import { createElement } from "../../../src/core/element";
 import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { elementShape } from "../../../src/core/geometry/elements";
-import { lyingSagitta } from "../../../src/core/geometry/elements";
-import { softBlendRadius } from "../../../src/core/geometry/elements";
 import type { Primitive } from "../../../src/core/geometry/primitives";
 import { arc } from "../../../src/core/geometry/primitives";
 import { startInfo } from "../../../src/core/geometry/primitives";
@@ -17,6 +15,7 @@ import { endPoint } from "../../../src/core/geometry/primitives";
 import { startPoint } from "../../../src/core/geometry/primitives";
 import { translate } from "../../../src/core/geometry/primitives";
 import { lastOf } from "../../../src/core/geometry/primitives";
+import { bounds } from "../../../src/core/geometry/primitives";
 import type { Run } from "../../../src/core/geometry/primitives";
 import { nth } from "../../support/queries";
 import { TYPE_INFO } from "../../../src/core/elementType";
@@ -234,11 +233,17 @@ describe("quirk", () => {
   });
 });
 
-describe("shape helpers", () => {
-  it("lying sagitta and soft blend radius", () => {
-    expect(lyingSagitta(0.5, 0.1)).toBeCloseTo(0.05);
-    expect(lyingSagitta(0.5, 1)).toBeCloseTo(0.125);
-    expect(lyingSagitta(0.5, 0)).toBeCloseTo(CONFIG.minLyingSagitta);
-    expect(softBlendRadius(0.125, 0.0625)).toBeCloseTo(0.0375);
+describe("shape sizes", () => {
+  it("rises a lying ogee's humps half its height, within a quarter of its width", () => {
+    const crest = (h: number): number =>
+      bounds(shape("reverseOgee", { mod: "lying", w: 0.5, h })).maxY;
+    expect(crest(0.1)).toBeCloseTo(0.05);
+    expect(crest(1)).toBeCloseTo(0.125);
+    expect(crest(0)).toBeCloseTo(CONFIG.minLyingSagitta);
+  });
+
+  it("blends a soft astragal into its fillets with arcs sized to the room", () => {
+    const blend = nth(shape("astragal", { mod: "soft", w: 0.25, h: 0.0625 }), 1);
+    expect(blend.kind === "arc" ? blend.rx : 0).toBeCloseTo(0.0375);
   });
 });

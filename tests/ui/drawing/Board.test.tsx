@@ -9,7 +9,7 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
-import { boardBase } from "../../../src/ui/drawing/Board";
+import { boardPaths } from "../../../src/ui/drawing/boardPaths";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/sample";
@@ -85,9 +85,18 @@ describe("Board", () => {
   });
 });
 
-describe("boardBase", () => {
-  it("is the bottom of the drawing in the profile's coordinates", () => {
-    const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 100);
-    expect(boardBase(v)).toBe(-0.75);
+describe("Board base", () => {
+  it("runs the wood down to the bottom of the drawing", () => {
+    const b = buildBoard(START, undefined, NO_CENTER);
+    const v = viewport(b, 100);
+    expect(v.faceY).not.toBe(0);
+    const { container } = render(
+      <svg>
+        <Board view={v} lines={[]} labels={[]} board={b} empty={false} chord={false} />
+      </svg>,
+    );
+    const bottom = boardPaths(b, v.frame, v.yb + v.faceY, v.xr);
+    expect(container.querySelector(".edge")?.getAttribute("d")).toBe(bottom.edges[0]);
+    expect(container.querySelector(".wood")?.getAttribute("d")).toBe(bottom.wood);
   });
 });

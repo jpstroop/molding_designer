@@ -2,9 +2,6 @@ import type { ElementType } from "./elementType";
 import { TYPE_INFO } from "./elementType";
 import type { ShapeModifier } from "./modifier";
 
-/** A shape parameter of an element. */
-export type ShapeKey = "w" | "h" | "r";
-
 /** One element of a profile, with every parameter filled in. */
 export interface ProfileElement {
   readonly id: number;

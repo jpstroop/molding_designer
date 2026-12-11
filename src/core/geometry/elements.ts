@@ -15,28 +15,28 @@ import { translate } from "./primitives";
 const PI = Math.PI;
 
 /** Sagitta of each hump of a lying ogee of width w and crest-to-trough h. */
-export function lyingSagitta(w: number, h: number): number {
+function lyingSagitta(w: number, h: number): number {
   return Math.min(Math.max(h / 2, CONFIG.minLyingSagitta), w / 4);
 }
 
 /** Radius of a soft astragal's blends, for bead radius r and fillet width f. */
-export function softBlendRadius(r: number, f: number): number {
+function softBlendRadius(r: number, f: number): number {
   return Math.min(CONFIG.softRhoMax * r, (CONFIG.softRhoRoom * (f * f + 2 * f * r)) / (2 * r));
 }
 
 /** Where a beak's convex arc meets its concave arc, and the convex arc's radius. */
-export function beakGeometry(w: number, h: number): { readonly a: number; readonly c: number } {
+function beakGeometry(w: number, h: number): { readonly a: number; readonly c: number } {
   const a = CONFIG.beakSplit * w;
   return { a, c: (a * a + h * h) / (2 * a) };
 }
 
 /** Radius of a gothic bead's two arcs. */
-export function gothicRadius(w: number, h: number): number {
+function gothicRadius(w: number, h: number): number {
   return ((w * w) / 4 + h * h) / w;
 }
 
 /** The fallback width of an element: its own, or 1/16″ if zero, never below the minimum. */
-export function elementWidth(e: ProfileElement): number {
+function elementWidth(e: ProfileElement): number {
   return Math.max(e.w !== 0 ? e.w : SIXTEENTH, CONFIG.minDimension);
 }
 
