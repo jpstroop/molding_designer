@@ -5,17 +5,16 @@ function failureText(reason: unknown): string {
 }
 
 /**
- * A task whose failure is also shown as an error: when it rejects, `report` is given the reason's
- * message and the returned promise rejects with the same reason.
+ * Waits for a task, showing its failure as an error: when it rejects, `report` is given the
+ * reason's message. The returned promise always resolves, so a caller may leave it unawaited.
  */
-export async function reportRejection<T>(
-  task: Promise<T>,
+export async function reportRejection(
+  task: Promise<unknown>,
   report: (message: StatusMessage) => void,
-): Promise<T> {
+): Promise<void> {
   try {
-    return await task;
+    await task;
   } catch (reason: unknown) {
     report({ text: failureText(reason), error: true });
-    throw reason;
   }
 }

@@ -288,6 +288,37 @@ describe("App", () => {
     expect(status()).toBe("Not saved");
   });
 
+  it("shows a storage failure while starting from a code as an error", async () => {
+    await ready();
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new Error("Disk broke.");
+    });
+    fireEvent.change(screen.getByLabelText("Start from a code"), { target: { value: "QOB" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => {
+      expect(messageLine().textContent).toBe("Disk broke.");
+    });
+    expect(messageLine().className).toBe("status level-err");
+    expect(await savedNames()).toEqual([]);
+  });
+
+  it("shows a storage failure while renaming from the header as an error", async () => {
+    await keep("Cove", profileText(["cove"]));
+    await ready();
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new Error("Disk broke.");
+    });
+    fireEvent.click(within(header()).getByRole("button", { name: "Rename Cove" }));
+    const field = within(header()).getByRole("textbox", { name: "Profile name" });
+    fireEvent.change(field, { target: { value: "Cornice" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => {
+      expect(messageLine().textContent).toBe("Disk broke.");
+    });
+    expect(messageLine().className).toBe("status level-err");
+    expect(await savedNames()).toEqual(["Cove"]);
+  });
+
   it("deselects with Escape, except while typing", async () => {
     await ready();
     fireEvent.keyDown(screen.getByLabelText("Start from a code"), { key: "Escape" });
