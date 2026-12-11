@@ -91,10 +91,18 @@ function shapeSliders(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
 }
 
 /**
+ * Where an element sits on its side: `innermost` for the one whose step slider reads as a depth
+ * below the board face.
+ */
+export interface StepPlace {
+  readonly innermost: boolean;
+}
+
+/**
  * The step slider: the innermost element's reads as a depth below the board face, any other's as
  * raised or dropped.
  */
-export function stepSpec({ innermost }: { readonly innermost: boolean }): ParamSpec {
+export function stepSpec({ innermost }: StepPlace): ParamSpec {
   return innermost ? INNER_STEP : STEP;
 }
 
@@ -114,7 +122,7 @@ export function sizeSliders(
  */
 export function paramSpecs(
   e: Pick<ProfileElement, "type" | "mod">,
-  { innermost }: { readonly innermost: boolean },
+  { innermost }: StepPlace,
 ): ReadonlyArray<ParamSpec> {
   return [...shapeSliders(e).list, stepSpec({ innermost })];
 }
