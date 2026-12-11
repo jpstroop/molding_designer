@@ -1,7 +1,7 @@
 import type { DragEvent } from "react";
-import type { ElementType } from "../core/elementType";
-import type { CenterSource } from "../core/sides";
-import type { Side } from "../core/sides";
+import type { ElementType } from "../../core/elementType";
+import type { CenterSource } from "../../core/sides";
+import type { Side } from "../../core/sides";
 
 /** What is being dragged with HTML drag and drop: a palette element or a card from one side. */
 export type DragSource =

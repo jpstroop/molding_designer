@@ -8,7 +8,7 @@ import type { Mock } from "vitest";
 import { vi } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
-import type { DragSource } from "../../../src/ui/drag";
+import type { DragSource } from "../../../src/ui/drag/dragSource";
 import { ProfileDrawing } from "../../../src/ui/drawing/ProfileDrawing";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { RightSide } from "../../../src/core/sides";

@@ -8,7 +8,7 @@ import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
-import type { DragSource } from "../../../src/ui/drag";
+import type { DragSource } from "../../../src/ui/drag/dragSource";
 import { SideList } from "../../../src/ui/sequence/SideList";
 import { nth } from "../../support/queries";
 

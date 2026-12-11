@@ -8,7 +8,7 @@ import type { RightSide } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
 import { toCenter } from "../../core/sides";
-import type { DragSource } from "../drag";
+import type { DragSource } from "../drag/dragSource";
 import type { DesignerAction } from "../state/designer";
 import { CenterCard } from "./CenterCard";
 import { RightSidePanel } from "./RightSidePanel";

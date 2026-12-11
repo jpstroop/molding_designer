@@ -6,7 +6,7 @@ import type { RightSide } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { hasCenter } from "../../core/sides";
 import { frac } from "../../core/units";
-import { plural } from "../plural";
+import { plural } from "../text/plural";
 
 /** The measures line shown with the name: width on, depth down, the chord and the element count. */
 export function dimensionsText(profile: Profile, elementCount: number): string {

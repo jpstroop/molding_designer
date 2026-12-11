@@ -14,7 +14,7 @@ import { createElements } from "../core/element";
 import { CodeError } from "../core/naming/fromCode";
 import { profileFromCode } from "../core/naming/fromCode";
 import { ONE_SIDED } from "../core/sides";
-import type { DragSource } from "./drag";
+import type { DragSource } from "./drag/dragSource";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { ProfileSummary } from "./summary/ProfileSummary";
 import { SidesSwitch } from "./drawing/SidesSwitch";

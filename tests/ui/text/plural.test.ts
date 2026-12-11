@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { plural } from "../../src/ui/plural";
+import { plural } from "../../../src/ui/text/plural";
 
 describe("plural", () => {
   it("counts a noun, adding s unless told otherwise", () => {

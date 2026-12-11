@@ -15,9 +15,9 @@ import { cardBrief } from "../params/cardBrief";
 import { sliderText } from "../params/sliderValue";
 import { sliderValue } from "../params/sliderValue";
 import { storedValue } from "../params/sliderValue";
-import { leftElement } from "../drag";
-import { GripIcon } from "../GripIcon";
-import { plural } from "../plural";
+import { leftElement } from "../drag/dragSource";
+import { GripIcon } from "../icons/GripIcon";
+import { plural } from "../text/plural";
 
 type NoteLevel = NamingNote["level"];
 
