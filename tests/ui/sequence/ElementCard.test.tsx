@@ -11,6 +11,8 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/whelan";
 import { ElementCard } from "../../../src/ui/sequence/ElementCard";
+import { nth } from "../../support/queries";
+import { required } from "../../support/queries";
 
 interface Options {
   readonly input?: ProfileElementInput;
@@ -151,7 +153,7 @@ describe("ElementCard notes", () => {
   });
 
   it("has no note icon or list when every note is shown or there are none", () => {
-    card({ notes: [NAMING[0] as NamingNote] });
+    card({ notes: [nth(NAMING, 0)] });
     expect(screen.queryByRole("button", { name: /naming note/ })).toBeNull();
   });
 });
@@ -251,7 +253,7 @@ describe("ElementCard dragging", () => {
   it("drags the grip itself if it has been moved out of its card", () => {
     const { article } = card();
     const grip = screen.getByTitle("Drag to reorder");
-    const host = article.parentElement as HTMLElement;
+    const host = required(article.parentElement, HTMLElement);
     host.appendChild(grip);
     const setDragImage = vi.fn();
     fireEvent.dragStart(grip, {

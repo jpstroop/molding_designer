@@ -10,6 +10,7 @@ import { nextId } from "../../src/core/sequence";
 import { placeElement } from "../../src/core/sequence";
 import { removeElement } from "../../src/core/sequence";
 import { updateElement } from "../../src/core/sequence";
+import { nth } from "../support/queries";
 
 const ABC = createElements([{ type: "fillet" }, { type: "ovolo" }, { type: "cove" }]);
 
@@ -21,8 +22,8 @@ describe("nextId", () => {
   it("is one past the largest id, or 1 for an empty sequence", () => {
     expect(nextId(ABC)).toBe(4);
     expect(nextId([])).toBe(1);
-    expect(nextId([{ ...(ABC[0] as ProfileElement), id: 9 }, ABC[1] as ProfileElement])).toBe(10);
-    expect(nextId(ABC, [{ ...(ABC[0] as ProfileElement), id: 7 }])).toBe(8);
+    expect(nextId([{ ...nth(ABC, 0), id: 9 }, nth(ABC, 1)])).toBe(10);
+    expect(nextId(ABC, [{ ...nth(ABC, 0), id: 7 }])).toBe(8);
     expect(nextId()).toBe(1);
   });
 });
@@ -105,7 +106,7 @@ describe("duplicateElement", () => {
 describe("removeElement", () => {
   it("removes the element and selects nothing", () => {
     expect(removeElement(ABC, 2)).toEqual({ elements: [ABC[0], ABC[2]], selected: undefined });
-    expect(removeElement([ABC[0] as ProfileElement], 1)).toEqual({
+    expect(removeElement([nth(ABC, 0)], 1)).toEqual({
       elements: [],
       selected: undefined,
     });

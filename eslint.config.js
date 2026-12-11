@@ -172,15 +172,4 @@ export default defineConfig(
     ],
     rules: { "max-lines-per-function": "off" },
   },
-  {
-    name: "type assertions, until they are replaced by real types",
-    files: [
-      "tests/core/sequence.test.ts",
-      "tests/ui/palette/Palette.test.tsx",
-      "tests/ui/sequence/ElementCard.test.tsx",
-      "tests/ui/sequence/SequencePanel.test.tsx",
-      "tests/ui/sequence/SideList.test.tsx",
-    ],
-    rules: { "@typescript-eslint/consistent-type-assertions": "off" },
-  },
 );

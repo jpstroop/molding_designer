@@ -10,6 +10,7 @@ import { createElements } from "../../../src/core/element";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { DragSource } from "../../../src/ui/drag";
 import { SideList } from "../../../src/ui/sequence/SideList";
+import { nth } from "../../support/queries";
 
 const ELS = createElements([{ type: "fillet" }, { type: "bead" }], 5);
 
@@ -57,7 +58,7 @@ describe("SideList", () => {
       index: 2,
     });
     drag.current = { kind: "sequence", side: "right", index: 1 };
-    fireEvent.drop(screen.getAllByRole("article")[0] as HTMLElement);
+    fireEvent.drop(nth(screen.getAllByRole("article"), 0));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "right", from: 1, to: 0 });
   });
 
@@ -71,7 +72,7 @@ describe("SideList", () => {
 
   it("clears a card's or the board edge's drop outline when the drag leaves it", () => {
     setup();
-    const card = screen.getAllByRole("article")[0] as HTMLElement;
+    const card = nth(screen.getAllByRole("article"), 0);
     fireEvent.dragOver(card);
     expect(card.classList.contains("over")).toBe(true);
     fireEvent.dragLeave(card, { relatedTarget: document.body });
@@ -86,7 +87,7 @@ describe("SideList", () => {
 
   it("marks where a card is dragged from", () => {
     const { drag } = setup();
-    const grip = screen.getAllByTitle("Drag to reorder")[0] as HTMLElement;
+    const grip = nth(screen.getAllByTitle("Drag to reorder"), 0);
     fireEvent.dragStart(grip, {
       dataTransfer: { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" },
     });

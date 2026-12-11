@@ -13,6 +13,7 @@ import { SequencePanel } from "../../../src/ui/sequence/SequencePanel";
 import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/designer";
+import { nth } from "../../support/queries";
 
 function setup(
   left: ReadonlyArray<ProfileElement> = START,
@@ -96,15 +97,15 @@ describe("SequencePanel dragging", () => {
 
   it("moves a card dropped on another card", () => {
     const { dispatch, drag, cards } = setup();
-    fireEvent.dragStart(screen.getAllByTitle("Drag to reorder")[2] as HTMLElement, {
+    fireEvent.dragStart(nth(screen.getAllByTitle("Drag to reorder"), 2), {
       dataTransfer: data,
     });
     expect(drag.current).toEqual({ kind: "sequence", side: "left", index: 2 });
     expect(cards()[2]?.className).toContain("dragging");
-    fireEvent.dragOver(cards()[0] as HTMLElement);
-    fireEvent.dragOver(cards()[0] as HTMLElement);
+    fireEvent.dragOver(nth(cards(), 0));
+    fireEvent.dragOver(nth(cards(), 0));
     expect(cards()[0]?.className).toContain("over");
-    fireEvent.drop(cards()[0] as HTMLElement);
+    fireEvent.drop(nth(cards(), 0));
     expect(dispatch).toHaveBeenCalledWith({ type: "move", side: "left", from: 2, to: 0 });
     expect(drag.current).toBeUndefined();
     expect(cards()[0]?.className).not.toContain("over");
@@ -129,7 +130,7 @@ describe("SequencePanel dragging", () => {
 
   it("drops a card on the Center card to make it the center element", () => {
     const { dispatch, drag, cards } = setup(START, START, { ...ONE_SIDED, mirror: true });
-    const center = cards()[3] as HTMLElement;
+    const center = nth(cards(), 3);
     drag.current = { kind: "sequence", side: "left", index: 0 };
     fireEvent.drop(center);
     expect(dispatch).toHaveBeenLastCalledWith({
@@ -140,10 +141,10 @@ describe("SequencePanel dragging", () => {
 
   it("ignores a drop with nothing dragged, and resets when a drag ends", () => {
     const { dispatch, drag, cards } = setup();
-    fireEvent.drop(cards()[1] as HTMLElement);
+    fireEvent.drop(nth(cards(), 1));
     expect(dispatch).not.toHaveBeenCalled();
     drag.current = { kind: "sequence", side: "left", index: 0 };
-    fireEvent.dragEnd(cards()[0] as HTMLElement);
+    fireEvent.dragEnd(nth(cards(), 0));
     expect(drag.current).toBeUndefined();
   });
 });
