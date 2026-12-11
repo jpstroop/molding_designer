@@ -126,8 +126,16 @@ function turned(e: ProfileElement, step: number): ReadonlyArray<ProfileElement> 
 function fromCenter(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> {
   const outward = [...elements].reverse();
   return outward
-    .flatMap((e, i) => turned(e, -(outward[i - 1]?.step ?? -0)))
+    .flatMap((e, i) => turned(e, reversedStep(outward[i - 1])))
     .map((e, i) => ({ ...e, id: i + 1 }));
+}
+
+/**
+ * The step of the element outward of another, reversed to read from the center, or none for the
+ * outermost element.
+ */
+function reversedStep(outer: ProfileElement | undefined): number {
+  return outer === undefined ? 0 : -outer.step;
 }
 
 /** Whether a side's first element runs smoothly out of the element inward of it. */
