@@ -187,6 +187,16 @@ describe("two-sided profiles", () => {
     expect(designerReducer(onRight, { type: "sides", mode: "one" }).selected).toBeUndefined();
   });
 
+  it("clears a selection on the right side when mirrored, so Delete can't remove a hidden one", () => {
+    const two = run({ type: "sides", mode: "two" });
+    const onRight = designerReducer(two, { type: "select", id: 5 });
+    const mirrored = designerReducer(onRight, { type: "sides", mode: "mirror" });
+    expect(mirrored.selected).toBeUndefined();
+    expect(designerReducer(mirrored, { type: "removeSelected" })).toBe(mirrored);
+    const onLeft = designerReducer(two, { type: "sides", mode: "mirror" });
+    expect(onLeft.selected).toBe(S0.selected);
+  });
+
   it("edits the right side with ids unique across both sides", () => {
     const s = run(
       { type: "insert", side: "right", elementType: "bead", index: 0 },

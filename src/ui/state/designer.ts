@@ -122,8 +122,9 @@ function restore(state: DesignerState, travel: Travel | undefined): DesignerStat
 
 /**
  * Switches between one side, a mirrored right side and a right side of its own.
- * One-sided drops the right side and the center element, which Undo brings back; two-sided
- * keeps the right side's own elements, or starts them from a copy of the left side.
+ * One-sided drops the right side and the center element, which Undo brings back; mirrored hides
+ * the right side's own elements, so a selection among them is cleared; two-sided keeps the right
+ * side's own elements, or starts them from a copy of the left side.
  */
 function sides(state: DesignerState, mode: SidesMode): DesignerState {
   if (mode === sidesMode(state.right)) return state;
@@ -131,7 +132,14 @@ function sides(state: DesignerState, mode: SidesMode): DesignerState {
     const onLeft = state.els.some((e) => e.id === state.selected);
     return { ...state, right: ONE_SIDED, selected: onLeft ? state.selected : undefined };
   }
-  if (mode === "mirror") return { ...state, right: { ...state.right, mirror: true } };
+  if (mode === "mirror") {
+    const onRight = state.right.elements.some((e) => e.id === state.selected);
+    return {
+      ...state,
+      right: { ...state.right, mirror: true },
+      selected: onRight ? undefined : state.selected,
+    };
+  }
   if (state.right.elements.length > 0) {
     return { ...state, right: { ...state.right, mirror: false } };
   }
