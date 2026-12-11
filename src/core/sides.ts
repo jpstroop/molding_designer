@@ -1,4 +1,5 @@
 import type { ProfileElement } from "./element";
+import type { ProfileElementInput } from "./element";
 import type { ElementPatch } from "./element";
 import type { ElementType } from "./element";
 import { createElement } from "./element";
@@ -32,10 +33,11 @@ export const CENTER_ID = 0;
 
 /**
  * The right side of a two-sided profile: its own elements, or the left side's
- * mirror image, and the symmetric element on the center line between the two sides.
+ * mirror image, and the symmetric element on the center line between the two sides. An imported
+ * side's elements are inputs, `E`, until they get ids.
  */
-export interface RightSide {
-  readonly elements: ReadonlyArray<ProfileElement>;
+export interface RightSide<E extends ProfileElementInput = ProfileElement> {
+  readonly elements: ReadonlyArray<E>;
   readonly mirror: boolean;
   readonly center: ProfileElement;
 }

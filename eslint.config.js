@@ -175,8 +175,6 @@ export default defineConfig(
   {
     name: "type assertions, until they are replaced by real types",
     files: [
-      "src/core/document/document.ts",
-      "src/core/document/fields.ts",
       "src/ui/drawing/ProfileDrawing.tsx",
       "tests/core/sequence.test.ts",
       "tests/ui/palette/Palette.test.tsx",

@@ -11,6 +11,7 @@ import { isLyingOgee } from "../../src/core/element";
 import { gothicMinHeight } from "../../src/core/element";
 import { patchElement } from "../../src/core/element";
 import { TYPE_INFO } from "../../src/core/element";
+import { isElementType } from "../../src/core/element";
 
 describe("element types", () => {
   it("has thirteen types with distinct letters", () => {
@@ -92,5 +93,14 @@ describe("patchElement", () => {
     expect(patchElement(g, { w: 1 }).h).toBe(0.5625);
     expect(patchElement(g, { w: 0.25 }).h).toBe(0.375);
     expect(gothicMinHeight(0.5)).toBe(0.3125);
+  });
+});
+
+describe("isElementType", () => {
+  it("accepts the names of element types only", () => {
+    expect(ELEMENT_TYPES.every(isElementType)).toBe(true);
+    for (const value of ["Bead", "bead ", "", 3, undefined, null]) {
+      expect(isElementType(value)).toBe(false);
+    }
   });
 });

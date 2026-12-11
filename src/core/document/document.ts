@@ -3,7 +3,7 @@ import type { ProfileElementInput } from "../element";
 import type { ElementType } from "../element";
 import type { ShapeModifier } from "../element";
 import { allowedModifiers } from "../element";
-import { ELEMENT_TYPES } from "../element";
+import { isElementType } from "../element";
 import { TYPE_INFO } from "../element";
 import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
@@ -13,8 +13,10 @@ import type { RightSide } from "../sides";
 import type { Side } from "../sides";
 import { isCenterType } from "../sides";
 import { NO_CENTER } from "../sides";
+import { ONE_SIDED } from "../sides";
 import { patchCenter } from "../sides";
 import type { ParamKey } from "../params";
+import type { ParamJsonKey } from "../params";
 import type { ParamSpec } from "../params";
 import { centerSpecs } from "../params";
 import { paramSpecs } from "../params";
@@ -25,6 +27,7 @@ import { readBoolean } from "./fields";
 import { readList } from "./fields";
 import { readNumber } from "./fields";
 import { readObject } from "./fields";
+import { readHeader } from "./fields";
 import { checkText } from "./fields";
 import { withoutSchemaKey } from "./fields";
 
@@ -45,7 +48,12 @@ export interface WhelanNaming {
 }
 
 /** One element as written: its type, modifier, settings and flags, each only when it applies. */
-export type ExportedElement = JSONObject;
+export type ExportedElement = {
+  readonly type: ElementType;
+  readonly modifier?: Exclude<ShapeModifier, "">;
+  readonly innerFillet?: boolean;
+  readonly cite?: false;
+} & Partial<Readonly<Record<ParamJsonKey, number>>>;
 
 /** The right side as written: whether it mirrors the left, the center element, and its elements. */
 export interface ExportedRightSide {
@@ -68,32 +76,27 @@ export interface ProfileDocument {
   readonly right?: ExportedRightSide;
 }
 
-/** An imported right side, before its elements get ids; the center element has its own. */
-export interface ImportedRightSide {
-  readonly elements: ReadonlyArray<ProfileElementInput>;
-  readonly mirror: boolean;
-  readonly center: ProfileElement;
-}
-
 /** What an import yields: both sides; everything else is recomputed. */
 export interface ImportedProfile {
   readonly left: ReadonlyArray<ProfileElementInput>;
-  readonly right: ImportedRightSide;
+  readonly right: RightSide<ProfileElementInput>;
 }
-
-const NO_RIGHT: ImportedRightSide = { elements: [], mirror: false, center: NO_CENTER };
 
 function exportSide(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ExportedElement> {
   return elements.map((e, k) => exportElement(e, paramSpecs(e, { innermost: k === 0 })));
 }
 
 function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): ExportedElement {
-  const out: Record<string, JSONValue> = { type: e.type };
-  if (e.mod !== "") out["modifier"] = e.mod;
-  for (const s of specs) out[s.json] = e[s.key];
-  if (e.type === "astragal") out["innerFillet"] = e.innerFillet;
-  if (!e.cite) out["cite"] = false;
-  return out;
+  const settings: Partial<Readonly<Record<ParamJsonKey, number>>> = Object.fromEntries(
+    specs.map((s) => [s.json, e[s.key]]),
+  );
+  return {
+    type: e.type,
+    ...(e.mod === "" ? {} : { modifier: e.mod }),
+    ...settings,
+    ...(e.type === "astragal" ? { innerFillet: e.innerFillet } : {}),
+    ...(e.cite ? {} : { cite: false }),
+  };
 }
 
 /**
@@ -123,10 +126,6 @@ export function exportDocument(
       elements: exportSide(right.elements),
     },
   };
-}
-
-function isElementType(v: JSONValue | undefined): v is ElementType {
-  return typeof v === "string" && (ELEMENT_TYPES as ReadonlyArray<string>).includes(v);
 }
 
 function readModifier(item: JSONObject, type: ElementType, where: string): ShapeModifier {
@@ -183,9 +182,9 @@ function readElement(item: JSONValue, i: number, side: Side): ProfileElementInpu
   };
 }
 
-function readRight(doc: JSONObject): ImportedRightSide {
+function readRight(doc: JSONObject): RightSide<ProfileElementInput> {
   const raw = readObject(doc["right"], '"right" should be an object.');
-  if (raw === undefined) return NO_RIGHT;
+  if (raw === undefined) return ONE_SIDED;
   checkFields(raw, ["mirror", "center", "elements"], "Right side");
   const list = readList(raw["elements"] ?? [], 'Right side: "elements" should be a list.');
   return {
@@ -234,18 +233,13 @@ const DOCUMENT_FIELDS = ["format", "version", "units", "whelan", "elements", "ri
  */
 export function readDocument(doc: JSONValue): ImportedProfile {
   if (!isJSONObject(doc)) throw new DocumentError("A profile should be a JSON object.");
-  if (doc["format"] !== PROFILE_FORMAT) {
-    throw new DocumentError(`"format" should be "${PROFILE_FORMAT}".`);
-  }
-  const version = doc["version"];
-  if (typeof version !== "number") {
-    throw new DocumentError(`"version" should be ${PROFILE_VERSION}.`);
-  }
-  if (version !== PROFILE_VERSION) {
-    throw new DocumentError(
-      `This profile file is version ${version}; only version ${PROFILE_VERSION} can be opened.`,
-    );
-  }
+  readHeader(
+    doc,
+    PROFILE_FORMAT,
+    PROFILE_VERSION,
+    (found) =>
+      `This profile file is version ${found}; only version ${PROFILE_VERSION} can be opened.`,
+  );
   checkFields(doc, DOCUMENT_FIELDS, undefined);
   if (doc["units"] !== undefined && doc["units"] !== "in") {
     throw new DocumentError('"units" should be "in".');

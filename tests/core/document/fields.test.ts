@@ -8,6 +8,7 @@ import { readBoolean } from "../../../src/core/document/fields";
 import { readList } from "../../../src/core/document/fields";
 import { readNumber } from "../../../src/core/document/fields";
 import { readObject } from "../../../src/core/document/fields";
+import { readHeader } from "../../../src/core/document/fields";
 import { checkText } from "../../../src/core/document/fields";
 import { withoutSchemaKey } from "../../../src/core/document/fields";
 
@@ -61,5 +62,27 @@ describe("the field readers", () => {
     expect(() => readObject([], "no")).toThrow(/^no$/);
     expect(readList([1], "no")).toEqual([1]);
     expect(() => readList({}, "no")).toThrow(/^no$/);
+  });
+});
+
+describe("readHeader", () => {
+  const other = (found: number): string => `Version ${found} isn't supported.`;
+
+  it("accepts the format and version expected", () => {
+    expect(() => {
+      readHeader({ format: "kind", version: 2 }, "kind", 2, other);
+    }).not.toThrow();
+  });
+
+  it("rejects another format, a version that isn't a number, and another version", () => {
+    expect(() => {
+      readHeader({ format: "other", version: 2 }, "kind", 2, other);
+    }).toThrow(/^"format" should be "kind"\.$/);
+    expect(() => {
+      readHeader({ format: "kind", version: "2" }, "kind", 2, other);
+    }).toThrow(/^"version" should be 2\.$/);
+    expect(() => {
+      readHeader({ format: "kind", version: 1 }, "kind", 2, other);
+    }).toThrow(/^Version 1 isn't supported\.$/);
   });
 });

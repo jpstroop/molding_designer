@@ -7,6 +7,7 @@ import type { ProfileDocument } from "./document";
 import { DocumentError } from "./documentError";
 import { checkFields } from "./fields";
 import { parseJSON } from "./fields";
+import { readHeader } from "./fields";
 import { withoutSchemaKey } from "./fields";
 import { readDocument } from "./document";
 
@@ -19,20 +20,17 @@ export const COLLECTION_SCHEMA_ID = "https://jopast.io/dtaw/schemas/molding-prof
 /** The version of a file of several profiles written and read. */
 export const COLLECTION_VERSION = 1;
 
-/** One profile to write to a file of several: its name, when it was saved and its document. */
-export interface CollectionEntry {
-  readonly name: string;
-  /** When the profile was last saved, as an ISO 8601 time; `updated` in the file. */
-  readonly saved: string;
-  readonly document: ProfileDocument;
-}
+const VERSION_EXPECTED = `"version" should be ${COLLECTION_VERSION}.`;
 
-/** One profile read from a file of several: its name, when it was saved and the profile. */
-export interface ImportedEntry {
+/**
+ * One profile in a file of several: its name, when it was saved and its document `D`, the profile
+ * document written or the profile read.
+ */
+export interface Entry<D> {
   readonly name: string;
   /** When the profile was last saved, as an ISO 8601 time; `updated` in the file. */
   readonly saved: string;
-  readonly document: ImportedProfile;
+  readonly document: D;
 }
 
 /** A file of several profiles as written. */
@@ -53,7 +51,7 @@ function readTime(value: JSONValue | undefined, where: string): string {
   return new Date(ms).toISOString();
 }
 
-function readEntry(item: JSONValue, index: number): ImportedEntry {
+function readEntry(item: JSONValue, index: number): Entry<ImportedProfile> {
   const where = `Profile ${index + 1}`;
   if (!isJSONObject(item)) throw new DocumentError(`${where} should be an object.`);
   checkFields(item, ["name", "updated", "document"], where);
@@ -73,7 +71,7 @@ function readEntry(item: JSONValue, index: number): ImportedEntry {
  * Several profiles as one file's JSON text: a header naming its JSON Schema, format and version,
  * then each profile's name, when it last changed and its profile document.
  */
-export function serializeCollection(entries: ReadonlyArray<CollectionEntry>): string {
+export function serializeCollection(entries: ReadonlyArray<Entry<ProfileDocument>>): string {
   const file: ProfileCollection = {
     $schema: COLLECTION_SCHEMA_ID,
     format: COLLECTION_FORMAT,
@@ -89,16 +87,11 @@ export function serializeCollection(entries: ReadonlyArray<CollectionEntry>): st
  * anything malformed or unknown, a profile document included, so a file is taken whole or not at
  * all.
  */
-export function parseCollection(source: string): ReadonlyArray<ImportedEntry> {
+export function parseCollection(source: string): ReadonlyArray<Entry<ImportedProfile>> {
   const parsed = parseJSON(source);
   if (!isJSONObject(parsed)) throw new DocumentError("A backup should be a JSON object.");
   const file = withoutSchemaKey(parsed);
-  if (file["format"] !== COLLECTION_FORMAT) {
-    throw new DocumentError(`"format" should be "${COLLECTION_FORMAT}".`);
-  }
-  if (file["version"] !== COLLECTION_VERSION) {
-    throw new DocumentError(`"version" should be ${COLLECTION_VERSION}.`);
-  }
+  readHeader(file, COLLECTION_FORMAT, COLLECTION_VERSION, () => VERSION_EXPECTED);
   checkFields(file, ["format", "version", "profiles"], undefined);
   const profiles = file["profiles"];
   if (!isJSONArray(profiles)) throw new DocumentError('"profiles" should be a list.');
