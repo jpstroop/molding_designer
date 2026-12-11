@@ -5,6 +5,8 @@ import { createElements } from "../../../src/core/element";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { Span } from "../../../src/ui/drawing/spans";
 import { elementSpans } from "../../../src/ui/drawing/spans";
+import { spanOf } from "../../../src/ui/drawing/spans";
+import { line } from "../../../src/core/geometry/primitives";
 import { slotAt } from "../../../src/ui/drawing/spans";
 
 function span(lo: number, hi: number): Span {
@@ -47,5 +49,17 @@ describe("slotAt", () => {
     expect(slotAt(right, 1.9, -1, { mirrored: true })).toBe(0);
     expect(slotAt(right, 2.6, -1, { mirrored: true })).toBe(1);
     expect(slotAt(right, 3.1, -1, { mirrored: true })).toBe(2);
+  });
+});
+
+describe("spanOf", () => {
+  it("is the extent of an element's primitives", () => {
+    expect(spanOf([line([0, 0], [1, 0.5])])).toEqual({
+      lo: 0,
+      hi: 1,
+      mid: 0.5,
+      top: 0.5,
+      bottom: 0,
+    });
   });
 });
