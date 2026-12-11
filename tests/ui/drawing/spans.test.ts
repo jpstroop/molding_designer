@@ -7,6 +7,7 @@ import type { Span } from "../../../src/ui/drawing/spans";
 import { elementSpans } from "../../../src/ui/drawing/spans";
 import { spanOf } from "../../../src/ui/drawing/spans";
 import { line } from "../../../src/core/geometry/primitives";
+import { screenBox } from "../../../src/ui/drawing/spans";
 import { slotAt } from "../../../src/ui/drawing/spans";
 
 function span(lo: number, hi: number): Span {
@@ -61,5 +62,14 @@ describe("spanOf", () => {
       top: 0.5,
       bottom: 0,
     });
+  });
+});
+
+describe("screenBox", () => {
+  it("is a span's box on screen, padded on every side", () => {
+    const frame = { scale: 100, ox: 10, oy: 200 };
+    const s = { lo: 0.5, hi: 1, mid: 0.75, top: 0.25, bottom: -0.5 };
+    expect(screenBox(frame, s, 0)).toEqual({ x0: 60, y0: 175, x1: 110, y1: 250 });
+    expect(screenBox(frame, s, 6)).toEqual({ x0: 54, y0: 169, x1: 116, y1: 256 });
   });
 });

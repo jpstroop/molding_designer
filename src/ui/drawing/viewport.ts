@@ -41,8 +41,6 @@ export const SCREEN_LAYOUT = {
   originLabelGap: 6,
   /** The radius of the dots marking element ends. */
   endRadius: 3,
-  /** The decimal places to which element ends on screen count as the same point. */
-  endPrecision: 1,
   /** How far an element's label sits above its top. */
   elementLabelLift: 10,
   /** Room between an element and its selection box, and around its box for pressing it. */

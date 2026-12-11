@@ -186,17 +186,13 @@ export function App(): JSX.Element {
           <div className="row">
             <main className="main">
               <ProfileDrawing
-                left={left}
-                analysis={analysis}
-                right={right}
-                rightAnalysis={rightAnalysis}
+                profile={profile}
                 selected={selected}
                 ppi={state.ppi}
                 dispatch={dispatch}
                 drag={drag}
                 actions={<SidesSwitch right={right} dispatch={dispatch} />}
                 summary={<ProfileSummary title={title} />}
-                name={title.name}
               />
               <NamingFootnote />
             </main>

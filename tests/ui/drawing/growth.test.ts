@@ -8,13 +8,9 @@ import { patchCenter } from "../../../src/core/sides";
 import type { RightSide } from "../../../src/core/sides";
 import type { ProfileElement } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
-import { bounds } from "../../../src/core/geometry/primitives";
 import { builtRight } from "../../../src/core/sides";
 import type { Side } from "../../../src/core/sides";
-import type { DrawnAt } from "../../../src/ui/drawing/growth";
 import { growsDown } from "../../../src/ui/drawing/growth";
-import { elementSpans } from "../../../src/ui/drawing/spans";
-import { nth } from "../../support/queries";
 
 const OGEE = createElements([{ type: "ogee" }]);
 
@@ -26,36 +22,13 @@ function twoSided(type: "bead" | "ogee"): RightSide {
   };
 }
 
-function drawnAt(
-  left: ReadonlyArray<ProfileElement>,
-  right: RightSide,
-  place: Side | "center",
-  k: number,
-): DrawnAt {
-  const board = buildBoard(left, builtRight(left, right), right.center);
-  if (place === "center") {
-    const b = bounds(board.center);
-    const span = {
-      lo: b.minX,
-      hi: b.maxX,
-      mid: (b.minX + b.maxX) / 2,
-      top: b.maxY,
-      bottom: b.minY,
-    };
-    return { span, endY: board.endY };
-  }
-  const profile = place === "left" ? board.left : board.right;
-  if (profile === undefined) throw new Error(`No ${place} side.`);
-  return { span: nth(elementSpans(profile), k), endY: board.endY };
-}
-
 function down(
   left: ReadonlyArray<ProfileElement>,
   right: RightSide,
   place: Side | "center",
   k: number,
 ): boolean | undefined {
-  return growsDown(left, right, place, k, drawnAt(left, right, place, k));
+  return growsDown(left, right, place, k, buildBoard(left, builtRight(left, right), right.center));
 }
 
 describe("growsDown", () => {
@@ -77,8 +50,7 @@ describe("growsDown", () => {
   });
 
   it("has no answer for an element that isn't there", () => {
-    const at = drawnAt(OGEE, ONE_SIDED, "left", 0);
-    expect(growsDown(OGEE, ONE_SIDED, "left", 3, at)).toBeUndefined();
-    expect(growsDown(OGEE, ONE_SIDED, "right", 0, at)).toBeUndefined();
+    expect(down(OGEE, ONE_SIDED, "left", 3)).toBeUndefined();
+    expect(down(OGEE, ONE_SIDED, "right", 0)).toBeUndefined();
   });
 });

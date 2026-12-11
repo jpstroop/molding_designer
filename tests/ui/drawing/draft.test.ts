@@ -30,28 +30,35 @@ describe("sameDraft", () => {
 
 describe("preview", () => {
   it("shows nothing without a draft, or for a drop on the center line", () => {
-    expect(preview(left, right, undefined)).toBeUndefined();
+    expect(preview({ left, right }, undefined)).toBeUndefined();
     expect(
-      preview(left, right, {
-        kind: "center",
-        source: { kind: "side", side: "left", index: 0 },
-        width: 0.25,
-      }),
+      preview(
+        { left, right },
+        {
+          kind: "center",
+          source: { kind: "side", side: "left", index: 0 },
+          width: 0.25,
+        },
+      ),
     ).toBeUndefined();
   });
 
   it("shows an element moved on the left or added on the right", () => {
-    const moved = preview(left, right, { kind: "place", side: "left", from: 0, slot: 1 });
-    expect(moved?.left.map((e) => e.type)).toEqual(["cove", "bead"]);
-    expect(moved?.rightElements).toBe(right.elements);
-    const added = preview(left, right, {
-      kind: "insert",
-      side: "right",
-      elementType: "bead",
-      slot: 0,
-    });
-    expect(added?.left).toBe(left);
-    expect(added?.rightElements.map((e) => e.type)).toEqual(["bead", "fillet"]);
+    const moved = preview({ left, right }, { kind: "place", side: "left", from: 0, slot: 1 });
+    expect(moved?.profile.left.map((e) => e.type)).toEqual(["cove", "bead"]);
+    expect(moved?.profile.right).toBe(right);
+    const added = preview(
+      { left, right },
+      {
+        kind: "insert",
+        side: "right",
+        elementType: "bead",
+        slot: 0,
+      },
+    );
+    expect(added?.profile.left).toBe(left);
+    expect(added?.profile.right.elements.map((e) => e.type)).toEqual(["bead", "fillet"]);
+    expect(added?.profile.right.center).toBe(right.center);
     expect(added?.selected).toBe(4);
   });
 });
