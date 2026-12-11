@@ -4,11 +4,7 @@ import type { JSONObject } from "../json";
 import type { JSONValue } from "../json";
 import { isJSONArray } from "../json";
 import { isJSONObject } from "../json";
-
-/** A document that can't be imported, with a message for the user. */
-export class DocumentError extends Error {
-  override readonly name = "DocumentError";
-}
+import { DocumentError } from "./documentError";
 
 /**
  * Parses JSON text, throwing a {@link DocumentError} with a message for the user when it isn't

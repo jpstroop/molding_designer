@@ -16,7 +16,7 @@ import { patchCenter } from "../sides";
 import type { ParamSpec } from "../params";
 import { centerSpecs } from "../params";
 import { paramSpecs } from "../params";
-import { DocumentError } from "./fields";
+import { DocumentError } from "./documentError";
 import { checkFields } from "./fields";
 import { parseJSON } from "./fields";
 import { readBoolean } from "./fields";

@@ -9,7 +9,7 @@ import type { NamingOptions } from "../../../src/core/naming/whelan";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/fields";
+import { DocumentError } from "../../../src/core/schema/documentError";
 import { exportDocument } from "../../../src/core/schema/document";
 import { PROFILE_FORMAT } from "../../../src/core/schema/document";
 import { PROFILE_SCHEMA_ID } from "../../../src/core/schema/document";

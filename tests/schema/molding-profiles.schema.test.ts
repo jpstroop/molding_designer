@@ -8,7 +8,7 @@ import { COLLECTION_FORMAT } from "../../src/core/schema/collection";
 import { COLLECTION_SCHEMA_ID } from "../../src/core/schema/collection";
 import { parseCollection } from "../../src/core/schema/collection";
 import { serializeCollection } from "../../src/core/schema/collection";
-import { DocumentError } from "../../src/core/schema/fields";
+import { DocumentError } from "../../src/core/schema/documentError";
 import { parseJSON } from "../../src/core/schema/fields";
 import { CENTER_TYPES } from "../../src/core/sides";
 import { NO_CENTER } from "../../src/core/sides";

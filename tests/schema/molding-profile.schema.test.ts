@@ -10,7 +10,7 @@ import { createElement } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
 import type { JSONObject } from "../../src/core/json";
 import type { JSONValue } from "../../src/core/json";
-import { DocumentError } from "../../src/core/schema/fields";
+import { DocumentError } from "../../src/core/schema/documentError";
 import type { ImportedProfile } from "../../src/core/schema/document";
 import { PROFILE_SCHEMA_ID } from "../../src/core/schema/document";
 import { parseJSON } from "../../src/core/schema/fields";

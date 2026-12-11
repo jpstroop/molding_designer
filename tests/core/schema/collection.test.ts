@@ -7,7 +7,7 @@ import { COLLECTION_VERSION } from "../../../src/core/schema/collection";
 import { parseCollection } from "../../../src/core/schema/collection";
 import { serializeCollection } from "../../../src/core/schema/collection";
 import type { ProfileDocument } from "../../../src/core/schema/document";
-import { DocumentError } from "../../../src/core/schema/fields";
+import { DocumentError } from "../../../src/core/schema/documentError";
 import { ONE_SIDED } from "../../../src/core/sides";
 
 const cove: ProfileDocument = {

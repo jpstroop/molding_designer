@@ -4,7 +4,7 @@ import { isJSONArray } from "../json";
 import { isJSONObject } from "../json";
 import type { ImportedProfile } from "./document";
 import type { ProfileDocument } from "./document";
-import { DocumentError } from "./fields";
+import { DocumentError } from "./documentError";
 import { checkFields } from "./fields";
 import { parseJSON } from "./fields";
 import { withoutSchemaKey } from "./fields";

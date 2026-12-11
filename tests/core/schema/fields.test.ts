@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DocumentError } from "../../../src/core/schema/fields";
+import { DocumentError } from "../../../src/core/schema/documentError";
 import { checkFields } from "../../../src/core/schema/fields";
 import { parseJSON } from "../../../src/core/schema/fields";
 import { readBoolean } from "../../../src/core/schema/fields";
