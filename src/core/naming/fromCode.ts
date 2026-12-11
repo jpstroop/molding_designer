@@ -88,11 +88,16 @@ function element(type: ElementType, pending: Pending, index: number): ElementInp
 }
 
 /**
- * The elements with each bead, flute or lying ogee lowered where its half circle's vertical end
- * would run straight on from a step beside it, leaving the step unnamed (Whelan p. 395), unless
- * something else at the step runs on from it too.
+ * The elements with a bead, flute or lying ogee lowered wherever its half circle's vertical end
+ * would hide what the code says: where it would run straight on from a step beside it, leaving the
+ * step unnamed (Whelan p. 395), unless something else at the step runs on from it too; and where it
+ * would join smoothly a curve it isn't hyphenated to (p. 400). `joined[k]` is whether element k is
+ * hyphenated to the one inward of it.
  */
-function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementInput> {
+function shown(
+  inputs: ReadonlyArray<ElementInput>,
+  joined: ReadonlyArray<boolean>,
+): ReadonlyArray<ElementInput> {
   const els = createElements(inputs);
   const b = buildProfile(els);
   const lowered = new Set<number>();
@@ -102,7 +107,12 @@ function stepsShown(inputs: ReadonlyArray<ElementInput>): ReadonlyArray<ElementI
       [k, (b.ends[k] as Profile["ends"][number]).end],
       [k - 1, (b.ends[k - 1] as Profile["ends"][number]).start],
     ];
-    const running = ends.filter(([, t]) => step !== 0 && runsOnFromStep(t.phi, step));
+    if (step === 0) {
+      const arc = ends.find(([j]) => seedsAsHalfCircles(els[j] as Element));
+      if (arc !== undefined && joined[k] !== true && joinsSmoothly(els, b, k)) lowered.add(arc[0]);
+      continue;
+    }
+    const running = ends.filter(([, t]) => runsOnFromStep(t.phi, step));
     if (running.every(([j]) => seedsAsHalfCircles(els[j] as Element))) {
       for (const [j] of running) lowered.add(j);
     }
@@ -141,6 +151,7 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
   if (left) text = text.slice(4);
   const offset = code.length - code.trimStart().length + (left ? 4 : 0);
   const elements: Array<ElementInput> = [];
+  const joined: Array<boolean> = [];
   let skippedE = false;
   let hyphen = false;
   let pending: Pending = { letters: "", at: 0 };
@@ -163,8 +174,12 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
       // INTERPRETATION: written without a hyphen, an ovolo and a cove don't join smoothly, so where
       // they would, they get the fillet or step Whelan understands between such curves (p. 400).
       const apart = hyphen || inner === undefined ? undefined : separator(inner, e);
-      if (apart === "fillet") elements.push({ type: "fillet", mod: "", step: 0 });
+      if (apart === "fillet") {
+        elements.push({ type: "fillet", mod: "", step: 0 });
+        joined.push(false);
+      }
       elements.push(apart === "step" ? { ...e, step: SIXTEENTH } : e);
+      joined.push(hyphen);
       pending = { letters: "", at: 0 };
       hyphen = false;
       continue;
@@ -178,5 +193,5 @@ export function profileFromCode(code: string): ReadonlyArray<ElementInput> {
     throw new CodeError(`Position ${pending.at}: modifiers need an element letter after them.`);
   }
   if (elements.length === 0) throw new CodeError("The code has no element letters.");
-  return stepsShown(elements);
+  return shown(elements, joined);
 }

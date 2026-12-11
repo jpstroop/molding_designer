@@ -2,15 +2,37 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
+import { ELEMENT_TYPES } from "../../../src/core/element";
+import { MODIFIER_CODE } from "../../../src/core/element";
+import { TYPE_INFO } from "../../../src/core/element";
+import { allowedModifiers } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
 import { DEFAULT_NAMING_OPTIONS } from "../../../src/core/naming/whelan";
 import { NAMING_CASES } from "../fixtures";
+import { ROUND_TRIP_EXCEPTIONS } from "../fixtures";
 
 function codeOf(code: string): string {
   return analyze(createElements(profileFromCode(code)), DEFAULT_NAMING_OPTIONS).naming.code;
 }
+
+/** Every element letter with each of its shape modifiers: `V`, `bV`. */
+const SINGLES: ReadonlyArray<string> = ELEMENT_TYPES.flatMap((t) => [
+  TYPE_INFO[t].code,
+  ...allowedModifiers(t).map((m) => MODIFIER_CODE[m] + TYPE_INFO[t].code),
+]);
+
+/**
+ * Every single and every pair of singles: side by side, raised, dropped and hyphenated. A hyphen
+ * marks a smooth join, which has no step, so none is written before `r` or `d`.
+ */
+const CODES: ReadonlyArray<string> = [
+  ...SINGLES,
+  ...SINGLES.flatMap((a) => SINGLES.flatMap((b) => ["", "r", "d", "-"].map((j) => a + j + b))),
+];
+
+const EXCEPTIONS: ReadonlySet<string> = new Set(ROUND_TRIP_EXCEPTIONS.flatMap((g) => g.codes));
 
 describe("profileFromCode", () => {
   it("reads elements innermost first at their default sizes", () => {
@@ -79,6 +101,36 @@ describe("profileFromCode", () => {
     expect(profileFromCode("CrB")[1]).toEqual({ type: "bead", mod: "", step: 0.0625, ...low });
     expect(profileFromCode("BdB")[0]).toEqual({ type: "bead", mod: "", step: 0, ...low });
     expect(profileFromCode("BrB")[0]).toEqual({ type: "bead", mod: "", step: 0 });
+  });
+
+  it("seeds a half circle low where it would join a curve smoothly without a hyphen", () => {
+    expect(profileFromCode("BC")[0]).toEqual({
+      type: "bead",
+      mod: "",
+      step: 0,
+      w: 0.3125,
+      h: 0.0625,
+    });
+    expect(codeOf("BC")).toBe("BC");
+    expect(profileFromCode("B-C")[0]).toEqual({ type: "bead", mod: "", step: 0 });
+    expect(codeOf("B-C")).toBe("B-C");
+    expect(profileFromCode("VH")[1]).toEqual({
+      type: "flute",
+      mod: "",
+      step: 0,
+      w: 0.3125,
+      h: 0.0625,
+    });
+  });
+
+  it("names every code of one or two elements back to itself, but the known exceptions", () => {
+    expect(CODES.filter((c) => !EXCEPTIONS.has(c) && codeOf(c) !== c)).toEqual([]);
+  });
+
+  it("lists as exceptions only generated codes that don't name back", () => {
+    const generated = new Set(CODES);
+    const stale = [...EXCEPTIONS].filter((c) => !generated.has(c) || codeOf(c) === c);
+    expect(stale).toEqual([]);
   });
 
   it("leaves the half circle where something else at the step runs on from it too", () => {
