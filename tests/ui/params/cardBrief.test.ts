@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { createElement } from "../../../src/core/element";
-import { cardBrief } from "../../../src/ui/sequence/cardBrief";
+import { cardBrief } from "../../../src/ui/params/cardBrief";
 
 describe("cardBrief", () => {
   it("lists each slider's value, the step without its label", () => {

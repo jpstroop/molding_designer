@@ -1,5 +1,5 @@
 import { CONFIG } from "../../core/config";
-import type { ParamSpec } from "../../core/params";
+import type { ParamSpec } from "./sliders";
 import { SIXTEENTH } from "../../core/units";
 import { frac } from "../../core/units";
 import { frac32 } from "../../core/units";

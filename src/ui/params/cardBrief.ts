@@ -1,7 +1,7 @@
 import type { ProfileElement } from "../../core/element";
-import type { ParamSpec } from "../../core/params";
-import { paramSpecs } from "../../core/params";
-import type { StepPlace } from "../../core/params";
+import type { ParamSpec } from "./sliders";
+import { paramSpecs } from "./sliders";
+import type { StepPlace } from "./sliders";
 import { sliderText } from "./sliderValue";
 import { sliderValue } from "./sliderValue";
 

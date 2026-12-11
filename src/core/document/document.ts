@@ -15,11 +15,11 @@ import { NO_CENTER } from "../sides";
 import { ONE_SIDED } from "../sides";
 import { patchCenter } from "../sides";
 import { isTwoSided } from "../sides";
-import type { ParamKey } from "../params";
-import type { ParamJsonKey } from "../params";
-import type { ParamSpec } from "../params";
-import { centerSpecs } from "../params";
-import { paramSpecs } from "../params";
+import type { ParamField } from "./paramFields";
+import type { ParamJsonKey } from "./paramFields";
+import type { ParamKey } from "./paramFields";
+import { PARAM_FIELDS } from "./paramFields";
+import { sideFields } from "./paramFields";
 import { DocumentError } from "./documentError";
 import { checkFields } from "./fields";
 import { parseJSON } from "./fields";
@@ -83,12 +83,12 @@ export interface ImportedProfile {
 }
 
 function exportSide(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ExportedElement> {
-  return elements.map((e, k) => exportElement(e, paramSpecs(e, { innermost: k === 0 })));
+  return elements.map((e) => exportElement(e, sideFields(e.type)));
 }
 
-function exportElement(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): ExportedElement {
+function exportElement(e: ProfileElement, fields: ReadonlyArray<ParamField>): ExportedElement {
   const settings: Partial<Readonly<Record<ParamJsonKey, number>>> = Object.fromEntries(
-    specs.map((s) => [s.json, e[s.key]]),
+    fields.map((f) => [f.json, e[f.key]]),
   );
   return {
     type: e.type,
@@ -122,7 +122,7 @@ export function exportDocument(
     ...doc,
     right: {
       mirror: right.mirror,
-      center: exportElement(right.center, centerSpecs(right.center)),
+      center: exportElement(right.center, PARAM_FIELDS[right.center.type]),
       elements: exportSide(right.elements),
     },
   };
@@ -149,17 +149,20 @@ function readShape(
   item: JSONObject,
   type: ElementType,
   where: string,
-  specsFor: (e: Pick<ProfileElement, "type" | "mod">) => ReadonlyArray<ParamSpec>,
+  fields: ReadonlyArray<ParamField>,
   more: ReadonlyArray<string>,
 ): Shape {
   const mod = readModifier(item, type, where);
-  const specs = specsFor({ type, mod });
   const astragal = type === "astragal" ? ["innerFillet"] : [];
-  checkFields(item, ["type", "modifier", ...specs.map((s) => s.json), ...astragal, ...more], where);
+  checkFields(
+    item,
+    ["type", "modifier", ...fields.map((f) => f.json), ...astragal, ...more],
+    where,
+  );
   const values: Partial<Record<ParamKey, number>> = Object.fromEntries(
-    specs.flatMap((s) => {
-      const v = readNumber(item, s.json, where);
-      return v === undefined ? [] : [[s.key, v]];
+    fields.flatMap((f) => {
+      const v = readNumber(item, f.json, where);
+      return v === undefined ? [] : [[f.key, v]];
     }),
   );
   return { type, mod, ...values };
@@ -173,9 +176,7 @@ function readElement(item: JSONValue, i: number, side: Side): ProfileElementInpu
     throw new DocumentError(`Unknown element type at ${at}: ${type}`);
   }
   const type = item["type"];
-  const shape = readShape(item, type, where, (e) => paramSpecs(e, { innermost: i === 0 }), [
-    "cite",
-  ]);
+  const shape = readShape(item, type, where, sideFields(type), ["cite"]);
   const cite = readBoolean(item, "cite", where);
   return {
     ...shape,
@@ -205,7 +206,7 @@ function readCenter(value: JSONValue | undefined): ProfileElement {
   if (!isCenterType(type)) {
     throw new DocumentError(`Not an element for the center line: ${JSON.stringify(type ?? null)}`);
   }
-  const { mod, w, h } = readShape(raw, type, "Center", centerSpecs, []);
+  const { mod, w, h } = readShape(raw, type, "Center", PARAM_FIELDS[type], []);
   if (readBoolean(raw, "innerFillet", "Center") === false) {
     throw new DocumentError(
       'Center: an astragal on the center line has both fillets, so "innerFillet" should be true.',

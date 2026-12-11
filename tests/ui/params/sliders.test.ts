@@ -1,12 +1,14 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { ELEMENT_TYPES } from "../../src/core/elementType";
-import { centerSpecs } from "../../src/core/params";
-import { paramSpecs } from "../../src/core/params";
-import { sizeSliders } from "../../src/core/params";
-import { stepSpec } from "../../src/core/params";
-import { TYPE_INFO } from "../../src/core/elementType";
+import { PARAM_FIELDS } from "../../../src/core/document/paramFields";
+import { sideFields } from "../../../src/core/document/paramFields";
+import { ELEMENT_TYPES } from "../../../src/core/elementType";
+import { centerSpecs } from "../../../src/ui/params/sliders";
+import { paramSpecs } from "../../../src/ui/params/sliders";
+import { sizeSliders } from "../../../src/ui/params/sliders";
+import { stepSpec } from "../../../src/ui/params/sliders";
+import { TYPE_INFO } from "../../../src/core/elementType";
 
 describe("paramSpecs", () => {
   it("ends every type with a step slider", () => {
@@ -23,16 +25,19 @@ describe("paramSpecs", () => {
     expect(step?.invert).toBe(true);
   });
 
-  it("uses the documented JSON keys", () => {
-    const keys = (type: (typeof ELEMENT_TYPES)[number]): ReadonlyArray<string> =>
-      paramSpecs({ type, mod: undefined }, { innermost: false }).map((s) => s.json);
-    expect(keys("quirk")).toEqual(["depth", "bottomWidth", "step"]);
-    expect(keys("scotia")).toEqual(["width", "depth", "innerRise", "step"]);
-    expect(keys("astragal")).toEqual(["diameter", "filletWidth", "step"]);
-    expect(keys("flute")).toEqual(["width", "depth", "step"]);
-    expect(keys("beak")).toEqual(["width", "height", "step"]);
-    expect(keys("bevel")).toEqual(["width", "rise", "step"]);
-    expect(keys("cove")).toEqual(["width", "rise", "step"]);
+  it("sets the fields a document writes, in the same order", () => {
+    for (const type of ELEMENT_TYPES) {
+      for (const mod of [undefined, ...TYPE_INFO[type].modifiers]) {
+        for (const innermost of [true, false]) {
+          expect(paramSpecs({ type, mod }, { innermost }).map((s) => s.key)).toEqual(
+            sideFields(type).map((f) => f.key),
+          );
+        }
+        expect(centerSpecs({ type, mod }).map((s) => s.key)).toEqual(
+          PARAM_FIELDS[type].map((f) => f.key),
+        );
+      }
+    }
   });
 
   it("labels a lying ogee's height crest to trough", () => {
