@@ -1,5 +1,5 @@
-import type { DesignApp } from "dtaw-storage";
-import { DocumentError as ShownDocumentError } from "dtaw-storage";
+import type { DesignApp } from "dtaw-common";
+import { DocumentError as ShownDocumentError } from "dtaw-common";
 import { parseCollection } from "../../core/document/collection";
 import { serializeCollection } from "../../core/document/collection";
 import { DocumentError } from "../../core/document/documentError";

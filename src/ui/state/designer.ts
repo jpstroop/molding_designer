@@ -22,6 +22,7 @@ import { patchCenter } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { ZOOM } from "../drawing/viewport";
 import type { History } from "./history";
+import type { StatusMessage } from "dtaw-common";
 import type { Snapshot } from "./history";
 import type { Travel } from "./history";
 import { EMPTY_HISTORY } from "./history";
@@ -31,12 +32,6 @@ import { redo } from "./history";
 import { undo } from "./history";
 import type { ProfileSides } from "./profileDescription";
 import { START } from "./sample";
-
-/** A message shown at the top of the page, green or red. */
-export interface StatusMessage {
-  readonly text: string;
-  readonly error: boolean;
-}
 
 /** Everything the designer remembers; the rest is derived through the core. */
 export interface DesignerState {

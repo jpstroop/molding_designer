@@ -277,3 +277,29 @@ test("deselects with a click on empty space or Escape", async ({ page }) => {
   await expect(page.locator(".select-box")).toHaveCount(0);
   await expect(selectedCard(page)).toHaveCount(0);
 });
+
+test("sets the saved theme before the app runs", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem("dtaw-theme", "light");
+  });
+  await page.route("**/assets/*.js", (route) => route.abort());
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.locator("head > :first-child").textContent()).toMatch(/data-theme/);
+});
+
+test("draws in the page's theme and switches it", async ({ page }) => {
+  const designer = page.locator(".molding-designer");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(designer).toHaveCSS("background-color", "rgb(244, 244, 241)");
+  await expect(page.locator(".canvas .wood").first()).toHaveCSS("fill", "rgb(234, 223, 203)");
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(designer).toHaveCSS("background-color", "rgb(18, 20, 23)");
+  await expect(page.locator(".canvas .wood").first()).toHaveCSS("fill", "rgb(74, 62, 46)");
+  await expect(page.locator(".canvas .g16").first()).toHaveCSS("stroke", "rgb(34, 38, 44)");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});

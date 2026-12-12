@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { DocumentError as ShownDocumentError } from "dtaw-storage";
+import { DocumentError as ShownDocumentError } from "dtaw-common";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
 import { shown } from "../../../src/ui/profiles/profileApp";

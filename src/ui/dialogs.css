@@ -1,125 +1,4 @@
 .molding-designer {
-  .dialog,
-  .dtaw-dialog {
-    width: min(40rem, calc(100vw - 32px));
-    max-height: calc(100vh - 64px);
-    background: var(--panel);
-    color: var(--ink);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    box-shadow: 0 8px 32px var(--shadow);
-  }
-  .dialog::backdrop,
-  .dtaw-dialog::backdrop {
-    background: rgb(0 0 0 / 50%);
-  }
-  .dialog {
-    padding: 0;
-  }
-  .dialog-body,
-  .dtaw-dialog {
-    padding: 16px 20px 20px;
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  .dtaw-dialog:not(.dtaw-open-dialog) {
-    width: min(28rem, calc(100vw - 32px));
-  }
-  .dialog-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .dialog h2 {
-    margin: 0;
-    font-size: 18px;
-  }
-  .dtaw-dialog-title {
-    margin: 0 0 10px;
-    font-size: 18px;
-  }
-  .dtaw-dialog-text {
-    margin: 0 0 10px;
-  }
-  .dtaw-empty {
-    margin: 0 0 10px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .dtaw-note {
-    margin: 10px 0 0;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .dtaw-open-dialog .dtaw-problem {
-    margin-bottom: 10px;
-  }
-  .dtaw-dialog-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .dtaw-name-form {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .dtaw-name-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .dtaw-name-form .dtaw-dialog-buttons {
-    margin-top: 8px;
-  }
-  .dtaw-saved-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0 0 12px;
-    padding: 0;
-    list-style: none;
-  }
-  .dtaw-saved-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
-    align-items: center;
-    gap: 2px 6px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-  }
-  .dtaw-saved-item[aria-current="true"] {
-    border-color: var(--blue-dark);
-    background: var(--blue-tint);
-  }
-  .dtaw-saved-name {
-    grid-column: 1;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .dtaw-saved-time {
-    grid-column: 1;
-    grid-row: 2;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .dtaw-saved-item .dtaw-button {
-    grid-row: 1 / span 2;
-  }
-  .profile-name-field,
-  .dtaw-name-field {
-    flex: 1;
-    min-width: 12rem;
-    min-height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--panel-soft);
-    color: var(--ink);
-    font: 500 14px var(--sans);
-  }
   .help h3 {
     margin: 16px 0 6px;
     font-size: 13px;
@@ -127,24 +6,14 @@
     letter-spacing: 0.04em;
     color: var(--muted);
   }
+  .help-text h3:first-child {
+    margin-top: 6px;
+  }
   .help ul {
     margin: 0;
     padding-left: 18px;
   }
   .help li + li {
     margin-top: 4px;
-  }
-
-  @media (max-width: 600px) {
-    .dialog,
-    .dtaw-open-dialog {
-      width: 100vw;
-      max-width: none;
-      height: 100dvh;
-      max-height: none;
-      margin: 0;
-      border: 0;
-      border-radius: 0;
-    }
   }
 }

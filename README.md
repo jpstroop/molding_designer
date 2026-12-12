@@ -45,18 +45,22 @@ Other commands:
 
 ## Deployment in another site
 
-The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 alongside. It saves profiles with [`dtaw-storage`](https://github.com/jpstroop/dtaw-storage), which installs with it:
+The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 and [`dtaw-common`](https://github.com/jpstroop/dtaw-common) alongside; `dtaw-common` saves the profiles, and the page supplies one version of it for all the tools it hosts:
 
 ```bash
-npm install github:jpstroop/molding_designer#<tag>
+npm install github:jpstroop/molding_designer#<tag> github:jpstroop/dtaw-common#v0.5.0
 ```
 
 ```tsx
+import "dtaw-common/tokens.css";
+import "dtaw-common/components.css";
 import "molding-designer/style.css";
 import { MoldingDesigner } from "molding-designer";
 
 <MoldingDesigner />;
 ```
+
+The designer's `style.css` holds only its own styles; the page loads the shared colors, fonts and component styles from `dtaw-common`, and puts `THEME_SCRIPT` from `dtaw-common` in an inline script at the start of the page's head so the theme is set before the page draws. The designer's theme switch changes the theme of the whole page.
 
 ## Sources
 

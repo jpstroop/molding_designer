@@ -11,7 +11,7 @@ export function Help(): JSX.Element {
     <>
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         onClick={() => {
           dialog.current?.showModal();
         }}
@@ -20,18 +20,20 @@ export function Help(): JSX.Element {
       </button>
       <dialog
         ref={dialog}
-        className="dialog help"
+        className="dtaw-dialog help"
         aria-labelledby="help-title"
         onClick={(ev) => {
           if (ev.target === ev.currentTarget) ev.currentTarget.close();
         }}
       >
-        <div className="dialog-body">
-          <header className="dialog-head">
-            <h2 id="help-title">Help</h2>
+        <div className="dtaw-dialog-body">
+          <header className="dtaw-dialog-head">
+            <h2 id="help-title" className="dtaw-dialog-title">
+              Help
+            </h2>
             <button
               type="button"
-              className="button"
+              className="dtaw-button"
               onClick={() => {
                 dialog.current?.close();
               }}
@@ -39,7 +41,9 @@ export function Help(): JSX.Element {
               Close
             </button>
           </header>
-          <HelpText />
+          <div className="help-text">
+            <HelpText />
+          </div>
         </div>
       </dialog>
     </>

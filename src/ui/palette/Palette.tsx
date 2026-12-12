@@ -13,8 +13,8 @@ const ICONS: ReadonlyMap<ElementType, string> = new Map(ELEMENT_TYPES.map((t) =>
 export function Palette({ onAdd }: { readonly onAdd: (type: ElementType) => void }): JSX.Element {
   const { drag } = useDesigner();
   return (
-    <section className="panel palette" aria-label="Elements">
-      <h2 className="heading">
+    <section className="dtaw-panel palette" aria-label="Elements">
+      <h2 className="dtaw-heading">
         Elements{" "}
         <span className="aside">
           · click to add after the selected element, or drag onto the profile or the sequence

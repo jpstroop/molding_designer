@@ -23,7 +23,7 @@ export function RightSidePanel({
 }): JSX.Element {
   return (
     <section className="right-side" aria-labelledby="right-side-heading">
-      <h2 className="heading" id="right-side-heading">
+      <h2 className="dtaw-heading" id="right-side-heading">
         Right side{" "}
         <span className="aside">· {right.mirror ? "mirror of the left" : "innermost first"}</span>
       </h2>

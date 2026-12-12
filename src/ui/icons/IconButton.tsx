@@ -20,7 +20,7 @@ export function IconButton({
   return (
     <button
       type="button"
-      className="icon-button"
+      className="dtaw-button dtaw-icon-button"
       aria-label={label}
       title={label}
       disabled={disabled}

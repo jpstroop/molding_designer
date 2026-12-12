@@ -2,12 +2,14 @@ import type { JSX } from "react";
 import { useMemo } from "react";
 import { useReducer } from "react";
 import { useState } from "react";
-import { DesignStatus } from "dtaw-storage";
-import { Toolbar } from "dtaw-storage";
-import { localStorageArea } from "dtaw-storage";
-import { useDesignStorage } from "dtaw-storage";
-import type { DesignStorage } from "dtaw-storage";
-import { attempt } from "../core/attempt";
+import { DesignStatus } from "dtaw-common";
+import { MessageBar } from "dtaw-common";
+import { ThemeSwitch } from "dtaw-common";
+import { Toolbar } from "dtaw-common";
+import { useDesignStorage } from "dtaw-common";
+import type { DesignStorage } from "dtaw-common";
+import type { StatusMessage } from "dtaw-common";
+import { attempt } from "dtaw-common/core";
 import { createElements } from "../core/element";
 import { CodeError } from "../core/naming/fromCode";
 import { profileFromCode } from "../core/naming/fromCode";
@@ -21,17 +23,11 @@ import { Palette } from "./palette/Palette";
 import { ProfileName } from "./profiles/ProfileName";
 import { PROFILE_APP } from "./profiles/profileApp";
 import { SequencePanel } from "./sequence/SequencePanel";
-import { MessageBar } from "./status/MessageBar";
 import { ProfileTools } from "./tools/ProfileTools";
 import { NamingFootnote } from "./sources/NamingFootnote";
-import { ThemeToggle } from "./theme/ThemeToggle";
 import { Help } from "./help/Help";
-import type { Theme } from "./theme/theme";
-import { loadTheme } from "./theme/theme";
-import { saveTheme } from "./theme/theme";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
-import type { StatusMessage } from "./state/designer";
 import type { ProfileSides } from "./state/profileDescription";
 import { describeProfile } from "./state/profileDescription";
 import { keepsSelection } from "./events/keepsSelection";
@@ -97,7 +93,6 @@ function Workspace({
  * the last visit, or the sample, untitled.
  */
 export function App(): JSX.Element {
-  const [theme, setTheme] = useState<Theme>(() => loadTheme(localStorageArea));
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const [drag] = useState(dragChannel);
   const controls = useMemo<DesignerControls>(() => ({ dispatch, drag }), [drag]);
@@ -133,13 +128,12 @@ export function App(): JSX.Element {
     <DesignerContext value={controls}>
       <div
         className="molding-designer"
-        data-theme={theme}
         onPointerDown={(ev) => {
           if (ev.button === 0 && !keepsSelection(ev.target)) dispatch({ type: "deselect" });
         }}
       >
-        <header className="header">
-          <div className="header-title">
+        <header className="dtaw-header">
+          <div className="dtaw-header-title">
             <h1>Molding Profile Designer</h1>
             {storage.ready && (
               <DesignStatus
@@ -156,21 +150,20 @@ export function App(): JSX.Element {
               />
             )}
           </div>
-          <div className="header-actions">
+          <div className="dtaw-header-actions">
             <Help />
-            <ThemeToggle
-              theme={theme}
-              onChange={(next) => {
-                setTheme(next);
-                saveTheme(localStorageArea, next);
-              }}
-            />
+            <ThemeSwitch />
           </div>
         </header>
         {storage.ready && (
           <Workspace state={state} profile={profile} storage={storage} onSeed={seed} />
         )}
-        <MessageBar message={state.message} />
+        <MessageBar
+          message={state.message}
+          onDismiss={() => {
+            dispatch({ type: "message", message: undefined });
+          }}
+        />
       </div>
     </DesignerContext>
   );

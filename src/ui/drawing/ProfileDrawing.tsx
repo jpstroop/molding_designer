@@ -192,7 +192,7 @@ export function ProfileDrawing({
   const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
   return (
-    <section className="panel drawing" aria-label="Profile">
+    <section className="dtaw-panel drawing" aria-label="Profile">
       <DrawingBar
         actions={actions}
         ppi={ppi}

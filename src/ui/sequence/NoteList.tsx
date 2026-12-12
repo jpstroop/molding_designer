@@ -29,7 +29,7 @@ export function NoteList({
             {fix !== undefined && (
               <button
                 type="button"
-                className="button"
+                className="dtaw-button"
                 onClick={(ev) => {
                   ev.stopPropagation();
                   onFix(fix.patch);

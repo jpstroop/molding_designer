@@ -22,7 +22,7 @@ export function ProfileTools({
   const { dispatch } = useDesigner();
   const [code, setCode] = useState("");
   return (
-    <section className="panel tools" aria-label="Profile tools">
+    <section className="dtaw-panel tools" aria-label="Profile tools">
       {files}
       <form
         className="seed"
@@ -45,14 +45,14 @@ export function ProfileTools({
             setCode(ev.target.value);
           }}
         />
-        <button type="submit" className="button">
+        <button type="submit" className="dtaw-button">
           Start
         </button>
       </form>
       <div className="spacer" />
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={!canUndo}
         title="Undo (⌘Z or Ctrl+Z)"
         onClick={() => {
@@ -63,7 +63,7 @@ export function ProfileTools({
       </button>
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={!canRedo}
         title="Redo (⇧⌘Z or Ctrl+Y)"
         onClick={() => {

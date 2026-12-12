@@ -27,7 +27,7 @@ export function DrawingBar({
 }): JSX.Element {
   return (
     <div className="bar">
-      <h2 className="heading">
+      <h2 className="dtaw-heading">
         Profile <span className="aside">· grid {GRID_TEXT}</span>
       </h2>
       {actions}
@@ -57,7 +57,7 @@ export function DrawingBar({
       </label>
       <button
         type="button"
-        className="button"
+        className="dtaw-button"
         disabled={!printable}
         onClick={() => {
           window.print();

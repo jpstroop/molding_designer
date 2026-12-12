@@ -1,10 +1,10 @@
-import { attempt } from "../attempt";
-import type { JSONArray } from "../json";
-import type { JSONObject } from "../json";
-import type { JSONValue } from "../json";
-import { isJSONArray } from "../json";
-import { isJSONObject } from "../json";
-import { asJSONValue } from "../json";
+import { attempt } from "dtaw-common/core";
+import type { JSONArray } from "dtaw-common/core";
+import type { JSONObject } from "dtaw-common/core";
+import type { JSONValue } from "dtaw-common/core";
+import { isJSONArray } from "dtaw-common/core";
+import { isJSONObject } from "dtaw-common/core";
+import { asJSONValue } from "dtaw-common/core";
 import { DocumentError } from "./documentError";
 
 /**

@@ -22,7 +22,7 @@ function code(page: Page): Locator {
 }
 
 function header(page: Page): Locator {
-  return page.locator(".header-title");
+  return page.locator(".dtaw-header-title");
 }
 
 function tools(page: Page): Locator {
@@ -292,4 +292,29 @@ test("restores a backup in a browser with nothing saved and opens it", async ({
   await expect(header(fresh).getByRole("button", { name: "Rename cornice" })).toBeVisible();
   await expect(code(fresh)).toHaveText("(QOB)");
   await context.close();
+});
+
+test("shows a storage problem below the file buttons without moving them", async ({ page }) => {
+  await start(page);
+  const first = tool(page, "New");
+  const before = await first.boundingBox();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = (): never => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await page.getByRole("button", { name: "Bead B" }).click();
+  await tool(page, "Save").click();
+  await page
+    .getByRole("dialog", { name: "Save profile as" })
+    .getByRole("button", { name: "Save" })
+    .click();
+  const problem = tools(page).locator(".dtaw-problem");
+  await expect(problem).toContainText("storage is full");
+  const after = await first.boundingBox();
+  const shown = await problem.boundingBox();
+  await expect(problem).toBeVisible();
+  expect(after?.x).toBe(before?.x);
+  expect(after?.y).toBe(before?.y);
+  expect(shown?.y).toBeGreaterThanOrEqual((after?.y ?? 0) + (after?.height ?? 0));
 });
