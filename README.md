@@ -60,6 +60,8 @@ import { MoldingDesigner } from "molding-designer";
 <MoldingDesigner />;
 ```
 
+The package ships the designer's mark and icons too, from `public/`, so the page can link them without copying them. Each is exported by name under `molding-designer/`: `mark.svg` (the color mark, also the SVG favicon), `mark-mono.svg` (one color), `favicon.ico` (16, 32 and 48 px) and `favicon-16.png`, `favicon-32.png` and `favicon-48.png`, `apple-touch-icon.png`, and `icon-192.png`, `icon-512.png` and `icon-maskable-512.png` for a web manifest.
+
 The designer's `style.css` holds only its own styles; the page loads the shared colors, fonts and component styles from `dtaw-common`, and puts `THEME_SCRIPT` from `dtaw-common` in an inline script at the start of the page's head so the theme is set before the page draws. The designer's theme switch changes the theme of the whole page.
 
 ## Sources
