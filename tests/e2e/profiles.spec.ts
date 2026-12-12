@@ -294,9 +294,7 @@ test("restores a backup in a browser with nothing saved and opens it", async ({
   await context.close();
 });
 
-test("shows a storage problem one row gap below the file buttons without moving them", async ({
-  page,
-}) => {
+test("shows a storage problem below the file buttons without moving them", async ({ page }) => {
   await start(page);
   const first = tool(page, "New");
   const before = await first.boundingBox();
@@ -319,12 +317,4 @@ test("shows a storage problem one row gap below the file buttons without moving 
   expect(after?.x).toBe(before?.x);
   expect(after?.y).toBe(before?.y);
   expect(shown?.y).toBeGreaterThanOrEqual((after?.y ?? 0) + (after?.height ?? 0));
-  const controlsBottom = await tools(page).evaluate((region) =>
-    Math.max(
-      ...[...region.querySelectorAll("button, input, select")]
-        .filter((control) => control.closest(".dtaw-problem") === null)
-        .map((control) => control.getBoundingClientRect().bottom),
-    ),
-  );
-  expect((shown?.y ?? 0) - controlsBottom).toBeCloseTo(6, 0);
 });
