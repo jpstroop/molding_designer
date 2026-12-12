@@ -288,6 +288,18 @@ test("sets the saved theme before the app runs", async ({ page }) => {
   expect(await page.locator("head > :first-child").textContent()).toMatch(/data-theme/);
 });
 
+test("serves every icon the page links to", async ({ page }) => {
+  const hrefs = await page
+    .locator('head link[rel="icon"], head link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(hrefs).toHaveLength(3);
+  for (const href of hrefs) {
+    const response = await page.request.get(new URL(href, page.url()).href);
+    expect(response.ok(), href).toBe(true);
+    expect(response.headers()["content-type"], href).toMatch(/^image\//);
+  }
+});
+
 test("draws in the page's theme and switches it", async ({ page }) => {
   const designer = page.locator(".molding-designer");
   await page.emulateMedia({ colorScheme: "light" });
