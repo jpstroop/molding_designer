@@ -4,6 +4,7 @@ import type { ElementType } from "../../core/elementType";
 import { ELEMENT_TYPES } from "../../core/elementType";
 import { TYPE_INFO } from "../../core/elementType";
 import { useDragSource } from "../drag/useDragSource";
+import { useCoarsePointer } from "../events/useCoarsePointer";
 import { Icon } from "../icons/Icon";
 import { classNames } from "../style/classNames";
 import { ICON_LAYOUT } from "./icon";
@@ -60,14 +61,19 @@ function PaletteTile({
   );
 }
 
-/** The thirteen elements: click to add after the selection, or drag onto the profile or list. */
+/**
+ * The thirteen elements: click to add after the selection, or drag onto the profile or list; for
+ * a `coarse` pointer, tap to add, or hold and drag.
+ */
 export function Palette({ onAdd }: { readonly onAdd: (type: ElementType) => void }): JSX.Element {
+  const coarse = useCoarsePointer();
   return (
     <section className="dtaw-panel palette" aria-label="Elements">
       <h2 className="dtaw-heading">
         Elements{" "}
         <span className="aside">
-          · click to add after the selected element, or drag onto the profile or the sequence
+          · {coarse ? "tap" : "click"} to add after the selected element, or{" "}
+          {coarse ? "hold and drag" : "drag"} onto the profile or the sequence
         </span>
       </h2>
       <div className="palette-grid">

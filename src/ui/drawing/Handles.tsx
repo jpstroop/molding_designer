@@ -47,12 +47,13 @@ function name(g: HandleGrip): string {
   return v !== "" && h !== "" ? `${v}-${h}` : v + h;
 }
 
-function title(g: HandleGrip): string {
+function title(g: HandleGrip, coarse: boolean, cornered: boolean): string {
   if (g.sx !== 0 && g.sy !== 0) {
     return "Drag out to enlarge or in to shrink, keeping the proportions";
   }
-  const what = g.sx !== 0 ? "width" : "height";
-  return `Drag out or in to change the ${what}; hold Shift or ⌘ to keep the proportions`;
+  const change = `Drag out or in to change the ${g.sx !== 0 ? "width" : "height"}`;
+  if (!coarse) return `${change}; hold Shift or ⌘ to keep the proportions`;
+  return cornered ? `${change}; drag the corner to keep the proportions` : change;
 }
 
 /** What a press on a handle takes hold of: a side or corner that resizes, or the step. */
@@ -140,7 +141,8 @@ function StepHandle({
  * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
  * box grows the element, toward it shrinks it. A `stepped` element also has a step handle on the
  * left. For a `coarse` pointer each handle is a round knob a finger can press, just outside the
- * box so it never covers the element.
+ * box so it never covers the element, and its tooltip names no keys, as the corner alone keeps the
+ * proportions.
  */
 export function Handles({
   e,
@@ -160,7 +162,7 @@ export function Handles({
         const press = (ev: PointerEvent<SVGElement>): void => {
           onStart({ kind: "resize", grip: g }, ev);
         };
-        const tip = <title>{title(g)}</title>;
+        const tip = <title>{title(g, coarse, corner !== 0)}</title>;
         if (coarse) {
           const [cx, cy] = outside(g, box, corner);
           return (
