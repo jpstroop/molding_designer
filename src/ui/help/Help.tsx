@@ -67,6 +67,10 @@ function HelpText(): JSX.Element {
           enlarge it or in to shrink it. Dragging the corner keeps its proportions, as does holding
           Shift or ⌘ while dragging a side.
         </li>
+        <li>
+          With a finger, drag the round knobs outside the selected element to resize it, and drag
+          inside it to move it.
+        </li>
         <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
         <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>
         <li>
