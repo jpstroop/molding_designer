@@ -349,6 +349,7 @@ test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
 });
 
 const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
+const WIDE_SCREEN = 2560;
 
 for (const family of FONTS) {
   const font = family ?? "the page's";
@@ -376,9 +377,18 @@ for (const family of FONTS) {
   });
 
   test(`fits the whole palette in one row on a wide screen in ${font} font`, async ({ page }) => {
-    await page.setViewportSize({ width: 2560, height: 1440 });
-    const fit = await paletteFit(page, family);
-    expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1, wrapped: [] });
+    await page.setViewportSize({ width: WIDE_SCREEN, height: 1440 });
+    const { rowWidth } = await paletteFit(page, family);
+    expect(rowWidth).toBeLessThanOrEqual(WIDE_SCREEN);
+    await page.setViewportSize({ width: rowWidth, height: 1440 });
+    expect(await paletteFit(page)).toMatchObject({
+      clipped: [],
+      overflow: 0,
+      rows: 1,
+      wrapped: [],
+    });
+    await page.setViewportSize({ width: rowWidth - 2, height: 1440 });
+    expect((await paletteFit(page)).rows).toBe(2);
   });
 }
 

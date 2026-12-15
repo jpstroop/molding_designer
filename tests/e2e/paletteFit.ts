@@ -10,6 +10,8 @@ export interface PaletteFit {
   readonly wrapped: ReadonlyArray<string>;
   /** How many rows the tiles are laid out in. */
   readonly rows: number;
+  /** The narrowest window, in CSS pixels, in which every tile at its minimum width shares a row. */
+  readonly rowWidth: number;
 }
 
 /**
@@ -33,14 +35,33 @@ export function paletteFit(page: Page, family?: string): Promise<PaletteFit> {
         ),
       )
       .map((tile) => tile.textContent);
-    const heights = tiles.map(
-      (tile) => tile.querySelector(":scope > span")?.getBoundingClientRect().height ?? 0,
-    );
-    const line = Math.min(...heights);
     const wrapped = tiles
-      .filter((_, index) => (heights[index] ?? 0) > line * 1.5)
+      .filter((tile) => {
+        const name = tile.querySelector<HTMLElement>(":scope > span");
+        if (name === null) return false;
+        const height = name.getBoundingClientRect().height;
+        name.style.whiteSpace = "nowrap";
+        const line = name.getBoundingClientRect().height;
+        name.style.removeProperty("white-space");
+        return height > line + 1;
+      })
       .map((tile) => tile.textContent);
     const tops = new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
-    return { clipped, overflow: grid.scrollWidth - grid.clientWidth, rows: tops.size, wrapped };
+    const probe = document.createElement("div");
+    probe.style.width = "calc(var(--palette-tile-chrome) + var(--palette-name))";
+    grid.append(probe);
+    const tile = probe.getBoundingClientRect().width;
+    probe.remove();
+    const gap = Number.parseFloat(getComputedStyle(grid).columnGap);
+    const rowWidth = Math.ceil(
+      tiles.length * tile + (tiles.length - 1) * gap + window.innerWidth - grid.clientWidth,
+    );
+    return {
+      clipped,
+      overflow: grid.scrollWidth - grid.clientWidth,
+      rows: tops.size,
+      wrapped,
+      rowWidth,
+    };
   }, family);
 }
