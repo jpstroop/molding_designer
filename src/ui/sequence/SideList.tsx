@@ -3,6 +3,8 @@ import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { Side } from "../../core/sides";
+import type { DropZone } from "../drag/dropZone";
+import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
 import type { CardDrag } from "./ElementCard";
 import { ElementCard } from "./ElementCard";
@@ -13,65 +15,47 @@ type Over = number | "end" | undefined;
 interface ListDrag {
   readonly card: (k: number) => CardDrag;
   readonly endOver: boolean;
-  readonly overEnd: () => void;
-  readonly leaveEnd: () => void;
-  readonly dropAtEnd: () => void;
+  readonly endZone: DropZone;
 }
 
 function useListDrag(side: Side, count: number): ListDrag {
-  const { dispatch, drag } = useDesigner();
+  const { dispatch } = useDesigner();
   const [over, setOver] = useState<Over>(undefined);
   const [dragging, setDragging] = useState<number | undefined>(undefined);
-  const reset = (): void => {
-    drag.end();
-    setOver(undefined);
-    setDragging(undefined);
-  };
-  const enter = (to: Over): void => {
-    if (over !== to) setOver(to);
-  };
-  const leave = (from: Over): void => {
-    setOver((o) => (o === from ? undefined : o));
-  };
-  const dropAt = (index: number): void => {
-    const d = drag.current();
-    reset();
-    if (d === undefined) return;
-    if (d.kind === "palette") {
-      dispatch({ type: "insert", side, elementType: d.elementType, index });
-    } else if (d.side === side) {
-      dispatch({ type: "move", side, from: d.index, to: index });
-    }
-  };
+  const zone = (at: number | "end"): DropZone => ({
+    over: (): void => {
+      setOver(at);
+    },
+    leave: (): void => {
+      setOver(undefined);
+    },
+    drop: (d): void => {
+      setOver(undefined);
+      const index = at === "end" ? count : at;
+      if (d.kind === "palette") {
+        dispatch({ type: "insert", side, elementType: d.elementType, index });
+      } else if (d.side === side) {
+        dispatch({ type: "move", side, from: d.index, to: index });
+      }
+    },
+  });
   return {
     card: (k) => ({
       over: over === k,
       dragging: dragging === k,
-      onStart: (): void => {
-        drag.begin({ kind: "sequence", side, index: k });
-        setDragging(k);
+      source: { kind: "sequence", side, index: k },
+      events: {
+        onStart: (): void => {
+          setDragging(k);
+        },
+        onEnd: (): void => {
+          setDragging(undefined);
+        },
       },
-      onOver: (): void => {
-        enter(k);
-      },
-      onLeave: (): void => {
-        leave(k);
-      },
-      onDrop: (): void => {
-        dropAt(k);
-      },
-      onEnd: reset,
+      zone: zone(k),
     }),
     endOver: over === "end",
-    overEnd: (): void => {
-      enter("end");
-    },
-    leaveEnd: (): void => {
-      leave("end");
-    },
-    dropAtEnd: (): void => {
-      dropAt(count);
-    },
+    endZone: zone("end"),
   };
 }
 
@@ -98,6 +82,7 @@ export function SideList({
   readonly onToggle: (id: number) => void;
 }): JSX.Element {
   const listDrag = useListDrag(side, elements.length);
+  const endRef = useDropZone(listDrag.endZone);
   const { naming } = analysis;
   return (
     <>
@@ -122,15 +107,8 @@ export function SideList({
       ))}
       <div
         className={classNames("drop-end", listDrag.endOver && "over")}
-        onDragOver={(ev) => {
-          ev.preventDefault();
-          listDrag.overEnd();
-        }}
-        onDragLeave={listDrag.leaveEnd}
-        onDrop={(ev) => {
-          ev.preventDefault();
-          listDrag.dropAtEnd();
-        }}
+        data-drop="edge"
+        ref={endRef}
       >
         {side === "left" ? "Board edge" : "Right board edge"} · drop here to add at the edge
       </div>

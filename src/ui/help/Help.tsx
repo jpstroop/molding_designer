@@ -59,6 +59,7 @@ function HelpText(): JSX.Element {
           Add an element by dragging it onto the profile or the sequence, or by clicking it in the
           palette, which puts it after the selected element.
         </li>
+        <li>With a finger, hold an element in the palette for a moment, then drag it.</li>
         <li>Drag an element sideways to move it along its side of the profile.</li>
         <li>Drag an element up or down to raise or drop it.</li>
         <li>

@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import type { JSX } from "react";
 import { describe } from "vitest";
@@ -6,6 +7,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
 import type { DragChannel } from "../../../src/ui/drag/dragChannel";
+import { useDropZone } from "../../../src/ui/drag/dropZone";
 import { useDraftDrawing } from "../../../src/ui/drawing/useDraftDrawing";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import type { DesignerAction } from "../../../src/ui/state/designer";
@@ -30,8 +32,8 @@ function Drawing(): JSX.Element {
       role="img"
       aria-label={`${d.drawn.map((x) => x.label).join(", ")}; selected ${d.selected}`}
       data-shown={d.shown === PROFILE ? "committed" : "draft"}
-      onDragOver={d.onDragOver}
-      onDrop={d.onDrop}
+      data-drop="drawing"
+      ref={useDropZone(d.zone)}
       onPointerDown={(ev) => {
         d.show(d.target.moving("left", 2, d.xAt(ev)));
       }}
@@ -68,26 +70,32 @@ describe("useDraftDrawing", () => {
 
   it("shows a palette element dragged over where it would go, selected, and inserts it on drop", () => {
     const { svg, dispatch, drag } = drawing();
-    drag.begin({ kind: "palette", elementType: "bead" });
-    fireEvent.dragOver(svg, { clientX: px(2) });
+    act(() => {
+      drag.begin({ kind: "palette", elementType: "bead" });
+      drag.over(svg, px(2), 0);
+    });
     expect(svg.getAttribute("aria-label")).toBe("1 B, 2 F, 3 R, 4 F; selected 4");
-    fireEvent.drop(svg);
+    act(() => {
+      drag.over(svg, px(-0.2), 0);
+      drag.drop();
+    });
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       type: "insert",
       side: "left",
       elementType: "bead",
-      index: 0,
+      index: 3,
     });
-    expect(drag.current()).toBeUndefined();
     expect(svg.dataset["shown"]).toBe("committed");
   });
 
-  it("ignores a drag it didn't start, and applies nothing when dropped with nothing shown", () => {
+  it("clears what it shows when a drag leaves it", () => {
     const { svg, dispatch, drag } = drawing();
-    fireEvent.dragOver(svg, { clientX: px(2) });
+    act(() => {
+      drag.begin({ kind: "palette", elementType: "bead" });
+      drag.over(svg, px(2), 0);
+      drag.cancel();
+    });
     expect(svg.dataset["shown"]).toBe("committed");
-    drag.begin({ kind: "palette", elementType: "bead" });
-    fireEvent.drop(svg);
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
