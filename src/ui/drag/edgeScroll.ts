@@ -49,8 +49,19 @@ export function edgeStep(s: Scroller, box: ScreenBox, x: number, y: number): Scr
   };
 }
 
-function scrollBy(el: Element, box: ScreenBox, x: number, y: number): boolean {
-  const { dx, dy } = edgeStep(el, box, x, y);
+const USER_SCROLLS: ReadonlySet<string> = new Set(["auto", "scroll"]);
+
+function nudge(
+  el: Element,
+  box: ScreenBox,
+  x: number,
+  y: number,
+  alongX: boolean,
+  alongY: boolean,
+): boolean {
+  const step = edgeStep(el, box, x, y);
+  const dx = alongX ? step.dx : 0;
+  const dy = alongY ? step.dy : 0;
   if (dx === 0 && dy === 0) return false;
   const { scrollLeft, scrollTop } = el;
   el.scrollLeft = scrollLeft + dx;
@@ -60,17 +71,24 @@ function scrollBy(el: Element, box: ScreenBox, x: number, y: number): boolean {
 
 /**
  * Scrolls, for one frame of a drag with the pointer at (`x`, `y`) over `hit`, each part of the page
- * around `hit` that scrolls and whose edge the pointer is near, and the page itself near the edge
- * of the window. True when anything moved.
+ * around `hit` that the user could scroll and whose edge the pointer is near, along each axis its
+ * overflow is `auto` or `scroll`, and the page itself near the edge of the window. Boxes that clip
+ * without scrolling are left alone. True when anything moved.
  */
 export function edgeScroll(hit: Element | null, x: number, y: number): boolean {
   const page = document.documentElement;
   let scrolled = false;
   for (let el = hit; el !== null && el !== page && el !== document.body; el = el.parentElement) {
-    if (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) {
-      scrolled = scrollBy(el, el.getBoundingClientRect(), x, y) || scrolled;
+    const wide = el.scrollWidth > el.clientWidth;
+    const tall = el.scrollHeight > el.clientHeight;
+    if (!wide && !tall) continue;
+    const { overflowX, overflowY } = getComputedStyle(el);
+    const alongX = wide && USER_SCROLLS.has(overflowX);
+    const alongY = tall && USER_SCROLLS.has(overflowY);
+    if (alongX || alongY) {
+      scrolled = nudge(el, el.getBoundingClientRect(), x, y, alongX, alongY) || scrolled;
     }
   }
   const view = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-  return scrollBy(page, view, x, y) || scrolled;
+  return nudge(page, view, x, y, true, true) || scrolled;
 }

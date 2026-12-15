@@ -90,8 +90,12 @@ function scrolling(el: Element, left: number, top: number, box = BOX): Scrolling
   return at;
 }
 
-function page(): { readonly outer: Element; readonly inner: Element; readonly hit: Element } {
-  document.body.innerHTML = `<div id="outer"><div id="inner"><span id="hit">x</span></div></div>`;
+function page(inner = "overflow-x: auto; overflow-y: auto"): {
+  readonly outer: Element;
+  readonly inner: Element;
+  readonly hit: Element;
+} {
+  document.body.innerHTML = `<div id="outer" style="overflow-x: scroll; overflow-y: scroll"><div id="inner" style="${inner}"><span id="hit">x</span></div></div>`;
   return {
     outer: queryRequired(document, "#outer", Element),
     inner: queryRequired(document, "#inner", Element),
@@ -118,6 +122,21 @@ describe("edgeScroll", () => {
     expect(inn).toEqual({ scrollLeft: 0, scrollTop: 0 });
     Object.defineProperty(inner, "scrollLeft", { get: () => 5, set: () => undefined });
     expect(edgeScroll(hit, BOX.left, 250)).toBe(false);
+  });
+
+  it("leaves alone a box that clips without scrolling, along each axis", () => {
+    const hidden = page("overflow-x: hidden; overflow-y: hidden");
+    const clipped = scrolling(hidden.inner, 200, 200);
+    expect(edgeScroll(hidden.hit, BOX.left, BOX.top)).toBe(false);
+    expect(clipped).toEqual({ scrollLeft: 200, scrollTop: 200 });
+    const mixed = page("overflow-x: hidden; overflow-y: auto");
+    const down = scrolling(mixed.inner, 200, 200);
+    expect(edgeScroll(mixed.hit, BOX.left, BOX.top)).toBe(true);
+    expect(down).toEqual({ scrollLeft: 200, scrollTop: 200 - STEP });
+    const across = page("overflow-x: scroll; overflow-y: visible");
+    const side = scrolling(across.inner, 200, 200);
+    expect(edgeScroll(across.hit, BOX.left, BOX.top)).toBe(true);
+    expect(side).toEqual({ scrollLeft: 200 - STEP, scrollTop: 200 });
   });
 
   it("scrolls the page near the edge of the window, and the page only once", () => {
