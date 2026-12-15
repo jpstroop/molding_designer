@@ -1,29 +1,29 @@
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { NamingNote } from "../../core/naming/notes";
+import type { DragSource } from "../drag/dragSource";
+import type { DragSourceEvents } from "../drag/useDragSource";
+import { useDragSource } from "../drag/useDragSource";
 import { Icon } from "../icons/Icon";
 import { classNames } from "../style/classNames";
 import { plural } from "../text/plural";
 
-/** Where the pointer holds a dragged card, in pixels right of and below its top left corner. */
-const DRAG_IMAGE_HOLD = 16;
-
-/** The handle a card is dragged by, carrying its index in the list. */
-function Grip({ k, onStart }: { readonly k: number; readonly onStart: () => void }): JSX.Element {
+/** The handle a card is dragged by as `source`; the click ending a drag doesn't reach the card. */
+function Grip({
+  source,
+  events,
+}: {
+  readonly source: DragSource;
+  readonly events: DragSourceEvents;
+}): JSX.Element {
+  const drag = useDragSource(source, "grip", events);
   return (
     <span
       className="grip"
       title="Drag to reorder"
-      draggable
-      onDragStart={(ev) => {
-        ev.dataTransfer.setData("text/plain", `sequence:${k}`);
-        ev.dataTransfer.effectAllowed = "move";
-        ev.dataTransfer.setDragImage(
-          ev.currentTarget.closest("article") ?? ev.currentTarget,
-          DRAG_IMAGE_HOLD,
-          DRAG_IMAGE_HOLD,
-        );
-        onStart();
+      onPointerDown={drag.onPointerDown}
+      onClick={(ev) => {
+        if (drag.dragged(ev)) ev.stopPropagation();
       }}
     >
       <Icon name="grip" />
@@ -95,8 +95,9 @@ function QuietNotes({
 }
 
 /**
- * A card's head: the grip it is dragged by, its number, its title, which shows or hides the
- * settings, the ⓘ for its `quiet` notes when it has any, and its `children`, the card's actions.
+ * A card's head: the grip it is dragged by as `source`, telling `drag` when a drag starts and ends,
+ * its number, its title, which shows or hides the settings, the ⓘ for its `quiet` notes when it
+ * has any, and its `children`, the card's actions.
  */
 export function CardHead({
   k,
@@ -105,7 +106,8 @@ export function CardHead({
   bodyId,
   collapsed,
   onToggle,
-  onDragStart,
+  source,
+  drag,
   quiet,
   quietOpen,
   onQuiet,
@@ -117,7 +119,8 @@ export function CardHead({
   readonly bodyId: string;
   readonly collapsed: boolean;
   readonly onToggle: () => void;
-  readonly onDragStart: () => void;
+  readonly source: DragSource;
+  readonly drag: DragSourceEvents;
   readonly quiet: ReadonlyArray<NamingNote>;
   readonly quietOpen: boolean;
   readonly onQuiet: () => void;
@@ -125,7 +128,7 @@ export function CardHead({
 }): JSX.Element {
   return (
     <div className="head">
-      <Grip k={k} onStart={onDragStart} />
+      <Grip source={source} events={drag} />
       <span className="num">{cardNumber(k)}</span>
       <CardTitle
         label={label}

@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -78,28 +79,38 @@ describe("CenterCard", () => {
   it("takes a card or palette element it accepts as the center element, outlined while over it", () => {
     const { dispatch, drag } = card(NO_CENTER, false, { kind: "sequence", side: "left", index: 1 });
     const article = screen.getByRole("article");
-    fireEvent.dragOver(article);
+    expect(article.getAttribute("data-drop")).toBe("center");
+    act(() => {
+      drag.over(article.querySelector("select"), 1, 2);
+    });
     expect(article.className).toContain("over");
-    fireEvent.dragLeave(article, { relatedTarget: article.querySelector("select") });
-    expect(article.className).toContain("over");
-    fireEvent.dragLeave(article);
+    act(() => {
+      drag.over(null, 1, 2);
+    });
     expect(article.className).not.toContain("over");
-    fireEvent.drop(article);
+    act(() => {
+      drag.over(article, 1, 2);
+    });
+    act(() => {
+      drag.drop();
+    });
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "center",
       source: { kind: "side", side: "left", index: 1 },
     });
-    expect(drag.current()).toBeUndefined();
+    expect(article.className).not.toContain("over");
   });
 
-  it("refuses what it doesn't accept, and a drop with nothing dragged", () => {
-    const { dispatch } = card(NO_CENTER, false, { kind: "palette", elementType: "ogee" });
+  it("refuses what it doesn't accept", () => {
+    const { dispatch, drag } = card(NO_CENTER, false, { kind: "palette", elementType: "ogee" });
     const article = screen.getByRole("article");
-    fireEvent.dragOver(article);
+    act(() => {
+      drag.over(article, 1, 2);
+    });
     expect(article.className).not.toContain("over");
-    fireEvent.drop(article);
-    fireEvent.dragOver(article);
-    fireEvent.drop(article);
+    act(() => {
+      drag.drop();
+    });
     expect(dispatch).not.toHaveBeenCalled();
   });
 });

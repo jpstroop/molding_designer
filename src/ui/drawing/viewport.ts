@@ -5,7 +5,10 @@ import { toScreen } from "../../core/geometry/svgPath";
 import type { GridWeights } from "./grid";
 import { grid } from "./grid";
 
-/** The drawing's layout on screen: room around it in pixels and inches, and its marks' sizes. */
+/**
+ * The drawing's layout on screen: room around it in pixels and inches, its marks' sizes, and how
+ * presses become drags on it and across the page.
+ */
 export const SCREEN_LAYOUT = {
   /** Room in pixels for the y labels on the left, and below the drawing for the x labels. */
   gutter: 30,
@@ -51,6 +54,14 @@ export const SCREEN_LAYOUT = {
   /** How far in pixels a mouse or pen, and a finger, moves before a press becomes a drag. */
   dragThreshold: 4,
   touchDragThreshold: 10,
+  /** How long in milliseconds a finger holds a palette element still before it is dragged. */
+  touchHoldMs: 250,
+  /**
+   * While dragging, how near in pixels the pointer comes to the edge of the page or of a scrolling
+   * part of it before that scrolls, and the most it scrolls a frame, right at the edge.
+   */
+  edgeScrollReach: 48,
+  edgeScrollStep: 20,
   /** The width of the invisible stroke pressed to take hold of an element, and for a finger. */
   hitStroke: 18,
   touchHitStroke: 32,

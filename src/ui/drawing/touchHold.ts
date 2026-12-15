@@ -10,8 +10,7 @@ function holdTouch(ev: TouchEvent): void {
  * scroll, zoom or select with it; a touch elsewhere on the drawing still pans the canvas. The
  * listener can't be passive, as React's are, so it is added here; the cleanup removes it.
  */
-export function holdTouches(svg: SVGSVGElement | null): (() => void) | undefined {
-  if (svg === null) return undefined;
+export function holdTouches(svg: SVGSVGElement): () => void {
   svg.addEventListener("touchstart", holdTouch, { passive: false });
   return () => {
     svg.removeEventListener("touchstart", holdTouch);

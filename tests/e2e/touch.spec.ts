@@ -10,6 +10,15 @@ interface Point {
 
 const STEPS = 8;
 
+/** How long a finger holds still before moving, and at the end before lifting, in milliseconds. */
+interface Pauses {
+  readonly holdMs?: number;
+  readonly endMs?: number;
+}
+
+/** Longer than a palette element is held before it drags. */
+const HOLD_MS = 400;
+
 function drawing(page: Page): Locator {
   return page.getByRole("img", { name: /^Molding profile: / });
 }
@@ -25,6 +34,11 @@ async function centerOf(target: Locator): Promise<Point> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/** Makes the page tall enough to show the palette, the drawing and the cards at once. */
+async function tall(page: Page): Promise<void> {
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 1800 });
+}
+
 function scrolled(page: Page): Promise<number> {
   return page.evaluate(() => {
     const canvas = document.querySelector(".canvas");
@@ -33,11 +47,16 @@ function scrolled(page: Page): Promise<number> {
 }
 
 /**
- * Drags a finger from `from` to `to`. Chromium takes real touches, which pass through its gesture
- * handling; elsewhere the pointer and touch events a finger makes are dispatched to the page, a
- * frame apart as a browser sends them.
+ * Drags a finger from `from` to `to`, holding still first and at the end for `pauses`. Chromium
+ * takes real touches, which pass through its gesture handling; elsewhere the pointer and touch
+ * events a finger makes are dispatched to the page, a frame apart as a browser sends them.
  */
-async function touchDrag(page: Page, from: Point, to: Point): Promise<void> {
+async function touchDrag(
+  page: Page,
+  from: Point,
+  to: Point,
+  { holdMs = 0, endMs = 0 }: Pauses = {},
+): Promise<void> {
   const at = (k: number): Point => ({
     x: from.x + ((to.x - from.x) * k) / STEPS,
     y: from.y + ((to.y - from.y) * k) / STEPS,
@@ -54,39 +73,50 @@ async function touchDrag(page: Page, from: Point, to: Point): Promise<void> {
       });
     };
     await touch("touchStart", from);
+    await page.waitForTimeout(holdMs);
     for (let k = 1; k <= STEPS; k++) await touch("touchMove", at(k));
+    await page.waitForTimeout(endMs);
     await touch("touchEnd", undefined);
     await cdp.detach();
     return;
   }
   const points = Array.from({ length: STEPS + 1 }, (_, k) => at(k));
-  await page.evaluate(async (path) => {
-    const first = path[0];
-    if (first === undefined) return;
-    const target = document.elementFromPoint(first.x, first.y);
-    if (target === null) throw new Error("Nothing is under the finger.");
-    const pointer = async (type: string, p: { x: number; y: number }): Promise<void> => {
-      await new Promise(requestAnimationFrame);
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          composed: true,
-          pointerId: 1,
-          pointerType: "touch",
-          isPrimary: true,
-          button: type === "pointermove" ? -1 : 0,
-          buttons: type === "pointerup" ? 0 : 1,
-          clientX: p.x,
-          clientY: p.y,
-        }),
-      );
-    };
-    target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
-    await pointer("pointerdown", first);
-    for (const p of path.slice(1)) await pointer("pointermove", p);
-    await pointer("pointerup", path[path.length - 1] ?? first);
-  }, points);
+  await page.evaluate(
+    async ({ path, hold, end }) => {
+      const wait = (ms: number): Promise<void> =>
+        new Promise((resolve) => {
+          setTimeout(resolve, ms);
+        });
+      const first = path[0];
+      if (first === undefined) return;
+      const target = document.elementFromPoint(first.x, first.y);
+      if (target === null) throw new Error("Nothing is under the finger.");
+      const pointer = async (type: string, p: { x: number; y: number }): Promise<void> => {
+        await new Promise(requestAnimationFrame);
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 1,
+            pointerType: "touch",
+            isPrimary: true,
+            button: type === "pointermove" ? -1 : 0,
+            buttons: type === "pointerup" ? 0 : 1,
+            clientX: p.x,
+            clientY: p.y,
+          }),
+        );
+      };
+      target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
+      await pointer("pointerdown", first);
+      await wait(hold);
+      for (const p of path.slice(1)) await pointer("pointermove", p);
+      await wait(end);
+      await pointer("pointerup", path[path.length - 1] ?? first);
+    },
+    { path: points, hold: holdMs, end: endMs },
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -179,4 +209,55 @@ test("pans the page when a finger drags the empty board", async ({ page, browser
   const before = await scrolled(page);
   await touchDrag(page, from, { x: from.x, y: from.y - 120 });
   await expect.poll(() => scrolled(page)).not.toBe(before);
+});
+
+test("adds a palette element tapped with a finger", async ({ page }) => {
+  await page.getByRole("button", { name: "Bead B" }).tap();
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "BEAD B", "FILLET F"]);
+});
+
+test("drags a palette element held by a finger onto the drawing", async ({ page }) => {
+  await tall(page);
+  const canvas = await page.locator(".canvas").boundingBox();
+  if (canvas === null) throw new Error("The drawing isn't laid out.");
+  const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
+  const to = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
+  await touchDrag(page, bead, to, { holdMs: HOLD_MS });
+  await expect(cardTitles(page)).toHaveCount(4);
+  await expect(cardTitles(page)).toContainText(["BEAD B"]);
+  await expect(page.locator(".drag-ghost")).toHaveCount(0);
+});
+
+test("drags a palette element held by a finger onto a card", async ({ page }) => {
+  await tall(page);
+  const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
+  const card = await page.getByRole("article").first().boundingBox();
+  if (card === null) throw new Error("The first card isn't laid out.");
+  await touchDrag(page, bead, { x: card.x + card.width / 2, y: card.y + 20 }, { holdMs: HOLD_MS });
+  await expect(cardTitles(page)).toHaveText(["BEAD B", "FILLET F", "REVERSE OGEE R", "FILLET F"]);
+});
+
+test("moves a card dragged by its grip with a finger", async ({ page }) => {
+  const grip = await centerOf(page.getByRole("article").nth(1).getByTitle("Drag to reorder"));
+  const first = await page.getByRole("article").first().boundingBox();
+  if (first === null) throw new Error("The first card isn't laid out.");
+  await touchDrag(page, grip, { x: grip.x, y: first.y + first.height / 2 });
+  await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", /FILLET/, /FILLET/]);
+});
+
+test("scrolls the page while a finger drags a palette element near its edge", async ({ page }) => {
+  const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
+  const height = page.viewportSize()?.height ?? 0;
+  const before = await scrolled(page);
+  await touchDrag(page, bead, { x: bead.x, y: height - 2 }, { holdMs: HOLD_MS, endMs: 600 });
+  expect(await scrolled(page)).not.toBe(before);
+});
+
+test("scrolls past the palette when a finger moves at once", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium takes real touches, which scroll.");
+  const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
+  const before = await scrolled(page);
+  await touchDrag(page, bead, { x: bead.x, y: bead.y - 120 });
+  await expect.poll(() => scrolled(page)).not.toBe(before);
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
 });

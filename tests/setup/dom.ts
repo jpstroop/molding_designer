@@ -1,17 +1,8 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { NOTHING_THERE } from "../support/dragging";
 
-/** jsdom has no drag events; a mouse event with a dataTransfer stands in for them. */
-class TestDragEvent extends MouseEvent {
-  readonly dataTransfer: DataTransfer | null;
-
-  constructor(type: string, init: MouseEventInit & { dataTransfer?: DataTransfer } = {}) {
-    super(type, init);
-    this.dataTransfer = init.dataTransfer ?? null;
-  }
-}
-
-Object.defineProperty(window, "DragEvent", { value: TestDragEvent, configurable: true });
+Object.defineProperty(document, "elementFromPoint", NOTHING_THERE);
 
 Object.defineProperty(Element.prototype, "setPointerCapture", {
   value: () => undefined,

@@ -9,7 +9,10 @@ import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
 import { ParamSlider } from "../params/ParamSlider";
-import { leftTarget } from "../drag/leftTarget";
+import type { DragSource } from "../drag/dragSource";
+import type { DropZone } from "../drag/dropZone";
+import { useDropZone } from "../drag/dropZone";
+import type { DragSourceEvents } from "../drag/useDragSource";
 import { plural } from "../text/plural";
 import { classNames } from "../style/classNames";
 import { CardActions } from "./CardActions";
@@ -21,18 +24,15 @@ import { NOTE_MARK } from "./NoteList";
 import { NoteList } from "./NoteList";
 
 /**
- * A card's part in a drag over the list: whether a drag is over it or it is the card dragged, and
- * what the list does when a drag starts from its grip, moves over it, leaves it, drops on it or
- * ends.
+ * A card's part in a drag over the list: whether a drag is over it or it is the card dragged, what
+ * its grip drags and tells the list, and what it does as a drop zone.
  */
 export interface CardDrag {
   readonly over: boolean;
   readonly dragging: boolean;
-  readonly onStart: () => void;
-  readonly onOver: () => void;
-  readonly onLeave: () => void;
-  readonly onDrop: () => void;
-  readonly onEnd: () => void;
+  readonly source: DragSource;
+  readonly events: DragSourceEvents;
+  readonly zone: DropZone;
 }
 
 /** A collapsed card's one line: the element's sizes and how many notes need attention. */
@@ -122,6 +122,7 @@ export function ElementCard({
 }: ElementCardProps): JSX.Element {
   const { dispatch } = useDesigner();
   const select = useSelect(e.id);
+  const dropRef = useDropZone(drag.zone);
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
   };
@@ -144,19 +145,8 @@ export function ElementCard({
       aria-current={selected ? "true" : undefined}
       onClick={select}
       onFocus={select}
-      onDragOver={(ev) => {
-        ev.preventDefault();
-        drag.onOver();
-      }}
-      onDragLeave={(ev) => {
-        if (leftTarget(ev)) drag.onLeave();
-      }}
-      onDrop={(ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        drag.onDrop();
-      }}
-      onDragEnd={drag.onEnd}
+      data-drop="card"
+      ref={dropRef}
     >
       <CardHead
         k={k}
@@ -165,7 +155,8 @@ export function ElementCard({
         bodyId={bodyId}
         collapsed={collapsed}
         onToggle={onToggle}
-        onDragStart={drag.onStart}
+        source={drag.source}
+        drag={drag.events}
         quiet={quiet}
         quietOpen={quietOpen}
         onQuiet={() => {

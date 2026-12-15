@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -11,6 +11,12 @@ import type { DesignerHarness } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
 import { SideList } from "../../../src/ui/sequence/SideList";
 import { nth } from "../../support/queries";
+import type { DragChannel } from "../../../src/ui/drag/dragChannel";
+import type { DragSource } from "../../../src/ui/drag/dragSource";
+import { dragOnto } from "../../support/dragging";
+import { letGo } from "../../support/dragging";
+import { moveOver } from "../../support/dragging";
+import { press } from "../../support/dragging";
 
 const ELS = createElements([{ type: "fillet" }, { type: "bead" }], 5);
 
@@ -26,6 +32,14 @@ function setup(analysed: ReadonlyArray<ProfileElement> = ELS): DesignerHarness {
       onToggle={vi.fn()}
     />,
   );
+}
+
+function dropOn(drag: DragChannel, el: Element, source: DragSource): void {
+  act(() => {
+    drag.begin(source);
+    drag.over(el, 1, 2);
+    drag.drop();
+  });
 }
 
 describe("SideList", () => {
@@ -46,48 +60,70 @@ describe("SideList", () => {
   it("adds palette elements and moves its own cards on its own side", () => {
     const { dispatch, drag } = setup();
     const end = screen.getByText(/^Right board edge/);
-    drag.begin({ kind: "palette", elementType: "cove" });
-    fireEvent.drop(end);
+    expect(end.getAttribute("data-drop")).toBe("edge");
+    dropOn(drag, end, { kind: "palette", elementType: "cove" });
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "insert",
       side: "right",
       elementType: "cove",
       index: 2,
     });
-    drag.begin({ kind: "sequence", side: "right", index: 1 });
-    fireEvent.drop(nth(screen.getAllByRole("article"), 0));
+    dropOn(drag, nth(screen.getAllByRole("article"), 1), { kind: "palette", elementType: "bead" });
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "insert",
+      side: "right",
+      elementType: "bead",
+      index: 1,
+    });
+    dragOnto(
+      nth(screen.getAllByTitle("Drag to reorder"), 1),
+      nth(screen.getAllByRole("article"), 0),
+    );
     expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "right", from: 1, to: 0 });
   });
 
   it("ignores a card dragged from the other side", () => {
     const { dispatch, drag } = setup();
-    drag.begin({ kind: "sequence", side: "left", index: 0 });
-    fireEvent.drop(screen.getByText(/^Right board edge/));
+    dropOn(drag, screen.getByText(/^Right board edge/), {
+      kind: "sequence",
+      side: "left",
+      index: 0,
+    });
     expect(dispatch).not.toHaveBeenCalled();
-    expect(drag.current()).toBeUndefined();
   });
 
-  it("clears a card's or the board edge's drop outline when the drag leaves it", () => {
-    setup();
+  it("outlines a card or the board edge while a drag is over it, until it leaves", () => {
+    const { drag } = setup();
     const card = nth(screen.getAllByRole("article"), 0);
-    fireEvent.dragOver(card);
-    expect(card.classList.contains("over")).toBe(true);
-    fireEvent.dragLeave(card, { relatedTarget: document.body });
-    expect(card.classList.contains("over")).toBe(false);
     const end = screen.getByText(/^Right board edge/);
-    fireEvent.dragOver(end);
-    fireEvent.dragLeave(card, { relatedTarget: document.body });
+    act(() => {
+      drag.begin({ kind: "palette", elementType: "cove" });
+      drag.over(card, 1, 2);
+    });
+    expect(card.classList.contains("over")).toBe(true);
+    act(() => {
+      drag.over(end, 1, 2);
+    });
+    expect(card.classList.contains("over")).toBe(false);
     expect(end.classList.contains("over")).toBe(true);
-    fireEvent.dragLeave(end, { relatedTarget: null });
+    act(() => {
+      drag.over(null, 1, 2);
+    });
+    expect(end.classList.contains("over")).toBe(false);
+    act(() => {
+      drag.over(end, 1, 2);
+      drag.cancel();
+    });
     expect(end.classList.contains("over")).toBe(false);
   });
 
-  it("marks where a card is dragged from", () => {
-    const { drag } = setup();
-    const grip = nth(screen.getAllByTitle("Drag to reorder"), 0);
-    fireEvent.dragStart(grip, {
-      dataTransfer: { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" },
-    });
-    expect(drag.current()).toEqual({ kind: "sequence", side: "right", index: 0 });
+  it("marks the card dragged until the drag ends", () => {
+    setup();
+    press(nth(screen.getAllByTitle("Drag to reorder"), 0));
+    moveOver(null);
+    const card = nth(screen.getAllByRole("article"), 0);
+    expect(card.classList.contains("dragging")).toBe(true);
+    letGo();
+    expect(card.classList.contains("dragging")).toBe(false);
   });
 });

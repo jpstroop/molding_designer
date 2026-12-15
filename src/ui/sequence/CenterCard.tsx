@@ -10,7 +10,8 @@ import type { CenterPatch } from "../../core/sides";
 import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
 import { centerSource } from "../drag/dragSource";
-import { leftTarget } from "../drag/leftTarget";
+import type { DragSource } from "../drag/dragSource";
+import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
 import { MODIFIER_INFO } from "../../core/modifier";
@@ -60,15 +61,26 @@ export function CenterCard({
   readonly selected: boolean;
   readonly accepts: (source: CenterSource) => boolean;
 }): JSX.Element {
-  const { dispatch, drag } = useDesigner();
+  const { dispatch } = useDesigner();
   const select = useSelect(CENTER_ID);
   const [over, setOver] = useState(false);
-  const dropping = (): CenterSource | undefined => {
-    const d = drag.current();
-    if (d === undefined) return undefined;
+  const dropping = (d: DragSource): CenterSource | undefined => {
     const source = centerSource(d);
     return accepts(source) ? source : undefined;
   };
+  const dropRef = useDropZone({
+    over: (d): void => {
+      setOver(dropping(d) !== undefined);
+    },
+    leave: (): void => {
+      setOver(false);
+    },
+    drop: (d): void => {
+      setOver(false);
+      const source = dropping(d);
+      if (source !== undefined) dispatch({ type: "center", source });
+    },
+  });
   const update = (patch: CenterPatch): void => {
     dispatch({ type: "updateCenter", patch });
   };
@@ -80,21 +92,8 @@ export function CenterCard({
       aria-current={selected ? "true" : undefined}
       onClick={select}
       onFocus={select}
-      onDragOver={(ev) => {
-        if (dropping() === undefined) return;
-        ev.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={(ev) => {
-        if (leftTarget(ev)) setOver(false);
-      }}
-      onDrop={(ev) => {
-        ev.preventDefault();
-        const source = dropping();
-        setOver(false);
-        drag.end();
-        if (source !== undefined) dispatch({ type: "center", source });
-      }}
+      data-drop="center"
+      ref={dropRef}
     >
       <CenterHead type={c.type} onSet={update} />
       <div className="body">

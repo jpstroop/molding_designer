@@ -1,5 +1,4 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -8,6 +7,10 @@ import { vi } from "vitest";
 import type { NamingNote } from "../../../src/core/naming/notes";
 import { CardHead } from "../../../src/ui/sequence/CardHead";
 import { cardNumber } from "../../../src/ui/sequence/CardHead";
+import { renderInDesigner } from "../../support/designer";
+import { letGo } from "../../support/dragging";
+import { moveOver } from "../../support/dragging";
+import { press } from "../../support/dragging";
 
 const QUIET: ReadonlyArray<NamingNote> = [
   { level: "info", text: "One." },
@@ -16,12 +19,19 @@ const QUIET: ReadonlyArray<NamingNote> = [
 
 function head(o: { quiet?: ReadonlyArray<NamingNote>; quietOpen?: boolean; collapsed?: boolean }): {
   onToggle: ReturnType<typeof vi.fn>;
-  onDragStart: ReturnType<typeof vi.fn>;
+  onStart: ReturnType<typeof vi.fn>;
+  onEnd: ReturnType<typeof vi.fn>;
   onQuiet: ReturnType<typeof vi.fn>;
   outer: ReturnType<typeof vi.fn>;
 } {
-  const spies = { onToggle: vi.fn(), onDragStart: vi.fn(), onQuiet: vi.fn(), outer: vi.fn() };
-  render(
+  const spies = {
+    onToggle: vi.fn(),
+    onStart: vi.fn(),
+    onEnd: vi.fn(),
+    onQuiet: vi.fn(),
+    outer: vi.fn(),
+  };
+  renderInDesigner(
     <article onClick={spies.outer}>
       <CardHead
         k={2}
@@ -30,7 +40,8 @@ function head(o: { quiet?: ReadonlyArray<NamingNote>; quietOpen?: boolean; colla
         bodyId="body"
         collapsed={o.collapsed ?? false}
         onToggle={spies.onToggle}
-        onDragStart={spies.onDragStart}
+        source={{ kind: "sequence", side: "left", index: 2 }}
+        drag={{ onStart: spies.onStart, onEnd: spies.onEnd }}
         quiet={o.quiet ?? []}
         quietOpen={o.quietOpen ?? false}
         onQuiet={spies.onQuiet}
@@ -62,16 +73,21 @@ describe("CardHead", () => {
     expect(screen.getByRole("button", { name: "Action" })).toBeTruthy();
   });
 
-  it("starts a drag from the grip with its index and the card as the image", () => {
-    const { onDragStart } = head({});
-    const setData = vi.fn();
-    const setDragImage = vi.fn();
-    fireEvent.dragStart(screen.getByTitle("Drag to reorder"), {
-      dataTransfer: { setData, setDragImage, effectAllowed: "" },
-    });
-    expect(setData).toHaveBeenCalledWith("text/plain", "sequence:2");
-    expect(setDragImage).toHaveBeenCalledWith(screen.getByRole("article"), 16, 16);
-    expect(onDragStart).toHaveBeenCalled();
+  it("drags the card from the grip, showing the card, and tells the card as it starts and ends", () => {
+    const { onStart, onEnd, outer } = head({});
+    const grip = screen.getByTitle("Drag to reorder");
+    press(grip, "touch");
+    moveOver(null);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(document.querySelector(".drag-ghost > article")).not.toBeNull();
+    letGo();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    fireEvent.click(grip, { detail: 1 });
+    expect(outer).not.toHaveBeenCalled();
+    press(grip);
+    letGo();
+    fireEvent.click(grip, { detail: 1 });
+    expect(outer).toHaveBeenCalledTimes(1);
   });
 
   it("shows the quiet notes' icon only when there are some, toggling them", () => {

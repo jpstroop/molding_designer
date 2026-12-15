@@ -36,12 +36,8 @@ describe("holdTouches", () => {
 
   it("stops holding touches once cleaned up", () => {
     const svg = drawing();
-    holdTouches(svg)?.();
+    holdTouches(svg)();
     expect(touched(queryRequired(svg, ".hit", Element))).toBe(false);
-  });
-
-  it("does nothing without a drawing", () => {
-    expect(holdTouches(null)).toBeUndefined();
   });
 
   it("lets a touch on text that isn't an element through", () => {
