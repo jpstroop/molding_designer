@@ -5,7 +5,7 @@ import type { JSX } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { useCoarsePointer } from "../../../src/ui/drawing/useCoarsePointer";
+import { useCoarsePointer } from "../../../src/ui/events/useCoarsePointer";
 import { pointerMedia } from "../../support/pointerMedia";
 
 function Pointer(): JSX.Element {
