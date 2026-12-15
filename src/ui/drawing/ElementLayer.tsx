@@ -8,19 +8,22 @@ import { SCREEN_LAYOUT } from "./viewport";
 
 /**
  * The drawn elements: a box to press over each one that can be pressed, then each outline, with
- * its number and code when `marks` are shown and the element whose id is `selected` marked.
+ * its number and code when `marks` are shown and the element whose id is `selected` marked; each
+ * easier to press for a `coarse` pointer.
  */
 export function ElementLayer({
   drawn,
   frame,
   marks,
   selected,
+  coarse,
   onPress,
 }: {
   readonly drawn: ReadonlyArray<Drawn>;
   readonly frame: Frame;
   readonly marks: boolean;
   readonly selected: number | undefined;
+  readonly coarse: boolean;
   readonly onPress: (x: Drawn, ev: PointerEvent<SVGElement>) => void;
 }): JSX.Element {
   const pressable = drawn.filter((x) => x.editable);
@@ -50,6 +53,7 @@ export function ElementLayer({
           frame={frame}
           label={marks ? x.label : undefined}
           selected={x.editable && x.e.id === selected}
+          coarse={coarse}
           onPress={
             x.editable
               ? (ev): void => {

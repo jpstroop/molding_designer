@@ -17,6 +17,7 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
+import { pointerMedia } from "../../support/pointerMedia";
 import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
@@ -336,6 +337,18 @@ describe("ProfileDrawing steps and handles", () => {
       "handle handle-bottom",
       "handle handle-bottom-right",
     ]);
+  });
+
+  it("makes elements and handles easier to press for a coarse pointer", () => {
+    pointerMedia(true);
+    const { dispatch, svg, hits } = setup();
+    expect(new Set(hits().map((h) => h.getAttribute("stroke-width")))).toEqual(new Set(["32"]));
+    const reach = queryRequired(svg, "rect.handle-reach-right", SVGElement);
+    const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+    reach.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    fireEvent.pointerDown(reach, { button: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
   });
 
   it("resizes with a side handle, keeping proportions with Shift or ⌘", () => {

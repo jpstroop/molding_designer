@@ -19,7 +19,10 @@ const mirrored = { left: START, right: { ...ONE_SIDED, mirror: true } };
 const FRAME = viewport(describeProfile(mirrored).board, 100).frame;
 const DRAWN = drawnElements(mirrored, FRAME);
 
-function layer(marks: boolean): {
+function layer(
+  marks: boolean,
+  coarse = false,
+): {
   svg: SVGSVGElement;
   onPress: Mock<(x: Drawn) => void>;
 } {
@@ -31,6 +34,7 @@ function layer(marks: boolean): {
         frame={FRAME}
         marks={marks}
         selected={2}
+        coarse={coarse}
         onPress={(x) => {
           onPress(x);
         }}
@@ -48,6 +52,13 @@ describe("ElementLayer", () => {
       DRAWN.map((x) => x.label),
     );
     expect(svg.querySelectorAll("path.seg.selected")).toHaveLength(1);
+  });
+
+  it("widens every hit area for a coarse pointer", () => {
+    const widths = (svg: SVGSVGElement): ReadonlyArray<string | null> =>
+      [...svg.querySelectorAll("path.hit")].map((p) => p.getAttribute("stroke-width"));
+    expect(new Set(widths(layer(true).svg))).toEqual(new Set(["18"]));
+    expect(new Set(widths(layer(true, true).svg))).toEqual(new Set(["32"]));
   });
 
   it("leaves the labels out without marks", () => {

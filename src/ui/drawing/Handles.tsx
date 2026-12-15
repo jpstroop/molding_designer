@@ -60,17 +60,20 @@ function title(g: HandleGrip): string {
  * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
  * bottom, or the top when it grows upward (`down` false), and the corner between them; only the
  * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
- * box grows the element, toward it shrinks it.
+ * box grows the element, toward it shrinks it. For a `coarse` pointer each handle has a wider
+ * invisible square around it to press, beneath every handle so none covers another.
  */
 export function Handles({
   e,
   down,
   box,
+  coarse,
   onStart,
 }: {
   readonly e: ProfileElement;
   readonly down: boolean | undefined;
   readonly box: PixelBox;
+  readonly coarse: boolean;
   readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
 }): JSX.Element {
   const xs: Readonly<Record<HandleGrip["sx"], number>> = { 0: (box.x0 + box.x1) / 2, 1: box.x1 };
@@ -79,23 +82,29 @@ export function Handles({
     0: (box.y0 + box.y1) / 2,
     1: box.y1,
   };
+  const shown = grips(e, down);
+  const square = (g: HandleGrip, className: string, size: number, tip: boolean): JSX.Element => (
+    <rect
+      key={className}
+      className={className}
+      x={xs[g.sx] - size / 2}
+      y={ys[g.sy] - size / 2}
+      width={size}
+      height={size}
+      onPointerDown={(ev) => {
+        onStart(g, ev);
+      }}
+    >
+      {tip && <title>{title(g)}</title>}
+    </rect>
+  );
   return (
     <g className="handles">
-      {grips(e, down).map((g) => (
-        <rect
-          key={name(g)}
-          className={`handle handle-${name(g)}`}
-          x={xs[g.sx] - SCREEN_LAYOUT.handleSize / 2}
-          y={ys[g.sy] - SCREEN_LAYOUT.handleSize / 2}
-          width={SCREEN_LAYOUT.handleSize}
-          height={SCREEN_LAYOUT.handleSize}
-          onPointerDown={(ev) => {
-            onStart(g, ev);
-          }}
-        >
-          <title>{title(g)}</title>
-        </rect>
-      ))}
+      {coarse &&
+        shown.map((g) =>
+          square(g, `handle-reach handle-reach-${name(g)}`, SCREEN_LAYOUT.touchHandleReach, false),
+        )}
+      {shown.map((g) => square(g, `handle handle-${name(g)}`, SCREEN_LAYOUT.handleSize, true))}
     </g>
   );
 }

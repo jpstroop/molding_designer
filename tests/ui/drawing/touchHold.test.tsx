@@ -11,6 +11,7 @@ function drawing(): SVGSVGElement {
       <path class="hit"></path>
       <rect class="hit-box"></rect>
       <rect class="handle"><title id="tip">t</title></rect>
+      <rect class="handle-reach"></rect>
     </svg>`;
   return queryRequired(document, "svg", SVGSVGElement);
 }
@@ -25,7 +26,7 @@ describe("holdTouches", () => {
   it("keeps a touch on an element or handle from scrolling, and lets one elsewhere pan", () => {
     const svg = drawing();
     holdTouches(svg);
-    for (const selector of [".hit", ".hit-box", ".handle", "#tip"]) {
+    for (const selector of [".hit", ".hit-box", ".handle", "#tip", ".handle-reach"]) {
       expect(touched(queryRequired(svg, selector, Element))).toBe(true);
     }
     expect(touched(queryRequired(svg, "#board", Element))).toBe(false);

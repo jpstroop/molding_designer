@@ -20,6 +20,7 @@ import { Handles } from "./Handles";
 import { growsDown } from "./growth";
 import { screenBox } from "./spans";
 import { holdTouches } from "./touchHold";
+import { useCoarsePointer } from "./useCoarsePointer";
 import { useDraftDrawing } from "./useDraftDrawing";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
@@ -35,16 +36,21 @@ export interface ProfileDrawingProps {
   readonly summary: ReactNode;
 }
 
-/** The box around the selected element, with its handles unless `down` is undefined. */
+/**
+ * The box around the selected element, with its handles unless `down` is undefined, easier to
+ * press for a `coarse` pointer.
+ */
 function SelectionBox({
   selection,
   view,
   down,
+  coarse,
   onGrip,
 }: {
   readonly selection: Drawn;
   readonly view: Viewport;
   readonly down: boolean | undefined;
+  readonly coarse: boolean;
   readonly onGrip: (x: Drawn, grip: HandleGrip, ev: PointerEvent<SVGElement>) => void;
 }): JSX.Element {
   const box = screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad);
@@ -62,6 +68,7 @@ function SelectionBox({
           e={selection.e}
           down={down}
           box={box}
+          coarse={coarse}
           onStart={(grip, ev) => {
             onGrip(selection, grip, ev);
           }}
@@ -123,6 +130,7 @@ function ProfileCanvas({
   const { draft, committed, target, board, view, drawn, show, clear, xAt } = shown;
   const gridMarks = useMemo(() => screenGrid(view), [view]);
   const twoSided = committed.right !== undefined;
+  const coarse = useCoarsePointer();
   const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
   const selection = drawn.find((x) => x.editable && x.e.id === shown.selected);
   const down = useMemo(
@@ -165,11 +173,18 @@ function ProfileCanvas({
         frame={view.frame}
         marks={marks}
         selected={shown.selected}
+        coarse={coarse}
         onPress={pointer.pressElement}
       />
       <CanvasMarks marks={marks} board={board} view={view} draft={draft} zoneMid={target.zoneMid} />
       {selection !== undefined && (
-        <SelectionBox selection={selection} view={view} down={down} onGrip={pointer.pressHandle} />
+        <SelectionBox
+          selection={selection}
+          view={view}
+          down={down}
+          coarse={coarse}
+          onGrip={pointer.pressHandle}
+        />
       )}
     </svg>
   );

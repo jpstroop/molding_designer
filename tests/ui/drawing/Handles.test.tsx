@@ -16,6 +16,7 @@ const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 function handles(
   input: ProfileElementInput,
   down: boolean | undefined,
+  coarse = false,
 ): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
@@ -23,7 +24,13 @@ function handles(
   const onStart = vi.fn();
   const { container } = render(
     <svg>
-      <Handles e={createElement(input, 1)} down={down} box={BOX} onStart={onStart} />
+      <Handles
+        e={createElement(input, 1)}
+        down={down}
+        box={BOX}
+        coarse={coarse}
+        onStart={onStart}
+      />
     </svg>,
   );
   return { svg: queryRequired(container, "svg", SVGSVGElement), onStart };
@@ -46,6 +53,34 @@ describe("Handles", () => {
     expect(svg.querySelector("rect.handle-bottom-right title")?.textContent).toMatch(/proportions/);
     expect(svg.querySelector("rect.handle-right title")?.textContent).toMatch(/the width/);
     expect(svg.querySelector("rect.handle-bottom title")?.textContent).toMatch(/the height/);
+  });
+
+  it("has nothing more to press for a fine pointer", () => {
+    expect(handles({ type: "ovolo" }, true).svg.querySelector("rect.handle-reach")).toBeNull();
+  });
+
+  it("gives each handle a finger-sized square to press for a coarse pointer, beneath them all", () => {
+    const { svg, onStart } = handles({ type: "ovolo" }, true, true);
+    expect([...svg.querySelectorAll("rect")].map((r) => r.getAttribute("class"))).toEqual([
+      "handle-reach handle-reach-right",
+      "handle-reach handle-reach-bottom",
+      "handle-reach handle-reach-bottom-right",
+      "handle handle-right",
+      "handle handle-bottom",
+      "handle handle-bottom-right",
+    ]);
+    const reach = queryRequired(svg, "rect.handle-reach-bottom-right", SVGElement);
+    expect(["x", "y", "width", "height"].map((a) => reach.getAttribute(a))).toEqual([
+      "88",
+      "48",
+      "44",
+      "44",
+    ]);
+    expect(reach.querySelector("title")).toBeNull();
+    fireEvent.pointerDown(reach);
+    expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 1 }, expect.anything());
+    fireEvent.pointerDown(queryRequired(svg, "rect.handle-reach-right", SVGElement));
+    expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 0 }, expect.anything());
   });
 
   it("puts them on the top for an element that grows upward", () => {
