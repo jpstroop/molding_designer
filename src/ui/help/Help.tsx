@@ -60,16 +60,22 @@ function HelpText(): JSX.Element {
           palette, which puts it after the selected element.
         </li>
         <li>With a finger, hold an element in the palette for a moment, then drag it.</li>
-        <li>Drag an element sideways to move it along its side of the profile.</li>
-        <li>Drag an element up or down to raise or drop it.</li>
+        <li>
+          Drag an element to pick it up. A blue line shows where it will go. Let go over the profile
+          or the sequence to place it; let go anywhere else, or press Escape, to leave it.
+        </li>
+        <li>
+          Drag the round step handle, left of the selected element, up or down to raise or drop it,
+          or use its Step slider.
+        </li>
         <li>
           The selected element has handles on the sides that move as it grows. Drag one out to
           enlarge it or in to shrink it. Dragging the corner keeps its proportions, as does holding
           Shift or ⌘ while dragging a side.
         </li>
         <li>
-          With a finger, drag the round knobs outside the selected element to resize it, and drag
-          inside it to move it.
+          With a finger, drag the round knobs outside the selected element to resize it or set its
+          step, and drag inside it to move it.
         </li>
         <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
         <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>

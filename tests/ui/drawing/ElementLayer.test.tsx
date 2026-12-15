@@ -8,6 +8,7 @@ import type { Mock } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
 import type { Drawn } from "../../../src/ui/drawing/drawnElements";
 import { drawnElements } from "../../../src/ui/drawing/drawnElements";
+import type { Marked } from "../../../src/ui/drawing/ElementLayer";
 import { ElementLayer } from "../../../src/ui/drawing/ElementLayer";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
@@ -19,9 +20,12 @@ const mirrored = { left: START, right: { ...ONE_SIDED, mirror: true } };
 const FRAME = viewport(describeProfile(mirrored).board, 100, false).frame;
 const DRAWN = drawnElements(mirrored, FRAME);
 
+const SELECTED: Marked = { selected: 2, lifted: undefined, carried: undefined };
+
 function layer(
   marks: boolean,
   coarse = false,
+  marked: Marked = SELECTED,
 ): {
   svg: SVGSVGElement;
   onPress: Mock<(x: Drawn) => void>;
@@ -33,7 +37,7 @@ function layer(
         drawn={DRAWN}
         frame={FRAME}
         marks={marks}
-        selected={2}
+        marked={marked}
         coarse={coarse}
         onPress={(x) => {
           onPress(x);
@@ -52,6 +56,33 @@ describe("ElementLayer", () => {
       DRAWN.map((x) => x.label),
     );
     expect(svg.querySelectorAll("path.seg.selected")).toHaveLength(1);
+  });
+
+  function marks(marked: Marked): ReadonlyArray<string | null> {
+    const { svg } = layer(false, false, marked);
+    return [...svg.querySelectorAll("path.seg")].map((p) => p.getAttribute("class"));
+  }
+
+  it("lifts the element held, over its selection", () => {
+    expect(marks({ selected: 2, lifted: 2, carried: undefined })).toEqual([
+      "seg",
+      "seg lifted",
+      "seg",
+      "seg mirror",
+      "seg mirror",
+      "seg mirror",
+    ]);
+  });
+
+  it("shows the element carried away as a gap, with its mirrored copy", () => {
+    expect(marks({ selected: 2, lifted: 2, carried: 2 })).toEqual([
+      "seg",
+      "seg carried",
+      "seg",
+      "seg mirror",
+      "seg carried",
+      "seg mirror",
+    ]);
   });
 
   it("widens every hit area for a coarse pointer", () => {

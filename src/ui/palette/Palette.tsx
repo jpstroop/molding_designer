@@ -1,15 +1,20 @@
 import type { JSX } from "react";
+import { useState } from "react";
 import type { ElementType } from "../../core/elementType";
 import { ELEMENT_TYPES } from "../../core/elementType";
 import { TYPE_INFO } from "../../core/elementType";
 import { useDragSource } from "../drag/useDragSource";
 import { Icon } from "../icons/Icon";
+import { classNames } from "../style/classNames";
 import { ICON_LAYOUT } from "./icon";
 import { iconPath } from "./icon";
 
 const ICONS: ReadonlyMap<ElementType, string> = new Map(ELEMENT_TYPES.map((t) => [t, iconPath(t)]));
 
-/** One palette element: click it to add it, or drag it, by holding it first with a finger. */
+/**
+ * One palette element: click it to add it, or drag it, by holding it first with a finger. It is
+ * lifted while it is dragged.
+ */
 function PaletteTile({
   type,
   onAdd,
@@ -18,11 +23,19 @@ function PaletteTile({
   readonly onAdd: (type: ElementType) => void;
 }): JSX.Element {
   const info = TYPE_INFO[type];
-  const drag = useDragSource({ kind: "palette", elementType: type }, "tile");
+  const [lifted, setLifted] = useState(false);
+  const drag = useDragSource({ kind: "palette", elementType: type }, "tile", {
+    onStart: () => {
+      setLifted(true);
+    },
+    onEnd: () => {
+      setLifted(false);
+    },
+  });
   return (
     <button
       type="button"
-      className="palette-item"
+      className={classNames("palette-item", lifted && "lifted")}
       title={`Add a ${info.name} (${info.code}) after the selected element`}
       onPointerDown={drag.onPointerDown}
       onClick={(ev) => {

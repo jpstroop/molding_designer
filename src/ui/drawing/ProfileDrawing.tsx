@@ -1,32 +1,30 @@
 import type { JSX } from "react";
-import type { PointerEvent } from "react";
 import type { ReactNode } from "react";
 import { useCallback } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
 import { toScreen } from "../../core/geometry/svgPath";
+import type { DropZone } from "../drag/dropZone";
 import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
-import { classNames } from "../style/classNames";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
 import type { Draft } from "./draft";
 import type { Drawn } from "./drawnElements";
+import type { DropTarget } from "./dropTarget";
 import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
-import type { HandleProps } from "./Handles";
-import { Handles } from "./Handles";
-import { growsDown } from "./growth";
-import type { PixelBox } from "./spans";
-import { screenBox } from "./spans";
+import { SelectionBox } from "./SelectionBox";
+import { useSelection } from "./SelectionBox";
+
 import { holdTouches } from "./touchHold";
 import { useCoarsePointer } from "./useCoarsePointer";
-import type { DraftDrawing } from "./useDraftDrawing";
+import type { Carry } from "./useCarry";
+import { useCarry } from "./useCarry";
 import { useDraftDrawing } from "./useDraftDrawing";
-import type { PointerDragControls } from "./usePointerDrag";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
@@ -42,68 +40,38 @@ export interface ProfileDrawingProps {
 }
 
 /**
- * The box around the selected element, and its `handles` unless they are undefined. For a
- * `coarse` pointer a press anywhere in the box takes hold of the element, through `onPress`.
+ * The element ends, when `marks` are shown, and where a carried element would land: the slot
+ * along a side it would go into, or the center line's drop zone while it is a target.
  */
-function SelectionBox({
-  box,
-  handles,
-  coarse,
-  onPress,
-}: {
-  readonly box: PixelBox;
-  readonly handles: HandleProps | undefined;
-  readonly coarse: boolean;
-  readonly onPress: (ev: PointerEvent<SVGElement>) => void;
-}): JSX.Element {
-  return (
-    <>
-      <rect
-        className={classNames("select-box", coarse && "touch-box")}
-        x={box.x0}
-        y={box.y0}
-        width={box.x1 - box.x0}
-        height={box.y1 - box.y0}
-        onPointerDown={coarse ? onPress : undefined}
-      />
-      {handles !== undefined && (
-        <Handles
-          e={handles.e}
-          down={handles.down}
-          box={handles.box}
-          coarse={coarse}
-          onStart={handles.onStart}
-        />
-      )}
-    </>
-  );
-}
-
-/** The element ends, when `marks` are shown, and the center line's drop zone while it is a target. */
 function CanvasMarks({
   marks,
   board,
   view,
   draft,
-  zoneMid,
+  target,
 }: {
   readonly marks: boolean;
   readonly board: BoardLayout;
   readonly view: Viewport;
   readonly draft: Draft | undefined;
-  readonly zoneMid: number;
+  readonly target: DropTarget;
 }): JSX.Element {
   const ends = useMemo(() => boardEnds(board).map((p) => toScreen(view.frame, p)), [board, view]);
+  const at = draft === undefined ? undefined : target.markAt(draft);
+  const markX = at === undefined ? undefined : toScreen(view.frame, [at, 0])[0];
   return (
     <>
       {marks &&
         ends.map(([x, y], k) => (
           <circle key={k} className="element-end" cx={x} cy={y} r={SCREEN_LAYOUT.endRadius} />
         ))}
+      {markX !== undefined && (
+        <line className="insert-mark" x1={markX} y1={0} x2={markX} y2={view.height} />
+      )}
       {draft?.kind === "center" && (
         <rect
           className="center-target"
-          x={toScreen(view.frame, [zoneMid - draft.width / 2, 0])[0]}
+          x={toScreen(view.frame, [target.zoneMid - draft.width / 2, 0])[0]}
           y={0}
           width={draft.width * view.ppi}
           height={view.height}
@@ -114,46 +82,33 @@ function CanvasMarks({
 }
 
 /**
- * The selected element of the drawing, if it is drawn, with its box, and the handles on that box
- * unless which way the element grows isn't known.
+ * The id of the element carried away from its place, which the drawing shows as a gap: one
+ * carried from the drawing, or a card carried over it.
  */
-function useSelection(
-  profile: ProfileSides,
-  shown: DraftDrawing,
-  pressHandle: PointerDragControls["pressHandle"],
-): {
-  readonly held: { readonly selection: Drawn; readonly box: PixelBox } | undefined;
-  readonly handles: HandleProps | undefined;
-} {
-  const { left, right } = profile;
-  const { drawn, draft, committed, view } = shown;
-  const selection = drawn.find((x) => x.editable && x.e.id === shown.selected);
-  const down = useMemo(
-    () =>
-      selection === undefined || draft !== undefined
-        ? undefined
-        : growsDown(left, right, selection.side, selection.k, committed),
-    [left, right, selection, draft, committed],
+function carriedId(
+  carry: Carry | undefined,
+  draft: Draft | undefined,
+  drawn: ReadonlyArray<Drawn>,
+): number | undefined {
+  if (carry?.moving === true) return carry.id;
+  if (draft?.kind !== "place") return undefined;
+  return drawn.find((x) => x.editable && x.side === draft.side && x.k === draft.from)?.e.id;
+}
+
+/** A ref that makes the drawing `zone`, keeping touches on its elements and handles for drags. */
+function useCanvasRef(zone: DropZone): (svg: SVGSVGElement) => () => void {
+  const dropRef = useDropZone(zone);
+  return useCallback(
+    (svg: SVGSVGElement) => {
+      const release = holdTouches(svg);
+      const unzone = dropRef(svg);
+      return (): void => {
+        release();
+        unzone();
+      };
+    },
+    [dropRef],
   );
-  const held = useMemo(
-    () =>
-      selection === undefined
-        ? undefined
-        : { selection, box: screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad) },
-    [selection, view.frame],
-  );
-  const handles: HandleProps | undefined =
-    held === undefined || down === undefined
-      ? undefined
-      : {
-          e: held.selection.e,
-          down,
-          box: held.box,
-          onStart: (grip, ev): void => {
-            pressHandle(held.selection, grip, ev);
-          },
-        };
-  return { held, handles };
 }
 
 /** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
@@ -170,24 +125,20 @@ function ProfileCanvas({
 }): JSX.Element {
   const { dispatch } = useDesigner();
   const coarse = useCoarsePointer();
-  const shown = useDraftDrawing(profile, selected, ppi, coarse);
-  const { draft, committed, target, board, view, drawn, show, clear, xAt } = shown;
+  const shown = useDraftDrawing(profile, ppi, coarse);
+  const { draft, target, board, view, drawn } = shown;
   const gridMarks = useMemo(() => screenGrid(view), [view]);
-  const twoSided = committed.right !== undefined;
-  const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
-  const { held, handles } = useSelection(profile, shown, pointer.pressHandle);
-  const dropRef = useDropZone(shown.zone);
-  const svgRef = useCallback(
-    (svg: SVGSVGElement) => {
-      const release = holdTouches(svg);
-      const unzone = dropRef(svg);
-      return (): void => {
-        release();
-        unzone();
-      };
-    },
-    [dropRef],
+  const pointer = usePointerDrag({ profile, twoSided: board.right !== undefined, ppi });
+  const { carry, pressElement } = useCarry(view.frame);
+  const carried = carriedId(carry, draft, drawn);
+  const { held, handles } = useSelection(
+    profile,
+    selected,
+    shown,
+    carried !== undefined,
+    pointer.pressHandle,
   );
+  const svgRef = useCanvasRef(shown.zone);
   return (
     <svg
       width={view.width}
@@ -197,37 +148,38 @@ function ProfileCanvas({
       role="img"
       aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
       onPointerDown={(ev) => {
-        if (pointer.pressing) ev.currentTarget.setPointerCapture(ev.pointerId);
-        else if (ev.button === 0) dispatch({ type: "deselect" });
+        if (pointer.pressing || carry !== undefined) {
+          ev.currentTarget.setPointerCapture(ev.pointerId);
+        } else if (ev.button === 0) dispatch({ type: "deselect" });
       }}
       onPointerMove={pointer.onPointerMove}
-      onPointerUp={pointer.onPointerUp}
-      onPointerCancel={pointer.onPointerCancel}
+      onPointerUp={pointer.release}
+      onPointerCancel={pointer.release}
     >
       <Board
         view={view}
         lines={gridMarks.lines}
         labels={gridMarks.labels}
         board={board}
-        empty={shown.shown.left.length === 0}
+        empty={profile.left.length === 0}
         chord={marks}
       />
       <ElementLayer
         drawn={drawn}
         frame={view.frame}
         marks={marks}
-        selected={shown.selected}
+        marked={{ selected, lifted: carry?.id, carried }}
         coarse={coarse}
-        onPress={pointer.pressElement}
+        onPress={pressElement}
       />
-      <CanvasMarks marks={marks} board={board} view={view} draft={draft} zoneMid={target.zoneMid} />
+      <CanvasMarks marks={marks} board={board} view={view} draft={draft} target={target} />
       {held !== undefined && (
         <SelectionBox
           box={held.box}
           handles={handles}
           coarse={coarse}
           onPress={(ev) => {
-            pointer.pressElement(held.selection, ev);
+            pressElement(held.selection, ev);
           }}
         />
       )}
@@ -236,13 +188,13 @@ function ProfileCanvas({
 }
 
 /**
- * The profile on a 1⁄16″ grid, with the right side of a two-sided profile on the
- * board's right edge. Click an element to select it; drag it sideways to move it along its side,
- * or up and down to set its step; drag the selected element's handles to resize it; drop a palette
- * element or card onto the profile to place it. A mirrored right side is drawn but not pressed.
- * While an element is moved or dropped, the drawing shows the profile rebuilt with it in place;
- * nothing changes until it is let go. `summary` is shown above the drawing, and the profile's
- * name labels it.
+ * The profile on a 1⁄16″ grid, with the right side of a two-sided profile on the board's right
+ * edge. Click an element to select it; drag it to carry it, or a palette element or card, over the
+ * profile, where a mark shows where it would land, and let go to place it there, or over a list
+ * to place it in the list; let go anywhere else to leave it where it was. Drag the selected
+ * element's handles to resize it, and its step handle up or down to set its step. A mirrored right
+ * side is drawn but not pressed. Nothing changes until an element is let go. `summary` is shown
+ * above the drawing, and the profile's name labels it.
  */
 export function ProfileDrawing({
   profile,

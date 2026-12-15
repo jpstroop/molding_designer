@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { line } from "../../../src/core/geometry/primitives";
+import type { ElementMark } from "../../../src/ui/drawing/ElementPath";
 import { ElementPath } from "../../../src/ui/drawing/ElementPath";
 import { runData } from "../../../src/core/geometry/svgPath";
 import { queryRequired } from "../../support/queries";
@@ -12,7 +13,7 @@ import { queryRequired } from "../../support/queries";
 const PRIMS = [line([0, 0], [1, 0])];
 
 function draw(
-  selected: boolean,
+  mark: ElementMark | undefined,
   pressable = true,
   coarse = false,
 ): { svg: SVGSVGElement; onPress: ReturnType<typeof vi.fn> } {
@@ -24,7 +25,7 @@ function draw(
         span={{ lo: 0, hi: 1, mid: 0.5, top: 0, bottom: 0 }}
         frame={{ scale: 100, ox: 0, oy: 100 }}
         label="1 F"
-        selected={selected}
+        mark={mark}
         coarse={coarse}
         onPress={pressable ? onPress : undefined}
       />
@@ -42,7 +43,7 @@ function classes(svg: SVGSVGElement): ReadonlyArray<string | null> {
 
 describe("ElementPath", () => {
   it("draws the outline, the hit area and the label", () => {
-    const { svg, onPress } = draw(false);
+    const { svg, onPress } = draw(undefined);
     expect(svg.querySelector("path")?.getAttribute("d")).toBe("M0.00 100.00 L100.00 100.00");
     expect(svg.querySelector("text")?.textContent).toBe("1 F");
     expect(svg.querySelector("text")?.getAttribute("x")).toBe("50");
@@ -53,18 +54,21 @@ describe("ElementPath", () => {
   it("widens the hit area for a coarse pointer", () => {
     const width = (svg: SVGSVGElement): string | null =>
       svg.querySelector("path.hit")?.getAttribute("stroke-width") ?? null;
-    expect(width(draw(false).svg)).toBe("18");
-    expect(width(draw(false, true, true).svg)).toBe("32");
+    expect(width(draw(undefined).svg)).toBe("18");
+    expect(width(draw(undefined, true, true).svg)).toBe("32");
   });
 
-  it("draws an element plainly, and the selection in blue", () => {
-    expect(classes(draw(false).svg)).toEqual(["seg", "elabel"]);
-    expect(classes(draw(true).svg)).toEqual(["seg selected", "elabel selected"]);
+  it("draws an element plainly, selected, lifted, or as the gap it leaves when carried", () => {
+    expect(classes(draw(undefined).svg)).toEqual(["seg", "elabel"]);
+    expect(classes(draw("selected").svg)).toEqual(["seg selected", "elabel selected"]);
+    expect(classes(draw("lifted").svg)).toEqual(["seg lifted", "elabel lifted"]);
+    expect(classes(draw("carried").svg)).toEqual(["seg carried", "elabel carried"]);
   });
 
   it("draws a mirrored copy lighter, with nothing to press", () => {
-    const { svg } = draw(false, false);
+    const { svg } = draw(undefined, false);
     expect(classes(svg)).toEqual(["seg mirror", "elabel mirror"]);
     expect(svg.querySelector("path.hit")).toBeNull();
+    expect(classes(draw("carried", false).svg)).toEqual(["seg carried", "elabel carried"]);
   });
 });

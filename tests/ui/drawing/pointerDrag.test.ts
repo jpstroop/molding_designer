@@ -6,21 +6,15 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { PointerDrag } from "../../../src/ui/drawing/pointerDrag";
 import { heldElement } from "../../../src/ui/drawing/pointerDrag";
-import { pointerDrag } from "../../../src/ui/drawing/pointerDrag";
 import { pressOn } from "../../../src/ui/drawing/pointerDrag";
 import { START } from "../../../src/ui/state/sample";
 
 const bead = createElement({ type: "bead", w: 0.5, h: 0.25, step: -0.0625 }, 9);
-const element: PointerDrag = {
-  ...pressOn("left", 1, bead, 10, 20),
-  kind: "element",
-  threshold: 4,
-  gesture: undefined,
-};
+const element: PointerDrag = { ...pressOn("left", 1, bead, 10, 20), kind: "step" };
 const handle: PointerDrag = {
   ...pressOn("left", 1, bead, 10, 20),
-  kind: "handle",
-  handle: { sx: 1, sy: 0 },
+  kind: "resize",
+  grip: { sx: 1, sy: 0 },
 };
 
 describe("pressOn", () => {
@@ -32,25 +26,6 @@ describe("pressOn", () => {
       y0: 4,
       start: { w: 0.5, h: 0.25, step: -0.0625 },
     });
-  });
-});
-
-describe("pointerDrag", () => {
-  it("starts a press, replacing any other, and ends it when let go", () => {
-    expect(pointerDrag(undefined, { type: "press", drag: element })).toBe(element);
-    expect(pointerDrag(element, { type: "press", drag: handle })).toBe(handle);
-    expect(pointerDrag(element, { type: "release" })).toBeUndefined();
-  });
-
-  it("keeps the first gesture an element's drag becomes", () => {
-    const step = pointerDrag(element, { type: "gesture", gesture: "step" });
-    expect(step).toEqual({ ...element, gesture: "step" });
-    expect(pointerDrag(step, { type: "gesture", gesture: "reorder" })).toBe(step);
-  });
-
-  it("gives a handle or no press no gesture", () => {
-    expect(pointerDrag(handle, { type: "gesture", gesture: "step" })).toBe(handle);
-    expect(pointerDrag(undefined, { type: "gesture", gesture: "step" })).toBeUndefined();
   });
 });
 

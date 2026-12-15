@@ -55,12 +55,20 @@ function title(g: HandleGrip): string {
   return `Drag out or in to change the ${what}; hold Shift or ⌘ to keep the proportions`;
 }
 
-/** What the {@link Handles} of the selected element are drawn for, and what a press on one does. */
+/** What a press on a handle takes hold of: a side or corner that resizes, or the step. */
+export type HandleHold =
+  { readonly kind: "resize"; readonly grip: HandleGrip } | { readonly kind: "step" };
+
+/**
+ * What the {@link Handles} of the selected element are drawn for, whether it has a step to set,
+ * and what a press on one does.
+ */
 export interface HandleProps {
   readonly e: ProfileElement;
   readonly down: boolean | undefined;
   readonly box: PixelBox;
-  readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGElement>) => void;
+  readonly stepped: boolean;
+  readonly onStart: (hold: HandleHold, ev: PointerEvent<SVGElement>) => void;
 }
 
 type Point = readonly [number, number];
@@ -72,20 +80,57 @@ function onEdge(g: HandleGrip, box: PixelBox): Point {
 }
 
 /**
+ * The height of a knob beside `box`: halfway up, or kept clear of a knob below or above the box
+ * (`corner` 1 or −1), however small the box.
+ */
+function besideY(box: PixelBox, corner: HandleGrip["sy"]): number {
+  const r = SCREEN_LAYOUT.touchKnobSize / 2;
+  const mid = (box.y0 + box.y1) / 2;
+  return corner === 1 ? Math.min(mid, box.y1 - r) : corner === -1 ? Math.max(mid, box.y0 + r) : mid;
+}
+
+/**
  * A knob's center, just outside `box` in the direction of `g`. With a corner knob below or above
  * (`corner` 1 or −1), the side and the top or bottom knobs keep clear of it, however small the box.
  */
 function outside(g: HandleGrip, box: PixelBox, corner: HandleGrip["sy"]): Point {
   const r = SCREEN_LAYOUT.touchKnobSize / 2;
   const reach = SCREEN_LAYOUT.touchKnobGap + r;
-  if (g.sy === 0) {
-    const mid = (box.y0 + box.y1) / 2;
-    const y =
-      corner === 1 ? Math.min(mid, box.y1 - r) : corner === -1 ? Math.max(mid, box.y0 + r) : mid;
-    return [box.x1 + reach, y];
-  }
+  if (g.sy === 0) return [box.x1 + reach, besideY(box, corner)];
   const y = g.sy === 1 ? box.y1 + reach : box.y0 - reach;
   return [g.sx === 1 ? box.x1 + reach : Math.min((box.x0 + box.x1) / 2, box.x1 - r), y];
+}
+
+/**
+ * The step handle on the left of the selected element's box, dragged up or down to raise or drop
+ * the element: a small round handle on the box's edge, or for a `coarse` pointer a knob as big as
+ * the resize knobs, just outside the box and clear of a knob below or above it (`corner`).
+ */
+function StepHandle({
+  box,
+  corner,
+  coarse,
+  onStart,
+}: {
+  readonly box: PixelBox;
+  readonly corner: HandleGrip["sy"];
+  readonly coarse: boolean;
+  readonly onStart: HandleProps["onStart"];
+}): JSX.Element {
+  const { touchKnobSize, touchKnobGap, handleSize } = SCREEN_LAYOUT;
+  return (
+    <circle
+      className={coarse ? "handle knob handle-step" : "handle handle-step"}
+      cx={coarse ? box.x0 - touchKnobGap - touchKnobSize / 2 : box.x0}
+      cy={coarse ? besideY(box, corner) : (box.y0 + box.y1) / 2}
+      r={(coarse ? touchKnobSize : handleSize) / 2}
+      onPointerDown={(ev) => {
+        onStart({ kind: "step" }, ev);
+      }}
+    >
+      <title>Drag up or down to raise or drop the element</title>
+    </circle>
+  );
 }
 
 /**
@@ -93,13 +138,15 @@ function outside(g: HandleGrip, box: PixelBox, corner: HandleGrip["sy"]): Point 
  * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
  * bottom, or the top when it grows upward (`down` false), and the corner between them; only the
  * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
- * box grows the element, toward it shrinks it. For a `coarse` pointer each handle is a round knob
- * a finger can press, just outside the box so it never covers the element.
+ * box grows the element, toward it shrinks it. A `stepped` element also has a step handle on the
+ * left. For a `coarse` pointer each handle is a round knob a finger can press, just outside the
+ * box so it never covers the element.
  */
 export function Handles({
   e,
   down,
   box,
+  stepped,
   coarse,
   onStart,
 }: HandleProps & { readonly coarse: boolean }): JSX.Element {
@@ -108,9 +155,10 @@ export function Handles({
   const size = SCREEN_LAYOUT.handleSize;
   return (
     <g className="handles">
+      {stepped && <StepHandle box={box} corner={corner} coarse={coarse} onStart={onStart} />}
       {all.map((g) => {
         const press = (ev: PointerEvent<SVGElement>): void => {
-          onStart(g, ev);
+          onStart({ kind: "resize", grip: g }, ev);
         };
         const tip = <title>{title(g)}</title>;
         if (coarse) {

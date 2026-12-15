@@ -6,10 +6,13 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { RightSide } from "../../../src/core/sides";
 import type { DropTarget } from "../../../src/ui/drawing/dropTarget";
+import type { Span } from "../../../src/ui/drawing/spans";
+import { elementSpans } from "../../../src/ui/drawing/spans";
 import { dropTarget } from "../../../src/ui/drawing/dropTarget";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
+import { nth } from "../../support/queries";
 
 const PPI = 100;
 
@@ -93,5 +96,56 @@ describe("dropTarget", () => {
     expect(
       target(mirrored).dropping({ kind: "palette", elementType: "gothicBead" }, 1.125),
     ).toMatchObject({ kind: "center", source: { kind: "new", type: "gothicBead" } });
+  });
+});
+
+describe("dropTarget markAt", () => {
+  const board = describeProfile({ left: START, right: twoSided }).board;
+  const spans = elementSpans(board.left);
+  const rightSpans = elementSpans(board.right ?? { segments: [] });
+  const span = (k: number): Span => nth(spans, k);
+
+  it("marks the slot between the elements a moved element would go between", () => {
+    const t = target(ONE_SIDED);
+    expect(t.markAt({ kind: "place", side: "left", from: 0, slot: 1 })).toBeCloseTo(
+      (span(1).lo + span(2).hi) / 2,
+    );
+    expect(t.markAt({ kind: "place", side: "left", from: 1, slot: 1 })).toBeCloseTo(
+      (span(0).lo + span(2).hi) / 2,
+    );
+  });
+
+  it("marks the end of the element a moved element would go beside, at either end", () => {
+    const t = target(ONE_SIDED);
+    expect(t.markAt({ kind: "place", side: "left", from: 2, slot: 0 })).toBeCloseTo(span(0).hi);
+    expect(t.markAt({ kind: "place", side: "left", from: 0, slot: 2 })).toBeCloseTo(span(2).lo);
+  });
+
+  it("marks the slot a new element would go into, on the right side mirrored", () => {
+    const t = target(twoSided);
+    expect(t.markAt({ kind: "insert", side: "left", elementType: "bead", slot: 1 })).toBeCloseTo(
+      (span(0).lo + span(1).hi) / 2,
+    );
+    const r = (k: number): Span => nth(rightSpans, k);
+    expect(t.markAt({ kind: "insert", side: "right", elementType: "bead", slot: 0 })).toBeCloseTo(
+      r(0).lo,
+    );
+    expect(t.markAt({ kind: "insert", side: "right", elementType: "bead", slot: 1 })).toBeCloseTo(
+      (r(0).hi + r(1).lo) / 2,
+    );
+    expect(t.markAt({ kind: "insert", side: "right", elementType: "bead", slot: 3 })).toBeCloseTo(
+      r(2).hi,
+    );
+  });
+
+  it("marks the board edge of an empty profile", () => {
+    const profile: ProfileSides = { left: [], right: ONE_SIDED };
+    const t = dropTarget(describeProfile(profile).board, profile, PPI);
+    expect(t.markAt({ kind: "insert", side: "left", elementType: "bead", slot: 0 })).toBe(0);
+  });
+
+  it("marks nothing for a drop on the center line, whose zone is marked instead", () => {
+    const source = { kind: "new", type: "bead" } as const;
+    expect(target(mirrored).markAt({ kind: "center", source, width: 0.25 })).toBeUndefined();
   });
 });

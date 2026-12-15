@@ -1,15 +1,9 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { createElements } from "../../../src/core/element";
-import { ONE_SIDED } from "../../../src/core/sides";
 import type { Draft } from "../../../src/ui/drawing/draft";
 import { draftAction } from "../../../src/ui/drawing/draft";
-import { preview } from "../../../src/ui/drawing/draft";
 import { sameDraft } from "../../../src/ui/drawing/draft";
-
-const left = createElements([{ type: "bead" }, { type: "cove" }]);
-const right = { ...ONE_SIDED, elements: createElements([{ type: "fillet" }], 3) };
 
 describe("sameDraft", () => {
   const place: Draft = { kind: "place", side: "left", from: 0, slot: 1 };
@@ -26,41 +20,6 @@ describe("sameDraft", () => {
     expect(
       sameDraft(center, { kind: "center", source: { kind: "new", type: "flute" }, width: 0.25 }),
     ).toBe(false);
-  });
-});
-
-describe("preview", () => {
-  it("shows nothing without a draft, or for a drop on the center line", () => {
-    expect(preview({ left, right }, undefined)).toBeUndefined();
-    expect(
-      preview(
-        { left, right },
-        {
-          kind: "center",
-          source: { kind: "side", side: "left", index: 0 },
-          width: 0.25,
-        },
-      ),
-    ).toBeUndefined();
-  });
-
-  it("shows an element moved on the left or added on the right", () => {
-    const moved = preview({ left, right }, { kind: "place", side: "left", from: 0, slot: 1 });
-    expect(moved?.profile.left.map((e) => e.type)).toEqual(["cove", "bead"]);
-    expect(moved?.profile.right).toBe(right);
-    const added = preview(
-      { left, right },
-      {
-        kind: "insert",
-        side: "right",
-        elementType: "bead",
-        slot: 0,
-      },
-    );
-    expect(added?.profile.left).toBe(left);
-    expect(added?.profile.right.elements.map((e) => e.type)).toEqual(["bead", "fillet"]);
-    expect(added?.profile.right.center).toBe(right.center);
-    expect(added?.selected).toBe(4);
   });
 });
 
