@@ -208,6 +208,18 @@ describe("ProfileDrawing moving along the profile", () => {
     capture.mockRestore();
   });
 
+  it("keeps a touch on an element or handle from scrolling, and lets one on the board pan", () => {
+    const { svg, hit } = setup();
+    const touched = (target: Element): boolean => {
+      const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+      target.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    expect(touched(hit(0))).toBe(true);
+    expect(touched(handleAt(svg, "right"))).toBe(true);
+    expect(touched(queryRequired(svg, "path.wood", SVGElement))).toBe(false);
+  });
+
   it("deselects when an empty spot is clicked", () => {
     const { dispatch, svg } = setup();
     fireEvent.pointerDown(queryRequired(svg, "path.wood", SVGElement), { button: 0 });

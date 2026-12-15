@@ -19,6 +19,7 @@ import type { HandleGrip } from "./Handles";
 import { Handles } from "./Handles";
 import { growsDown } from "./growth";
 import { screenBox } from "./spans";
+import { holdTouches } from "./touchHold";
 import { useDraftDrawing } from "./useDraftDrawing";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
@@ -135,6 +136,7 @@ function ProfileCanvas({
     <svg
       width={view.width}
       height={view.height}
+      ref={holdTouches}
       role="img"
       aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
       onPointerDown={(ev) => {

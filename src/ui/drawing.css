@@ -39,7 +39,9 @@
   }
   .canvas svg {
     display: block;
+    -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
   }
   .drawing .legend {
     margin: 0;
@@ -182,6 +184,7 @@
     fill: var(--panel);
     stroke: var(--blue);
     stroke-width: 2;
+    touch-action: none;
   }
   .handle-right {
     cursor: ew-resize;
