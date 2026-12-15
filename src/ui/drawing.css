@@ -149,6 +149,10 @@
     stroke-dasharray: 3 3;
     pointer-events: none;
   }
+  .touch-box {
+    pointer-events: all;
+    touch-action: none;
+  }
   .uncut {
     fill: none;
     stroke: var(--ink);
@@ -183,12 +187,6 @@
     fill: var(--panel);
     stroke: var(--blue);
     stroke-width: 2;
-    touch-action: none;
-  }
-  .handle-reach {
-    fill: transparent;
-    stroke: none;
-    pointer-events: all;
     touch-action: none;
   }
   .handle-right {

@@ -1,5 +1,5 @@
 /** What a press on the drawing can land on to select, drag or resize an element. */
-export const PRESSABLE = ".hit, .hit-box, .handle, .handle-reach";
+export const PRESSABLE = ".hit, .hit-box, .touch-box, .handle";
 
 function holdTouch(ev: TouchEvent): void {
   if (ev.target instanceof Element && ev.target.closest(PRESSABLE) !== null) ev.preventDefault();

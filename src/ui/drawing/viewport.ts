@@ -54,9 +54,11 @@ export const SCREEN_LAYOUT = {
   /** The width of the invisible stroke pressed to take hold of an element, and for a finger. */
   hitStroke: 18,
   touchHitStroke: 32,
-  /** The side of a resize handle, and of the invisible square around it a finger can press. */
+  /** The side of a resize handle for a mouse or pen. */
   handleSize: 10,
-  touchHandleReach: 44,
+  /** The width of a resize knob for a finger, and the room between it and the selection box. */
+  touchKnobSize: 28,
+  touchKnobGap: 4,
 } as const;
 
 /** The scale slider's range and step, and the scale a session starts at, in pixels per inch. */
