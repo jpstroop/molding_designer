@@ -14,6 +14,7 @@ import { dragOnto } from "../../support/dragging";
 import { letGo } from "../../support/dragging";
 import { moveOver } from "../../support/dragging";
 import { press } from "../../support/dragging";
+import { pointerMedia } from "../../support/pointerMedia";
 
 function setup(): {
   readonly onAdd: ReturnType<typeof vi.fn>;
@@ -38,6 +39,21 @@ describe("Palette", () => {
     setup();
     expect(screen.getAllByRole("button", { name: /^[A-Z][a-z. ]+ [A-Z]$/ })).toHaveLength(13);
     expect(document.querySelectorAll("path.icon")).toHaveLength(13);
+  });
+
+  it("says to click or drag an element with a mouse", () => {
+    setup();
+    expect(screen.getByRole("heading", { name: /^Elements/ }).textContent).toBe(
+      "Elements · click to add after the selected element, or drag onto the profile or the sequence",
+    );
+  });
+
+  it("says to tap or hold and drag an element with a finger", () => {
+    pointerMedia(true);
+    setup();
+    expect(screen.getByRole("heading", { name: /^Elements/ }).textContent).toBe(
+      "Elements · tap to add after the selected element, or hold and drag onto the profile or the sequence",
+    );
   });
 
   it("adds an element on click", () => {

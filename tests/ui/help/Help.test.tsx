@@ -5,6 +5,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Help } from "../../../src/ui/help/Help";
+import { pointerMedia } from "../../support/pointerMedia";
 
 function dialog(): HTMLDialogElement {
   return screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
@@ -29,6 +30,42 @@ describe("Help", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(dialog().open).toBe(false);
+  });
+
+  it("says to click, and names the keys, with a mouse", () => {
+    render(<Help />);
+    const text = dialog().textContent;
+    expect(text).toContain(
+      "Add an element by dragging it onto the profile or the sequence, or by clicking it in the palette, which puts it after the selected element.",
+    );
+    expect(text).toContain(
+      "Dragging the corner keeps its proportions, as does holding Shift or ⌘ while dragging a side.",
+    );
+    expect(text).toContain("Click the profile’s name, or use Rename, to rename it.");
+    expect(text).toContain("let go anywhere else, or press Escape, to leave it.");
+    expect(text).toContain(
+      "Delete or Backspace removes the selected element; Escape deselects it.",
+    );
+    expect(text).toContain("Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.");
+  });
+
+  it("says to tap, and names no keys, with a finger", () => {
+    pointerMedia(true);
+    render(<Help />);
+    const text = dialog().textContent;
+    expect(text).toContain(
+      "Add an element by dragging it onto the profile or the sequence, or by tapping it in the palette, which puts it after the selected element.",
+    );
+    expect(text).toContain(
+      "Drag one out to enlarge it or in to shrink it. Dragging the corner keeps its proportions.",
+    );
+    expect(text).toContain("Tap the profile’s name, or use Rename, to rename it.");
+    expect(text).toContain("let go anywhere else to leave it.");
+    expect(text).toContain(
+      "The remove button on an element’s card takes it out; tap an empty spot to deselect it.",
+    );
+    expect(text).toContain("Undo and Redo are in the profile tools, under the title.");
+    expect(text).not.toMatch(/click|Shift|Escape|Backspace|⌘|Ctrl/i);
   });
 
   it("closes on a press outside its panel, but not inside it", () => {

@@ -1,9 +1,11 @@
 import type { JSX } from "react";
 import { useRef } from "react";
+import { useCoarsePointer } from "../events/useCoarsePointer";
 
 /**
  * A Help button that opens a dialog explaining how to edit a profile, how to read the drawing and
- * where profiles are saved. Escape, the Close button or a press outside the panel closes it.
+ * where profiles are saved, in the words of the pointer in use. Escape, the Close button or a
+ * press outside the panel closes it.
  */
 export function Help(): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,18 +53,31 @@ export function Help(): JSX.Element {
 }
 
 function HelpText(): JSX.Element {
+  const coarse = useCoarsePointer();
+  return (
+    <>
+      <EditingHelp coarse={coarse} />
+      <DrawingHelp />
+      <ProfilesHelp coarse={coarse} />
+    </>
+  );
+}
+
+function EditingHelp({ coarse }: { readonly coarse: boolean }): JSX.Element {
   return (
     <>
       <h3>Editing</h3>
       <ul>
         <li>
-          Add an element by dragging it onto the profile or the sequence, or by clicking it in the
-          palette, which puts it after the selected element.
+          Add an element by dragging it onto the profile or the sequence, or by{" "}
+          {coarse ? "tapping" : "clicking"} it in the palette, which puts it after the selected
+          element.
         </li>
         <li>With a finger, hold an element in the palette for a moment, then drag it.</li>
         <li>
           Drag an element to pick it up. A blue line shows where it will go. Let go over the profile
-          or the sequence to place it; let go anywhere else, or press Escape, to leave it.
+          or the sequence to place it; let go anywhere else{coarse ? "" : ", or press Escape,"} to
+          leave it.
         </li>
         <li>
           Drag the round step handle, left of the selected element, up or down to raise or drop it,
@@ -70,15 +85,26 @@ function HelpText(): JSX.Element {
         </li>
         <li>
           The selected element has handles on the sides that move as it grows. Drag one out to
-          enlarge it or in to shrink it. Dragging the corner keeps its proportions, as does holding
-          Shift or ⌘ while dragging a side.
+          enlarge it or in to shrink it. Dragging the corner keeps its proportions
+          {coarse ? "." : ", as does holding Shift or ⌘ while dragging a side."}
         </li>
         <li>
           With a finger, drag the round knobs outside the selected element to resize it or set its
           step, and drag inside it to move it.
         </li>
-        <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
-        <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>
+        {coarse ? (
+          <>
+            <li>
+              The remove button on an element’s card takes it out; tap an empty spot to deselect it.
+            </li>
+            <li>Undo and Redo are in the profile tools, under the title.</li>
+          </>
+        ) : (
+          <>
+            <li>Delete or Backspace removes the selected element; Escape deselects it.</li>
+            <li>Undo with ⌘Z or Ctrl+Z, and redo with ⇧⌘Z or Ctrl+Y.</li>
+          </>
+        )}
         <li>
           On a two-sided profile, drops right of the middle go to the right side. Drop a symmetrical
           element (fillet, bead, astragal, flute or gothic bead) on the center line to make it the
@@ -86,6 +112,13 @@ function HelpText(): JSX.Element {
         </li>
         <li>A mirrored right side is edited through the left.</li>
       </ul>
+    </>
+  );
+}
+
+function DrawingHelp(): JSX.Element {
+  return (
+    <>
       <h3>Reading the drawing</h3>
       <ul>
         <li>
@@ -100,6 +133,13 @@ function HelpText(): JSX.Element {
           the face, which the grid counts from.
         </li>
       </ul>
+    </>
+  );
+}
+
+function ProfilesHelp({ coarse }: { readonly coarse: boolean }): JSX.Element {
+  return (
+    <>
       <h3>Your profiles</h3>
       <ul>
         <li>
@@ -116,7 +156,7 @@ function HelpText(): JSX.Element {
           Save as saves a copy of the profile under a new name and opens it. The original keeps what
           it had when you last saved it.
         </li>
-        <li>Click the profile’s name, or use Rename, to rename it.</li>
+        <li>{coarse ? "Tap" : "Click"} the profile’s name, or use Rename, to rename it.</li>
         <li>
           Open lists your saved profiles, to open, download or delete one. Delete in the profile
           tools deletes the open profile and goes back to the sample, untitled.

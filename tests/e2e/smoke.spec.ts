@@ -338,3 +338,11 @@ test("draws in the page's theme and switches it", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
+  const card = cards(page).nth(1);
+  const grip = await card.getByTitle("Drag to reorder").boundingBox();
+  const remove = await card.getByRole("button", { name: "Remove" }).boundingBox();
+  expect([grip?.width, grip?.height, remove?.height]).toEqual([24, 32, 36]);
+  await expect(card.getByLabel("Width")).toHaveCSS("touch-action", "auto");
+});

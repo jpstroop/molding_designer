@@ -41,6 +41,10 @@ function handles(
   return { svg: queryRequired(container, "svg", SVGSVGElement), onStart };
 }
 
+function tips(svg: SVGSVGElement): ReadonlyArray<string | null> {
+  return queryEvery(svg, ".handle title", SVGElement).map((t) => t.textContent);
+}
+
 function at(svg: SVGSVGElement, name: string): ReadonlyArray<string | null> {
   const r = svg.querySelector(`rect.handle-${name}`);
   return [r?.getAttribute("x") ?? null, r?.getAttribute("y") ?? null];
@@ -94,6 +98,18 @@ describe("Handles", () => {
     expect(onStart).toHaveBeenLastCalledWith({ kind: "step" }, expect.anything());
     expect(svg.querySelectorAll("rect.handle")).toHaveLength(1);
     expect(handles({ type: "fillet" }, true).svg.querySelector(".handle-step")).toBeNull();
+  });
+
+  it("tells how to drag each handle, keeping the proportions with Shift or ⌘ from a side", () => {
+    expect(tips(handles({ type: "ovolo" }, true).svg)).toEqual([
+      "Drag out or in to change the width; hold Shift or ⌘ to keep the proportions",
+      "Drag out or in to change the height; hold Shift or ⌘ to keep the proportions",
+      "Drag out to enlarge or in to shrink, keeping the proportions",
+    ]);
+    expect(tips(handles({ type: "fillet" }, true, false, BOX, true).svg)).toEqual([
+      "Drag up or down to raise or drop the element",
+      "Drag out or in to change the width; hold Shift or ⌘ to keep the proportions",
+    ]);
   });
 
   it("has only a side handle for an element without a height", () => {
@@ -190,6 +206,18 @@ describe("Handles for a coarse pointer", () => {
     ]);
     fireEvent.pointerDown(queryRequired(svg, "circle.handle-step", SVGElement));
     expect(onStart).toHaveBeenLastCalledWith({ kind: "step" }, expect.anything());
+  });
+
+  it("tells how to drag each knob, keeping the proportions from the corner, with no keys", () => {
+    expect(tips(handles({ type: "ovolo" }, true, true).svg)).toEqual([
+      "Drag out or in to change the width; drag the corner to keep the proportions",
+      "Drag out or in to change the height; drag the corner to keep the proportions",
+      "Drag out to enlarge or in to shrink, keeping the proportions",
+    ]);
+    expect(tips(handles({ type: "fillet" }, true, true, BOX, true).svg)).toEqual([
+      "Drag up or down to raise or drop the element",
+      "Drag out or in to change the width",
+    ]);
   });
 
   it("centers the only knob of a narrow fillet beside it", () => {

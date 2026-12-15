@@ -1,12 +1,14 @@
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { useCoarsePointer } from "../events/useCoarsePointer";
 import { FootnoteMark } from "../sources/NamingFootnote";
 import { useDesigner } from "../state/designerContext";
 
 /**
  * The profile tools, in their own box under the title: the file actions given as `files`, and
- * Start from a code, which starts a new saved profile; then Undo and Redo on their own.
+ * Start from a code, which starts a new saved profile; then Undo and Redo on their own, whose
+ * tooltips name their shortcuts unless the pointer is coarse.
  */
 export function ProfileTools({
   canUndo,
@@ -21,6 +23,7 @@ export function ProfileTools({
 }): JSX.Element {
   const { dispatch } = useDesigner();
   const [code, setCode] = useState("");
+  const coarse = useCoarsePointer();
   return (
     <section className="dtaw-panel tools" aria-label="Profile tools">
       {files}
@@ -54,7 +57,7 @@ export function ProfileTools({
         type="button"
         className="dtaw-button"
         disabled={!canUndo}
-        title="Undo (⌘Z or Ctrl+Z)"
+        title={coarse ? undefined : "Undo (⌘Z or Ctrl+Z)"}
         onClick={() => {
           dispatch({ type: "undo" });
         }}
@@ -65,7 +68,7 @@ export function ProfileTools({
         type="button"
         className="dtaw-button"
         disabled={!canRedo}
-        title="Redo (⇧⌘Z or Ctrl+Y)"
+        title={coarse ? undefined : "Redo (⇧⌘Z or Ctrl+Y)"}
         onClick={() => {
           dispatch({ type: "redo" });
         }}

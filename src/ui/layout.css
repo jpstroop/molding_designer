@@ -20,6 +20,12 @@
     accent-color: var(--blue);
   }
 
+  @media (pointer: coarse) {
+    :where(input[type="range"]) {
+      touch-action: pan-y;
+    }
+  }
+
   :where(summary) {
     cursor: pointer;
   }
