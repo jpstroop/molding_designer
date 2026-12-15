@@ -199,6 +199,14 @@
   .palette-item svg {
     flex: none;
   }
+  @media (pointer: coarse) {
+    .palette-item {
+      padding-left: 8px;
+    }
+    .palette-item .grip-icon {
+      display: none;
+    }
+  }
   .drag-ghost {
     position: fixed;
     top: 0;

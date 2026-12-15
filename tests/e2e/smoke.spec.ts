@@ -363,3 +363,10 @@ test("fits the whole palette in one row on a wide screen", async ({ page }) => {
   const fit = await paletteFit(page);
   expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1 });
 });
+
+test("shows the palette grips with a mouse", async ({ page }) => {
+  await expect(page.locator(".palette-item .grip-icon")).toHaveCount(13);
+  for (const grip of await page.locator(".palette-item .grip-icon").all()) {
+    await expect(grip).toBeVisible();
+  }
+});

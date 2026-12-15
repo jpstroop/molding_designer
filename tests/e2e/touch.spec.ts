@@ -384,3 +384,10 @@ for (const turned of [false, true]) {
     expect(fit.overflow).toBe(0);
   });
 }
+
+test("leaves the grips off the palette for a finger", async ({ page }) => {
+  for (const grip of await page.locator(".palette-item .grip-icon").all()) {
+    await expect(grip).toBeHidden();
+  }
+  await expect(page.locator(".palette-item .grip-icon")).toHaveCount(13);
+});
