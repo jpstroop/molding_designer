@@ -89,9 +89,13 @@ test("moves an element by dragging it along the profile", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 30, y, { steps: 4 });
   await page.mouse.move(svg.x + svg.width - 20, y - 40, { steps: 8 });
-  await expect(page.locator("text.elabel")).toHaveText(["1 F", "2 dF", "3 R"]);
+  await expect(page.locator("text.elabel")).toHaveText(["1 F", "2 R", "3 F"]);
+  await expect(page.locator("line.insert-mark")).toHaveCount(1);
+  await expect(page.locator(".drag-ghost.outline path")).toHaveCount(1);
+  await expect(page.locator("path.seg.carried")).toHaveCount(1);
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
   await page.mouse.up();
+  await expect(page.locator(".drag-ghost")).toHaveCount(0);
   await expect(cardTitles(page).first()).toHaveText(/FILLET/);
   await expect(selectedCard(page).locator(".num")).toHaveText("01");
   await expect(cardTitles(page).nth(2)).toHaveText("REVERSE OGEE R");
@@ -226,13 +230,32 @@ test("collapses and expands cards", async ({ page }) => {
   await expect(cards(page).locator(".brief")).toHaveCount(0);
 });
 
-test("sets a step by dragging an element up on the profile", async ({ page }) => {
+test("leaves an element where it was when dropped away from the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
   await drawing(page).scrollIntoViewIfNeeded();
   const box = await hit.boundingBox();
-  if (box === null) throw new Error("The drawing isn't laid out.");
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const svg = await drawing(page).boundingBox();
+  const legend = await page.locator(".legend").boundingBox();
+  if (box === null || svg === null || legend === null) throw new Error("Nothing is laid out.");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(svg.x + svg.width - 20, svg.y + svg.height / 2, { steps: 8 });
+  await expect(page.locator("line.insert-mark")).toHaveCount(1);
+  await page.mouse.move(svg.x + svg.width - 20, legend.y + legend.height / 2, { steps: 4 });
+  await expect(page.locator("line.insert-mark")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+});
+
+test("sets a step by dragging the step handle up", async ({ page }) => {
+  await drawing(page).scrollIntoViewIfNeeded();
+  const fillet = await page.locator("path.hit").nth(2).boundingBox();
+  if (fillet === null) throw new Error("The fillet isn't laid out.");
+  await page.mouse.click(fillet.x + fillet.width / 2, fillet.y + fillet.height / 2);
+  const handle = await page.locator("circle.handle-step").boundingBox();
+  if (handle === null) throw new Error("The step handle isn't laid out.");
+  const x = handle.x + handle.width / 2;
+  const y = handle.y + handle.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, y - 20, { steps: 4 });

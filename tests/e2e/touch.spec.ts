@@ -19,10 +19,6 @@ interface Pauses {
 /** Longer than a palette element is held before it drags. */
 const HOLD_MS = 400;
 
-function drawing(page: Page): Locator {
-  return page.getByRole("img", { name: /^Molding profile: / });
-}
-
 function cardTitles(page: Page): Locator {
   return page.getByRole("article").getByRole("heading", { level: 3 });
 }
@@ -47,20 +43,17 @@ function scrolled(page: Page): Promise<number> {
 }
 
 /**
- * Drags a finger from `from` to `to`, holding still first and at the end for `pauses`. Chromium
- * takes real touches, which pass through its gesture handling; elsewhere the pointer and touch
- * events a finger makes are dispatched to the page, a frame apart as a browser sends them.
+ * Drags a finger through `points`, holding still first and at the end for `pauses`. Chromium takes
+ * real touches, which pass through its gesture handling; elsewhere the pointer and touch events a
+ * finger makes are dispatched to the page, a frame apart as a browser sends them.
  */
-async function touchDrag(
+async function touchPath(
   page: Page,
-  from: Point,
-  to: Point,
+  points: ReadonlyArray<Point>,
   { holdMs = 0, endMs = 0 }: Pauses = {},
 ): Promise<void> {
-  const at = (k: number): Point => ({
-    x: from.x + ((to.x - from.x) * k) / STEPS,
-    y: from.y + ((to.y - from.y) * k) / STEPS,
-  });
+  const [from, ...rest] = points;
+  if (from === undefined) throw new Error("A finger needs somewhere to start.");
   if (page.context().browser()?.browserType().name() === "chromium") {
     const cdp = await page.context().newCDPSession(page);
     const touch = async (
@@ -74,13 +67,12 @@ async function touchDrag(
     };
     await touch("touchStart", from);
     await page.waitForTimeout(holdMs);
-    for (let k = 1; k <= STEPS; k++) await touch("touchMove", at(k));
+    for (const p of rest) await touch("touchMove", p);
     await page.waitForTimeout(endMs);
     await touch("touchEnd", undefined);
     await cdp.detach();
     return;
   }
-  const points = Array.from({ length: STEPS + 1 }, (_, k) => at(k));
   await page.evaluate(
     async ({ path, hold, end }) => {
       const wait = (ms: number): Promise<void> =>
@@ -119,6 +111,37 @@ async function touchDrag(
   );
 }
 
+/** The points a finger passes through from `from` to `to`, in even steps. */
+function steps(from: Point, to: Point): ReadonlyArray<Point> {
+  return Array.from({ length: STEPS }, (_, k) => ({
+    x: from.x + ((to.x - from.x) * (k + 1)) / STEPS,
+    y: from.y + ((to.y - from.y) * (k + 1)) / STEPS,
+  }));
+}
+
+/** Drags a finger from `from` to `to`, holding still first and at the end for `pauses`. */
+async function touchDrag(page: Page, from: Point, to: Point, pauses: Pauses = {}): Promise<void> {
+  await touchPath(page, [from, ...steps(from, to)], pauses);
+}
+
+/** A point on the drawing right of the profile, clear of the canvas's edges. */
+async function rightOfProfile(page: Page): Promise<Point> {
+  const inner = await page.locator("path.hit").first().boundingBox();
+  const canvas = await page.locator(".canvas").boundingBox();
+  if (inner === null || canvas === null) throw new Error("The drawing isn't laid out.");
+  return {
+    x: Math.min(inner.x + inner.width + 40, canvas.x + canvas.width - 60),
+    y: inner.y + inner.height / 2,
+  };
+}
+
+/** A point off the drawing and the lists: the legend below the drawing. */
+async function offTheProfile(page: Page): Promise<Point> {
+  const legend = await page.locator(".legend").boundingBox();
+  if (legend === null) throw new Error("The legend isn't laid out.");
+  return { x: legend.x + legend.width / 2, y: legend.y + legend.height / 2 };
+}
+
 test.beforeEach(async ({ page }) => {
   const errors: Array<string> = [];
   page.on("pageerror", (err) => errors.push(err.message));
@@ -127,41 +150,59 @@ test.beforeEach(async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("moves an element along the profile by finger", async ({ page }) => {
+test("carries an element along the profile by finger and drops it", async ({ page }) => {
   const from = await centerOf(page.locator("path.hit").nth(2));
-  const svg = await drawing(page).boundingBox();
-  if (svg === null) throw new Error("The drawing isn't laid out.");
+  const to = await rightOfProfile(page);
   const before = await scrolled(page);
-  await touchDrag(page, from, { x: svg.x + svg.width - 20, y: from.y - 4 });
+  await touchDrag(page, from, to);
   await expect(cardTitles(page).nth(2)).toHaveText("REVERSE OGEE R");
+  await expect(page.locator(".drag-ghost")).toHaveCount(0);
   expect(await scrolled(page)).toBe(before);
 });
 
-test("sets an element's step by finger", async ({ page }) => {
-  const ogee = page.getByRole("article").nth(1);
-  const step = ogee.getByLabel("Step");
-  const start = await step.inputValue();
-  const from = await centerOf(page.locator("path.hit").nth(1));
-  const before = await scrolled(page);
-  await touchDrag(page, from, { x: from.x, y: from.y - 48 });
-  await expect(step).not.toHaveValue(start);
-  expect(await scrolled(page)).toBe(before);
+test("carries an element off the profile and back by finger", async ({ page }) => {
+  await tall(page);
+  const from = await centerOf(page.locator("path.hit").nth(2));
+  const off = await offTheProfile(page);
+  const to = await rightOfProfile(page);
+  await touchPath(page, [from, ...steps(from, off), ...steps(off, to)]);
+  await expect(cardTitles(page).nth(2)).toHaveText("REVERSE OGEE R");
 });
 
-test("sets a selected fillet's step by finger anywhere in its box", async ({ page }) => {
+test("drops an element by finger between two others", async ({ page }) => {
+  const from = await centerOf(page.locator("path.hit").first());
+  const ogee = await page.locator("path.hit").nth(1).boundingBox();
+  if (ogee === null) throw new Error("The ogee isn't laid out.");
+  await touchDrag(page, from, { x: ogee.x + 4, y: ogee.y + ogee.height / 2 });
+  await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", /FILLET/, /FILLET/]);
+});
+
+test("leaves an element where it was when a finger lets it go off the profile", async ({
+  page,
+}) => {
+  await tall(page);
+  const from = await centerOf(page.locator("path.hit").nth(2));
+  const to = await rightOfProfile(page);
+  const off = await offTheProfile(page);
+  await touchPath(page, [from, ...steps(from, to), ...steps(to, off)]);
+  await expect(page.locator(".drag-ghost")).toHaveCount(0);
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+});
+
+test("sets an element's step by finger with its step knob", async ({ page }) => {
   const fillet = page.getByRole("article").nth(2);
   const step = fillet.getByLabel("Step");
   const width = fillet.getByLabel("Width");
   const [s, w] = [await step.inputValue(), await width.inputValue()];
   const tap = await centerOf(page.locator("rect.hit-box").nth(2));
   await touchDrag(page, tap, tap);
-  await expect(page.locator("circle.knob")).toHaveCount(1);
-  const box = await page.locator("rect.select-box").boundingBox();
-  if (box === null) throw new Error("The fillet isn't selected.");
-  const from = { x: box.x + box.width - 2, y: box.y + 2 };
+  const from = await centerOf(page.locator("circle.handle-step"));
+  const before = await scrolled(page);
   await touchDrag(page, from, { x: from.x + 4, y: from.y - 48 });
   await expect(step).not.toHaveValue(s);
   await expect(width).toHaveValue(w);
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", /FILLET/]);
+  expect(await scrolled(page)).toBe(before);
 });
 
 test("resizes the selected element from each of its knobs by finger", async ({ page }) => {
@@ -186,13 +227,17 @@ test("resizes the selected element from each of its knobs by finger", async ({ p
 test("shows the handles as knobs outside the selection box", async ({ page }) => {
   await expect(page.locator("rect.handle")).toHaveCount(0);
   const knobs = page.locator("circle.knob");
-  await expect(knobs).toHaveCount(3);
+  await expect(knobs).toHaveCount(4);
   const box = await page.locator("rect.select-box").boundingBox();
   if (box === null) throw new Error("Nothing is selected.");
   for (const knob of await knobs.all()) {
     const k = await knob.boundingBox();
     if (k === null) throw new Error("A knob isn't laid out.");
-    const beside = k.x >= box.x + box.width || k.y >= box.y + box.height || k.y + k.height <= box.y;
+    const beside =
+      k.x >= box.x + box.width ||
+      k.x + k.width <= box.x ||
+      k.y >= box.y + box.height ||
+      k.y + k.height <= box.y;
     expect(beside).toBe(true);
   }
   await expect(page.locator("path.hit").first()).toHaveAttribute("stroke-width", "32");

@@ -1,11 +1,7 @@
 import type { ElementType } from "../../core/elementType";
-import { insertElement } from "../../core/sequence";
-import { nextId } from "../../core/sequence";
-import { placeElement } from "../../core/sequence";
 import type { CenterSource } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import type { DesignerAction } from "../state/designer";
-import type { ProfileSides } from "../state/profileDescription";
 
 /** Where a dragged element would go if it were dropped now; drawn but not yet applied. */
 export type Draft =
@@ -40,32 +36,4 @@ export function draftAction(draft: Draft): DesignerAction {
     case "center":
       return { type: "center", source: draft.source };
   }
-}
-
-/** The profile as a draft would leave it, and the selection. */
-export interface Preview {
-  readonly profile: ProfileSides;
-  readonly selected: number | undefined;
-}
-
-/**
- * The profile with a draft along a side applied, or undefined for none. A drop on the center line
- * isn't previewed: rebuilt, the side would narrow and the center line move under the pointer, so
- * the drawing only marks the target.
- */
-export function preview(profile: ProfileSides, draft: Draft | undefined): Preview | undefined {
-  if (draft === undefined || draft.kind === "center") return undefined;
-  const { left, right } = profile;
-  const list = draft.side === "left" ? left : right.elements;
-  const e =
-    draft.kind === "place"
-      ? placeElement(list, draft.from, draft.slot)
-      : insertElement(list, draft.elementType, draft.slot, nextId(left, right.elements));
-  return {
-    profile:
-      draft.side === "left"
-        ? { left: e.elements, right }
-        : { left, right: { ...right, elements: e.elements } },
-    selected: e.selected,
-  };
 }

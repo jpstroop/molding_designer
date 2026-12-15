@@ -1,3 +1,4 @@
+import type { Outline } from "./dragGhost";
 import type { DragSource } from "./dragSource";
 import type { DropPoint } from "./dropZone";
 import type { DropZone } from "./dropZone";
@@ -12,9 +13,9 @@ export interface DragChannel {
   /**
    * Moves the drag to (`clientX`, `clientY`) over `hit`, the element under the pointer: the
    * nearest zone around it is told the drag is over it, and the zone it was over before, if
-   * another, that it has left.
+   * another, that it has left. Returns the outline the drag shows over that zone, if any.
    */
-  readonly over: (hit: Element | null, clientX: number, clientY: number) => void;
+  readonly over: (hit: Element | null, clientX: number, clientY: number) => Outline | undefined;
   /** Drops the drag on the zone it is over, if any, and ends it. */
   readonly drop: () => void;
   /** Ends the drag without dropping it, telling the zone it is over that it has left. */
@@ -36,17 +37,18 @@ export function dragChannel(): DragChannel {
       held = source;
       at = undefined;
     },
-    over: (hit, clientX, clientY): void => {
-      if (held === undefined) return;
+    over: (hit, clientX, clientY): Outline | undefined => {
+      if (held === undefined) return undefined;
       const el = hit?.closest("[data-drop]") ?? undefined;
       const zone = el === undefined ? undefined : zones.get(el);
       if (at !== undefined && at.currentTarget !== el) leave();
       if (el === undefined || zone === undefined) {
         at = undefined;
-        return;
+        return undefined;
       }
       at = { clientX, clientY, currentTarget: el };
       zone.over(held, at);
+      return zone.outline?.(held);
     },
     drop: (): void => {
       const source = held;

@@ -20,6 +20,7 @@ function handles(
   down: boolean | undefined,
   coarse = false,
   box: PixelBox = BOX,
+  stepped = false,
 ): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ function handles(
         e={createElement(input, 1)}
         down={down}
         box={box}
+        stepped={stepped}
         coarse={coarse}
         onStart={onStart}
       />
@@ -52,7 +54,10 @@ describe("Handles", () => {
     expect(at(svg, "bottom")).toEqual(["55", "65"]);
     expect(at(svg, "bottom-right")).toEqual(["105", "65"]);
     fireEvent.pointerDown(queryRequired(svg, "rect.handle-bottom-right", SVGElement));
-    expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 1 }, expect.anything());
+    expect(onStart).toHaveBeenLastCalledWith(
+      { kind: "resize", grip: { sx: 1, sy: 1 } },
+      expect.anything(),
+    );
     expect(svg.querySelector("rect.handle-bottom-right title")?.textContent).toMatch(/proportions/);
     expect(svg.querySelector("rect.handle-right title")?.textContent).toMatch(/the width/);
     expect(svg.querySelector("rect.handle-bottom title")?.textContent).toMatch(/the height/);
@@ -73,6 +78,22 @@ describe("Handles", () => {
     expect(queryEvery(svg, "rect.handle", SVGElement).map((r) => r.getAttribute("class"))).toEqual([
       "handle handle-right",
     ]);
+  });
+
+  it("puts a small step handle on the left of the box, with nothing else, when it has a step", () => {
+    const { svg, onStart } = handles({ type: "fillet" }, true, false, BOX, true);
+    const step = queryRequired(svg, "circle.handle-step", SVGElement);
+    expect(step.getAttribute("class")).toBe("handle handle-step");
+    expect([step.getAttribute("cx"), step.getAttribute("cy"), step.getAttribute("r")]).toEqual([
+      "10",
+      "45",
+      "5",
+    ]);
+    expect(step.querySelector("title")?.textContent).toMatch(/up or down/);
+    fireEvent.pointerDown(step);
+    expect(onStart).toHaveBeenLastCalledWith({ kind: "step" }, expect.anything());
+    expect(svg.querySelectorAll("rect.handle")).toHaveLength(1);
+    expect(handles({ type: "fillet" }, true).svg.querySelector(".handle-step")).toBeNull();
   });
 
   it("has only a side handle for an element without a height", () => {
@@ -124,11 +145,20 @@ describe("Handles for a coarse pointer", () => {
     ]);
     expect(svg.querySelector("circle.handle-right title")?.textContent).toMatch(/the width/);
     fireEvent.pointerDown(queryRequired(svg, "circle.handle-bottom-right", SVGElement));
-    expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 1 }, expect.anything());
+    expect(onStart).toHaveBeenLastCalledWith(
+      { kind: "resize", grip: { sx: 1, sy: 1 } },
+      expect.anything(),
+    );
     fireEvent.pointerDown(queryRequired(svg, "circle.handle-bottom", SVGElement));
-    expect(onStart).toHaveBeenLastCalledWith({ sx: 0, sy: 1 }, expect.anything());
+    expect(onStart).toHaveBeenLastCalledWith(
+      { kind: "resize", grip: { sx: 0, sy: 1 } },
+      expect.anything(),
+    );
     fireEvent.pointerDown(queryRequired(svg, "circle.handle-right", SVGElement));
-    expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 0 }, expect.anything());
+    expect(onStart).toHaveBeenLastCalledWith(
+      { kind: "resize", grip: { sx: 1, sy: 0 } },
+      expect.anything(),
+    );
   });
 
   it("puts the knobs above an element that grows upward", () => {
@@ -143,13 +173,23 @@ describe("Handles for a coarse pointer", () => {
   it("keeps the knobs off a small element and clear of each other", () => {
     const tiny = { x0: 50, y0: 50, x1: 56, y1: 54 };
     for (const down of [true, false]) {
-      const all = knobs(handles({ type: "ovolo" }, down, true, tiny).svg);
-      expect(all).toHaveLength(3);
+      const all = knobs(handles({ type: "ovolo" }, down, true, tiny, true).svg);
+      expect(all).toHaveLength(4);
       for (const k of all) expect(outsideBox(k, tiny)).toBe(true);
-      const [a, b, c] = all;
-      if (a === undefined || b === undefined || c === undefined) throw new Error("Three knobs.");
-      expect([apart(a, b), apart(a, c), apart(b, c)]).toEqual([true, true, true]);
+      for (const [i, a] of all.entries()) {
+        for (const b of all.slice(i + 1)) expect(apart(a, b)).toBe(true);
+      }
     }
+  });
+
+  it("puts a step knob as big as the others left of the box, halfway up", () => {
+    const { svg, onStart } = handles({ type: "fillet" }, true, true, BOX, true);
+    expect(knobs(svg)).toEqual([
+      { name: "handle knob handle-step", cx: -8, cy: 45, r: 14 },
+      { name: "handle knob handle-right", cx: 128, cy: 45, r: 14 },
+    ]);
+    fireEvent.pointerDown(queryRequired(svg, "circle.handle-step", SVGElement));
+    expect(onStart).toHaveBeenLastCalledWith({ kind: "step" }, expect.anything());
   });
 
   it("centers the only knob of a narrow fillet beside it", () => {

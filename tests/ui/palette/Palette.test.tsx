@@ -1,3 +1,4 @@
+import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
@@ -84,5 +85,30 @@ describe("Palette", () => {
       { kind: "palette", elementType: "cove" },
       expect.objectContaining({ currentTarget: target }),
     );
+  });
+
+  it("lifts an element held by a finger once the hold is done, until it is let go", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    setup();
+    const cove = screen.getByRole("button", { name: "Cove C" });
+    press(cove, "touch");
+    expect(cove.className).toBe("palette-item");
+    act(() => {
+      vi.advanceTimersByTime(SCREEN_LAYOUT.touchHoldMs);
+    });
+    expect(cove.className).toBe("palette-item lifted");
+    letGo();
+    expect(cove.className).toBe("palette-item");
+  });
+
+  it("lifts an element pressed with a mouse from the press, until it is let go", () => {
+    setup();
+    const bead = screen.getByRole("button", { name: "Bead B" });
+    press(bead);
+    expect(bead.className).toBe("palette-item lifted");
+    moveOver(null);
+    expect(bead.className).toBe("palette-item lifted");
+    letGo();
+    expect(bead.className).toBe("palette-item");
   });
 });

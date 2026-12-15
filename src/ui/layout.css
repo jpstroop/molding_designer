@@ -200,6 +200,12 @@
   .palette-item:active {
     cursor: grabbing;
   }
+  .palette-item.lifted {
+    border-color: var(--blue);
+    background: var(--blue-tint);
+    box-shadow: 0 6px 16px var(--shadow);
+    transform: translateY(-2px);
+  }
   .palette-item > span {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -217,6 +223,15 @@
     opacity: 0.85;
     border-radius: 8px;
     box-shadow: 0 6px 16px var(--shadow);
+  }
+  .drag-ghost.outline {
+    opacity: 1;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .drag-ghost.outline svg {
+    display: block;
+    overflow: visible;
   }
   .icon {
     fill: none;

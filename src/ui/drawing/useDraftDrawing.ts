@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { useState } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
+import type { DragSource } from "../drag/dragSource";
+import type { Outline } from "../drag/dragGhost";
 import type { DropPoint } from "../drag/dropZone";
 import type { DropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
@@ -8,89 +10,68 @@ import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import type { Draft } from "./draft";
 import { draftAction } from "./draft";
-import { preview } from "./draft";
 import { sameDraft } from "./draft";
 import type { Drawn } from "./drawnElements";
 import { drawnElements } from "./drawnElements";
 import type { DropTarget } from "./dropTarget";
 import { dropTarget } from "./dropTarget";
+import { drawnOutline } from "./outline";
+import { newOutline } from "./outline";
 import type { Viewport } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 
-/** A place on the drawing: the pointer across the screen, and the drawing. */
-type CanvasPoint = Pick<DropPoint, "clientX" | "currentTarget">;
-
-/** The profile as drawn while an element may be moved or dropped, and the drawing as a drop zone. */
+/** The profile as drawn while an element may be carried over it, and the drawing as a drop zone. */
 export interface DraftDrawing {
-  /** Where a moved or dropped element would go, shown but not yet applied. */
+  /** Where a carried element would go, marked but not yet applied. */
   readonly draft: Draft | undefined;
-  /** The board as the profile builds it, with nothing moved, and where moves would go on it. */
-  readonly committed: BoardLayout;
-  readonly target: DropTarget;
-  /** The profile shown, with the draft applied, its board, view, elements and selection. */
-  readonly shown: ProfileSides;
+  /** The board as the profile builds it, and where carried elements would go on it. */
   readonly board: BoardLayout;
+  readonly target: DropTarget;
   readonly view: Viewport;
   readonly drawn: ReadonlyArray<Drawn>;
-  readonly selected: number | undefined;
-  /** Where a pointer is across the drawing, in inches. */
-  readonly xAt: (at: CanvasPoint) => number;
-  readonly show: (d: Draft) => void;
-  readonly clear: () => void;
   readonly zone: DropZone;
 }
 
 /**
- * The drawing of `profile` at `ppi` pixels an inch, with `selected` selected, showing the profile
- * rebuilt with a moved or dropped element in place until it is let go. A palette element or card
- * dragged over the drawing is shown where it would go and placed there when dropped. The view
- * leaves room for touch knobs for a `coarse` pointer.
+ * The drawing of `profile` at `ppi` pixels an inch, as a drop zone. While an element, a palette
+ * element or a card is carried over it, the profile stays as it is and the draft says where it
+ * would go; dropped, it goes there. Over the drawing, a palette element or card is carried as its
+ * outline at the drawing's scale. The view leaves room for touch knobs for a `coarse` pointer.
  */
-export function useDraftDrawing(
-  profile: ProfileSides,
-  selected: number | undefined,
-  ppi: number,
-  coarse: boolean,
-): DraftDrawing {
+export function useDraftDrawing(profile: ProfileSides, ppi: number, coarse: boolean): DraftDrawing {
   const { dispatch } = useDesigner();
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
-  const committed = describeProfile(profile).board;
-  const target = useMemo(() => dropTarget(committed, profile, ppi), [committed, profile, ppi]);
-  const draftPreview = useMemo(() => preview(profile, draft), [profile, draft]);
-  const shown = draftPreview?.profile ?? profile;
-  const { board } = describeProfile(shown);
+  const { board } = describeProfile(profile);
+  const target = useMemo(() => dropTarget(board, profile, ppi), [board, profile, ppi]);
   const view = useMemo(() => viewport(board, ppi, coarse), [board, ppi, coarse]);
-  const drawn = useMemo(() => drawnElements(shown, view.frame), [shown, view]);
-  const xAt = (at: CanvasPoint): number =>
+  const drawn = useMemo(() => drawnElements(profile, view.frame), [profile, view]);
+  const xAt = (at: DropPoint): number =>
     inchesAt(view, at.clientX - at.currentTarget.getBoundingClientRect().left);
-  const show = (d: Draft): void => {
-    if (!sameDraft(draft, d)) setDraft(d);
-  };
-  const clear = (): void => {
-    setDraft(undefined);
+  const outline = (d: DragSource): Outline | undefined => {
+    if (d.kind === "palette") return newOutline(d.elementType, ppi);
+    const x = drawn.find((y) => y.editable && y.side === d.side && y.k === d.index);
+    return x === undefined ? undefined : drawnOutline(x, view.frame, undefined);
   };
   return {
     draft,
-    committed,
-    target,
-    shown,
     board,
+    target,
     view,
     drawn,
-    selected: draftPreview?.selected ?? selected,
-    xAt,
-    show,
-    clear,
     zone: {
       over: (d, at): void => {
-        show(target.dropping(d, xAt(at)));
+        const next = target.dropping(d, xAt(at));
+        if (!sameDraft(draft, next)) setDraft(next);
       },
-      leave: clear,
+      leave: (): void => {
+        setDraft(undefined);
+      },
       drop: (d, at): void => {
-        clear();
+        setDraft(undefined);
         dispatch(draftAction(target.dropping(d, xAt(at))));
       },
+      outline,
     },
   };
 }

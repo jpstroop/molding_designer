@@ -8,6 +8,7 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { dragChannel } from "../../../src/ui/drag/dragChannel";
 import type { PressRule } from "../../../src/ui/drag/dragPress";
+import type { Outline } from "../../../src/ui/drag/dragGhost";
 import { pressMoved } from "../../../src/ui/drag/dragPress";
 import { pressRule } from "../../../src/ui/drag/dragPress";
 import { startPress } from "../../../src/ui/drag/dragPress";
@@ -25,6 +26,11 @@ describe("pressRule", () => {
     expect(pressRule("grip", "mouse")).toEqual({ threshold: MOUSE, hold: false });
     expect(pressRule("grip", "pen")).toEqual({ threshold: MOUSE, hold: false });
     expect(pressRule("grip", "touch")).toEqual({ threshold: FINGER, hold: false });
+  });
+
+  it("drags an element on the drawing once it moves, by any pointer, farther for a finger", () => {
+    expect(pressRule("drawing", "mouse")).toEqual({ threshold: MOUSE, hold: false });
+    expect(pressRule("drawing", "touch")).toEqual({ threshold: FINGER, hold: false });
   });
 
   it("drags a palette element once a mouse or pen moves it, and a finger holds it", () => {
@@ -70,7 +76,14 @@ function setup(pointerType: string, handle: "grip" | "tile" = "tile"): Setup {
   channel.accept(target, zone);
   const events = { onStart: vi.fn(), onEnd: vi.fn() };
   startPress(
-    { channel, source: BEAD, rule: pressRule(handle, pointerType), shows: source, ...events },
+    {
+      channel,
+      source: BEAD,
+      rule: pressRule(handle, pointerType),
+      shows: source,
+      outline: undefined,
+      ...events,
+    },
     { pointerId: 1, clientX: PRESS_AT.x, clientY: PRESS_AT.y },
   );
   return { source, target, ...zone, ...events };
@@ -145,7 +158,7 @@ describe("startPress", () => {
     move(40);
     up();
     expect(s.onStart).not.toHaveBeenCalled();
-    expect(s.onEnd).not.toHaveBeenCalled();
+    expect(s.onEnd).toHaveBeenCalledTimes(1);
     expect(prevented("contextmenu")).toBe(false);
   });
 
@@ -196,7 +209,7 @@ describe("startPress", () => {
     fireEvent.pointerCancel(window, { pointerId: 1 });
     vi.advanceTimersByTime(HOLD);
     expect(s.onStart).not.toHaveBeenCalled();
-    expect(s.onEnd).not.toHaveBeenCalled();
+    expect(s.onEnd).toHaveBeenCalledTimes(1);
   });
 
   it("drags a finger's press on a grip once it moves, never scrolling with it", () => {
@@ -243,8 +256,9 @@ describe("startPress", () => {
   it("keeps a press from opening a context menu", () => {
     const s = setup("touch");
     expect(prevented("contextmenu")).toBe(true);
-    up();
     expect(s.onEnd).not.toHaveBeenCalled();
+    up();
+    expect(s.onEnd).toHaveBeenCalledTimes(1);
   });
 
   it("scrolls near an edge each frame, while anything scrolls, and moves over what comes", () => {
@@ -288,5 +302,61 @@ describe("startPress", () => {
     expect(vi.getTimerCount()).toBe(1);
     up();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("startPress carrying an outline", () => {
+  const OUTLINE: Outline = { d: "M0 0 L10 0", box: { x0: 0, y0: 0, x1: 10, y1: 4 }, hold: [5, 2] };
+  const SHOWN: Outline = { ...OUTLINE, d: "M0 0 L20 0" };
+
+  function carry(outline: Outline | undefined): { readonly zone: Element; readonly away: Element } {
+    document.body.innerHTML = `<button id="source">Bead</button><div id="zone" data-drop></div>
+      <div id="away"></div>`;
+    const channel = dragChannel();
+    const zone = queryRequired(document, "#zone", Element);
+    channel.accept(zone, { over: vi.fn(), leave: vi.fn(), drop: vi.fn(), outline: () => SHOWN });
+    startPress(
+      {
+        channel,
+        source: BEAD,
+        rule: pressRule("drawing", "mouse"),
+        shows: queryRequired(document, "#source", Element),
+        outline,
+        onStart: vi.fn(),
+        onEnd: vi.fn(),
+      },
+      { pointerId: 1, clientX: PRESS_AT.x, clientY: PRESS_AT.y },
+    );
+    return { zone, away: queryRequired(document, "#away", Element) };
+  }
+
+  function shown(): string | null | undefined {
+    return document.querySelector(".drag-ghost path")?.getAttribute("d");
+  }
+
+  it("carries the outline of a press on the drawing everywhere", () => {
+    const { zone, away } = carry(OUTLINE);
+    pointAt(away);
+    move(40);
+    expect(shown()).toBe(OUTLINE.d);
+    pointAt(zone);
+    move(50);
+    expect(shown()).toBe(OUTLINE.d);
+    up();
+  });
+
+  it("shows any other press as a copy, and as the outline a zone gives while over it", () => {
+    const { zone, away } = carry(undefined);
+    pointAt(away);
+    move(40);
+    expect(shown()).toBeUndefined();
+    expect(document.querySelector(".drag-ghost > button")).not.toBeNull();
+    pointAt(zone);
+    move(50);
+    expect(shown()).toBe(SHOWN.d);
+    pointAt(away);
+    move(60);
+    expect(shown()).toBeUndefined();
+    up();
   });
 });
