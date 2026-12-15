@@ -48,9 +48,8 @@ export function pressMoved(rule: PressRule, dx: number, dy: number): PressMove {
 /**
  * A press on what `shows` that becomes a drag of `source` on `channel` by `rule`, telling `onStart`
  * when it does and `onEnd` when the press ends: let go, dropped or cancelled, whether or not it
- * became a drag. A press on the drawing carries
- * its element's `outline` wherever it goes; any other shows a copy of what it is on, or the
- * outline a drop zone gives while over that zone.
+ * became a drag. A press on the drawing carries its element's `outline` wherever it goes; any
+ * other shows a copy of what it is on, or the outline a drop zone gives while over that zone.
  */
 export interface DragPress {
   readonly channel: DragChannel;
@@ -108,10 +107,10 @@ function dragging(press: DragPress, ghost: DragGhost): Dragging {
 
 /**
  * Follows a press that started at `down` until it is let go. Once it becomes a drag, a ghost of
- * what it shows, or of an outline, follows the pointer, the drag moves over what is under it, and the page and its
- * scrolling parts scroll when it nears their edges; letting go drops it, and Escape or the browser
- * taking the pointer cancels it. While it is a drag, or for a press that needn't be held, a finger
- * doesn't scroll the page, and no press opens a context menu.
+ * what it shows, or of an outline, follows the pointer, the drag moves over what is under it, and
+ * the page and its scrolling parts scroll when it nears their edges; letting go drops it, and
+ * Escape or the browser taking the pointer cancels it. While it is a drag, or for a press that
+ * needn't be held, a finger doesn't scroll the page, and no press opens a context menu.
  */
 export function startPress(press: DragPress, down: PressDown): void {
   const { rule } = press;
