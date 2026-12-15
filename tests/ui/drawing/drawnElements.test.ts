@@ -14,7 +14,7 @@ const right = { elements: START.map((e, i) => ({ ...e, id: 4 + i })), mirror: fa
 function frameOf(
   profile: Parameters<typeof describeProfile>[0],
 ): ReturnType<typeof viewport>["frame"] {
-  return viewport(describeProfile(profile).board, 100).frame;
+  return viewport(describeProfile(profile).board, 100, false).frame;
 }
 
 describe("drawnElements", () => {

@@ -12,7 +12,7 @@ import { grid } from "./grid";
 export const SCREEN_LAYOUT = {
   /** Room in pixels for the y labels on the left, and below the drawing for the x labels. */
   gutter: 30,
-  /** Room in pixels above the drawing. */
+  /** Room in pixels above the drawing, before any room for touch knobs. */
   top: 6,
   /** Room in pixels right of the drawing. */
   right: 8,
@@ -120,12 +120,16 @@ export interface GridLabel {
 /**
  * The extents that fit a profile with room around it, at `ppi` pixels per inch, with the board
  * face a fixed distance from the top: a deeper profile makes the drawing taller below the face.
+ * For a `coarse` pointer the drawing leaves room above for the knobs of an element that grows
+ * upward, so a finger can always see and press them.
  */
 export function viewport(
   profile: Pick<BoardLayout, "width" | "depth" | "endY" | "rise">,
   ppi: number,
+  coarse: boolean,
 ): Viewport {
   const n = L.extentDivisions;
+  const top = coarse ? L.top + L.boxPad + L.touchKnobGap + L.touchKnobSize : L.top;
   const xl = -L.leftOfEdge;
   const xr = Math.max(Math.ceil((profile.width + L.rightRoom) * n) / n, L.minRight);
   const yb = -Math.max(Math.ceil((profile.depth + L.belowRoom) * n) / n, L.minBelow);
@@ -137,9 +141,9 @@ export function viewport(
     yb,
     yt,
     faceY: profile.endY,
-    frame: { scale: ppi, ox: L.gutter - xl * ppi, oy: (yt + profile.endY) * ppi + L.top },
+    frame: { scale: ppi, ox: L.gutter - xl * ppi, oy: (yt + profile.endY) * ppi + top },
     width: Math.round(L.gutter + (xr - xl) * ppi + L.right),
-    height: Math.round((yt - yb) * ppi + L.top + L.gutter),
+    height: Math.round((yt - yb) * ppi + top + L.gutter),
   };
 }
 

@@ -18,6 +18,7 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
+import { ZOOM } from "../../../src/ui/drawing/viewport";
 import { pointerMedia } from "../../support/pointerMedia";
 import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
@@ -26,7 +27,7 @@ import { required } from "../../support/queries";
 import { renderInDesigner } from "../../support/designer";
 
 const PPI = 100;
-const FRAME = viewport({ width: 0, depth: 0, endY: 0, rise: 0 }, PPI).frame;
+const FRAME = viewport({ width: 0, depth: 0, endY: 0, rise: 0 }, PPI, false).frame;
 
 function px(x: number): number {
   return FRAME.ox + x * FRAME.scale;
@@ -36,6 +37,7 @@ interface Options {
   readonly left?: ReadonlyArray<ProfileElement>;
   readonly selected?: number | undefined;
   readonly right?: RightSide;
+  readonly ppi?: number;
 }
 
 type Props = Parameters<typeof ProfileDrawing>[0];
@@ -44,7 +46,7 @@ function props(o: Options = {}): Props {
   return {
     profile: { left: o.left ?? START, right: o.right ?? ONE_SIDED },
     selected: "selected" in o ? o.selected : START[1]?.id,
-    ppi: PPI,
+    ppi: o.ppi ?? PPI,
     actions: null,
     summary: null,
   };
@@ -556,6 +558,21 @@ describe("ProfileDrawing two-sided", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
     fireEvent.pointerDown(center, { button: 2 });
     expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a center bead's knobs inside the drawing for a coarse pointer at the least scale", () => {
+    pointerMedia(true);
+    const bead = patchCenter(NO_CENTER, { type: "bead" });
+    const { svg } = setup({
+      right: { ...ONE_SIDED, mirror: true, center: bead },
+      selected: CENTER_ID,
+      ppi: ZOOM.min,
+    });
+    const knobs = queryEvery(svg, "circle.knob", SVGElement);
+    expect(knobs.map((k) => k.getAttribute("class"))).toContain("handle knob handle-top");
+    for (const k of knobs) {
+      expect(Number(k.getAttribute("cy")) - Number(k.getAttribute("r"))).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it("resizes the selected center element with its handles, a fillet down to nothing", () => {

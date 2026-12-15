@@ -10,14 +10,14 @@ import { ZOOM } from "../../../src/ui/drawing/viewport";
 
 describe("viewport", () => {
   it("has a minimum size and room around a small profile", () => {
-    const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64);
+    const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64, false);
     expect([v.xl, v.xr, v.yb, v.yt]).toEqual([-0.5, 2.5, -1, 0.5]);
     expect(v.width).toBe(Math.round(30 + 3 * 64 + 8));
     expect(v.height).toBe(Math.round(1.5 * 64 + 6 + 30));
   });
 
   it("grows below the face, to the next quarter inch past a deep profile", () => {
-    const v = viewport({ width: 2.1, depth: 1.3, endY: 1.3, rise: 0 }, 100);
+    const v = viewport({ width: 2.1, depth: 1.3, endY: 1.3, rise: 0 }, 100, false);
     expect(v.xr).toBe(3);
     expect(v.yb).toBe(-2);
     expect(v.yt).toBe(0.5);
@@ -29,25 +29,36 @@ describe("viewport", () => {
       [1.3, 1.3],
       [0.75, 0.5],
     ] as const) {
-      const v = viewport({ width: 1, depth, endY, rise: 0 }, 100);
+      const v = viewport({ width: 1, depth, endY, rise: 0 }, 100, false);
       expect(toScreen(v.frame, [0, endY])[1]).toBeCloseTo(0.5 * 100 + 6);
       expect(v.faceY).toBe(endY);
     }
   });
 
   it("makes room above the face for a two-sided board that stands higher", () => {
-    expect(viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0.25 }, 100).yt).toBe(0.5);
-    expect(viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0.375 }, 100).yt).toBe(0.75);
+    expect(viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0.25 }, 100, false).yt).toBe(0.5);
+    expect(viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0.375 }, 100, false).yt).toBe(0.75);
+  });
+
+  it("leaves room above the drawing for touch knobs for a coarse pointer", () => {
+    const profile = { width: 1, depth: 0.5, endY: 0.5, rise: 0.125 };
+    const fine = viewport(profile, ZOOM.min, false);
+    const coarse = viewport(profile, ZOOM.min, true);
+    const room = SCREEN_LAYOUT.boxPad + SCREEN_LAYOUT.touchKnobGap + SCREEN_LAYOUT.touchKnobSize;
+    expect(coarse.frame.oy - fine.frame.oy).toBe(room);
+    expect(coarse.height - fine.height).toBe(room);
+    expect(coarse.frame.ox).toBe(fine.frame.ox);
+    expect(coarse.width).toBe(fine.width);
   });
 
   it("maps pixels back to inches", () => {
-    const v = viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0 }, 100);
+    const v = viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0 }, 100, false);
     expect(inchesAt(v, v.frame.ox + 150)).toBeCloseTo(1.5);
   });
 });
 
 describe("screenGrid", () => {
-  const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64);
+  const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64, false);
   const g = screenGrid(v);
 
   it("draws a line every sixteenth, lightest first", () => {
@@ -83,7 +94,7 @@ describe("ZOOM", () => {
 
 describe("SCREEN_LAYOUT", () => {
   it("leaves the gutter room for the board edge and its labels", () => {
-    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min);
+    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min, false);
     expect(v.frame.ox).toBe(SCREEN_LAYOUT.gutter + SCREEN_LAYOUT.leftOfEdge * ZOOM.min);
     expect(SCREEN_LAYOUT.yLabelInset).toBeLessThan(SCREEN_LAYOUT.gutter);
     expect(SCREEN_LAYOUT.xLabelDrop).toBeLessThan(SCREEN_LAYOUT.gutter);

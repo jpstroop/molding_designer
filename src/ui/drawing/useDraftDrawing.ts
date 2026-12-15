@@ -44,12 +44,14 @@ export interface DraftDrawing {
 /**
  * The drawing of `profile` at `ppi` pixels an inch, with `selected` selected, showing the profile
  * rebuilt with a moved or dropped element in place until it is let go. A palette element or card
- * dragged over the drawing is shown where it would go and placed there when dropped.
+ * dragged over the drawing is shown where it would go and placed there when dropped. The view
+ * leaves room for touch knobs for a `coarse` pointer.
  */
 export function useDraftDrawing(
   profile: ProfileSides,
   selected: number | undefined,
   ppi: number,
+  coarse: boolean,
 ): DraftDrawing {
   const { dispatch } = useDesigner();
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
@@ -58,7 +60,7 @@ export function useDraftDrawing(
   const draftPreview = useMemo(() => preview(profile, draft), [profile, draft]);
   const shown = draftPreview?.profile ?? profile;
   const { board } = describeProfile(shown);
-  const view = useMemo(() => viewport(board, ppi), [board, ppi]);
+  const view = useMemo(() => viewport(board, ppi, coarse), [board, ppi, coarse]);
   const drawn = useMemo(() => drawnElements(shown, view.frame), [shown, view]);
   const xAt = (at: CanvasPoint): number =>
     inchesAt(view, at.clientX - at.currentTarget.getBoundingClientRect().left);

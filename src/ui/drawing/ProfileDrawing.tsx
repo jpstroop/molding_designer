@@ -169,11 +169,11 @@ function ProfileCanvas({
   readonly marks: boolean;
 }): JSX.Element {
   const { dispatch } = useDesigner();
-  const shown = useDraftDrawing(profile, selected, ppi);
+  const coarse = useCoarsePointer();
+  const shown = useDraftDrawing(profile, selected, ppi, coarse);
   const { draft, committed, target, board, view, drawn, show, clear, xAt } = shown;
   const gridMarks = useMemo(() => screenGrid(view), [view]);
   const twoSided = committed.right !== undefined;
-  const coarse = useCoarsePointer();
   const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
   const { held, handles } = useSelection(profile, shown, pointer.pressHandle);
   const dropRef = useDropZone(shown.zone);
