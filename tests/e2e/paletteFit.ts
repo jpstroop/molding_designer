@@ -6,6 +6,8 @@ export interface PaletteFit {
   readonly clipped: ReadonlyArray<string>;
   /** How far, in CSS pixels, the tiles reach past the palette's sides. */
   readonly overflow: number;
+  /** The names of the tiles whose name runs onto more than one line. */
+  readonly wrapped: ReadonlyArray<string>;
   /** How many rows the tiles are laid out in. */
   readonly rows: number;
 }
@@ -23,7 +25,14 @@ export function paletteFit(page: Page): Promise<PaletteFit> {
         ),
       )
       .map((tile) => tile.textContent);
+    const heights = tiles.map(
+      (tile) => tile.querySelector(":scope > span")?.getBoundingClientRect().height ?? 0,
+    );
+    const line = Math.min(...heights);
+    const wrapped = tiles
+      .filter((_, index) => (heights[index] ?? 0) > line * 1.5)
+      .map((tile) => tile.textContent);
     const tops = new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
-    return { clipped, overflow: grid.scrollWidth - grid.clientWidth, rows: tops.size };
+    return { clipped, overflow: grid.scrollWidth - grid.clientWidth, rows: tops.size, wrapped };
   });
 }

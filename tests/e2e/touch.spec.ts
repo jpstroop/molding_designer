@@ -380,8 +380,7 @@ for (const turned of [false, true]) {
     if (size === null) throw new Error("The page has no viewport.");
     if (turned) await page.setViewportSize({ width: size.height, height: size.width });
     const fit = await paletteFit(page);
-    expect(fit.clipped).toEqual([]);
-    expect(fit.overflow).toBe(0);
+    expect(fit).toMatchObject({ clipped: [], overflow: 0, wrapped: [] });
   });
 }
 

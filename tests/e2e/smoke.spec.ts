@@ -358,10 +358,17 @@ for (const width of [320, 390, 768, 1024]) {
   });
 }
 
+for (const width of [768, 1024, 1440, 1920]) {
+  test(`keeps every palette name on one line in a window ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    expect((await paletteFit(page)).wrapped).toEqual([]);
+  });
+}
+
 test("fits the whole palette in one row on a wide screen", async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.setViewportSize({ width: 2100, height: 1080 });
   const fit = await paletteFit(page);
-  expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1 });
+  expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1, wrapped: [] });
 });
 
 test("shows the palette grips with a mouse", async ({ page }) => {

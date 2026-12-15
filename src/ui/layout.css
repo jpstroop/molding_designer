@@ -115,8 +115,9 @@
     gap: 10px;
   }
   .palette-grid {
+    --palette-tile: 150px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--palette-tile), 50% - 3px), 1fr));
     gap: 6px;
   }
   .tools {
@@ -200,6 +201,9 @@
     flex: none;
   }
   @media (pointer: coarse) {
+    .palette-grid {
+      --palette-tile: 138px;
+    }
     .palette-item {
       padding-left: 8px;
     }
