@@ -17,6 +17,7 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
+import { pointerMedia } from "../../support/pointerMedia";
 import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
@@ -208,6 +209,18 @@ describe("ProfileDrawing moving along the profile", () => {
     capture.mockRestore();
   });
 
+  it("keeps a touch on an element or handle from scrolling, and lets one on the board pan", () => {
+    const { svg, hit } = setup();
+    const touched = (target: Element): boolean => {
+      const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+      target.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    expect(touched(hit(0))).toBe(true);
+    expect(touched(handleAt(svg, "right"))).toBe(true);
+    expect(touched(queryRequired(svg, "path.wood", SVGElement))).toBe(false);
+  });
+
   it("deselects when an empty spot is clicked", () => {
     const { dispatch, svg } = setup();
     fireEvent.pointerDown(queryRequired(svg, "path.wood", SVGElement), { button: 0 });
@@ -324,6 +337,33 @@ describe("ProfileDrawing steps and handles", () => {
       "handle handle-bottom",
       "handle handle-bottom-right",
     ]);
+  });
+
+  it("makes elements and handles easier to press for a coarse pointer", () => {
+    pointerMedia(true);
+    const { dispatch, svg, hits } = setup();
+    expect(new Set(hits().map((h) => h.getAttribute("stroke-width")))).toEqual(new Set(["32"]));
+    const reach = queryRequired(svg, "rect.handle-reach-right", SVGElement);
+    const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+    reach.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    fireEvent.pointerDown(reach, { button: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
+  });
+
+  it("draws a handle's finger-sized square beneath the elements, so a press on one still holds it", () => {
+    pointerMedia(true);
+    const { dispatch, svg, hit } = setup({ selected: START[2]?.id });
+    const reach = queryRequired(svg, "rect.handle-reach-right", SVGElement);
+    const box = nth(queryEvery(svg, "rect.hit-box", SVGElement), 2);
+    expect(reach.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reach.compareDocumentPosition(hit(2)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      handleAt(svg, "right").compareDocumentPosition(hit(2)) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    fireEvent.pointerDown(hit(2), { button: 0, clientX: 100, clientY: 200 });
+    fireEvent.pointerMove(svg, { clientX: 104, clientY: 170 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.25 } });
   });
 
   it("resizes with a side handle, keeping proportions with Shift or ⌘", () => {

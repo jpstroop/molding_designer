@@ -1,6 +1,7 @@
+import { PRESSABLE } from "../drawing/touchHold";
+
 /** What a press can land on without clearing the selection: elements, cards, controls, dialogs. */
-const KEEPS_SELECTION =
-  ".card, .hit, .hit-box, .handle, button, input, select, textarea, label, a, summary, dialog";
+const KEEPS_SELECTION = `.card, ${PRESSABLE}, button, input, select, textarea, label, a, summary, dialog`;
 
 /**
  * True when a press on `target` should leave the selection alone: it is on an element of the

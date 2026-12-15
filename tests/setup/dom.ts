@@ -32,11 +32,18 @@ Object.defineProperty(HTMLDialogElement.prototype, "close", {
   configurable: true,
 });
 
-/** jsdom has no media queries; the system states no color scheme, so no query matches. */
+/**
+ * jsdom has no media queries; the system states no color scheme and has a fine pointer, so no
+ * query matches, nor ever changes.
+ */
 Object.defineProperty(window, "matchMedia", {
-  value: (query: string): Pick<MediaQueryList, "media" | "matches"> => ({
+  value: (
+    query: string,
+  ): Pick<MediaQueryList, "media" | "matches" | "addEventListener" | "removeEventListener"> => ({
     media: query,
     matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
   }),
   configurable: true,
 });

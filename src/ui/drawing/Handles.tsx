@@ -55,6 +55,43 @@ function title(g: HandleGrip): string {
   return `Drag out or in to change the ${what}; hold Shift or ⌘ to keep the proportions`;
 }
 
+/** What the {@link Handles} of the selected element are drawn for, and what a press on one does. */
+export interface HandleProps {
+  readonly e: ProfileElement;
+  readonly down: boolean | undefined;
+  readonly box: PixelBox;
+  readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
+}
+
+function squares(
+  { e, down, box, onStart }: HandleProps,
+  kind: "handle" | "handle-reach",
+  size: number,
+): ReadonlyArray<JSX.Element> {
+  const xs: Readonly<Record<HandleGrip["sx"], number>> = { 0: (box.x0 + box.x1) / 2, 1: box.x1 };
+  const ys: Readonly<Record<HandleGrip["sy"], number>> = {
+    [-1]: box.y0,
+    0: (box.y0 + box.y1) / 2,
+    1: box.y1,
+  };
+  const tip = kind === "handle";
+  return grips(e, down).map((g) => (
+    <rect
+      key={name(g)}
+      className={`${kind} ${kind}-${name(g)}`}
+      x={xs[g.sx] - size / 2}
+      y={ys[g.sy] - size / 2}
+      width={size}
+      height={size}
+      onPointerDown={(ev) => {
+        onStart(g, ev);
+      }}
+    >
+      {tip && <title>{title(g)}</title>}
+    </rect>
+  ));
+}
+
 /**
  * Handles on the sides of the selected element's box that move when it grows: the right, and for
  * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
@@ -62,40 +99,19 @@ function title(g: HandleGrip): string {
  * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
  * box grows the element, toward it shrinks it.
  */
-export function Handles({
-  e,
-  down,
-  box,
-  onStart,
-}: {
-  readonly e: ProfileElement;
-  readonly down: boolean | undefined;
-  readonly box: PixelBox;
-  readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
-}): JSX.Element {
-  const xs: Readonly<Record<HandleGrip["sx"], number>> = { 0: (box.x0 + box.x1) / 2, 1: box.x1 };
-  const ys: Readonly<Record<HandleGrip["sy"], number>> = {
-    [-1]: box.y0,
-    0: (box.y0 + box.y1) / 2,
-    1: box.y1,
-  };
+export function Handles(props: HandleProps): JSX.Element {
+  return <g className="handles">{squares(props, "handle", SCREEN_LAYOUT.handleSize)}</g>;
+}
+
+/**
+ * A wider invisible square around each of the {@link Handles}, for a finger to press. Drawn
+ * beneath the elements, so a press on an element still takes hold of it and only a press beside
+ * a handle reaches the handle.
+ */
+export function HandleReach(props: HandleProps): JSX.Element {
   return (
-    <g className="handles">
-      {grips(e, down).map((g) => (
-        <rect
-          key={name(g)}
-          className={`handle handle-${name(g)}`}
-          x={xs[g.sx] - SCREEN_LAYOUT.handleSize / 2}
-          y={ys[g.sy] - SCREEN_LAYOUT.handleSize / 2}
-          width={SCREEN_LAYOUT.handleSize}
-          height={SCREEN_LAYOUT.handleSize}
-          onPointerDown={(ev) => {
-            onStart(g, ev);
-          }}
-        >
-          <title>{title(g)}</title>
-        </rect>
-      ))}
+    <g className="handle-reaches">
+      {squares(props, "handle-reach", SCREEN_LAYOUT.touchHandleReach)}
     </g>
   );
 }

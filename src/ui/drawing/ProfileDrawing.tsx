@@ -1,5 +1,4 @@
 import type { JSX } from "react";
-import type { PointerEvent } from "react";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
@@ -15,11 +14,17 @@ import type { Drawn } from "./drawnElements";
 import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
-import type { HandleGrip } from "./Handles";
+import type { HandleProps } from "./Handles";
+import { HandleReach } from "./Handles";
 import { Handles } from "./Handles";
 import { growsDown } from "./growth";
+import type { PixelBox } from "./spans";
 import { screenBox } from "./spans";
+import { holdTouches } from "./touchHold";
+import { useCoarsePointer } from "./useCoarsePointer";
+import type { DraftDrawing } from "./useDraftDrawing";
 import { useDraftDrawing } from "./useDraftDrawing";
+import type { PointerDragControls } from "./usePointerDrag";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
@@ -34,19 +39,14 @@ export interface ProfileDrawingProps {
   readonly summary: ReactNode;
 }
 
-/** The box around the selected element, with its handles unless `down` is undefined. */
+/** The box around the selected element, and its `handles` unless they are undefined. */
 function SelectionBox({
-  selection,
-  view,
-  down,
-  onGrip,
+  box,
+  handles,
 }: {
-  readonly selection: Drawn;
-  readonly view: Viewport;
-  readonly down: boolean | undefined;
-  readonly onGrip: (x: Drawn, grip: HandleGrip, ev: PointerEvent<SVGElement>) => void;
+  readonly box: PixelBox;
+  readonly handles: HandleProps | undefined;
 }): JSX.Element {
-  const box = screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad);
   return (
     <>
       <rect
@@ -56,15 +56,8 @@ function SelectionBox({
         width={box.x1 - box.x0}
         height={box.y1 - box.y0}
       />
-      {down !== undefined && (
-        <Handles
-          e={selection.e}
-          down={down}
-          box={box}
-          onStart={(grip, ev) => {
-            onGrip(selection, grip, ev);
-          }}
-        />
+      {handles !== undefined && (
+        <Handles e={handles.e} down={handles.down} box={handles.box} onStart={handles.onStart} />
       )}
     </>
   );
@@ -104,6 +97,49 @@ function CanvasMarks({
   );
 }
 
+/**
+ * The selected element of the drawing, if it is drawn, with its box, and the handles on that box
+ * unless which way the element grows isn't known.
+ */
+function useSelection(
+  profile: ProfileSides,
+  shown: DraftDrawing,
+  pressHandle: PointerDragControls["pressHandle"],
+): {
+  readonly held: { readonly selection: Drawn; readonly box: PixelBox } | undefined;
+  readonly handles: HandleProps | undefined;
+} {
+  const { left, right } = profile;
+  const { drawn, draft, committed, view } = shown;
+  const selection = drawn.find((x) => x.editable && x.e.id === shown.selected);
+  const down = useMemo(
+    () =>
+      selection === undefined || draft !== undefined
+        ? undefined
+        : growsDown(left, right, selection.side, selection.k, committed),
+    [left, right, selection, draft, committed],
+  );
+  const held = useMemo(
+    () =>
+      selection === undefined
+        ? undefined
+        : { selection, box: screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad) },
+    [selection, view.frame],
+  );
+  const handles: HandleProps | undefined =
+    held === undefined || down === undefined
+      ? undefined
+      : {
+          e: held.selection.e,
+          down,
+          box: held.box,
+          onStart: (grip, ev): void => {
+            pressHandle(held.selection, grip, ev);
+          },
+        };
+  return { held, handles };
+}
+
 /** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
 function ProfileCanvas({
   profile,
@@ -117,24 +153,18 @@ function ProfileCanvas({
   readonly marks: boolean;
 }): JSX.Element {
   const { dispatch } = useDesigner();
-  const { left, right } = profile;
   const shown = useDraftDrawing(profile, selected, ppi);
   const { draft, committed, target, board, view, drawn, show, clear, xAt } = shown;
   const gridMarks = useMemo(() => screenGrid(view), [view]);
   const twoSided = committed.right !== undefined;
+  const coarse = useCoarsePointer();
   const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
-  const selection = drawn.find((x) => x.editable && x.e.id === shown.selected);
-  const down = useMemo(
-    () =>
-      selection === undefined || draft !== undefined
-        ? undefined
-        : growsDown(left, right, selection.side, selection.k, committed),
-    [left, right, selection, draft, committed],
-  );
+  const { held, handles } = useSelection(profile, shown, pointer.pressHandle);
   return (
     <svg
       width={view.width}
       height={view.height}
+      ref={holdTouches}
       role="img"
       aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
       onPointerDown={(ev) => {
@@ -158,17 +188,24 @@ function ProfileCanvas({
         empty={shown.shown.left.length === 0}
         chord={marks}
       />
+      {coarse && handles !== undefined && (
+        <HandleReach
+          e={handles.e}
+          down={handles.down}
+          box={handles.box}
+          onStart={handles.onStart}
+        />
+      )}
       <ElementLayer
         drawn={drawn}
         frame={view.frame}
         marks={marks}
         selected={shown.selected}
+        coarse={coarse}
         onPress={pointer.pressElement}
       />
       <CanvasMarks marks={marks} board={board} view={view} draft={draft} zoneMid={target.zoneMid} />
-      {selection !== undefined && (
-        <SelectionBox selection={selection} view={view} down={down} onGrip={pointer.pressHandle} />
-      )}
+      {held !== undefined && <SelectionBox box={held.box} handles={handles} />}
     </svg>
   );
 }

@@ -41,7 +41,7 @@ Other commands:
 - `npm run gates`: formatting, lint, type check, and the tests with coverage.
 - `npm run build`: the static site, in `dist/`.
 - `npm run build:lib`: the React component, in `lib/`.
-- `npm run e2e`: browser smoke tests in Chrome, WebKit and Firefox (run `npx playwright install webkit firefox` once first).
+- `npm run e2e`: browser smoke tests in Chrome, WebKit and Firefox, and touch tests on an emulated iPad and iPhone (WebKit) and Pixel (Chrome) (run `npx playwright install webkit firefox` once first).
 
 ## Deployment in another site
 

@@ -14,6 +14,7 @@ const bead = createElement({ type: "bead", w: 0.5, h: 0.25, step: -0.0625 }, 9);
 const element: PointerDrag = {
   ...pressOn("left", 1, bead, 10, 20),
   kind: "element",
+  threshold: 4,
   gesture: undefined,
 };
 const handle: PointerDrag = {

@@ -1,0 +1,54 @@
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { holdTouches } from "../../../src/ui/drawing/touchHold";
+import { queryRequired } from "../../support/queries";
+
+function drawing(): SVGSVGElement {
+  document.body.innerHTML = `
+    <svg>
+      <rect class="board" id="board"></rect>
+      <path class="hit"></path>
+      <rect class="hit-box"></rect>
+      <rect class="handle"><title id="tip">t</title></rect>
+      <rect class="handle-reach"></rect>
+    </svg>`;
+  return queryRequired(document, "svg", SVGSVGElement);
+}
+
+function touched(target: Element): boolean {
+  const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+  target.dispatchEvent(ev);
+  return ev.defaultPrevented;
+}
+
+describe("holdTouches", () => {
+  it("keeps a touch on an element or handle from scrolling, and lets one elsewhere pan", () => {
+    const svg = drawing();
+    holdTouches(svg);
+    for (const selector of [".hit", ".hit-box", ".handle", "#tip", ".handle-reach"]) {
+      expect(touched(queryRequired(svg, selector, Element))).toBe(true);
+    }
+    expect(touched(queryRequired(svg, "#board", Element))).toBe(false);
+    expect(touched(svg)).toBe(false);
+  });
+
+  it("stops holding touches once cleaned up", () => {
+    const svg = drawing();
+    holdTouches(svg)?.();
+    expect(touched(queryRequired(svg, ".hit", Element))).toBe(false);
+  });
+
+  it("does nothing without a drawing", () => {
+    expect(holdTouches(null)).toBeUndefined();
+  });
+
+  it("lets a touch on text that isn't an element through", () => {
+    const svg = drawing();
+    holdTouches(svg);
+    const text = svg.appendChild(document.createTextNode("x"));
+    const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+    text.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+  });
+});

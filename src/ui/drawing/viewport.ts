@@ -48,8 +48,15 @@ export const SCREEN_LAYOUT = {
   hitPad: 6,
   /** Half the least width of the center line's drop target. */
   centerReach: 8,
-  /** The side of a resize handle. */
+  /** How far in pixels a mouse or pen, and a finger, moves before a press becomes a drag. */
+  dragThreshold: 4,
+  touchDragThreshold: 10,
+  /** The width of the invisible stroke pressed to take hold of an element, and for a finger. */
+  hitStroke: 18,
+  touchHitStroke: 32,
+  /** The side of a resize handle, and of the invisible square around it a finger can press. */
   handleSize: 10,
+  touchHandleReach: 44,
 } as const;
 
 /** The scale slider's range and step, and the scale a session starts at, in pixels per inch. */

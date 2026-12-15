@@ -14,6 +14,7 @@ const PRIMS = [line([0, 0], [1, 0])];
 function draw(
   selected: boolean,
   pressable = true,
+  coarse = false,
 ): { svg: SVGSVGElement; onPress: ReturnType<typeof vi.fn> } {
   const onPress = vi.fn();
   const { container } = render(
@@ -24,6 +25,7 @@ function draw(
         frame={{ scale: 100, ox: 0, oy: 100 }}
         label="1 F"
         selected={selected}
+        coarse={coarse}
         onPress={pressable ? onPress : undefined}
       />
     </svg>,
@@ -46,6 +48,13 @@ describe("ElementPath", () => {
     expect(svg.querySelector("text")?.getAttribute("x")).toBe("50");
     fireEvent.pointerDown(queryRequired(svg, "path.hit", SVGElement));
     expect(onPress).toHaveBeenCalled();
+  });
+
+  it("widens the hit area for a coarse pointer", () => {
+    const width = (svg: SVGSVGElement): string | null =>
+      svg.querySelector("path.hit")?.getAttribute("stroke-width") ?? null;
+    expect(width(draw(false).svg)).toBe("18");
+    expect(width(draw(false, true, true).svg)).toBe("32");
   });
 
   it("draws an element plainly, and the selection in blue", () => {
