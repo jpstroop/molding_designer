@@ -226,4 +226,23 @@
       grid-template-columns: 88px minmax(0, 1fr) 64px;
     }
   }
+
+  @media (pointer: coarse) {
+    .card .grip {
+      width: 32px;
+      height: 44px;
+    }
+    .card .toggle,
+    .card .head .dtaw-icon-button {
+      min-height: 44px;
+    }
+    .note-icon {
+      position: relative;
+    }
+    .note-icon::after {
+      content: "";
+      position: absolute;
+      inset: -13px -3px;
+    }
+  }
 }

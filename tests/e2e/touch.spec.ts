@@ -306,3 +306,67 @@ test("scrolls past the palette when a finger moves at once", async ({ page, brow
   await expect.poll(() => scrolled(page)).not.toBe(before);
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
 });
+
+/** The least height, in CSS pixels, of a control pressed with a finger. */
+const FINGER_PX = 44;
+
+async function heights(controls: Locator): Promise<ReadonlyArray<number>> {
+  const all = await controls.all();
+  return Promise.all(all.map(async (c) => (await c.boundingBox())?.height ?? 0));
+}
+
+test("makes the palette and card controls tall enough for a finger", async ({ page }) => {
+  const card = page.getByRole("article").nth(1);
+  const controls = [
+    page.locator(".palette-item"),
+    card.getByTitle("Drag to reorder"),
+    card.getByRole("button", { name: "Hide this element's settings" }),
+    card.locator(".head .dtaw-icon-button"),
+  ];
+  for (const c of controls) {
+    for (const h of await heights(c)) expect(h).toBeGreaterThanOrEqual(FINGER_PX);
+  }
+});
+
+test("takes a press near a card's notes button as a press on it", async ({ page }) => {
+  await page
+    .getByRole("article")
+    .nth(1)
+    .locator(".head .dtaw-icon-button")
+    .first()
+    .evaluate((b) => {
+      const notes = document.createElement("button");
+      notes.className = "note-icon";
+      notes.textContent = "i";
+      b.before(notes);
+    });
+  const { x, y } = await centerOf(page.locator(".note-icon"));
+  const reach = FINGER_PX / 2 - 1;
+  const pressed = await page.evaluate(
+    (points) => points.map((p) => document.elementFromPoint(p.x, p.y)?.className ?? ""),
+    [
+      { x, y: y - reach },
+      { x, y: y + reach },
+    ],
+  );
+  expect(pressed).toEqual(["note-icon", "note-icon"]);
+});
+
+test("lets a finger drag a slider without scrolling", async ({ page }) => {
+  const slider = page.getByRole("article").nth(1).getByLabel("Width");
+  await expect(slider).toHaveCSS("touch-action", "pan-y");
+});
+
+for (const turned of [false, true]) {
+  test(`lays out without scrolling sideways, ${turned ? "landscape" : "portrait"}`, async ({
+    page,
+  }) => {
+    const size = page.viewportSize();
+    if (size === null) throw new Error("The page has no viewport.");
+    if (turned) await page.setViewportSize({ width: size.height, height: size.width });
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide).toBe(0);
+  });
+}
