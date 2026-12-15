@@ -38,14 +38,14 @@ describe("dropTarget", () => {
     expect(target(twoSided).zoneMid).toBeCloseTo(1.375);
   });
 
-  it("moves an element to the slot along its side that the pointer is over", () => {
-    expect(target(ONE_SIDED).moving("left", 2, 0.05)).toEqual({
+  it("places an element carried along its side in the slot along its side that the pointer is over", () => {
+    expect(target(ONE_SIDED).dropping({ kind: "sequence", side: "left", index: 2 }, 0.05)).toEqual({
       kind: "place",
       side: "left",
       from: 2,
       slot: 2,
     });
-    expect(target(ONE_SIDED).moving("left", 0, 2)).toEqual({
+    expect(target(ONE_SIDED).dropping({ kind: "sequence", side: "left", index: 0 }, 2)).toEqual({
       kind: "place",
       side: "left",
       from: 0,
@@ -53,20 +53,27 @@ describe("dropTarget", () => {
     });
   });
 
-  it("moves an element that can stand on the center line there when it is near", () => {
-    expect(target(mirrored).moving("left", 0, 1.12)).toEqual({
+  it("places an element that can stand on the center line there when it is near", () => {
+    expect(target(mirrored).dropping({ kind: "sequence", side: "left", index: 0 }, 1.12)).toEqual({
       kind: "center",
       source: { kind: "side", side: "left", index: 0 },
       width: 0.1875,
     });
-    expect(target(mirrored).moving("left", 1, 1.12).kind).toBe("place");
-    expect(target(ONE_SIDED).moving("left", 0, 1.12).kind).toBe("place");
+    expect(target(mirrored).dropping({ kind: "sequence", side: "left", index: 1 }, 1.12).kind).toBe(
+      "place",
+    );
+    expect(
+      target(ONE_SIDED).dropping({ kind: "sequence", side: "left", index: 0 }, 1.12).kind,
+    ).toBe("place");
   });
 
   it("makes the center line hard to miss at low zoom", () => {
     const profile: ProfileSides = { left: START, right: mirrored };
     const near = dropTarget(describeProfile(profile).board, profile, 4);
-    expect(near.moving("left", 0, 1.125)).toMatchObject({ kind: "center", width: 4 });
+    expect(near.dropping({ kind: "sequence", side: "left", index: 0 }, 1.125)).toMatchObject({
+      kind: "center",
+      width: 4,
+    });
   });
 
   it("inserts a palette element on the side of the board it is over", () => {

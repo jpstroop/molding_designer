@@ -14,13 +14,11 @@ import { slotAt } from "./spans";
 import { spanOf } from "./spans";
 import { SCREEN_LAYOUT } from "./viewport";
 
-/** Where an element moved or dropped at a place across the drawing would go. */
+/** Where an element dropped at a place across the drawing would go. */
 export interface DropTarget {
   /** The middle of the center line's drop zone, in inches across. */
   readonly zoneMid: number;
-  /** Where element `from` of `side`, moved along the profile to `x`, would go. */
-  readonly moving: (side: Side, from: number, x: number) => Draft;
-  /** Where a palette element or card dragged to `x` would go. */
+  /** Where a palette element, a card or an element from the drawing dropped at `x` would go. */
   readonly dropping: (d: DragSource, x: number) => Draft;
   /**
    * Where along the board, in inches across, the drawing marks the slot a draft along a side
@@ -32,7 +30,7 @@ export interface DropTarget {
 }
 
 /**
- * Where elements moved or dropped on `committed`, the board as `profile` builds it, would go: on
+ * Where elements dropped on `committed`, the board as `profile` builds it, would go: on
  * the center line when within its drop zone, wide enough at `ppi` pixels an inch to hit, otherwise
  * in the slot along a side that `x` falls in. On a two-sided profile, a new element goes on the
  * side whose half of the board it is over; on a mirrored or one-sided profile, on the left.
@@ -80,8 +78,6 @@ export function dropTarget(committed: BoardLayout, profile: ProfileSides, ppi: n
   };
   return {
     zoneMid,
-    moving: (side, from, x) =>
-      center(x, { kind: "side", side, index: from }) ?? place(side, from, x),
     dropping: (d, x): Draft => {
       const onCenter = center(x, centerSource(d));
       if (onCenter !== undefined) return onCenter;
