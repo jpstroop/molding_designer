@@ -9,8 +9,12 @@ import { pressRule } from "./dragPress";
 import { startPress } from "./dragPress";
 import type { DragSource } from "./dragSource";
 
-/** What a drag source is told: when a press on it becomes a drag, and when the press ends. */
+/**
+ * What a drag source is told: when a press on it picks it up, at once unless a finger has to hold
+ * it first; when the press becomes a drag; and when the press ends.
+ */
 export interface DragSourceEvents {
+  readonly onPickUp?: () => void;
   readonly onStart?: () => void;
   readonly onEnd?: () => void;
 }
@@ -98,7 +102,9 @@ export function useDragSource(
           events.onEnd?.();
         },
       };
-      if (pressSource(drag, press, ev)) pressDragged.current = false;
+      if (!pressSource(drag, press, ev)) return;
+      pressDragged.current = false;
+      if (!pressRule(handle, ev.pointerType).hold) events.onPickUp?.();
     },
     dragged: (ev) => ev.detail > 0 && pressDragged.current,
   };

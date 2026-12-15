@@ -69,14 +69,31 @@ describe("useDragSource", () => {
     expect(events.onEnd).toHaveBeenCalledTimes(1);
   });
 
+  it("picks a source up at the press, unless a finger has to hold it first", () => {
+    const onPickUp = vi.fn();
+    setup("tile", { onPickUp });
+    const tile = screen.getByRole("button");
+    press(tile, "touch");
+    letGo();
+    expect(onPickUp).not.toHaveBeenCalled();
+    press(tile, "pen");
+    expect(onPickUp).toHaveBeenCalledTimes(1);
+    letGo();
+    setup("grip", { onPickUp });
+    press(nth(screen.getAllByRole("button"), 1), "touch");
+    expect(onPickUp).toHaveBeenCalledTimes(2);
+    letGo();
+  });
+
   it("ignores another button and a second finger", () => {
-    const events = { onStart: vi.fn(), onEnd: vi.fn() };
+    const events = { onPickUp: vi.fn(), onStart: vi.fn(), onEnd: vi.fn() };
     setup("tile", events);
     const button = screen.getByRole("button");
     fireEvent.pointerDown(button, { pointerId: 1, isPrimary: true, button: 2 });
     fireEvent.pointerDown(button, { pointerId: 1, isPrimary: false, button: 0 });
     moveOver(null);
     letGo();
+    expect(events.onPickUp).not.toHaveBeenCalled();
     expect(events.onStart).not.toHaveBeenCalled();
   });
 

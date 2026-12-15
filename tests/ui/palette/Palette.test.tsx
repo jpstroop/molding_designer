@@ -101,10 +101,11 @@ describe("Palette", () => {
     expect(cove.className).toBe("palette-item");
   });
 
-  it("lifts an element dragged with a mouse", () => {
+  it("lifts an element pressed with a mouse from the press, until it is let go", () => {
     setup();
     const bead = screen.getByRole("button", { name: "Bead B" });
     press(bead);
+    expect(bead.className).toBe("palette-item lifted");
     moveOver(null);
     expect(bead.className).toBe("palette-item lifted");
     letGo();

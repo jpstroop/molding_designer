@@ -13,7 +13,7 @@ const ICONS: ReadonlyMap<ElementType, string> = new Map(ELEMENT_TYPES.map((t) =>
 
 /**
  * One palette element: click it to add it, or drag it, by holding it first with a finger. It is
- * lifted while it is dragged.
+ * lifted from the moment it is picked up, when pressed or once a finger has held it, until let go.
  */
 function PaletteTile({
   type,
@@ -24,10 +24,12 @@ function PaletteTile({
 }): JSX.Element {
   const info = TYPE_INFO[type];
   const [lifted, setLifted] = useState(false);
+  const lift = (): void => {
+    setLifted(true);
+  };
   const drag = useDragSource({ kind: "palette", elementType: type }, "tile", {
-    onStart: () => {
-      setLifted(true);
-    },
+    onPickUp: lift,
+    onStart: lift,
     onEnd: () => {
       setLifted(false);
     },
