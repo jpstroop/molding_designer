@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import type { Outline } from "../../../src/ui/drag/dragGhost";
 import type { DragSource } from "../../../src/ui/drag/dragSource";
 import { dragChannel } from "../../../src/ui/drag/dragChannel";
 import type { DropPoint } from "../../../src/ui/drag/dropZone";
@@ -129,5 +130,20 @@ describe("dragChannel", () => {
     two.begin(BEAD);
     two.over(a, 0, 0);
     expect(zone.over).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the outline the zone it is over shows, if any", () => {
+    const { a, b } = page();
+    const drag = dragChannel();
+    const look: Outline = { d: "M0 0", box: { x0: 0, y0: 0, x1: 1, y1: 1 }, hold: [0, 0] };
+    const outline = vi.fn(() => look);
+    drag.accept(a, { ...spyZone(), outline });
+    drag.accept(b, spyZone());
+    expect(drag.over(a, 0, 0)).toBeUndefined();
+    drag.begin(BEAD);
+    expect(drag.over(a, 0, 0)).toBe(look);
+    expect(outline).toHaveBeenCalledWith(BEAD);
+    expect(drag.over(b, 0, 0)).toBeUndefined();
+    expect(drag.over(null, 0, 0)).toBeUndefined();
   });
 });

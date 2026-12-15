@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Outline } from "../../../src/ui/drag/dragGhost";
 import type { DropZone } from "../../../src/ui/drag/dropZone";
 import { useDropZone } from "../../../src/ui/drag/dropZone";
 import { renderInDesigner } from "../../support/designer";
@@ -52,5 +53,15 @@ describe("useDropZone", () => {
     drag.begin({ kind: "palette", elementType: "bead" });
     drag.over(el, 1, 2);
     expect(zone.over).not.toHaveBeenCalled();
+  });
+
+  it("gives the outline the latest zone shows, or none", () => {
+    const look: Outline = { d: "M0 0", box: { x0: 0, y0: 0, x1: 1, y1: 1 }, hold: [0, 0] };
+    const { drag, rerender } = renderInDesigner(<Zone zone={spyZone()} />);
+    const el = screen.getByText("Zone");
+    drag.begin({ kind: "palette", elementType: "bead" });
+    expect(drag.over(el, 1, 2)).toBeUndefined();
+    rerender(<Zone zone={{ ...spyZone(), outline: () => look }} />);
+    expect(drag.over(el, 1, 2)).toBe(look);
   });
 });

@@ -2,15 +2,63 @@ import type { MouseEvent } from "react";
 import type { PointerEvent } from "react";
 import { useRef } from "react";
 import { useDesigner } from "../state/designerContext";
+import type { DragChannel } from "./dragChannel";
+import type { Outline } from "./dragGhost";
 import type { DragHandle } from "./dragPress";
 import { pressRule } from "./dragPress";
 import { startPress } from "./dragPress";
 import type { DragSource } from "./dragSource";
 
-/** What a drag source is told: when a press on it becomes a drag, and when that drag ends. */
+/** What a drag source is told: when a press on it becomes a drag, and when the press ends. */
 export interface DragSourceEvents {
   readonly onStart?: () => void;
   readonly onEnd?: () => void;
+}
+
+/**
+ * A press on a drag source: what it may drag and from what `handle`, what captures the pointer,
+ * what its ghost copies, and the outline it carries instead when it is an element on the drawing.
+ */
+export interface SourcePress extends DragSourceEvents {
+  readonly source: DragSource;
+  readonly handle: DragHandle;
+  readonly captures: Element;
+  readonly shows: Element;
+  readonly outline: Outline | undefined;
+}
+
+/**
+ * Follows `ev`, a press on a drag source, when it is with the main button, a pen or the first
+ * finger: what `press` names captures the pointer, so letting go anywhere ends the press, and the
+ * press becomes a drag on `channel` by the rule for its handle. True when it is followed.
+ */
+export function pressSource(
+  channel: DragChannel,
+  press: SourcePress,
+  ev: Pick<
+    PointerEvent,
+    "button" | "isPrimary" | "pointerId" | "pointerType" | "clientX" | "clientY"
+  >,
+): boolean {
+  if (ev.button !== 0 || !ev.isPrimary) return false;
+  press.captures.setPointerCapture(ev.pointerId);
+  startPress(
+    {
+      channel,
+      source: press.source,
+      rule: pressRule(press.handle, ev.pointerType),
+      shows: press.shows,
+      outline: press.outline,
+      onStart: (): void => {
+        press.onStart?.();
+      },
+      onEnd: (): void => {
+        press.onEnd?.();
+      },
+    },
+    ev,
+  );
+  return true;
 }
 
 /** A drag source's handlers: the press that may become a drag, and a check for its click. */
@@ -34,26 +82,23 @@ export function useDragSource(
   const pressDragged = useRef(false);
   return {
     onPointerDown: (ev): void => {
-      if (ev.button !== 0 || !ev.isPrimary) return;
-      pressDragged.current = false;
       const el = ev.currentTarget;
-      el.setPointerCapture(ev.pointerId);
-      startPress(
-        {
-          channel: drag,
-          source,
-          rule: pressRule(handle, ev.pointerType),
-          shows: handle === "grip" ? (el.closest("article") ?? el) : el,
-          onStart: (): void => {
-            pressDragged.current = true;
-            events.onStart?.();
-          },
-          onEnd: (): void => {
-            events.onEnd?.();
-          },
+      const shows = handle === "grip" ? (el.closest("article") ?? el) : el;
+      const press: SourcePress = {
+        source,
+        handle,
+        captures: el,
+        shows,
+        outline: undefined,
+        onStart: (): void => {
+          pressDragged.current = true;
+          events.onStart?.();
         },
-        ev,
-      );
+        onEnd: (): void => {
+          events.onEnd?.();
+        },
+      };
+      if (pressSource(drag, press, ev)) pressDragged.current = false;
     },
     dragged: (ev) => ev.detail > 0 && pressDragged.current,
   };
