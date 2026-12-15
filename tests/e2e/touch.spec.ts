@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { paletteFit } from "./paletteFit";
 
 interface Point {
   readonly x: number;
@@ -368,5 +369,18 @@ for (const turned of [false, true]) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(wide).toBe(0);
+  });
+}
+
+for (const turned of [false, true]) {
+  test(`shows every palette name in full, ${turned ? "landscape" : "portrait"}`, async ({
+    page,
+  }) => {
+    const size = page.viewportSize();
+    if (size === null) throw new Error("The page has no viewport.");
+    if (turned) await page.setViewportSize({ width: size.height, height: size.width });
+    const fit = await paletteFit(page);
+    expect(fit.clipped).toEqual([]);
+    expect(fit.overflow).toBe(0);
   });
 }

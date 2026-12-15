@@ -1,0 +1,29 @@
+import type { Page } from "@playwright/test";
+
+/** How the palette's tiles fit the page at its current size. */
+export interface PaletteFit {
+  /** The names of the tiles whose name or tile is wider than the room it has. */
+  readonly clipped: ReadonlyArray<string>;
+  /** How far, in CSS pixels, the tiles reach past the palette's sides. */
+  readonly overflow: number;
+  /** How many rows the tiles are laid out in. */
+  readonly rows: number;
+}
+
+/** Measures how the palette's tiles fit the page as it is now laid out. */
+export function paletteFit(page: Page): Promise<PaletteFit> {
+  return page.evaluate(() => {
+    const grid = document.querySelector(".palette-grid");
+    if (grid === null) throw new Error("The palette isn't laid out.");
+    const tiles = Array.from(grid.querySelectorAll(".palette-item"));
+    const clipped = tiles
+      .filter((tile) =>
+        [tile, ...Array.from(tile.querySelectorAll(":scope > span"))].some(
+          (box) => box.scrollWidth > box.clientWidth,
+        ),
+      )
+      .map((tile) => tile.textContent);
+    const tops = new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
+    return { clipped, overflow: grid.scrollWidth - grid.clientWidth, rows: tops.size };
+  });
+}

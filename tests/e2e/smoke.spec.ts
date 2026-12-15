@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { paletteFit } from "./paletteFit";
 
 function name(page: Page): Locator {
   return page.locator(".profile-summary .title-text");
@@ -345,4 +346,20 @@ test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
   const remove = await card.getByRole("button", { name: "Remove" }).boundingBox();
   expect([grip?.width, grip?.height, remove?.height]).toEqual([24, 32, 36]);
   await expect(card.getByLabel("Width")).toHaveCSS("touch-action", "auto");
+});
+
+for (const width of [320, 390, 768, 1024]) {
+  test(`shows every palette name in full in a window ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const fit = await paletteFit(page);
+    expect(fit.clipped).toEqual([]);
+    expect(fit.overflow).toBe(0);
+    expect(fit.rows).toBeGreaterThan(1);
+  });
+}
+
+test("fits the whole palette in one row on a wide screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const fit = await paletteFit(page);
+  expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1 });
 });
