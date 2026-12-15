@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
 import { renderInDesigner } from "../../support/designer";
+import { pointerMedia } from "../../support/pointerMedia";
 
 function setup(
   canUndo = true,
@@ -56,5 +57,18 @@ describe("ProfileTools", () => {
     const { dispatch } = setup(false, true);
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
     expect(dispatch).toHaveBeenCalledWith({ type: "redo" });
+  });
+
+  it("names the undo and redo shortcuts in their tooltips with a mouse", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Undo" }).title).toBe("Undo (⌘Z or Ctrl+Z)");
+    expect(screen.getByRole("button", { name: "Redo" }).title).toBe("Redo (⇧⌘Z or Ctrl+Y)");
+  });
+
+  it("names no shortcuts for undo and redo with a finger", () => {
+    pointerMedia(true);
+    setup();
+    expect(screen.getByRole("button", { name: "Undo" }).hasAttribute("title")).toBe(false);
+    expect(screen.getByRole("button", { name: "Redo" }).hasAttribute("title")).toBe(false);
   });
 });
