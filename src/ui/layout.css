@@ -110,30 +110,21 @@
   /* Palette */
 
   .palette {
-    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
   .palette-grid {
+    --palette-tile-chrome: 68px;
+    --palette-name: 13.5ch;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(var(--palette-tile-chrome) + var(--palette-name), 50% - 3px), 1fr)
+    );
     gap: 6px;
-  }
-  @container (min-width: 760px) {
-    .palette-grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-  }
-  @container (min-width: 1060px) {
-    .palette-grid {
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-  }
-  @container (min-width: 1900px) {
-    .palette-grid {
-      grid-template-columns: repeat(13, minmax(0, 1fr));
-    }
+    font-size: 12px;
+    font-weight: 600;
   }
   .tools {
     display: flex;
@@ -188,10 +179,8 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     cursor: grab;
-    font-size: 12px;
-    font-weight: 600;
+    font: inherit;
     text-align: left;
-    white-space: nowrap;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -212,13 +201,20 @@
     box-shadow: 0 6px 16px var(--shadow);
     transform: translateY(-2px);
   }
-  .palette-item > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .palette-item .grip-icon,
   .palette-item svg {
     flex: none;
+  }
+  @media (pointer: coarse) {
+    .palette-grid {
+      --palette-tile-chrome: 56px;
+    }
+    .palette-item {
+      padding-left: 8px;
+    }
+    .palette-item .grip-icon {
+      display: none;
+    }
   }
   .drag-ghost {
     position: fixed;

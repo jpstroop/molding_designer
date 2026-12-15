@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { paletteFit } from "./paletteFit";
 
 interface Point {
   readonly x: number;
@@ -370,3 +371,22 @@ for (const turned of [false, true]) {
     expect(wide).toBe(0);
   });
 }
+
+for (const turned of [false, true]) {
+  test(`shows every palette name in full, ${turned ? "landscape" : "portrait"}`, async ({
+    page,
+  }) => {
+    const size = page.viewportSize();
+    if (size === null) throw new Error("The page has no viewport.");
+    if (turned) await page.setViewportSize({ width: size.height, height: size.width });
+    const fit = await paletteFit(page);
+    expect(fit).toMatchObject({ clipped: [], overflow: 0, wrapped: [] });
+  });
+}
+
+test("leaves the grips off the palette for a finger", async ({ page }) => {
+  for (const grip of await page.locator(".palette-item .grip-icon").all()) {
+    await expect(grip).toBeHidden();
+  }
+  await expect(page.locator(".palette-item .grip-icon")).toHaveCount(13);
+});
