@@ -48,6 +48,9 @@ export const SCREEN_LAYOUT = {
   hitPad: 6,
   /** Half the least width of the center line's drop target. */
   centerReach: 8,
+  /** How far in pixels a mouse or pen, and a finger, moves before a press becomes a drag. */
+  dragThreshold: 4,
+  touchDragThreshold: 10,
   /** The width of the invisible stroke pressed to take hold of an element, and for a finger. */
   hitStroke: 18,
   touchHitStroke: 32,

@@ -126,6 +126,20 @@ describe("usePointerDrag", () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it("waits for a finger to move farther than a mouse before setting the step", () => {
+    const { dispatch, svg } = canvas(nth(DRAWN, 2));
+    press("element", { button: 0, clientX: 100, clientY: 200, pointerType: "touch" });
+    fireEvent.pointerMove(svg, { clientX: 100, clientY: 194 });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(svg, { clientX: 100, clientY: 170 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.25 } });
+    fireEvent.pointerUp(svg);
+    press("element", { button: 0, clientX: 100, clientY: 200, pointerType: "mouse" });
+    fireEvent.pointerMove(svg, { clientX: 100, clientY: 194 });
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ type: "update", id: 3 }));
+    expect(dispatch).toHaveBeenCalledTimes(4);
+  });
+
   it("shows an element dragged sideways where it would go, and applies it on release", () => {
     const draft: Draft = { kind: "place", side: "left", from: 2, slot: 0 };
     const { dispatch, show, clear, svg } = canvas(nth(DRAWN, 2), draft);

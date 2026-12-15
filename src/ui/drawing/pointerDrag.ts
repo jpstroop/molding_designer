@@ -15,11 +15,15 @@ export interface PointerPress {
 }
 
 /**
- * A press on the drawing: on an element, with the gesture its drag has become once it has moved
- * far enough, or on one of the selected element's handles.
+ * A press on the drawing: on an element, with how far it moves before it is a drag and the gesture
+ * its drag has become once it has, or on one of the selected element's handles.
  */
 export type PointerDrag =
-  | (PointerPress & { readonly kind: "element"; readonly gesture: ElementGesture | undefined })
+  | (PointerPress & {
+      readonly kind: "element";
+      readonly threshold: number;
+      readonly gesture: ElementGesture | undefined;
+    })
   | (PointerPress & { readonly kind: "handle"; readonly handle: HandleGrip });
 
 /** What happens to a press: it starts, its drag becomes a gesture, or it is let go. */

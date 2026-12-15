@@ -11,6 +11,7 @@ import type { Draft } from "./draft";
 import { draftAction } from "./draft";
 import type { Drawn } from "./drawnElements";
 import type { DropTarget } from "./dropTarget";
+import { dragThreshold } from "./gesture";
 import { gestureFor } from "./gesture";
 import type { HandleGrip } from "./Handles";
 import { gripResize } from "./Handles";
@@ -77,7 +78,8 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
     pressing: held !== undefined,
     pressElement: (x, ev): void => {
       const press = pressOn(x.side, x.k, x.e, ev.clientX, ev.clientY);
-      if (grab({ ...press, kind: "element", gesture: undefined }, ev)) {
+      const threshold = dragThreshold(ev.pointerType);
+      if (grab({ ...press, kind: "element", threshold, gesture: undefined }, ev)) {
         dispatch({ type: "select", id: x.e.id });
       }
     },
@@ -98,7 +100,7 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
         return;
       }
       if (held.side === "center") return;
-      const gesture = held.gesture ?? gestureFor(dx, dy);
+      const gesture = held.gesture ?? gestureFor(dx, dy, held.threshold);
       if (gesture === undefined) return;
       if (gesture !== held.gesture) send({ type: "gesture", gesture });
       if (gesture === "step") {
