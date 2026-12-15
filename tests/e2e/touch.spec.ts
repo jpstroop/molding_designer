@@ -118,6 +118,22 @@ test("sets an element's step by finger", async ({ page }) => {
   expect(await scrolled(page)).toBe(before);
 });
 
+test("sets a selected fillet's step by finger near its handle", async ({ page }) => {
+  const fillet = page.getByRole("article").nth(2);
+  const step = fillet.getByLabel("Step");
+  const width = fillet.getByLabel("Width");
+  const [s, w] = [await step.inputValue(), await width.inputValue()];
+  const tap = await centerOf(page.locator("rect.hit-box").nth(2));
+  await touchDrag(page, tap, tap);
+  await expect(page.locator("rect.handle-reach")).toHaveCount(1);
+  const box = await page.locator("rect.hit-box").nth(2).boundingBox();
+  if (box === null) throw new Error("The fillet isn't laid out.");
+  const from = { x: box.x + box.width * 0.8, y: box.y + box.height / 2 };
+  await touchDrag(page, from, { x: from.x + 4, y: from.y - 48 });
+  await expect(step).not.toHaveValue(s);
+  await expect(width).toHaveValue(w);
+});
+
 test("resizes the selected element from its handles by finger", async ({ page }) => {
   const ogee = page.getByRole("article").nth(1);
   const width = ogee.getByLabel("Width");
