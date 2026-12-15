@@ -60,36 +60,32 @@ export interface HandleProps {
   readonly e: ProfileElement;
   readonly down: boolean | undefined;
   readonly box: PixelBox;
-  readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGRectElement>) => void;
+  readonly onStart: (grip: HandleGrip, ev: PointerEvent<SVGElement>) => void;
 }
 
-function squares(
-  { e, down, box, onStart }: HandleProps,
-  kind: "handle" | "handle-reach",
-  size: number,
-): ReadonlyArray<JSX.Element> {
-  const xs: Readonly<Record<HandleGrip["sx"], number>> = { 0: (box.x0 + box.x1) / 2, 1: box.x1 };
-  const ys: Readonly<Record<HandleGrip["sy"], number>> = {
-    [-1]: box.y0,
-    0: (box.y0 + box.y1) / 2,
-    1: box.y1,
-  };
-  const tip = kind === "handle";
-  return grips(e, down).map((g) => (
-    <rect
-      key={name(g)}
-      className={`${kind} ${kind}-${name(g)}`}
-      x={xs[g.sx] - size / 2}
-      y={ys[g.sy] - size / 2}
-      width={size}
-      height={size}
-      onPointerDown={(ev) => {
-        onStart(g, ev);
-      }}
-    >
-      {tip && <title>{title(g)}</title>}
-    </rect>
-  ));
+type Point = readonly [number, number];
+
+function onEdge(g: HandleGrip, box: PixelBox): Point {
+  const x = g.sx === 1 ? box.x1 : (box.x0 + box.x1) / 2;
+  const y = g.sy === -1 ? box.y0 : g.sy === 1 ? box.y1 : (box.y0 + box.y1) / 2;
+  return [x, y];
+}
+
+/**
+ * A knob's center, just outside `box` in the direction of `g`. With a corner knob below or above
+ * (`corner` 1 or −1), the side and the top or bottom knobs keep clear of it, however small the box.
+ */
+function outside(g: HandleGrip, box: PixelBox, corner: HandleGrip["sy"]): Point {
+  const r = SCREEN_LAYOUT.touchKnobSize / 2;
+  const reach = SCREEN_LAYOUT.touchKnobGap + r;
+  if (g.sy === 0) {
+    const mid = (box.y0 + box.y1) / 2;
+    const y =
+      corner === 1 ? Math.min(mid, box.y1 - r) : corner === -1 ? Math.max(mid, box.y0 + r) : mid;
+    return [box.x1 + reach, y];
+  }
+  const y = g.sy === 1 ? box.y1 + reach : box.y0 - reach;
+  return [g.sx === 1 ? box.x1 + reach : Math.min((box.x0 + box.x1) / 2, box.x1 - r), y];
 }
 
 /**
@@ -97,21 +93,56 @@ function squares(
  * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
  * bottom, or the top when it grows upward (`down` false), and the corner between them; only the
  * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
- * box grows the element, toward it shrinks it.
+ * box grows the element, toward it shrinks it. For a `coarse` pointer each handle is a round knob
+ * a finger can press, just outside the box so it never covers the element.
  */
-export function Handles(props: HandleProps): JSX.Element {
-  return <g className="handles">{squares(props, "handle", SCREEN_LAYOUT.handleSize)}</g>;
-}
-
-/**
- * A wider invisible square around each of the {@link Handles}, for a finger to press. Drawn
- * beneath the elements, so a press on an element still takes hold of it and only a press beside
- * a handle reaches the handle.
- */
-export function HandleReach(props: HandleProps): JSX.Element {
+export function Handles({
+  e,
+  down,
+  box,
+  coarse,
+  onStart,
+}: HandleProps & { readonly coarse: boolean }): JSX.Element {
+  const all = grips(e, down);
+  const corner = all.find((g) => g.sy !== 0)?.sy ?? 0;
+  const size = SCREEN_LAYOUT.handleSize;
   return (
-    <g className="handle-reaches">
-      {squares(props, "handle-reach", SCREEN_LAYOUT.touchHandleReach)}
+    <g className="handles">
+      {all.map((g) => {
+        const press = (ev: PointerEvent<SVGElement>): void => {
+          onStart(g, ev);
+        };
+        const tip = <title>{title(g)}</title>;
+        if (coarse) {
+          const [cx, cy] = outside(g, box, corner);
+          return (
+            <circle
+              key={name(g)}
+              className={`handle knob handle-${name(g)}`}
+              cx={cx}
+              cy={cy}
+              r={SCREEN_LAYOUT.touchKnobSize / 2}
+              onPointerDown={press}
+            >
+              {tip}
+            </circle>
+          );
+        }
+        const [x, y] = onEdge(g, box);
+        return (
+          <rect
+            key={name(g)}
+            className={`handle handle-${name(g)}`}
+            x={x - size / 2}
+            y={y - size / 2}
+            width={size}
+            height={size}
+            onPointerDown={press}
+          >
+            {tip}
+          </rect>
+        );
+      })}
     </g>
   );
 }

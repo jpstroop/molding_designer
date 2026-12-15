@@ -1,5 +1,5 @@
-import { fireEvent } from "@testing-library/react";
 import { act } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -18,6 +18,7 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
+import { ZOOM } from "../../../src/ui/drawing/viewport";
 import { pointerMedia } from "../../support/pointerMedia";
 import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
@@ -26,7 +27,7 @@ import { required } from "../../support/queries";
 import { renderInDesigner } from "../../support/designer";
 
 const PPI = 100;
-const FRAME = viewport({ width: 0, depth: 0, endY: 0, rise: 0 }, PPI).frame;
+const FRAME = viewport({ width: 0, depth: 0, endY: 0, rise: 0 }, PPI, false).frame;
 
 function px(x: number): number {
   return FRAME.ox + x * FRAME.scale;
@@ -36,6 +37,7 @@ interface Options {
   readonly left?: ReadonlyArray<ProfileElement>;
   readonly selected?: number | undefined;
   readonly right?: RightSide;
+  readonly ppi?: number;
 }
 
 type Props = Parameters<typeof ProfileDrawing>[0];
@@ -44,7 +46,7 @@ function props(o: Options = {}): Props {
   return {
     profile: { left: o.left ?? START, right: o.right ?? ONE_SIDED },
     selected: "selected" in o ? o.selected : START[1]?.id,
-    ppi: PPI,
+    ppi: o.ppi ?? PPI,
     actions: null,
     summary: null,
   };
@@ -349,27 +351,61 @@ describe("ProfileDrawing steps and handles", () => {
     pointerMedia(true);
     const { dispatch, svg, hits } = setup();
     expect(new Set(hits().map((h) => h.getAttribute("stroke-width")))).toEqual(new Set(["32"]));
-    const reach = queryRequired(svg, "rect.handle-reach-right", SVGElement);
+    expect(svg.querySelector("rect.handle")).toBeNull();
+    expect(queryEvery(svg, "circle.knob", SVGElement)).toHaveLength(3);
+    const knob = queryRequired(svg, "circle.handle-right", SVGElement);
     const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
-    reach.dispatchEvent(ev);
+    knob.dispatchEvent(ev);
     expect(ev.defaultPrevented).toBe(true);
-    fireEvent.pointerDown(reach, { button: 0 });
+    fireEvent.pointerDown(knob, { button: 0, clientX: 0, clientY: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
+    fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
   });
 
-  it("draws a handle's finger-sized square beneath the elements, so a press on one still holds it", () => {
+  it("draws the knobs on top of the box, and the box on top of the elements", () => {
     pointerMedia(true);
-    const { dispatch, svg, hit } = setup({ selected: START[2]?.id });
-    const reach = queryRequired(svg, "rect.handle-reach-right", SVGElement);
-    const box = nth(queryEvery(svg, "rect.hit-box", SVGElement), 2);
-    expect(reach.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(reach.compareDocumentPosition(hit(2)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      handleAt(svg, "right").compareDocumentPosition(hit(2)) & Node.DOCUMENT_POSITION_PRECEDING,
-    ).toBeTruthy();
-    fireEvent.pointerDown(hit(2), { button: 0, clientX: 100, clientY: 200 });
+    const { svg, hit } = setup({ selected: START[2]?.id });
+    const box = queryRequired(svg, "rect.select-box", SVGElement);
+    const knob = queryRequired(svg, "circle.handle-right", SVGElement);
+    const after = (a: Element, b: Element): boolean =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
+    for (const below of [hit(0), hit(1), hit(2), ...queryEvery(svg, "rect.hit-box", SVGElement)]) {
+      expect(after(box, below)).toBe(true);
+    }
+    expect(after(knob, box)).toBe(true);
+    expect(Number(knob.getAttribute("cx")) - Number(knob.getAttribute("r"))).toBeGreaterThan(
+      Number(box.getAttribute("x")) + Number(box.getAttribute("width")),
+    );
+  });
+
+  it("steps a selected narrow fillet from anywhere in its box for a coarse pointer", () => {
+    pointerMedia(true);
+    const { dispatch, svg } = setup({ selected: START[2]?.id });
+    const box = queryRequired(svg, "rect.select-box", SVGElement);
+    expect(box.getAttribute("class")).toBe("select-box touch-box");
+    const ev = new TouchEvent("touchstart", { bubbles: true, cancelable: true });
+    box.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 200 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: 3 });
     fireEvent.pointerMove(svg, { clientX: 104, clientY: 170 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.25 } });
+  });
+
+  it("keeps the small handles on the box for a mouse or pen, and the box unpressed", () => {
+    const media = pointerMedia(true);
+    const { dispatch, svg } = setup();
+    expect(svg.querySelector("circle.knob")).not.toBeNull();
+    act(() => {
+      media.change(false);
+    });
+    expect(svg.querySelector("circle.knob")).toBeNull();
+    expect(queryEvery(svg, "rect.handle", SVGElement)).toHaveLength(3);
+    const box = queryRequired(svg, "rect.select-box", SVGElement);
+    expect(box.getAttribute("class")).toBe("select-box");
+    fireEvent.pointerDown(box, { button: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "deselect" });
   });
 
   it("resizes with a side handle, keeping proportions with Shift or ⌘", () => {
@@ -522,6 +558,21 @@ describe("ProfileDrawing two-sided", () => {
     expect(dispatch).toHaveBeenCalledTimes(1);
     fireEvent.pointerDown(center, { button: 2 });
     expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a center bead's knobs inside the drawing for a coarse pointer at the least scale", () => {
+    pointerMedia(true);
+    const bead = patchCenter(NO_CENTER, { type: "bead" });
+    const { svg } = setup({
+      right: { ...ONE_SIDED, mirror: true, center: bead },
+      selected: CENTER_ID,
+      ppi: ZOOM.min,
+    });
+    const knobs = queryEvery(svg, "circle.knob", SVGElement);
+    expect(knobs.map((k) => k.getAttribute("class"))).toContain("handle knob handle-top");
+    for (const k of knobs) {
+      expect(Number(k.getAttribute("cy")) - Number(k.getAttribute("r"))).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it("resizes the selected center element with its handles, a fillet down to nothing", () => {

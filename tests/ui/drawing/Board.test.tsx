@@ -17,7 +17,7 @@ import { queryRequired } from "../../support/queries";
 
 function board(empty: boolean, right?: ReadonlyArray<ProfileElement>, chord = true): SVGSVGElement {
   const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
-  const v = viewport(b, 100);
+  const v = viewport(b, 100, false);
   const g = screenGrid(v);
   const { container } = render(
     <svg>
@@ -55,7 +55,7 @@ describe("Board", () => {
   it("shows the uncut corner and marks 0,0 where the edge meets the face", () => {
     const svg = board(false);
     const b = buildBoard(START, undefined, NO_CENTER);
-    const f = viewport(b, 100).frame;
+    const f = viewport(b, 100, false).frame;
     const [ox, oy] = toScreen(f, [b.left.start[0], b.endY]);
     const origin = svg.querySelector("circle.origin");
     expect([Number(origin?.getAttribute("cx")), Number(origin?.getAttribute("cy"))]).toEqual([
@@ -73,7 +73,7 @@ describe("Board", () => {
   it("leaves out a chord too short to see", () => {
     const tiny = createElements([{ type: "fillet", w: 0.03125 }]);
     const b = buildBoard(tiny, undefined, NO_CENTER);
-    const v = viewport(b, 100);
+    const v = viewport(b, 100, false);
     const g = screenGrid(v);
     const { container } = render(
       <svg>
@@ -88,7 +88,7 @@ describe("Board", () => {
 describe("Board base", () => {
   it("runs the wood down to the bottom of the drawing", () => {
     const b = buildBoard(START, undefined, NO_CENTER);
-    const v = viewport(b, 100);
+    const v = viewport(b, 100, false);
     expect(v.faceY).not.toBe(0);
     const { container } = render(
       <svg>

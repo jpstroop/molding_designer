@@ -19,14 +19,14 @@ import type { Mock } from "vitest";
 
 const PPI = 100;
 const PROFILE: ProfileSides = { left: START, right: ONE_SIDED };
-const FRAME = viewport(describeProfile(PROFILE).board, PPI).frame;
+const FRAME = viewport(describeProfile(PROFILE).board, PPI, false).frame;
 
 function px(x: number): number {
   return FRAME.ox + x * FRAME.scale;
 }
 
 function Drawing(): JSX.Element {
-  const d = useDraftDrawing(PROFILE, 2, PPI);
+  const d = useDraftDrawing(PROFILE, 2, PPI, false);
   return (
     <svg
       role="img"

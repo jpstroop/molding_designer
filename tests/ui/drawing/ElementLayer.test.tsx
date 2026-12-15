@@ -16,7 +16,7 @@ import { nth } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 
 const mirrored = { left: START, right: { ...ONE_SIDED, mirror: true } };
-const FRAME = viewport(describeProfile(mirrored).board, 100).frame;
+const FRAME = viewport(describeProfile(mirrored).board, 100, false).frame;
 const DRAWN = drawnElements(mirrored, FRAME);
 
 function layer(

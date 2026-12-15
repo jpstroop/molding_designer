@@ -6,9 +6,10 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
-import { HandleReach } from "../../../src/ui/drawing/Handles";
 import { Handles } from "../../../src/ui/drawing/Handles";
 import { gripResize } from "../../../src/ui/drawing/Handles";
+import type { PixelBox } from "../../../src/ui/drawing/spans";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 
@@ -17,7 +18,8 @@ const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
 function handles(
   input: ProfileElementInput,
   down: boolean | undefined,
-  reach = false,
+  coarse = false,
+  box: PixelBox = BOX,
 ): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
@@ -25,11 +27,13 @@ function handles(
   const onStart = vi.fn();
   const { container } = render(
     <svg>
-      {reach ? (
-        <HandleReach e={createElement(input, 1)} down={down} box={BOX} onStart={onStart} />
-      ) : (
-        <Handles e={createElement(input, 1)} down={down} box={BOX} onStart={onStart} />
-      )}
+      <Handles
+        e={createElement(input, 1)}
+        down={down}
+        box={box}
+        coarse={coarse}
+        onStart={onStart}
+      />
     </svg>,
   );
   return { svg: queryRequired(container, "svg", SVGSVGElement), onStart };
@@ -52,10 +56,6 @@ describe("Handles", () => {
     expect(svg.querySelector("rect.handle-bottom-right title")?.textContent).toMatch(/proportions/);
     expect(svg.querySelector("rect.handle-right title")?.textContent).toMatch(/the width/);
     expect(svg.querySelector("rect.handle-bottom title")?.textContent).toMatch(/the height/);
-  });
-
-  it("has nothing more to press than the handles themselves", () => {
-    expect(handles({ type: "ovolo" }, true).svg.querySelector("rect.handle-reach")).toBeNull();
   });
 
   it("puts them on the top for an element that grows upward", () => {
@@ -83,33 +83,81 @@ describe("Handles", () => {
   });
 });
 
-describe("HandleReach", () => {
-  it("gives each handle a finger-sized square to press, and nothing else", () => {
+interface Knob {
+  readonly name: string;
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
+}
+
+function knobs(svg: SVGSVGElement): ReadonlyArray<Knob> {
+  return queryEvery(svg, "circle.knob", SVGElement).map((c) => ({
+    name: c.getAttribute("class") ?? "",
+    cx: Number(c.getAttribute("cx")),
+    cy: Number(c.getAttribute("cy")),
+    r: Number(c.getAttribute("r")),
+  }));
+}
+
+function outsideBox(k: Knob, box: PixelBox): boolean {
+  const gap = SCREEN_LAYOUT.touchKnobGap;
+  return (
+    k.cx - k.r >= box.x1 + gap ||
+    k.cy - k.r >= box.y1 + gap ||
+    k.cy + k.r <= box.y0 - gap ||
+    k.cx + k.r <= box.x0 - gap
+  );
+}
+
+function apart(a: Knob, b: Knob): boolean {
+  return Math.hypot(a.cx - b.cx, a.cy - b.cy) >= a.r + b.r + SCREEN_LAYOUT.touchKnobGap;
+}
+
+describe("Handles for a coarse pointer", () => {
+  it("draws each handle as a finger-sized knob just outside the box", () => {
     const { svg, onStart } = handles({ type: "ovolo" }, true, true);
-    expect([...svg.querySelectorAll("rect")].map((r) => r.getAttribute("class"))).toEqual([
-      "handle-reach handle-reach-right",
-      "handle-reach handle-reach-bottom",
-      "handle-reach handle-reach-bottom-right",
+    expect(svg.querySelector("rect")).toBeNull();
+    expect(knobs(svg)).toEqual([
+      { name: "handle knob handle-right", cx: 128, cy: 45, r: 14 },
+      { name: "handle knob handle-bottom", cx: 60, cy: 88, r: 14 },
+      { name: "handle knob handle-bottom-right", cx: 128, cy: 88, r: 14 },
     ]);
-    const reach = queryRequired(svg, "rect.handle-reach-bottom-right", SVGElement);
-    expect(["x", "y", "width", "height"].map((a) => reach.getAttribute(a))).toEqual([
-      "88",
-      "48",
-      "44",
-      "44",
-    ]);
-    expect(reach.querySelector("title")).toBeNull();
-    fireEvent.pointerDown(reach);
+    expect(svg.querySelector("circle.handle-right title")?.textContent).toMatch(/the width/);
+    fireEvent.pointerDown(queryRequired(svg, "circle.handle-bottom-right", SVGElement));
     expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 1 }, expect.anything());
-    fireEvent.pointerDown(queryRequired(svg, "rect.handle-reach-right", SVGElement));
+    fireEvent.pointerDown(queryRequired(svg, "circle.handle-bottom", SVGElement));
+    expect(onStart).toHaveBeenLastCalledWith({ sx: 0, sy: 1 }, expect.anything());
+    fireEvent.pointerDown(queryRequired(svg, "circle.handle-right", SVGElement));
     expect(onStart).toHaveBeenLastCalledWith({ sx: 1, sy: 0 }, expect.anything());
   });
 
-  it("has only the side handle's square for an element without a height", () => {
-    const { svg } = handles({ type: "fillet" }, true, true);
-    expect([...svg.querySelectorAll("rect")].map((r) => r.getAttribute("class"))).toEqual([
-      "handle-reach handle-reach-right",
+  it("puts the knobs above an element that grows upward", () => {
+    const { svg } = handles({ type: "bead" }, false, true);
+    expect(knobs(svg).map((k) => [k.name, k.cx, k.cy])).toEqual([
+      ["handle knob handle-right", 128, 45],
+      ["handle knob handle-top", 60, 2],
+      ["handle knob handle-top-right", 128, 2],
     ]);
+  });
+
+  it("keeps the knobs off a small element and clear of each other", () => {
+    const tiny = { x0: 50, y0: 50, x1: 56, y1: 54 };
+    for (const down of [true, false]) {
+      const all = knobs(handles({ type: "ovolo" }, down, true, tiny).svg);
+      expect(all).toHaveLength(3);
+      for (const k of all) expect(outsideBox(k, tiny)).toBe(true);
+      const [a, b, c] = all;
+      if (a === undefined || b === undefined || c === undefined) throw new Error("Three knobs.");
+      expect([apart(a, b), apart(a, c), apart(b, c)]).toEqual([true, true, true]);
+    }
+  });
+
+  it("centers the only knob of a narrow fillet beside it", () => {
+    const narrow = { x0: 50, y0: 40, x1: 54, y1: 52 };
+    expect(knobs(handles({ type: "fillet" }, true, true, narrow).svg)).toEqual([
+      { name: "handle knob handle-right", cx: 72, cy: 46, r: 14 },
+    ]);
+    expect(knobs(handles({ type: "ovolo" }, undefined, true, narrow).svg)).toHaveLength(1);
   });
 });
 

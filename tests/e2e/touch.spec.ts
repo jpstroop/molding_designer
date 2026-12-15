@@ -148,39 +148,53 @@ test("sets an element's step by finger", async ({ page }) => {
   expect(await scrolled(page)).toBe(before);
 });
 
-test("sets a selected fillet's step by finger near its handle", async ({ page }) => {
+test("sets a selected fillet's step by finger anywhere in its box", async ({ page }) => {
   const fillet = page.getByRole("article").nth(2);
   const step = fillet.getByLabel("Step");
   const width = fillet.getByLabel("Width");
   const [s, w] = [await step.inputValue(), await width.inputValue()];
   const tap = await centerOf(page.locator("rect.hit-box").nth(2));
   await touchDrag(page, tap, tap);
-  await expect(page.locator("rect.handle-reach")).toHaveCount(1);
-  const box = await page.locator("rect.hit-box").nth(2).boundingBox();
-  if (box === null) throw new Error("The fillet isn't laid out.");
-  const from = { x: box.x + box.width * 0.8, y: box.y + box.height / 2 };
+  await expect(page.locator("circle.knob")).toHaveCount(1);
+  const box = await page.locator("rect.select-box").boundingBox();
+  if (box === null) throw new Error("The fillet isn't selected.");
+  const from = { x: box.x + box.width - 2, y: box.y + 2 };
   await touchDrag(page, from, { x: from.x + 4, y: from.y - 48 });
   await expect(step).not.toHaveValue(s);
   await expect(width).toHaveValue(w);
 });
 
-test("resizes the selected element from its handles by finger", async ({ page }) => {
+test("resizes the selected element from each of its knobs by finger", async ({ page }) => {
   const ogee = page.getByRole("article").nth(1);
   const width = ogee.getByLabel("Width");
   const height = ogee.getByLabel("Rise");
-  const [w, h] = [await width.inputValue(), await height.inputValue()];
-  const right = await centerOf(page.locator("rect.handle-right"));
-  const before = await scrolled(page);
-  await touchDrag(page, right, { x: right.x + 48, y: right.y });
-  await expect(width).not.toHaveValue(w);
-  const bottom = await centerOf(page.locator("rect.handle-bottom"));
-  await touchDrag(page, bottom, { x: bottom.x, y: bottom.y - 24 });
-  await expect(height).not.toHaveValue(h);
-  expect(await scrolled(page)).toBe(before);
+  const drags: ReadonlyArray<readonly [string, Locator, number, number]> = [
+    ["right", width, 48, 0],
+    ["bottom", height, 0, -24],
+    ["bottom-right", width, -24, -24],
+  ];
+  for (const [knob, value, dx, dy] of drags) {
+    const start = await value.inputValue();
+    const from = await centerOf(page.locator(`circle.handle-${knob}`));
+    const before = await scrolled(page);
+    await touchDrag(page, from, { x: from.x + dx, y: from.y + dy });
+    await expect(value).not.toHaveValue(start);
+    expect(await scrolled(page)).toBe(before);
+  }
 });
 
-test("gives the handles finger-sized squares to press", async ({ page }) => {
-  await expect(page.locator("rect.handle-reach")).toHaveCount(3);
+test("shows the handles as knobs outside the selection box", async ({ page }) => {
+  await expect(page.locator("rect.handle")).toHaveCount(0);
+  const knobs = page.locator("circle.knob");
+  await expect(knobs).toHaveCount(3);
+  const box = await page.locator("rect.select-box").boundingBox();
+  if (box === null) throw new Error("Nothing is selected.");
+  for (const knob of await knobs.all()) {
+    const k = await knob.boundingBox();
+    if (k === null) throw new Error("A knob isn't laid out.");
+    const beside = k.x >= box.x + box.width || k.y >= box.y + box.height || k.y + k.height <= box.y;
+    expect(beside).toBe(true);
+  }
   await expect(page.locator("path.hit").first()).toHaveAttribute("stroke-width", "32");
 });
 

@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import type { PointerEvent } from "react";
 import type { ReactNode } from "react";
 import { useCallback } from "react";
 import { useMemo } from "react";
@@ -7,6 +8,7 @@ import type { BoardLayout } from "../../core/geometry/board";
 import { toScreen } from "../../core/geometry/svgPath";
 import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
+import { classNames } from "../style/classNames";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
@@ -16,7 +18,6 @@ import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
 import type { HandleProps } from "./Handles";
-import { HandleReach } from "./Handles";
 import { Handles } from "./Handles";
 import { growsDown } from "./growth";
 import type { PixelBox } from "./spans";
@@ -40,25 +41,39 @@ export interface ProfileDrawingProps {
   readonly summary: ReactNode;
 }
 
-/** The box around the selected element, and its `handles` unless they are undefined. */
+/**
+ * The box around the selected element, and its `handles` unless they are undefined. For a
+ * `coarse` pointer a press anywhere in the box takes hold of the element, through `onPress`.
+ */
 function SelectionBox({
   box,
   handles,
+  coarse,
+  onPress,
 }: {
   readonly box: PixelBox;
   readonly handles: HandleProps | undefined;
+  readonly coarse: boolean;
+  readonly onPress: (ev: PointerEvent<SVGElement>) => void;
 }): JSX.Element {
   return (
     <>
       <rect
-        className="select-box"
+        className={classNames("select-box", coarse && "touch-box")}
         x={box.x0}
         y={box.y0}
         width={box.x1 - box.x0}
         height={box.y1 - box.y0}
+        onPointerDown={coarse ? onPress : undefined}
       />
       {handles !== undefined && (
-        <Handles e={handles.e} down={handles.down} box={handles.box} onStart={handles.onStart} />
+        <Handles
+          e={handles.e}
+          down={handles.down}
+          box={handles.box}
+          coarse={coarse}
+          onStart={handles.onStart}
+        />
       )}
     </>
   );
@@ -154,11 +169,11 @@ function ProfileCanvas({
   readonly marks: boolean;
 }): JSX.Element {
   const { dispatch } = useDesigner();
-  const shown = useDraftDrawing(profile, selected, ppi);
+  const coarse = useCoarsePointer();
+  const shown = useDraftDrawing(profile, selected, ppi, coarse);
   const { draft, committed, target, board, view, drawn, show, clear, xAt } = shown;
   const gridMarks = useMemo(() => screenGrid(view), [view]);
   const twoSided = committed.right !== undefined;
-  const coarse = useCoarsePointer();
   const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
   const { held, handles } = useSelection(profile, shown, pointer.pressHandle);
   const dropRef = useDropZone(shown.zone);
@@ -197,14 +212,6 @@ function ProfileCanvas({
         empty={shown.shown.left.length === 0}
         chord={marks}
       />
-      {coarse && handles !== undefined && (
-        <HandleReach
-          e={handles.e}
-          down={handles.down}
-          box={handles.box}
-          onStart={handles.onStart}
-        />
-      )}
       <ElementLayer
         drawn={drawn}
         frame={view.frame}
@@ -214,7 +221,16 @@ function ProfileCanvas({
         onPress={pointer.pressElement}
       />
       <CanvasMarks marks={marks} board={board} view={view} draft={draft} zoneMid={target.zoneMid} />
-      {held !== undefined && <SelectionBox box={held.box} handles={handles} />}
+      {held !== undefined && (
+        <SelectionBox
+          box={held.box}
+          handles={handles}
+          coarse={coarse}
+          onPress={(ev) => {
+            pointer.pressElement(held.selection, ev);
+          }}
+        />
+      )}
     </svg>
   );
 }
