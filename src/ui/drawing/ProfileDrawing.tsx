@@ -1,10 +1,11 @@
 import type { JSX } from "react";
 import type { ReactNode } from "react";
+import { useCallback } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
 import { toScreen } from "../../core/geometry/svgPath";
-import { leftTarget } from "../drag/leftTarget";
+import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
@@ -160,11 +161,24 @@ function ProfileCanvas({
   const coarse = useCoarsePointer();
   const pointer = usePointerDrag({ profile, twoSided, ppi, target, xAt, draft, show, clear });
   const { held, handles } = useSelection(profile, shown, pointer.pressHandle);
+  const dropRef = useDropZone(shown.zone);
+  const svgRef = useCallback(
+    (svg: SVGSVGElement) => {
+      const release = holdTouches(svg);
+      const unzone = dropRef(svg);
+      return (): void => {
+        release();
+        unzone();
+      };
+    },
+    [dropRef],
+  );
   return (
     <svg
       width={view.width}
       height={view.height}
-      ref={holdTouches}
+      data-drop="drawing"
+      ref={svgRef}
       role="img"
       aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
       onPointerDown={(ev) => {
@@ -174,11 +188,6 @@ function ProfileCanvas({
       onPointerMove={pointer.onPointerMove}
       onPointerUp={pointer.onPointerUp}
       onPointerCancel={pointer.onPointerCancel}
-      onDragOver={shown.onDragOver}
-      onDrop={shown.onDrop}
-      onDragLeave={(ev) => {
-        if (leftTarget(ev) && !pointer.pressing) clear();
-      }}
     >
       <Board
         view={view}

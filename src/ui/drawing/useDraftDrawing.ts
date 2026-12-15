@@ -1,8 +1,8 @@
-import type { DragEvent } from "react";
-import type { PointerEvent } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
+import type { DropPoint } from "../drag/dropZone";
+import type { DropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
@@ -18,10 +18,10 @@ import type { Viewport } from "./viewport";
 import { inchesAt } from "./viewport";
 import { viewport } from "./viewport";
 
-/** A drawing event on the profile's drawing. */
-type CanvasEvent = PointerEvent<SVGSVGElement> | DragEvent<SVGSVGElement>;
+/** A place on the drawing: the pointer across the screen, and the drawing. */
+type CanvasPoint = Pick<DropPoint, "clientX" | "currentTarget">;
 
-/** The profile as drawn while an element may be moved or dropped, and the drawing's drop handlers. */
+/** The profile as drawn while an element may be moved or dropped, and the drawing as a drop zone. */
 export interface DraftDrawing {
   /** Where a moved or dropped element would go, shown but not yet applied. */
   readonly draft: Draft | undefined;
@@ -34,12 +34,11 @@ export interface DraftDrawing {
   readonly view: Viewport;
   readonly drawn: ReadonlyArray<Drawn>;
   readonly selected: number | undefined;
-  /** Where an event is across the drawing, in inches. */
-  readonly xAt: (ev: CanvasEvent) => number;
+  /** Where a pointer is across the drawing, in inches. */
+  readonly xAt: (at: CanvasPoint) => number;
   readonly show: (d: Draft) => void;
   readonly clear: () => void;
-  readonly onDragOver: (ev: DragEvent<SVGSVGElement>) => void;
-  readonly onDrop: (ev: DragEvent<SVGSVGElement>) => void;
+  readonly zone: DropZone;
 }
 
 /**
@@ -52,7 +51,7 @@ export function useDraftDrawing(
   selected: number | undefined,
   ppi: number,
 ): DraftDrawing {
-  const { dispatch, drag } = useDesigner();
+  const { dispatch } = useDesigner();
   const [draft, setDraft] = useState<Draft | undefined>(undefined);
   const committed = describeProfile(profile).board;
   const target = useMemo(() => dropTarget(committed, profile, ppi), [committed, profile, ppi]);
@@ -61,8 +60,8 @@ export function useDraftDrawing(
   const { board } = describeProfile(shown);
   const view = useMemo(() => viewport(board, ppi), [board, ppi]);
   const drawn = useMemo(() => drawnElements(shown, view.frame), [shown, view]);
-  const xAt = (ev: CanvasEvent): number =>
-    inchesAt(view, ev.clientX - ev.currentTarget.getBoundingClientRect().left);
+  const xAt = (at: CanvasPoint): number =>
+    inchesAt(view, at.clientX - at.currentTarget.getBoundingClientRect().left);
   const show = (d: Draft): void => {
     if (!sameDraft(draft, d)) setDraft(d);
   };
@@ -81,17 +80,15 @@ export function useDraftDrawing(
     xAt,
     show,
     clear,
-    onDragOver: (ev): void => {
-      const d = drag.current();
-      if (d === undefined) return;
-      ev.preventDefault();
-      show(target.dropping(d, xAt(ev)));
-    },
-    onDrop: (ev): void => {
-      ev.preventDefault();
-      drag.end();
-      clear();
-      if (draft !== undefined) dispatch(draftAction(draft));
+    zone: {
+      over: (d, at): void => {
+        show(target.dropping(d, xAt(at)));
+      },
+      leave: clear,
+      drop: (d, at): void => {
+        clear();
+        dispatch(draftAction(target.dropping(d, xAt(at))));
+      },
     },
   };
 }

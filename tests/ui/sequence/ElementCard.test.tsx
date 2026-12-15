@@ -12,9 +12,12 @@ import { createElement } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/notes";
 import { ElementCard } from "../../../src/ui/sequence/ElementCard";
 import type { DesignerAction } from "../../../src/ui/state/designer";
+import type { DragChannel } from "../../../src/ui/drag/dragChannel";
 import { renderInDesigner } from "../../support/designer";
+import { letGo } from "../../support/dragging";
+import { moveOver } from "../../support/dragging";
+import { press } from "../../support/dragging";
 import { nth } from "../../support/queries";
-import { required } from "../../support/queries";
 
 interface Options {
   readonly input?: ProfileElementInput;
@@ -32,22 +35,23 @@ interface Options {
 function card(o: Options = {}): {
   dispatch: Mock<(action: DesignerAction) => void>;
   onToggle: ReturnType<typeof vi.fn>;
-  onDragStart: ReturnType<typeof vi.fn>;
-  onDragOver: ReturnType<typeof vi.fn>;
-  onDragLeave: ReturnType<typeof vi.fn>;
-  onDrop: ReturnType<typeof vi.fn>;
-  onDragEnd: ReturnType<typeof vi.fn>;
+  onStart: ReturnType<typeof vi.fn>;
+  onEnd: ReturnType<typeof vi.fn>;
+  over: ReturnType<typeof vi.fn>;
+  leave: ReturnType<typeof vi.fn>;
+  drop: ReturnType<typeof vi.fn>;
+  drag: DragChannel;
   article: HTMLElement;
 } {
   const spies = {
     onToggle: vi.fn(),
-    onDragStart: vi.fn(),
-    onDragOver: vi.fn(),
-    onDragLeave: vi.fn(),
-    onDrop: vi.fn(),
-    onDragEnd: vi.fn(),
+    onStart: vi.fn(),
+    onEnd: vi.fn(),
+    over: vi.fn(),
+    leave: vi.fn(),
+    drop: vi.fn(),
   };
-  const { dispatch } = renderInDesigner(
+  const { dispatch, drag } = renderInDesigner(
     <ElementCard
       e={createElement(o.input ?? { type: "ovolo" }, 7)}
       side={o.side ?? "left"}
@@ -63,15 +67,13 @@ function card(o: Options = {}): {
       drag={{
         over: o.over ?? false,
         dragging: o.dragging ?? false,
-        onStart: spies.onDragStart,
-        onOver: spies.onDragOver,
-        onLeave: spies.onDragLeave,
-        onDrop: spies.onDrop,
-        onEnd: spies.onDragEnd,
+        source: { kind: "sequence", side: o.side ?? "left", index: o.k ?? 1 },
+        events: { onStart: spies.onStart, onEnd: spies.onEnd },
+        zone: { over: spies.over, leave: spies.leave, drop: spies.drop },
       }}
     />,
   );
-  return { ...spies, dispatch, article: screen.getByRole("article") };
+  return { ...spies, dispatch, drag, article: screen.getByRole("article") };
 }
 
 const NAMING: ReadonlyArray<NamingNote> = [
@@ -196,46 +198,27 @@ describe("ElementCard collapsed", () => {
 });
 
 describe("ElementCard dragging", () => {
-  it("starts a drag from the grip with the card as the image", () => {
-    const { onDragStart, article } = card();
-    const setData = vi.fn();
-    const setDragImage = vi.fn();
-    fireEvent.dragStart(screen.getByTitle("Drag to reorder"), {
-      dataTransfer: { setData, setDragImage, effectAllowed: "" },
-    });
-    expect(setData).toHaveBeenCalledWith("text/plain", "sequence:1");
-    expect(setDragImage).toHaveBeenCalledWith(article, 16, 16);
-    expect(onDragStart).toHaveBeenCalled();
+  it("drags its element from the grip, telling the list as the drag starts and ends", () => {
+    const { onStart, onEnd, drop, article } = card();
+    press(screen.getByTitle("Drag to reorder"));
+    moveOver(screen.getByText("V"));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    letGo();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(drop).toHaveBeenCalledWith(
+      { kind: "sequence", side: "left", index: 1 },
+      expect.objectContaining({ currentTarget: article }),
+    );
   });
 
-  it("drags the grip itself if it has been moved out of its card", () => {
-    const { article } = card();
-    const grip = screen.getByTitle("Drag to reorder");
-    const host = required(article.parentElement, HTMLElement);
-    host.appendChild(grip);
-    const setDragImage = vi.fn();
-    fireEvent.dragStart(grip, {
-      dataTransfer: { setData: vi.fn(), setDragImage, effectAllowed: "" },
-    });
-    expect(setDragImage).toHaveBeenCalledWith(grip, 16, 16);
-  });
-
-  it("passes drag over, drop and end to the list", () => {
-    const { onDragOver, onDrop, onDragEnd, article } = card();
-    fireEvent.dragOver(article);
-    fireEvent.drop(article);
-    fireEvent.dragEnd(article);
-    expect(onDragOver).toHaveBeenCalled();
-    expect(onDrop).toHaveBeenCalled();
-    expect(onDragEnd).toHaveBeenCalled();
-  });
-
-  it("tells the list when a drag leaves the card, not when it moves onto a child", () => {
-    const { onDragLeave, article } = card();
-    fireEvent.dragLeave(article, { relatedTarget: screen.getByText("V") });
-    expect(onDragLeave).not.toHaveBeenCalled();
-    fireEvent.dragLeave(article, { relatedTarget: document.body });
-    expect(onDragLeave).toHaveBeenCalledTimes(1);
+  it("is a drop zone for the list while a drag is over it", () => {
+    const { over, leave, drag, article } = card();
+    drag.begin({ kind: "palette", elementType: "bead" });
+    drag.over(screen.getByText("V"), 1, 2);
+    expect(over).toHaveBeenCalledTimes(1);
+    drag.over(null, 1, 2);
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(article.getAttribute("data-drop")).toBe("card");
   });
 
   it("reads the innermost step as raised or dropped from the center on a two-sided profile", () => {

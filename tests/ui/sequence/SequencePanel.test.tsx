@@ -1,9 +1,9 @@
 import { fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
 import type { DragChannel } from "../../../src/ui/drag/dragChannel";
@@ -14,6 +14,11 @@ import type { RightSide } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
+import { dragOnto } from "../../support/dragging";
+import { letGo } from "../../support/dragging";
+import { moveOver } from "../../support/dragging";
+import { press } from "../../support/dragging";
+import { PRESS_AT } from "../../support/dragging";
 
 function setup(
   left: ReadonlyArray<ProfileElement> = START,
@@ -83,32 +88,33 @@ describe("SequencePanel", () => {
 });
 
 describe("SequencePanel dragging", () => {
-  const data = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" };
-
-  it("moves a card dropped on another card", () => {
-    const { dispatch, drag, cards } = setup();
-    fireEvent.dragStart(nth(screen.getAllByTitle("Drag to reorder"), 2), {
-      dataTransfer: data,
-    });
-    expect(drag.current()).toEqual({ kind: "sequence", side: "left", index: 2 });
+  it("moves a card dragged by its grip onto another card", () => {
+    const { dispatch, cards } = setup();
+    press(nth(screen.getAllByTitle("Drag to reorder"), 2));
+    moveOver(nth(cards(), 0));
     expect(cards()[2]?.className).toContain("dragging");
-    fireEvent.dragOver(nth(cards(), 0));
-    fireEvent.dragOver(nth(cards(), 0));
+    moveOver(screen.getByText("01"), PRESS_AT.x + 50);
     expect(cards()[0]?.className).toContain("over");
-    fireEvent.drop(nth(cards(), 0));
+    letGo();
     expect(dispatch).toHaveBeenCalledWith({ type: "move", side: "left", from: 2, to: 0 });
-    expect(drag.current()).toBeUndefined();
     expect(cards()[0]?.className).not.toContain("over");
+    expect(cards()[2]?.className).not.toContain("dragging");
   });
 
   it("inserts a palette element dropped on a card or the board edge", () => {
     const { dispatch, drag } = setup();
     const end = screen.getByText("Board edge · drop here to add at the edge");
     drag.begin({ kind: "palette", elementType: "bead" });
-    fireEvent.dragOver(end);
-    fireEvent.dragOver(end);
+    act(() => {
+      drag.over(end, 1, 2);
+    });
+    act(() => {
+      drag.over(end, 1, 3);
+    });
     expect(end.className).toBe("drop-end over");
-    fireEvent.drop(end);
+    act(() => {
+      drag.drop();
+    });
     expect(dispatch).toHaveBeenCalledWith({
       type: "insert",
       side: "left",
@@ -119,22 +125,23 @@ describe("SequencePanel dragging", () => {
   });
 
   it("drops a card on the Center card to make it the center element", () => {
-    const { dispatch, drag, cards } = setup(START, { ...ONE_SIDED, mirror: true });
-    const center = nth(cards(), 3);
-    drag.begin({ kind: "sequence", side: "left", index: 0 });
-    fireEvent.drop(center);
+    const { dispatch, cards } = setup(START, { ...ONE_SIDED, mirror: true });
+    dragOnto(nth(screen.getAllByTitle("Drag to reorder"), 0), nth(cards(), 3));
     expect(dispatch).toHaveBeenLastCalledWith({
       type: "center",
       source: { kind: "side", side: "left", index: 0 },
     });
   });
 
-  it("ignores a drop with nothing dragged, and resets when a drag ends", () => {
-    const { dispatch, drag, cards } = setup();
-    fireEvent.drop(nth(cards(), 1));
+  it("stops marking a card dragged once the drag is cancelled", () => {
+    const { dispatch, cards } = setup();
+    press(nth(screen.getAllByTitle("Drag to reorder"), 0));
+    moveOver(nth(cards(), 1));
+    expect(cards()[1]?.className).toContain("over");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(cards()[0]?.className).not.toContain("dragging");
+    expect(cards()[1]?.className).not.toContain("over");
+    letGo();
     expect(dispatch).not.toHaveBeenCalled();
-    drag.begin({ kind: "sequence", side: "left", index: 0 });
-    fireEvent.dragEnd(nth(cards(), 0));
-    expect(drag.current()).toBeUndefined();
   });
 });
