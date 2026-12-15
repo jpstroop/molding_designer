@@ -115,10 +115,16 @@
     gap: 10px;
   }
   .palette-grid {
-    --palette-tile: 150px;
+    --palette-tile-chrome: 68px;
+    --palette-name: 13.5ch;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--palette-tile), 50% - 3px), 1fr));
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(var(--palette-tile-chrome) + var(--palette-name), 50% - 3px), 1fr)
+    );
     gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
   }
   .tools {
     display: flex;
@@ -173,8 +179,7 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     cursor: grab;
-    font-size: 12px;
-    font-weight: 600;
+    font: inherit;
     text-align: left;
     -webkit-user-select: none;
     user-select: none;
@@ -202,7 +207,7 @@
   }
   @media (pointer: coarse) {
     .palette-grid {
-      --palette-tile: 138px;
+      --palette-tile-chrome: 56px;
     }
     .palette-item {
       padding-left: 8px;

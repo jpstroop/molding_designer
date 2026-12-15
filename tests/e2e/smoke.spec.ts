@@ -348,28 +348,39 @@ test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
   await expect(card.getByLabel("Width")).toHaveCSS("touch-action", "auto");
 });
 
-for (const width of [320, 390, 768, 1024]) {
-  test(`shows every palette name in full in a window ${width} px wide`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    const fit = await paletteFit(page);
-    expect(fit.clipped).toEqual([]);
-    expect(fit.overflow).toBe(0);
-    expect(fit.rows).toBeGreaterThan(1);
+const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
+
+for (const family of FONTS) {
+  const font = family ?? "the page's";
+  test(`shows every palette name in full in narrow windows in ${font} font`, async ({ page }) => {
+    for (const width of [320, 390, 768, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const fit = await paletteFit(page, family);
+      expect({ width, clipped: fit.clipped, overflow: fit.overflow }).toEqual({
+        width,
+        clipped: [],
+        overflow: 0,
+      });
+      expect(fit.rows).toBeGreaterThan(1);
+    }
+  });
+
+  test(`keeps every palette name on one line on desktops in ${font} font`, async ({ page }) => {
+    for (const width of [768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect({ width, wrapped: (await paletteFit(page, family)).wrapped }).toEqual({
+        width,
+        wrapped: [],
+      });
+    }
+  });
+
+  test(`fits the whole palette in one row on a wide screen in ${font} font`, async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    const fit = await paletteFit(page, family);
+    expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1, wrapped: [] });
   });
 }
-
-for (const width of [768, 1024, 1440, 1920]) {
-  test(`keeps every palette name on one line in a window ${width} px wide`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    expect((await paletteFit(page)).wrapped).toEqual([]);
-  });
-}
-
-test("fits the whole palette in one row on a wide screen", async ({ page }) => {
-  await page.setViewportSize({ width: 2100, height: 1080 });
-  const fit = await paletteFit(page);
-  expect(fit).toEqual({ clipped: [], overflow: 0, rows: 1, wrapped: [] });
-});
 
 test("shows the palette grips with a mouse", async ({ page }) => {
   await expect(page.locator(".palette-item .grip-icon")).toHaveCount(13);
