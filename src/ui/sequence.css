@@ -287,12 +287,12 @@
   @media (pointer: coarse) {
     .card .grip {
       width: 32px;
-      height: 44px;
+      height: var(--touch-target);
     }
     .card .toggle,
     .card .actions .dtaw-icon-button,
     .element-picker .dtaw-button {
-      min-height: 44px;
+      min-height: var(--touch-target);
     }
     .note-icon {
       position: relative;
