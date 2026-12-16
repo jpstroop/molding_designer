@@ -5,9 +5,7 @@ import { useState } from "react";
 import { DesignStatus } from "dtaw-common";
 import { MessageBar } from "dtaw-common";
 import { ThemeSwitch } from "dtaw-common";
-import { Toolbar } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
-import type { DesignStorage } from "dtaw-common";
 import type { StatusMessage } from "dtaw-common";
 import { attempt } from "dtaw-common/core";
 import { createElements } from "../core/element";
@@ -15,16 +13,8 @@ import { CodeError } from "../core/naming/fromCode";
 import { profileFromCode } from "../core/naming/fromCode";
 import { ONE_SIDED } from "../core/sides";
 import { dragChannel } from "./drag/dragChannel";
-import { ProfileDrawing } from "./drawing/ProfileDrawing";
-import { ProfileSummary } from "./summary/ProfileSummary";
-import { SidesSwitch } from "./drawing/SidesSwitch";
-import { PrintTemplate } from "./export/PrintTemplate";
-import { Palette } from "./palette/Palette";
 import { ProfileName } from "./profiles/ProfileName";
 import { PROFILE_APP } from "./profiles/profileApp";
-import { SequencePanel } from "./sequence/SequencePanel";
-import { ProfileTools } from "./tools/ProfileTools";
-import { NamingFootnote } from "./sources/NamingFootnote";
 import { Help } from "./help/Help";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
@@ -33,59 +23,10 @@ import { describeProfile } from "./state/profileDescription";
 import { keepsSelection } from "./events/keepsSelection";
 import type { DesignerControls } from "./state/designerContext";
 import { DesignerContext } from "./state/designerContext";
-import { useDesigner } from "./state/designerContext";
-import type { DesignerState } from "./state/designer";
-import { insertAfterSelection } from "./state/insertAfterSelection";
 import { useDesignerKeys } from "./events/useDesignerKeys";
 import { usePrintTitle } from "./export/usePrintTitle";
 import { reportRejection } from "./status/reportRejection";
-
-function Workspace({
-  state,
-  profile,
-  storage,
-  onSeed,
-}: {
-  readonly state: DesignerState;
-  readonly profile: ProfileSides;
-  readonly storage: DesignStorage<ProfileSides>;
-  readonly onSeed: (code: string) => void;
-}): JSX.Element {
-  const { dispatch } = useDesigner();
-  const { selected } = state;
-  const { title, measures } = describeProfile(profile);
-  return (
-    <>
-      <ProfileTools
-        canUndo={state.history.past.length > 0}
-        canRedo={state.history.future.length > 0}
-        files={<Toolbar storage={storage} />}
-        onSeed={onSeed}
-      />
-      <Palette
-        onAdd={(type) => {
-          dispatch(insertAfterSelection(profile, selected, type));
-        }}
-      />
-      <div className="row">
-        <main className="main">
-          <ProfileDrawing
-            profile={profile}
-            selected={selected}
-            ppi={state.ppi}
-            actions={<SidesSwitch right={profile.right} />}
-            summary={<ProfileSummary title={title} measures={measures} />}
-          />
-          <NamingFootnote />
-        </main>
-        <aside className="side">
-          <SequencePanel profile={profile} selected={selected} folded={false} />
-        </aside>
-      </div>
-      <PrintTemplate profile={profile} />
-    </>
-  );
-}
+import { Workspace } from "./Workspace";
 
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are

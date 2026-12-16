@@ -18,7 +18,7 @@ export interface CardFit {
 export function cardFit(page: Page): Promise<ReadonlyArray<CardFit>> {
   return page.evaluate(() =>
     Array.from(document.querySelectorAll("article.card:not(.center)")).map((card) => {
-      const name = card.querySelector<HTMLElement>(".toggle > span");
+      const name = card.querySelector<HTMLElement>(".title > span, .toggle > span");
       const head = card.querySelector(".head");
       const actions = card.querySelector(".actions");
       const rest = card.querySelector(".body, .brief");

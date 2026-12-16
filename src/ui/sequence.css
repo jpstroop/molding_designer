@@ -225,6 +225,44 @@
     padding-left: 0;
   }
 
+  .element-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .element-picker,
+  .element-picker .strip,
+  .element-picker .choices {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .element-picker .strip {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 12px;
+    overflow-x: auto;
+  }
+  .element-picker .choices {
+    flex: none;
+  }
+  .element-picker .pick-side {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .element-picker .choices .dtaw-button {
+    padding: 0 8px;
+    font-family: var(--mono);
+  }
+  .element-picker .choices .dtaw-button[aria-pressed="true"] {
+    background: var(--blue-tint);
+    border-color: var(--blue);
+    color: var(--blue-dark);
+  }
+  .element-picker .done {
+    flex: none;
+  }
+
   .right-side,
   .center-side {
     display: flex;
@@ -252,7 +290,8 @@
       height: 44px;
     }
     .card .toggle,
-    .card .actions .dtaw-icon-button {
+    .card .actions .dtaw-icon-button,
+    .element-picker .dtaw-button {
       min-height: 44px;
     }
     .note-icon {

@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -45,6 +46,7 @@ interface Options {
   readonly selected?: number | undefined;
   readonly right?: RightSide;
   readonly ppi?: number;
+  readonly summary?: ReactNode;
 }
 
 type Props = Parameters<typeof ProfileDrawing>[0];
@@ -55,7 +57,7 @@ function props(o: Options = {}): Props {
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: o.ppi ?? PPI,
     actions: null,
-    summary: null,
+    summary: o.summary ?? null,
   };
 }
 
@@ -110,6 +112,11 @@ function ghostPath(): string | null | undefined {
   return document.querySelector(".drag-ghost.outline path")?.getAttribute("d");
 }
 
+function panelOrder(): ReadonlyArray<string> {
+  const panel = screen.getByRole("region", { name: "Profile" });
+  return [...panel.children].map((c) => c.className || c.textContent.toLowerCase());
+}
+
 function labels(svg: SVGSVGElement): ReadonlyArray<string | null> {
   return [...svg.querySelectorAll("text.elabel")].map((t) => t.textContent);
 }
@@ -161,6 +168,23 @@ describe("ProfileDrawing", () => {
     const { dispatch } = setup({ ppi: ZOOM.initial });
     room.mockRestore();
     expect(dispatch.mock.calls).toEqual([[{ type: "zoom", ppi: ZOOM.min }]]);
+  });
+
+  it("puts the bar and summary above the drawing", () => {
+    setup({ summary: <p>Summary</p> });
+    expect(panelOrder()).toEqual(["bar", "summary", "canvas", "legend"]);
+  });
+
+  it("puts the drawing first, with what goes beneath it next, and keeps it as that changes", () => {
+    const { rerender, svg, ...p } = setup({ summary: <p>Summary</p> });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    rerender({ ...p, beneath: <p>Beneath</p> });
+    expect(panelOrder()).toEqual(["canvas", "beneath", "bar", "summary", "legend"]);
+    expect(screen.getByRole("img", { name: /^Molding profile: / })).toBe(svg);
+    expect(labels(svg)).toEqual([]);
+    rerender({ ...p, beneath: undefined });
+    expect(panelOrder()).toEqual(["bar", "summary", "canvas", "legend"]);
+    expect(screen.getByRole("img", { name: /^Molding profile: / })).toBe(svg);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import type { ReactNode } from "react";
+import { Fragment } from "react";
 import { useCallback } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
@@ -37,6 +38,8 @@ export interface ProfileDrawingProps {
   readonly ppi: number;
   readonly actions: ReactNode;
   readonly summary: ReactNode;
+  /** What a phone shows right under the drawing, which then comes before the bar and summary. */
+  readonly beneath?: ReactNode;
 }
 
 /**
@@ -194,7 +197,8 @@ function ProfileCanvas({
  * to place it in the list; let go anywhere else to leave it where it was. Drag the selected
  * element's handles to resize it, and its step handle up or down to set its step. A mirrored right
  * side is drawn but not pressed. Nothing changes until an element is let go. `summary` is shown
- * above the drawing, and the profile's name labels it. On a screen too narrow for the profile at
+ * above the drawing, and the profile's name labels it; given what goes `beneath` it, the drawing
+ * comes first, then that, then the bar and summary. On a screen too narrow for the profile at
  * `ppi`, the drawing starts zoomed out to fit it across.
  */
 export function ProfileDrawing({
@@ -203,26 +207,35 @@ export function ProfileDrawing({
   ppi,
   actions,
   summary,
+  beneath,
 }: ProfileDrawingProps): JSX.Element {
   const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
   const canvasRef = useStartingScale(describeProfile(profile).board, ppi);
+  const heading = [
+    <DrawingBar
+      key="bar"
+      actions={actions}
+      ppi={ppi}
+      onZoom={(next) => {
+        dispatch({ type: "zoom", ppi: next });
+      }}
+      marks={marks}
+      onMarks={setMarks}
+      printable={profile.left.length > 0}
+    />,
+    <Fragment key="summary">{summary}</Fragment>,
+  ];
+  const canvas = (
+    <div key="canvas" className="canvas" ref={canvasRef}>
+      <ProfileCanvas profile={profile} selected={selected} ppi={ppi} marks={marks} />
+    </div>
+  );
   return (
     <section className="dtaw-panel drawing" aria-label="Profile">
-      <DrawingBar
-        actions={actions}
-        ppi={ppi}
-        onZoom={(next) => {
-          dispatch({ type: "zoom", ppi: next });
-        }}
-        marks={marks}
-        onMarks={setMarks}
-        printable={profile.left.length > 0}
-      />
-      {summary}
-      <div className="canvas" ref={canvasRef}>
-        <ProfileCanvas profile={profile} selected={selected} ppi={ppi} marks={marks} />
-      </div>
+      {beneath === undefined
+        ? [...heading, canvas]
+        : [canvas, <Fragment key="beneath">{beneath}</Fragment>, ...heading]}
       <p className="legend">Viewed from the rear of the plane, board edge on the left.</p>
     </section>
   );
