@@ -17,7 +17,12 @@ const QUIET: ReadonlyArray<NamingNote> = [
   { level: "info", text: "Two." },
 ];
 
-function head(o: { quiet?: ReadonlyArray<NamingNote>; quietOpen?: boolean; collapsed?: boolean }): {
+function head(o: {
+  quiet?: ReadonlyArray<NamingNote>;
+  quietOpen?: boolean;
+  collapsed?: boolean;
+  fixed?: boolean;
+}): {
   onToggle: ReturnType<typeof vi.fn>;
   onStart: ReturnType<typeof vi.fn>;
   onEnd: ReturnType<typeof vi.fn>;
@@ -39,7 +44,7 @@ function head(o: { quiet?: ReadonlyArray<NamingNote>; quietOpen?: boolean; colla
         code="C"
         bodyId="body"
         collapsed={o.collapsed ?? false}
-        onToggle={spies.onToggle}
+        onToggle={o.fixed === true ? undefined : spies.onToggle}
         source={{ kind: "sequence", side: "left", index: 2 }}
         drag={{ onStart: spies.onStart, onEnd: spies.onEnd }}
         quiet={o.quiet ?? []}
@@ -68,6 +73,12 @@ describe("CardHead", () => {
     fireEvent.click(title);
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("shows the title as text when the settings can't be shown or hidden", () => {
+    head({ fixed: true });
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("COVE C");
+    expect(screen.queryByRole("button", { name: "COVE C" })).toBeNull();
   });
 
   it("drags the card from the grip, showing the card, and tells the card as it starts and ends", () => {

@@ -79,7 +79,7 @@ function Workspace({
           <NamingFootnote />
         </main>
         <aside className="side">
-          <SequencePanel profile={profile} selected={selected} />
+          <SequencePanel profile={profile} selected={selected} folded={false} />
         </aside>
       </div>
       <PrintTemplate profile={profile} />

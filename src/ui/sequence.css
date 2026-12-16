@@ -221,6 +221,10 @@
     border-color: var(--blue);
   }
 
+  .card.center .brief {
+    padding-left: 0;
+  }
+
   .right-side,
   .center-side {
     display: flex;

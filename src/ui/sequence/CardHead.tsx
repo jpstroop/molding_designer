@@ -30,7 +30,7 @@ function Grip({
   );
 }
 
-/** The card's title, a button that shows or hides the card's settings. */
+/** The card's title: a button that shows or hides the card's settings, or with no `onToggle`, text. */
 function CardTitle({
   label,
   code,
@@ -42,8 +42,14 @@ function CardTitle({
   readonly code: string;
   readonly bodyId: string;
   readonly collapsed: boolean;
-  readonly onToggle: () => void;
+  readonly onToggle: (() => void) | undefined;
 }): JSX.Element {
+  const name = (
+    <span>
+      {label} <span className="code">{code}</span>
+    </span>
+  );
+  if (onToggle === undefined) return <h3 className="title">{name}</h3>;
   return (
     <h3 className="title">
       <button
@@ -58,9 +64,7 @@ function CardTitle({
         }}
       >
         <Icon name={collapsed ? "expand" : "collapse"} />
-        <span>
-          {label} <span className="code">{code}</span>
-        </span>
+        {name}
       </button>
     </h3>
   );
@@ -95,8 +99,8 @@ function QuietNotes({
 
 /**
  * A card's head: the grip it is dragged by as `source`, telling `drag` when a drag starts and ends,
- * its number, its title, which shows or hides the settings, and the ⓘ for its `quiet` notes when
- * it has any.
+ * its number, its title, which shows or hides the settings when the card has an `onToggle`, and
+ * the ⓘ for its `quiet` notes when it has any.
  */
 export function CardHead({
   k,
@@ -116,7 +120,7 @@ export function CardHead({
   readonly code: string;
   readonly bodyId: string;
   readonly collapsed: boolean;
-  readonly onToggle: () => void;
+  readonly onToggle: (() => void) | undefined;
   readonly source: DragSource;
   readonly drag: DragSourceEvents;
   readonly quiet: ReadonlyArray<NamingNote>;

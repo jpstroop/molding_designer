@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { useState } from "react";
+import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
 import type { Side } from "../../core/sides";
@@ -71,8 +72,21 @@ export interface ElementCardProps {
   readonly notes: ReadonlyArray<NamingNote>;
   readonly selected: boolean;
   readonly collapsed: boolean;
-  readonly onToggle: () => void;
+  /** Shows or hides the card's settings; with none, the card stays collapsed or expanded. */
+  readonly onToggle: (() => void) | undefined;
   readonly drag: CardDrag;
+}
+
+/** What a card shows of an element's naming: its label, code and notes. */
+export type CardNaming = Pick<ElementCardProps, "label" | "code" | "notes">;
+
+/** The naming of element `k` of a side that `analysis` is of, empty while the analysis is behind. */
+export function cardNaming({ naming }: Analysis, k: number): CardNaming {
+  return {
+    label: naming.labels[k] ?? "",
+    code: naming.codes[k] ?? "",
+    notes: naming.notes[k] ?? [],
+  };
 }
 
 /** An expanded card's settings: its notes, sliders and extra settings. */
