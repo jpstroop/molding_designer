@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { toScreen } from "../../../src/core/geometry/svgPath";
+import { fittingScale } from "../../../src/ui/drawing/viewport";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
@@ -79,6 +80,33 @@ describe("screenGrid", () => {
     expect(x).toEqual(["−1⁄2″", "0″", "1⁄2″", "1″", "1 1⁄2″", "2″", "2 1⁄2″"]);
     const y = g.labels.filter((l) => l.anchor === "end").map((l) => l.text);
     expect(y).toEqual(["1″", "1⁄2″", "0″"]);
+  });
+});
+
+describe("fittingScale", () => {
+  const ONE_INCH = { width: 1 };
+  const at = (ppi: number): number =>
+    viewport({ ...ONE_INCH, depth: 0, endY: 0, rise: 0 }, ppi, false).width;
+
+  it("keeps the scale where the drawing already fits across", () => {
+    expect(fittingScale(ONE_INCH, at(192), 192)).toBe(192);
+    expect(fittingScale(ONE_INCH, 2000, 192)).toBe(192);
+  });
+
+  it("starts at the largest step on the slider at which the whole drawing fits", () => {
+    expect(fittingScale(ONE_INCH, at(192) - 1, 192)).toBe(176);
+    expect(fittingScale(ONE_INCH, at(128), 192)).toBe(128);
+    expect(fittingScale(ONE_INCH, at(128) - 1, 192)).toBe(112);
+    expect(fittingScale({ width: 2 }, at(128), 192)).toBe(112);
+  });
+
+  it("never starts below the slider's least scale", () => {
+    expect(fittingScale(ONE_INCH, 100, 192)).toBe(ZOOM.min);
+    expect(fittingScale(ONE_INCH, 100, 100)).toBe(ZOOM.min);
+  });
+
+  it("keeps the scale of a canvas that isn't laid out yet", () => {
+    expect(fittingScale(ONE_INCH, 0, 192)).toBe(192);
   });
 });
 
