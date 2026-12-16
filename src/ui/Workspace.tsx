@@ -1,9 +1,9 @@
 import type { JSX } from "react";
 import { Toolbar } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
+import { usePhoneScreen } from "dtaw-common";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { SidesSwitch } from "./drawing/SidesSwitch";
-import { usePhoneLayout } from "./events/usePhoneLayout";
 import { PrintTemplate } from "./export/PrintTemplate";
 import { Palette } from "./palette/Palette";
 import { ElementEditor } from "./sequence/ElementEditor";
@@ -36,7 +36,7 @@ export function Workspace({
   readonly onSeed: (code: string) => void;
 }): JSX.Element {
   const { dispatch } = useDesigner();
-  const phone = usePhoneLayout();
+  const phone = usePhoneScreen();
   const { selected } = state;
   const { title, measures } = describeProfile(profile);
   const tools = (

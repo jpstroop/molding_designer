@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { useState } from "react";
+import { usePhoneScreen } from "dtaw-common";
 import { frac } from "../../core/units";
-import { usePhoneLayout } from "../events/usePhoneLayout";
 import { IconButton } from "../icons/IconButton";
 import { ZOOM } from "./viewport";
 
@@ -64,7 +64,7 @@ function DrawingSettings({
  * slider wait behind that button, on a row below it once shown.
  */
 export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps): JSX.Element {
-  const phone = usePhoneLayout();
+  const phone = usePhoneScreen();
   const [open, setOpen] = useState(false);
   const settingsId = useId();
   const heading = (

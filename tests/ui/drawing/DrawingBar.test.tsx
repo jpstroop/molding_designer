@@ -7,7 +7,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { DrawingBar } from "../../../src/ui/drawing/DrawingBar";
-import { PHONE_WIDTH } from "../../../src/ui/events/usePhoneLayout";
+import { PHONE_SCREEN } from "dtaw-common";
 import { mediaQuery } from "../../support/mediaQuery";
 import { required } from "../../support/queries";
 
@@ -76,7 +76,7 @@ describe("DrawingBar", () => {
   });
 
   it("keeps the ends checkbox and the scale behind a settings button in a phone's window", () => {
-    mediaQuery(PHONE_WIDTH, true);
+    mediaQuery(PHONE_SCREEN, true);
     const onZoom = vi.fn();
     const onMarks = vi.fn();
     render(
