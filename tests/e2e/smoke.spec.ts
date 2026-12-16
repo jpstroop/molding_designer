@@ -6,6 +6,7 @@ import { barFit } from "./barFit";
 import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
+import { editorFit } from "./editorFit";
 import { paletteFit } from "./paletteFit";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
@@ -489,7 +490,7 @@ for (const phone of PHONES) {
         expect(side).toBeGreaterThanOrEqual(fit.headingBottom);
         expect(tool).toBeGreaterThanOrEqual(fit.sidesBottom);
         if (!open) expect(fit.height).toBeLessThanOrEqual(TRIMMED_BAR_PX);
-        if (family === undefined) expect(fit.pageOverflow).toBe(0);
+        expect(fit.pageOverflow).toBe(0);
         const title = await name(page).evaluate((el) => {
           const code = el.querySelector(".code")?.getBoundingClientRect();
           return {
@@ -533,7 +534,7 @@ for (const phone of PHONES) {
         expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
         expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
         if (open) expect(fit.fieldWidth).toBeGreaterThanOrEqual(RENAME_FIELD_PX);
-        if (family === undefined) expect(fit.pageOverflow).toBe(0);
+        expect(fit.pageOverflow).toBe(0);
       }
     }
   });
@@ -621,19 +622,52 @@ const FOUR_A_SIDE = {
   },
 };
 
-async function openFourASide(page: Page, width: number): Promise<void> {
+const EVERY_ELEMENT = {
+  format: "molding-profile",
+  version: 3,
+  elements: [
+    "bevel",
+    "fillet",
+    "quirk",
+    "ovolo",
+    "bead",
+    "astragal",
+    "cove",
+    "flute",
+    "scotia",
+    "ogee",
+    "reverseOgee",
+    "beak",
+    "gothicBead",
+  ].map((type) => ({ type })),
+  right: {
+    mirror: false,
+    center: { type: "astragal", innerFillet: true },
+    elements: [{ type: "ogee" }],
+  },
+};
+
+async function openProfile(
+  page: Page,
+  profile: object,
+  size: { readonly width: number; readonly height: number },
+): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Open profile" });
   await page
     .getByRole("region", { name: "Profile tools" })
     .getByRole("button", { name: "Open", exact: true })
     .click();
   await dialog.getByLabel("Open file…").setInputFiles({
-    name: "four.json",
+    name: "profile.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(FOUR_A_SIDE)),
+    buffer: Buffer.from(JSON.stringify(profile)),
   });
   await expect(dialog).toBeHidden();
-  await resize(page, { width, height: 812 });
+  await resize(page, size);
+}
+
+async function openFourASide(page: Page, width: number): Promise<void> {
+  await openProfile(page, FOUR_A_SIDE, { width, height: 812 });
   await expect(cards(page)).toHaveCount(9);
 }
 
@@ -675,11 +709,34 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
   });
 }
 
-test("fits four elements a side in under two screens on a small phone", async ({ page }) => {
+test(`fits four elements a side in under two screens in a ${SMALL_PHONE_PX} px window with a mouse`, async ({
+  page,
+}) => {
   await openFourASide(page, SMALL_PHONE_PX);
   const tall = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   expect(tall).toBeLessThan(FOLDED_SCREENS);
 });
+
+for (const phone of PHONES) {
+  test(`fits every element's editor on a ${phone.width} px phone in any font`, async ({ page }) => {
+    await openProfile(page, EVERY_ELEMENT, phone);
+    const choices = editor(page).locator(".choices button");
+    await expect(choices).toHaveCount(EVERY_ELEMENT.elements.length + 2);
+    for (const choice of await choices.all()) {
+      await choice.click();
+      const element = await choice.textContent();
+      await expect(editor(page).getByRole("article")).toBeVisible();
+      for (const family of FONTS) {
+        expect({ element, family, ...(await editorFit(page, family)) }).toEqual({
+          element,
+          family,
+          overflow: 0,
+          pageOverflow: 0,
+        });
+      }
+    }
+  });
+}
 
 test("keeps the drawing below the palette, unpinned, in a wide window", async ({ page }) => {
   for (const size of [

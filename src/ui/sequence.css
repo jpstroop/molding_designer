@@ -307,6 +307,12 @@
     .param {
       grid-template-columns: 88px minmax(0, 1fr) 64px;
     }
+    .card .body,
+    .card .extras label,
+    .card .extras select {
+      min-width: 0;
+      max-width: 100%;
+    }
   }
 
   @media (pointer: coarse) {
