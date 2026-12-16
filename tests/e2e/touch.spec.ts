@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { drawingFit } from "./drawingFit";
 import { paletteFit } from "./paletteFit";
+import { resize } from "./resize";
 
 interface Point {
   readonly x: number;
@@ -60,7 +61,7 @@ async function toTop(target: Locator): Promise<void> {
 
 /** Makes the page tall enough to show the palette, the drawing and the cards at once. */
 async function tall(page: Page): Promise<void> {
-  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 1800 });
+  await resize(page, { width: page.viewportSize()?.width ?? 0, height: 1800 });
 }
 
 function scrolled(page: Page): Promise<number> {
@@ -259,7 +260,7 @@ const SMALL_PHONE_PX = 375;
 const SIXTEENTH_PX = 12;
 
 test("sets a small fillet to each sixteenth by finger on a small phone", async ({ page }) => {
-  await page.setViewportSize({ width: SMALL_PHONE_PX, height: 812 });
+  await resize(page, { width: SMALL_PHONE_PX, height: 812 });
   await page.reload();
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
   const tap = await centerOf(page.locator("rect.hit-box").first());
@@ -427,7 +428,7 @@ for (const turned of [false, true]) {
   }) => {
     const size = page.viewportSize();
     if (size === null) throw new Error("The page has no viewport.");
-    if (turned) await page.setViewportSize({ width: size.height, height: size.width });
+    if (turned) await resize(page, { width: size.height, height: size.width });
     const wide = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -441,7 +442,7 @@ for (const turned of [false, true]) {
   }) => {
     const size = page.viewportSize();
     if (size === null) throw new Error("The page has no viewport.");
-    if (turned) await page.setViewportSize({ width: size.height, height: size.width });
+    if (turned) await resize(page, { width: size.height, height: size.width });
     await deselect(page);
     const fit = await paletteFit(page);
     expect(fit).toMatchObject({ clipped: [], overflow: 0, wrapped: [] });
@@ -458,7 +459,7 @@ test("puts the drawing first, unpinned, on a phone turned sideways", async ({ pa
     width: Math.max(size.width, size.height),
     height: Math.min(size.width, size.height),
   };
-  await page.setViewportSize(turned);
+  await resize(page, turned);
   await page.reload();
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
   const before = await drawingFit(page);

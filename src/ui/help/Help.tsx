@@ -166,7 +166,7 @@ function ProfilesHelp({ coarse, phone }: HelpWords): JSX.Element {
       <ul>
         <li>
           {phone
-            ? "Save is beside the profile’s name, and the other file actions, Start from a code and Print template are in Menu."
+            ? "Save is beside the profile’s name. Menu holds the other file actions, along with Start from a code and Print template."
             : "The file actions are in the profile tools."}{" "}
           Save saves your changes to the open profile. A dot beside the name means there are changes
           not yet saved, and New, Open, Delete and Start from a code ask before losing them.

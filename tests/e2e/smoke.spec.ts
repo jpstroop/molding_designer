@@ -7,6 +7,7 @@ import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { paletteFit } from "./paletteFit";
+import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
 
 function name(page: Page): Locator {
@@ -164,7 +165,7 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
 });
 
 test("drops a card on the Center card to make it the center element", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 2000 });
+  await resize(page, { width: 1280, height: 2000 });
   await page
     .getByRole("radiogroup", { name: "Sides" })
     .getByRole("radio", { name: "Two-sided" })
@@ -191,7 +192,7 @@ test("keeps the profile in this browser", async ({ page }) => {
 });
 
 test("drops a palette element onto the profile", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  await resize(page, { width: 1280, height: 1400 });
   const svg = drawing(page);
   const box = await svg.boundingBox();
   if (box === null) throw new Error("The drawing isn't laid out.");
@@ -217,7 +218,7 @@ test("drags a card's slider with the mouse without moving the card", async ({ pa
 });
 
 test("reorders cards by dragging the grip", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 2000 });
+  await resize(page, { width: 1280, height: 2000 });
   await cards(page).nth(1).getByTitle("Drag to reorder").dragTo(cards(page).first());
   await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", /FILLET/, /FILLET/]);
 });
@@ -359,7 +360,7 @@ const LARGE_PHONE_PX = 412;
 const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
 
 test("moves the card buttons below the settings in a narrow window", async ({ page }) => {
-  await page.setViewportSize({ width: NARROWEST_PHONE_PX, height: 900 });
+  await resize(page, { width: NARROWEST_PHONE_PX, height: 900 });
   const fit = await cardFit(page);
   expect(fit.map((f) => f.name)).toEqual([
     "REVERSE OGEE R",
@@ -372,12 +373,12 @@ test("moves the card buttons below the settings in a narrow window", async ({ pa
 });
 
 test("keeps the card names on one line in a small phone's window", async ({ page }) => {
-  await page.setViewportSize({ width: SMALL_PHONE_PX, height: 900 });
+  await resize(page, { width: SMALL_PHONE_PX, height: 900 });
   for (const f of await cardFit(page)) expect(f).toMatchObject({ overlaps: 0, wrapped: false });
 });
 
 test("keeps the drawing bar whole in a wide window", async ({ page }) => {
-  await page.setViewportSize({ width: 601, height: 900 });
+  await resize(page, { width: 601, height: 900 });
   await expect(panel(page).getByRole("button", { name: "Drawing settings" })).toHaveCount(0);
   await expect(panel(page).getByRole("slider", { name: /^Scale/ })).toBeVisible();
   await expect(panel(page).getByLabel("Ends, chord and numbers")).toBeVisible();
@@ -388,7 +389,7 @@ test("keeps the drawing bar whole in a wide window", async ({ page }) => {
 });
 
 test("keeps the header and the profile tools in a wide window", async ({ page }) => {
-  await page.setViewportSize({ width: 601, height: 900 });
+  await resize(page, { width: 601, height: 900 });
   await expect(page.locator(".dtaw-toolbar-row")).toHaveCount(0);
   const header = page.locator(".dtaw-header");
   await expect(header.getByRole("button", { name: "Help" })).toBeVisible();
@@ -401,7 +402,7 @@ test("keeps the header and the profile tools in a wide window", async ({ page })
 
 test("keeps the card buttons beside the name in a wide window", async ({ page }) => {
   for (const width of [601, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
+    await resize(page, { width, height: 900 });
     for (const f of await cardFit(page)) {
       expect({ width, ...f }).toMatchObject({ width, overlaps: 0, beside: true, below: false });
     }
@@ -439,7 +440,7 @@ async function inView(page: Page, selector: string): Promise<boolean> {
 
 for (const phone of PHONES) {
   test(`pins the drawing first on a ${phone.width} px phone held upright`, async ({ page }) => {
-    await page.setViewportSize(phone);
+    await resize(page, phone);
     await page.reload();
     await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
     const fit = await drawingFit(page);
@@ -456,7 +457,7 @@ for (const phone of PHONES) {
   });
 
   test(`trims the drawing bar on a ${phone.width} px phone in any font`, async ({ page }) => {
-    await page.setViewportSize(phone);
+    await resize(page, phone);
     await expect(panel(page).getByRole("button", { name: "Print template" })).toHaveCount(0);
     const sides = await panel(page)
       .getByRole("radio")
@@ -507,7 +508,7 @@ for (const phone of PHONES) {
   });
 
   test(`fits the title row on a ${phone.width} px phone in any font`, async ({ page }) => {
-    await page.setViewportSize(phone);
+    await resize(page, phone);
     await expect(page.getByRole("region", { name: "Profile tools" })).toHaveCount(0);
     const row = page.locator(".dtaw-toolbar-row");
     await expect(row.getByRole("button")).toHaveText(["Untitled", "Save", "Undo", "Redo", "Menu"]);
@@ -539,7 +540,7 @@ for (const phone of PHONES) {
   test(`keeps the drawing in view on a ${phone.width} px phone as each slider moves`, async ({
     page,
   }) => {
-    await page.setViewportSize(phone);
+    await resize(page, phone);
     const choices = editor(page).locator(".choices button");
     await expect(choices).toHaveText(["01 F", "02 R", "03 F"]);
     for (const choice of await choices.all()) {
@@ -570,7 +571,7 @@ for (const phone of PHONES) {
     test(`edits the element a tile adds on a ${phone.width} px phone, ${sides}`, async ({
       page,
     }) => {
-      await page.setViewportSize(phone);
+      await resize(page, phone);
       await page.reload();
       await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
       await page.getByRole("radio", { name: sides }).click();
@@ -607,7 +608,7 @@ test("keeps the drawing below the palette, unpinned, in a wide window", async ({
     { width: 1280, height: 800 },
     { width: 1280, height: 500 },
   ]) {
-    await page.setViewportSize(size);
+    await resize(page, size);
     expect({ size, fit: await drawingFit(page) }).toMatchObject({
       size,
       fit: { first: false, pinned: false },
@@ -622,7 +623,7 @@ for (const family of FONTS) {
   test(`shows every palette name in full in narrow windows in ${font} font`, async ({ page }) => {
     await page.keyboard.press("Escape");
     for (const width of [320, 390, 768, 1024]) {
-      await page.setViewportSize({ width, height: 900 });
+      await resize(page, { width, height: 900 });
       const fit = await paletteFit(page, family);
       expect({ width, clipped: fit.clipped, overflow: fit.overflow }).toEqual({
         width,
@@ -635,7 +636,7 @@ for (const family of FONTS) {
 
   test(`keeps every palette name on one line on desktops in ${font} font`, async ({ page }) => {
     for (const width of [768, 1024, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
+      await resize(page, { width, height: 900 });
       expect({ width, wrapped: (await paletteFit(page, family)).wrapped }).toEqual({
         width,
         wrapped: [],
@@ -644,17 +645,17 @@ for (const family of FONTS) {
   });
 
   test(`fits the whole palette in one row on a wide screen in ${font} font`, async ({ page }) => {
-    await page.setViewportSize({ width: WIDE_SCREEN, height: 1440 });
+    await resize(page, { width: WIDE_SCREEN, height: 1440 });
     const { rowWidth } = await paletteFit(page, family);
     expect(rowWidth).toBeLessThanOrEqual(WIDE_SCREEN);
-    await page.setViewportSize({ width: rowWidth, height: 1440 });
+    await resize(page, { width: rowWidth, height: 1440 });
     expect(await paletteFit(page)).toMatchObject({
       clipped: [],
       overflow: 0,
       rows: 1,
       wrapped: [],
     });
-    await page.setViewportSize({ width: rowWidth - 2, height: 1440 });
+    await resize(page, { width: rowWidth - 2, height: 1440 });
     expect((await paletteFit(page)).rows).toBe(2);
   });
 }
@@ -668,7 +669,7 @@ test("shows the palette grips with a mouse", async ({ page }) => {
 
 test("starts a phone-sized window at a scale that fits the whole profile", async ({ page }) => {
   await expect(panel(page).getByText("192 px/in")).toBeVisible();
-  await page.setViewportSize({ width: 412, height: 900 });
+  await resize(page, { width: 412, height: 900 });
   await page.reload();
   await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with FILLET (FRF)");
   await panel(page).getByRole("button", { name: "Drawing settings" }).click();

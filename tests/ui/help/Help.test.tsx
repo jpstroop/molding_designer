@@ -87,7 +87,7 @@ describe("Help", () => {
       "The selected element’s card is under the drawing. The numbered buttons above it, such as 01 F, select another element, and Done goes back to the palette.",
     );
     expect(text).toContain(
-      "Save is beside the profile’s name, and the other file actions, Start from a code and Print template are in Menu. Save saves your changes to the open profile.",
+      "Save is beside the profile’s name. Menu holds the other file actions, along with Start from a code and Print template. Save saves your changes to the open profile.",
     );
     expect(text).toContain("Delete in Menu deletes the open profile");
     expect(text).toContain("Tap the profile’s name, or use Rename, to rename it.");

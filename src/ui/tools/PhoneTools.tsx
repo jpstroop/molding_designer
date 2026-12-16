@@ -13,8 +13,8 @@ import { UndoButtons } from "./UndoButtons";
 /**
  * The profile tools on a phone's screen: the toolbar's one row, with the profile's `name`, Save,
  * Undo and Redo for the `history`, and Menu, whose sheet holds the other file actions, then Start
- * from a code, Print template, grayed out while the `profile` is empty, and Help. Starting from a code, printing
- * or following the code field's footnote closes the sheet first.
+ * from a code, Print template, grayed out while the `profile` is empty, and Help. Starting from a
+ * code, printing or following the code field's footnote closes the sheet first.
  */
 export function PhoneTools({
   storage,
