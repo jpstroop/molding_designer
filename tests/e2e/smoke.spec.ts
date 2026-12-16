@@ -321,16 +321,14 @@ test("sets the saved theme before the app runs", async ({ page }) => {
   expect(await page.locator("head > :first-child").textContent()).toMatch(/data-theme/);
 });
 
-test("serves every icon the page links to", async ({ page }) => {
+test("serves the mark as the page's only icon", async ({ page }) => {
   const hrefs = await page
     .locator('head link[rel="icon"], head link[rel="apple-touch-icon"]')
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-  expect(hrefs).toHaveLength(3);
-  for (const href of hrefs) {
-    const response = await page.request.get(new URL(href, page.url()).href);
-    expect(response.ok(), href).toBe(true);
-    expect(response.headers()["content-type"], href).toMatch(/^image\//);
-  }
+  expect(hrefs).toEqual(["./mark.svg"]);
+  const response = await page.request.get(new URL("./mark.svg", page.url()).href);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toMatch(/^image\/svg\+xml/);
 });
 
 test("draws in the page's theme and switches it", async ({ page }) => {
