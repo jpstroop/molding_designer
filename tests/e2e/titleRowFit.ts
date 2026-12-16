@@ -4,7 +4,9 @@ import type { Page } from "@playwright/test";
 export interface TitleRowFit {
   /** The vertical middles of the open profile's name and of each button, from the row's top. */
   readonly middles: ReadonlyArray<number>;
-  /** The bottom of the open profile's name and the top of the highest button, from the row's top. */
+  /**
+   * The bottom of the open profile's name and the top of the highest button, from the row's top.
+   */
   readonly nameBottom: number;
   readonly buttonsTop: number;
   /** The smallest width and height of the row's buttons. */
