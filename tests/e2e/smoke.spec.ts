@@ -490,7 +490,7 @@ for (const phone of PHONES) {
         expect(side).toBeGreaterThanOrEqual(fit.headingBottom);
         expect(tool).toBeGreaterThanOrEqual(fit.sidesBottom);
         if (!open) expect(fit.height).toBeLessThanOrEqual(TRIMMED_BAR_PX);
-        if (family === undefined) expect(fit.pageOverflow).toBe(0);
+        expect(fit.pageOverflow).toBe(0);
         const title = await name(page).evaluate((el) => {
           const code = el.querySelector(".code")?.getBoundingClientRect();
           return {
@@ -534,7 +534,7 @@ for (const phone of PHONES) {
         expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
         expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
         if (open) expect(fit.fieldWidth).toBeGreaterThanOrEqual(RENAME_FIELD_PX);
-        if (family === undefined) expect(fit.pageOverflow).toBe(0);
+        expect(fit.pageOverflow).toBe(0);
       }
     }
   });
