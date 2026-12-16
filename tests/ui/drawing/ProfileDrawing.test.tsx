@@ -154,6 +154,13 @@ describe("ProfileDrawing", () => {
     fireEvent.change(screen.getByRole("slider"), { target: { value: "128" } });
     expect(dispatch).toHaveBeenCalledWith({ type: "zoom", ppi: 128 });
   });
+
+  it("starts zoomed out to fit the profile across a narrow canvas", () => {
+    const room = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1);
+    const { dispatch } = setup({ ppi: ZOOM.initial });
+    room.mockRestore();
+    expect(dispatch.mock.calls).toEqual([[{ type: "zoom", ppi: ZOOM.min }]]);
+  });
 });
 
 describe("ProfileDrawing moving along the profile", () => {

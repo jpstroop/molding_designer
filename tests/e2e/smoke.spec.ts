@@ -398,3 +398,25 @@ test("shows the palette grips with a mouse", async ({ page }) => {
     await expect(grip).toBeVisible();
   }
 });
+
+test("starts a phone-sized window at a scale that fits the whole profile", async ({ page }) => {
+  await expect(panel(page).getByText("192 px/in")).toBeVisible();
+  await page.setViewportSize({ width: 412, height: 900 });
+  await page.reload();
+  await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with FILLET (FRF)");
+  const fit = await page.locator(".canvas").evaluate((canvas) => ({
+    room: canvas.clientWidth,
+    drawn: canvas.querySelector("svg")?.getBoundingClientRect().width ?? Infinity,
+  }));
+  expect(fit.drawn).toBeLessThanOrEqual(fit.room);
+  const scale = Number(
+    (
+      await panel(page)
+        .getByText(/ px\/in$/)
+        .textContent()
+    )?.split(" ")[0],
+  );
+  expect(scale).toBeLessThan(192);
+  expect(scale).toBeGreaterThanOrEqual(64);
+  expect(scale % 16).toBe(0);
+});
