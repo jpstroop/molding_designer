@@ -356,13 +356,12 @@ test("takes a press near a card's notes button as a press on it", async ({ page 
   await page
     .getByRole("article")
     .nth(1)
-    .locator(".actions .dtaw-icon-button")
-    .first()
-    .evaluate((b) => {
+    .locator(".head .title")
+    .evaluate((title) => {
       const notes = document.createElement("button");
       notes.className = "note-icon";
       notes.textContent = "i";
-      b.before(notes);
+      title.after(notes);
     });
   const { x, y } = await centerOf(page.locator(".note-icon"));
   const reach = FINGER_PX / 2 - 1;
