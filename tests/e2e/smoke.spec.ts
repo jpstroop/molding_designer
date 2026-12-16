@@ -8,6 +8,7 @@ import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
 import { paletteFit } from "./paletteFit";
+import { skipPhoneNotice } from "./phoneNotice";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
 
@@ -41,6 +42,7 @@ test.beforeEach(async ({ page }) => {
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
+  await skipPhoneNotice(page);
   await page.goto("/");
   await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with FILLET (FRF)");
   expect(errors).toEqual([]);

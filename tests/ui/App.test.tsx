@@ -13,6 +13,7 @@ import { vi } from "vitest";
 import { browserPreferences } from "dtaw-common";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
+import { PHONE_SCREEN } from "dtaw-common";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
 import { SCREEN_LAYOUT } from "../../src/ui/drawing/viewport";
@@ -20,6 +21,7 @@ import { dragOnto } from "../support/dragging";
 import { letGo } from "../support/dragging";
 import { moveOver } from "../support/dragging";
 import { press } from "../support/dragging";
+import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
 
 afterEach(() => {
@@ -425,6 +427,23 @@ describe("App", () => {
     expect(within(right).getAllByRole("article")).toHaveLength(3);
     fireEvent.click(within(sides).getByRole("radio", { name: "One-sided" }));
     expect(screen.queryByRole("region", { name: /Right side/ })).toBeNull();
+  });
+});
+
+describe("App on a phone", () => {
+  it("shows the larger-screen notice over the profile it reopens, and OK closes it", async () => {
+    mediaQuery(PHONE_SCREEN, true);
+    await keep("Cove", profileText(["cove"]));
+    render(<App />);
+    const notice = await screen.findByRole("dialog", { name: /works best on a laptop/ });
+    expect(await screen.findByRole("button", { name: "Rename Cove" })).toBeTruthy();
+    expect(name()).toBe("COVE (C)");
+    fireEvent.click(within(notice).getByRole("button", { name: "OK" }));
+    expect(screen.queryByRole("dialog", { name: /works best on a laptop/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = within(screen.getByRole("dialog", { name: "Menu" }));
+    fireEvent.click(menu.getByRole("button", { name: "Help" }));
+    expect(screen.getByRole("dialog", { name: "Help" })).toBeTruthy();
   });
 });
 
