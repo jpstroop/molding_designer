@@ -22,10 +22,9 @@ export interface DrawingFit {
 export function drawingFit(page: Page): Promise<DrawingFit> {
   return page.evaluate(() => {
     const canvas = document.querySelector(".canvas");
-    const tools = document.querySelector(".tools");
-    if (canvas === null || tools === null) throw new Error("The page isn't laid out.");
+    if (canvas === null) throw new Error("The page isn't laid out.");
     const box = canvas.getBoundingClientRect();
-    const after = [tools, ...document.querySelectorAll(".palette, .element-editor")];
+    const after = [...document.querySelectorAll(".tools, .palette, .element-editor")];
     return {
       top: box.top,
       bottom: box.bottom,

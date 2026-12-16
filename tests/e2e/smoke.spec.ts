@@ -7,6 +7,7 @@ import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { paletteFit } from "./paletteFit";
+import { titleRowFit } from "./titleRowFit";
 
 function name(page: Page): Locator {
   return page.locator(".profile-summary .title-text");
@@ -386,6 +387,18 @@ test("keeps the drawing bar whole in a wide window", async ({ page }) => {
   expect(sides).toEqual([32, 32, 32]);
 });
 
+test("keeps the header and the profile tools in a wide window", async ({ page }) => {
+  await page.setViewportSize({ width: 601, height: 900 });
+  await expect(page.locator(".dtaw-toolbar-row")).toHaveCount(0);
+  const header = page.locator(".dtaw-header");
+  await expect(header.getByRole("button", { name: "Help" })).toBeVisible();
+  await expect(header.getByRole("status")).toHaveText("Not saved");
+  const tools = page.getByRole("region", { name: "Profile tools" });
+  await expect(tools.getByRole("button", { name: "Undo" })).toBeVisible();
+  await expect(tools.getByLabel("Start from a code")).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Print template" })).toBeVisible();
+});
+
 test("keeps the card buttons beside the name in a wide window", async ({ page }) => {
   for (const width of [601, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -403,6 +416,9 @@ const PHONES = [
 const PINNED_SHARE = { least: 0.4, most: 0.45 } as const;
 const SLIDERS = '.element-editor article input[type="range"]';
 const TRIMMED_BAR_PX = 125;
+const NAMED_ROW_PX = 360;
+const TOUCH_TARGET_PX = 44;
+const RENAME_FIELD_PX = 80;
 const SIDES = ["One-sided", "Two-sided"] as const;
 
 function editor(page: Page): Locator {
@@ -441,6 +457,7 @@ for (const phone of PHONES) {
 
   test(`trims the drawing bar on a ${phone.width} px phone in any font`, async ({ page }) => {
     await page.setViewportSize(phone);
+    await expect(panel(page).getByRole("button", { name: "Print template" })).toHaveCount(0);
     const sides = await panel(page)
       .getByRole("radio")
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
@@ -464,7 +481,7 @@ for (const phone of PHONES) {
           family,
           open,
           sides: [side, side, side],
-          tools: [tool, tool],
+          tools: [tool],
           overflow: 0,
         });
         expect(side).toBeGreaterThanOrEqual(fit.headingBottom);
@@ -487,6 +504,36 @@ for (const phone of PHONES) {
       lengths.push((await scale.boundingBox())?.width);
     }
     expect(lengths[1]).toBeCloseTo(lengths[0] ?? 0, 0);
+  });
+
+  test(`fits the title row on a ${phone.width} px phone in any font`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    await expect(page.getByRole("region", { name: "Profile tools" })).toHaveCount(0);
+    const row = page.locator(".dtaw-toolbar-row");
+    await expect(row.getByRole("button")).toHaveText(["Untitled", "Save", "Undo", "Redo", "Menu"]);
+    for (const open of [false, true]) {
+      if (open) {
+        await row.getByRole("button", { name: "Rename Untitled" }).click();
+        await expect(row.getByRole("textbox", { name: "Profile name" })).toBeFocused();
+      }
+      for (const family of FONTS) {
+        const fit = await titleRowFit(page, family);
+        const buttons = fit.middles.slice(1);
+        const middle = buttons[0] ?? Infinity;
+        expect({ family, open, buttons }).toEqual({
+          family,
+          open,
+          buttons: buttons.map(() => middle),
+        });
+        if (phone.width < NAMED_ROW_PX) expect(fit.nameBottom).toBeLessThanOrEqual(fit.buttonsTop);
+        else expect(Math.abs((fit.middles[0] ?? Infinity) - middle)).toBeLessThanOrEqual(1);
+        expect({ family, open, ...fit }).toMatchObject({ family, open, overflow: 0, overlap: 0 });
+        expect(fit.narrowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+        expect(fit.lowest).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+        if (open) expect(fit.fieldWidth).toBeGreaterThanOrEqual(RENAME_FIELD_PX);
+        if (family === undefined) expect(fit.pageOverflow).toBe(0);
+      }
+    }
   });
 
   test(`keeps the drawing in view on a ${phone.width} px phone as each slider moves`, async ({
