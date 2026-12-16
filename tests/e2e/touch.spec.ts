@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { drawingFit } from "./drawingFit";
 import { paletteFit } from "./paletteFit";
 
 interface Point {
@@ -29,6 +30,13 @@ async function centerOf(target: Locator): Promise<Point> {
   const box = await target.boundingBox();
   if (box === null) throw new Error("The target isn't laid out.");
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Scrolls `target` to the top of the window, or just below the drawing where it is pinned. */
+async function toTop(target: Locator): Promise<void> {
+  await target.evaluate((el) => {
+    el.scrollIntoView({ block: "start" });
+  });
 }
 
 /** Makes the page tall enough to show the palette, the drawing and the cards at once. */
@@ -285,9 +293,9 @@ test("adds a palette element tapped with a finger", async ({ page }) => {
 
 test("drags a palette element held by a finger onto the drawing", async ({ page }) => {
   await tall(page);
+  const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
   const canvas = await page.locator(".canvas").boundingBox();
   if (canvas === null) throw new Error("The drawing isn't laid out.");
-  const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
   const to = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
   await touchDrag(page, bead, to, { holdMs: HOLD_MS });
   await expect(cardTitles(page)).toHaveCount(4);
@@ -297,6 +305,7 @@ test("drags a palette element held by a finger onto the drawing", async ({ page 
 
 test("drags a palette element held by a finger onto a card", async ({ page }) => {
   await tall(page);
+  await toTop(page.getByRole("button", { name: "Bead B" }));
   const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
   const card = await page.getByRole("article").first().boundingBox();
   if (card === null) throw new Error("The first card isn't laid out.");
@@ -305,6 +314,7 @@ test("drags a palette element held by a finger onto a card", async ({ page }) =>
 });
 
 test("moves a card dragged by its grip with a finger", async ({ page }) => {
+  await toTop(page.getByRole("article").first().getByRole("button").first());
   const grip = await centerOf(page.getByRole("article").nth(1).getByTitle("Drag to reorder"));
   const first = await page.getByRole("article").first().boundingBox();
   if (first === null) throw new Error("The first card isn't laid out.");
@@ -405,6 +415,29 @@ for (const turned of [false, true]) {
     expect(fit).toMatchObject({ clipped: [], overflow: 0, wrapped: [] });
   });
 }
+
+/** The most a phone's shorter side measures, in CSS pixels. */
+const PHONE_SIDE_PX = 600;
+
+test("puts the drawing first, unpinned, on a phone turned sideways", async ({ page }) => {
+  const size = page.viewportSize();
+  if (size === null) throw new Error("The page has no viewport.");
+  const turned = {
+    width: Math.max(size.width, size.height),
+    height: Math.min(size.width, size.height),
+  };
+  await page.setViewportSize(turned);
+  await page.reload();
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+  const before = await drawingFit(page);
+  expect(before).toMatchObject({ first: turned.height <= PHONE_SIDE_PX, pinned: false });
+  const scrolledBy = await page.evaluate(() => {
+    scrollTo(0, document.documentElement.scrollHeight);
+    return scrollY;
+  });
+  expect(scrolledBy).toBeGreaterThan(0);
+  expect((await drawingFit(page)).top).toBeCloseTo(before.top - scrolledBy);
+});
 
 test("leaves the grips off the palette for a finger", async ({ page }) => {
   for (const grip of await page.locator(".palette-item .grip-icon").all()) {

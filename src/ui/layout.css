@@ -262,7 +262,32 @@
 
   @media (max-width: 600px) {
     & {
-      padding: 12px;
+      --page-gutter: 12px;
+      padding: var(--page-gutter);
+    }
+  }
+
+  @media screen and (max-width: 600px),
+    screen and (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
+    .row,
+    .main {
+      display: contents;
+    }
+    .dtaw-header {
+      order: -3;
+    }
+    .main > *,
+    .drawing > * {
+      order: -1;
+    }
+  }
+
+  @media screen and (max-width: 600px) and (orientation: portrait) {
+    & {
+      --pinned-drawing-height: 43svh;
+    }
+    :where(a, button, input, select, textarea, summary):not(dialog *, .canvas *) {
+      scroll-margin-top: calc(var(--pinned-drawing-height) + var(--page-gutter));
     }
   }
 }

@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { cardFit } from "./cardFit";
+import { drawingFit } from "./drawingFit";
+import { uncovered } from "./drawingFit";
 import { paletteFit } from "./paletteFit";
 
 function name(page: Page): Locator {
@@ -351,6 +353,7 @@ test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
 
 const NARROWEST_PHONE_PX = 320;
 const SMALL_PHONE_PX = 375;
+const LARGE_PHONE_PX = 412;
 
 test("moves the card buttons below the settings in a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: NARROWEST_PHONE_PX, height: 900 });
@@ -374,6 +377,69 @@ test("keeps the card buttons beside the name in a wide window", async ({ page })
     for (const f of await cardFit(page)) {
       expect({ width, ...f }).toMatchObject({ width, overlaps: 0, beside: true, below: false });
     }
+  }
+});
+
+const PHONES = [
+  { width: NARROWEST_PHONE_PX, height: 568 },
+  { width: SMALL_PHONE_PX, height: 667 },
+  { width: LARGE_PHONE_PX, height: 915 },
+] as const;
+const PINNED_SHARE = { least: 0.4, most: 0.45 } as const;
+const SLIDERS = 'article input[type="range"]';
+
+for (const phone of PHONES) {
+  test(`pins the drawing first on a ${phone.width} px phone held upright`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.reload();
+    await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+    const fit = await drawingFit(page);
+    expect(fit).toMatchObject({ first: true, pinned: true, width: phone.width });
+    expect(fit.top).toBeGreaterThan(0);
+    expect(fit.bottom).toBeLessThanOrEqual(phone.height);
+    const share = (fit.bottom - fit.top) / phone.height;
+    expect(share).toBeGreaterThanOrEqual(PINNED_SHARE.least);
+    expect(share).toBeLessThanOrEqual(PINNED_SHARE.most);
+    await page.evaluate(() => {
+      scrollTo(0, document.documentElement.scrollHeight);
+    });
+    expect((await drawingFit(page)).top).toBe(0);
+  });
+
+  test(`keeps the drawing in view on a ${phone.width} px phone as each slider moves`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(phone);
+    const count = await page.locator(SLIDERS).count();
+    expect(count).toBeGreaterThan(0);
+    const down = Array.from({ length: count }, (_, k) => k);
+    for (const k of [...down, ...[...down].reverse()]) {
+      const slider = page.locator(SLIDERS).nth(k);
+      const before = await slider.inputValue();
+      await slider.focus();
+      await slider.press(
+        Number(before) > Number(await slider.getAttribute("min")) ? "ArrowLeft" : "ArrowRight",
+      );
+      await expect(slider).not.toHaveValue(before);
+      const fit = await drawingFit(page);
+      expect(fit.top).toBeGreaterThanOrEqual(0);
+      expect(fit.bottom).toBeLessThanOrEqual(phone.height);
+      expect({ k, uncovered: await uncovered(page, SLIDERS, k) }).toEqual({ k, uncovered: true });
+    }
+  });
+}
+
+test("keeps the drawing below the palette, unpinned, in a wide window", async ({ page }) => {
+  for (const size of [
+    { width: 601, height: 900 },
+    { width: 1280, height: 800 },
+    { width: 1280, height: 500 },
+  ]) {
+    await page.setViewportSize(size);
+    expect({ size, fit: await drawingFit(page) }).toMatchObject({
+      size,
+      fit: { first: false, pinned: false },
+    });
   }
 });
 
