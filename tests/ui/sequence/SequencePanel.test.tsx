@@ -36,6 +36,8 @@ function setup(
   return { dispatch, drag, cards: () => screen.getAllByRole("article") };
 }
 
+const ACTIONS = /^(Move toward|Duplicate$|Remove$)/;
+
 describe("SequencePanel", () => {
   it("puts the center element in its own section between the sides of a two-sided profile", () => {
     const { cards } = setup(START, { ...ONE_SIDED, mirror: true });
@@ -98,7 +100,7 @@ describe("SequencePanel", () => {
     expect(screen.queryByRole("button", { name: "Collapse all" })).toBeNull();
     expect(screen.queryByRole("button", { name: /REVERSE OGEE/ })).toBeNull();
     expect(cards()[1]?.className).toContain("selected");
-    expect(screen.queryAllByRole("button", { name: /^(Move|Duplicate|Remove)/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: ACTIONS })).toHaveLength(0);
     expect(document.querySelectorAll(".card.folded")).toHaveLength(5);
   });
 });

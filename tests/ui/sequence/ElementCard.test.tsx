@@ -82,7 +82,7 @@ const NAMING: ReadonlyArray<NamingNote> = [
   { level: "info", text: "Naming info." },
 ];
 
-const ACTIONS = /^(Move|Duplicate|Remove)/;
+const ACTIONS = /^(Move toward|Duplicate$|Remove$)/;
 
 describe("ElementCard header", () => {
   it("numbers the card and shows its label and code", () => {
