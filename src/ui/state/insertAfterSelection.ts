@@ -1,6 +1,7 @@
 import type { ElementType } from "../../core/elementType";
 import type { DesignerAction } from "./designer";
 import type { ProfileSides } from "./profileDescription";
+import { selectedElement } from "./selectedElement";
 
 /**
  * The action that adds a palette element just after the selected element, on its side: the right
@@ -8,14 +9,13 @@ import type { ProfileSides } from "./profileDescription";
  * selected on a side, the element goes at the left side's board edge.
  */
 export function insertAfterSelection(
-  { left, right }: ProfileSides,
+  profile: ProfileSides,
   selected: number | undefined,
   elementType: ElementType,
 ): DesignerAction {
-  const rightIndex = right.mirror ? -1 : right.elements.findIndex((e) => e.id === selected);
-  if (rightIndex >= 0) {
-    return { type: "insert", side: "right", elementType, index: rightIndex + 1 };
+  const at = selectedElement(profile, selected);
+  if (at?.kind === "side") {
+    return { type: "insert", side: at.side, elementType, index: at.k + 1 };
   }
-  const index = left.findIndex((e) => e.id === selected);
-  return { type: "insert", side: "left", elementType, index: index < 0 ? left.length : index + 1 };
+  return { type: "insert", side: "left", elementType, index: profile.left.length };
 }
