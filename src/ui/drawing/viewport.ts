@@ -77,6 +77,19 @@ export const ZOOM = { min: 64, max: 384, step: 16, initial: 192 } as const;
 
 const L = SCREEN_LAYOUT;
 
+function reach(size: number, room: number, least: number): number {
+  const n = L.extentDivisions;
+  return Math.max(Math.ceil((size + room) * n) / n, least);
+}
+
+function rightExtent(width: number): number {
+  return reach(width, L.rightRoom, L.minRight);
+}
+
+function widthPx(span: number, ppi: number): number {
+  return Math.round(L.gutter + span * ppi + L.right);
+}
+
 /**
  * The drawing's extents and its size and frame in pixels. The extents are measured from the board
  * face (y = 0 at the face, negative below it), so the face stays at the same height on screen
@@ -128,12 +141,11 @@ export function viewport(
   ppi: number,
   coarse: boolean,
 ): Viewport {
-  const n = L.extentDivisions;
   const top = coarse ? L.top + L.boxPad + L.touchKnobGap + L.touchKnobSize : L.top;
   const xl = -L.leftOfEdge;
-  const xr = Math.max(Math.ceil((profile.width + L.rightRoom) * n) / n, L.minRight);
-  const yb = -Math.max(Math.ceil((profile.depth + L.belowRoom) * n) / n, L.minBelow);
-  const yt = Math.max(Math.ceil((profile.rise + L.aboveRoom) * n) / n, L.minAbove);
+  const xr = rightExtent(profile.width);
+  const yb = -reach(profile.depth, L.belowRoom, L.minBelow);
+  const yt = reach(profile.rise, L.aboveRoom, L.minAbove);
   return {
     ppi,
     xl,
@@ -142,9 +154,26 @@ export function viewport(
     yt,
     faceY: profile.endY,
     frame: { scale: ppi, ox: L.gutter - xl * ppi, oy: (yt + profile.endY) * ppi + top },
-    width: Math.round(L.gutter + (xr - xl) * ppi + L.right),
+    width: widthPx(xr - xl, ppi),
     height: Math.round((yt - yb) * ppi + top + L.gutter),
   };
+}
+
+/**
+ * The scale to start a drawing at in `room` pixels across: `ppi`, or the largest scale below it
+ * on the slider's steps at which the profile and the room around it fit across, but never below
+ * the slider's least. A canvas not laid out yet, with no room, keeps `ppi`.
+ */
+export function fittingScale(
+  profile: Pick<BoardLayout, "width">,
+  room: number,
+  ppi: number,
+): number {
+  if (room <= 0) return ppi;
+  const span = rightExtent(profile.width) + L.leftOfEdge;
+  let fit = ppi;
+  while (fit > ZOOM.min && widthPx(span, fit) > room) fit = Math.max(fit - ZOOM.step, ZOOM.min);
+  return fit;
 }
 
 /** The x in inches under a pixel column. */

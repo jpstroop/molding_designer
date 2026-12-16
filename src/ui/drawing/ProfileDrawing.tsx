@@ -24,6 +24,7 @@ import { holdTouches } from "./touchHold";
 import type { Carry } from "./useCarry";
 import { useCarry } from "./useCarry";
 import { useDraftDrawing } from "./useDraftDrawing";
+import { useStartingScale } from "./useStartingScale";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
@@ -193,7 +194,8 @@ function ProfileCanvas({
  * to place it in the list; let go anywhere else to leave it where it was. Drag the selected
  * element's handles to resize it, and its step handle up or down to set its step. A mirrored right
  * side is drawn but not pressed. Nothing changes until an element is let go. `summary` is shown
- * above the drawing, and the profile's name labels it.
+ * above the drawing, and the profile's name labels it. On a screen too narrow for the profile at
+ * `ppi`, the drawing starts zoomed out to fit it across.
  */
 export function ProfileDrawing({
   profile,
@@ -204,6 +206,7 @@ export function ProfileDrawing({
 }: ProfileDrawingProps): JSX.Element {
   const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
+  const canvasRef = useStartingScale(describeProfile(profile).board, ppi);
   return (
     <section className="dtaw-panel drawing" aria-label="Profile">
       <DrawingBar
@@ -217,7 +220,7 @@ export function ProfileDrawing({
         printable={profile.left.length > 0}
       />
       {summary}
-      <div className="canvas">
+      <div className="canvas" ref={canvasRef}>
         <ProfileCanvas profile={profile} selected={selected} ppi={ppi} marks={marks} />
       </div>
       <p className="legend">Viewed from the rear of the plane, board edge on the left.</p>
