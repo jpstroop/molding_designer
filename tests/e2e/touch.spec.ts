@@ -339,11 +339,13 @@ async function heights(controls: Locator): Promise<ReadonlyArray<number>> {
 
 test("makes the palette and card controls tall enough for a finger", async ({ page }) => {
   const card = page.getByRole("article").nth(1);
+  const buttons = card.locator(".actions .dtaw-icon-button");
+  await expect(buttons).toHaveCount(4);
   const controls = [
     page.locator(".palette-item"),
     card.getByTitle("Drag to reorder"),
     card.getByRole("button", { name: "Hide this element's settings" }),
-    card.locator(".head .dtaw-icon-button"),
+    buttons,
   ];
   for (const c of controls) {
     for (const h of await heights(c)) expect(h).toBeGreaterThanOrEqual(FINGER_PX);
@@ -354,7 +356,7 @@ test("takes a press near a card's notes button as a press on it", async ({ page 
   await page
     .getByRole("article")
     .nth(1)
-    .locator(".head .dtaw-icon-button")
+    .locator(".actions .dtaw-icon-button")
     .first()
     .evaluate((b) => {
       const notes = document.createElement("button");

@@ -1,5 +1,4 @@
 import type { JSX } from "react";
-import type { ReactNode } from "react";
 import type { NamingNote } from "../../core/naming/notes";
 import type { DragSource } from "../drag/dragSource";
 import type { DragSourceEvents } from "../drag/useDragSource";
@@ -96,8 +95,8 @@ function QuietNotes({
 
 /**
  * A card's head: the grip it is dragged by as `source`, telling `drag` when a drag starts and ends,
- * its number, its title, which shows or hides the settings, the ⓘ for its `quiet` notes when it
- * has any, and its `children`, the card's actions.
+ * its number, its title, which shows or hides the settings, and the ⓘ for its `quiet` notes when
+ * it has any.
  */
 export function CardHead({
   k,
@@ -111,7 +110,6 @@ export function CardHead({
   quiet,
   quietOpen,
   onQuiet,
-  children,
 }: {
   readonly k: number;
   readonly label: string;
@@ -124,7 +122,6 @@ export function CardHead({
   readonly quiet: ReadonlyArray<NamingNote>;
   readonly quietOpen: boolean;
   readonly onQuiet: () => void;
-  readonly children: ReactNode;
 }): JSX.Element {
   return (
     <div className="head">
@@ -138,7 +135,6 @@ export function CardHead({
         onToggle={onToggle}
       />
       {quiet.length > 0 && <QuietNotes quiet={quiet} open={quietOpen} onToggle={onQuiet} />}
-      {children}
     </div>
   );
 }
