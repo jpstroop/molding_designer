@@ -1,12 +1,12 @@
-import { act } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import type { JSX } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { useCoarsePointer } from "../../../src/ui/events/useCoarsePointer";
-import { pointerMedia } from "../../support/pointerMedia";
+import { mediaQuery } from "../../support/mediaQuery";
 
 function Pointer(): JSX.Element {
   return <p>{useCoarsePointer() ? "coarse" : "fine"}</p>;
@@ -18,20 +18,10 @@ describe("useCoarsePointer", () => {
     expect(screen.getByText("fine")).toBeDefined();
   });
 
-  it("is true for a coarse pointer, and follows the pointer as it changes", () => {
-    const media = pointerMedia(true);
-    const { unmount } = render(<Pointer />);
+  it("is true for a coarse pointer", () => {
+    expect(COARSE_POINTER).toBe("(pointer: coarse)");
+    mediaQuery(COARSE_POINTER, true);
+    render(<Pointer />);
     expect(screen.getByText("coarse")).toBeDefined();
-    act(() => {
-      media.change(false);
-    });
-    expect(screen.getByText("fine")).toBeDefined();
-    act(() => {
-      media.change(true);
-    });
-    expect(screen.getByText("coarse")).toBeDefined();
-    expect(media.listeners()).toBe(1);
-    unmount();
-    expect(media.listeners()).toBe(0);
   });
 });

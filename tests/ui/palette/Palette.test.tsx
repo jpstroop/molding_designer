@@ -14,7 +14,8 @@ import { dragOnto } from "../../support/dragging";
 import { letGo } from "../../support/dragging";
 import { moveOver } from "../../support/dragging";
 import { press } from "../../support/dragging";
-import { pointerMedia } from "../../support/pointerMedia";
+import { mediaQuery } from "../../support/mediaQuery";
+import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
 function setup(): {
   readonly onAdd: ReturnType<typeof vi.fn>;
@@ -49,7 +50,7 @@ describe("Palette", () => {
   });
 
   it("says to tap or hold and drag an element with a finger", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     setup();
     expect(screen.getByRole("heading", { name: /^Elements/ }).textContent).toBe(
       "Elements · tap to add after the selected element, or hold and drag onto the profile or the sequence",

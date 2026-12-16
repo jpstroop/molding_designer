@@ -22,7 +22,8 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
-import { pointerMedia } from "../../support/pointerMedia";
+import { mediaQuery } from "../../support/mediaQuery";
+import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
@@ -423,7 +424,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("makes elements and handles easier to press for a coarse pointer", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg, hits } = setup();
     expect(new Set(hits().map((h) => h.getAttribute("stroke-width")))).toEqual(new Set(["32"]));
     expect(svg.querySelector("rect.handle")).toBeNull();
@@ -440,7 +441,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("draws the knobs on top of the box, and the box on top of the elements", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { svg, hit } = setup({ selected: START[2]?.id });
     const box = queryRequired(svg, "rect.select-box", SVGElement);
     const knob = queryRequired(svg, "circle.handle-right", SVGElement);
@@ -456,7 +457,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("carries a selected narrow fillet from anywhere in its box for a coarse pointer", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg } = setup({ selected: START[2]?.id });
     const box = queryRequired(svg, "rect.select-box", SVGElement);
     expect(box.getAttribute("class")).toBe("select-box touch-box");
@@ -474,7 +475,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("steps a selected element from its knob for a coarse pointer", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg } = setup({ selected: START[2]?.id });
     const knob = queryRequired(svg, "circle.knob.handle-step", SVGElement);
     fireEvent.pointerDown(knob, { button: 0, clientX: 100, clientY: 200 });
@@ -483,7 +484,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("keeps the step knob of an element at the board edge inside the drawing at the least scale", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { svg } = setup({ selected: START[2]?.id, ppi: ZOOM.min });
     const knob = queryRequired(svg, "circle.knob.handle-step", SVGElement);
     expect(Number(knob.getAttribute("cx")) - Number(knob.getAttribute("r"))).toBeGreaterThanOrEqual(
@@ -492,7 +493,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("keeps the small handles on the box for a mouse or pen, and the box unpressed", () => {
-    const media = pointerMedia(true);
+    const media = mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg } = setup();
     expect(svg.querySelector("circle.knob")).not.toBeNull();
     act(() => {
@@ -669,7 +670,7 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("keeps a center bead's knobs inside the drawing for a coarse pointer at the least scale", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const bead = patchCenter(NO_CENTER, { type: "bead" });
     const { svg } = setup({
       right: { ...ONE_SIDED, mirror: true, center: bead },
