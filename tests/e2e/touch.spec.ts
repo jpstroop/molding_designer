@@ -225,6 +225,27 @@ test("resizes the selected element from each of its knobs by finger", async ({ p
   }
 });
 
+/** The width in pixels of a small phone, and the least finger travel for each sixteenth. */
+const SMALL_PHONE_PX = 375;
+const SIXTEENTH_PX = 12;
+
+test("sets a small fillet to each sixteenth by finger on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: SMALL_PHONE_PX, height: 812 });
+  await page.reload();
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+  const width = page.getByRole("article").first().getByLabel("Width");
+  await expect(width).toHaveValue(String(3 / 16));
+  const tap = await centerOf(page.locator("rect.hit-box").first());
+  await touchDrag(page, tap, tap);
+  let at = 3;
+  for (const sixteenths of [4, 1, 2, 6, 5, 8, 7, 3]) {
+    const from = await centerOf(page.locator("circle.handle-right"));
+    await touchDrag(page, from, { x: from.x + (sixteenths - at) * SIXTEENTH_PX, y: from.y });
+    await expect(width).toHaveValue(String(sixteenths / 16));
+    at = sixteenths;
+  }
+});
+
 test("shows the handles as knobs outside the selection box", async ({ page }) => {
   await expect(page.locator("rect.handle")).toHaveCount(0);
   const knobs = page.locator("circle.knob");

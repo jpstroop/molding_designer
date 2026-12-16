@@ -9,6 +9,7 @@ import type { Drawn } from "./drawnElements";
 import type { HandleHold } from "./Handles";
 import { gripResize } from "./Handles";
 import type { PointerDrag } from "./pointerDrag";
+import { dragScale } from "./pointerDrag";
 import { heldElement } from "./pointerDrag";
 import { pressOn } from "./pointerDrag";
 import { resizePatch } from "./resize";
@@ -35,7 +36,8 @@ type SizePatch = Pick<ElementPatch, "w" | "h" | "step">;
 /**
  * Presses and drags on the selected element's handles. A press with the main button starts an
  * undo step and captures the pointer for the drawing. Dragging a resize handle resizes the
- * element; dragging the step handle up or down sets its step, which the center element hasn't.
+ * element, following a mouse or pen exactly and a finger more slowly, at its {@link dragScale};
+ * dragging the step handle up or down sets its step, which the center element hasn't.
  */
 export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
   const { profile, twoSided, ppi } = setup;
@@ -47,7 +49,10 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
       if (ev.button !== 0) return;
       ev.stopPropagation();
       ev.currentTarget.ownerSVGElement?.setPointerCapture(ev.pointerId);
-      setHeld({ ...pressOn(x.side, x.k, x.e, ev.clientX, ev.clientY), ...hold });
+      setHeld({
+        ...pressOn(x.side, x.k, x.e, ev.clientX, ev.clientY, ev.pointerType === "touch"),
+        ...hold,
+      });
       dispatch({ type: "checkpoint" });
     },
     onPointerMove: (ev): void => {
@@ -65,7 +70,13 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
             ev.shiftKey || ev.metaKey,
           );
           const sliders = sizeSliders(e, { center: side === "center" });
-          patch = resizePatch(sliders, held.start, r.axis, r.delta / ppi, r.keepRatio);
+          patch = resizePatch(
+            sliders,
+            held.start,
+            r.axis,
+            r.delta / dragScale(held, ppi),
+            r.keepRatio,
+          );
           break;
         }
         case "step": {
