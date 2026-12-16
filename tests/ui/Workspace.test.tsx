@@ -7,14 +7,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { App } from "../../src/ui/App";
-import { PHONE_WIDTH } from "../../src/ui/events/usePhoneLayout";
+import { PHONE_SCREEN } from "dtaw-common";
 import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
 import { required } from "../support/queries";
 
 async function ready(): Promise<void> {
   render(<App />);
-  await screen.findByRole("region", { name: "Profile tools" });
+  await screen.findByRole("img", { name: /^Molding profile: / });
 }
 
 function drawing(): Element {
@@ -55,22 +55,17 @@ describe("Workspace in a wide window", () => {
 });
 
 describe("Workspace in a phone's window", () => {
-  it("comes in the order shown: the drawing, its editor, its bar, the tools and sequence", async () => {
-    mediaQuery(PHONE_WIDTH, true);
+  it("comes in the order shown: the drawing, its editor, its bar and the sequence", async () => {
+    mediaQuery(PHONE_SCREEN, true);
     await ready();
     expect(
-      inOrder(
-        drawing(),
-        editor(),
-        screen.getByRole("radiogroup", { name: "Sides" }),
-        screen.getByRole("region", { name: "Profile tools" }),
-        sequence(),
-      ),
+      inOrder(drawing(), editor(), screen.getByRole("radiogroup", { name: "Sides" }), sequence()),
     ).toBe(true);
+    expect(screen.queryByRole("region", { name: "Profile tools" })).toBeNull();
   });
 
   it("edits the selected element right under the drawing, and folds the sequence", async () => {
-    mediaQuery(PHONE_WIDTH, true);
+    mediaQuery(PHONE_SCREEN, true);
     await ready();
     const shown = within(editor());
     expect(shown.getByRole("article", { name: "02 REVERSE OGEE R" })).toBeTruthy();
@@ -84,7 +79,7 @@ describe("Workspace in a phone's window", () => {
   });
 
   it("goes back to the palette with Done, and edits the element a tile adds", async () => {
-    mediaQuery(PHONE_WIDTH, true);
+    mediaQuery(PHONE_SCREEN, true);
     await ready();
     fireEvent.click(within(editor()).getByRole("button", { name: "Done" }));
     expect(within(editor()).queryByRole("article")).toBeNull();
@@ -96,7 +91,7 @@ describe("Workspace in a phone's window", () => {
   });
 
   it("keeps every id on the page its own, with the center element selected", async () => {
-    mediaQuery(PHONE_WIDTH, true);
+    mediaQuery(PHONE_SCREEN, true);
     await ready();
     fireEvent.click(screen.getByRole("radio", { name: "Two-sided" }));
     fireEvent.click(within(editor()).getByRole("button", { name: "℄ F" }));
@@ -107,7 +102,7 @@ describe("Workspace in a phone's window", () => {
   });
 
   it("keeps the drawing and the sequence as the window narrows and widens", async () => {
-    const media = mediaQuery(PHONE_WIDTH, false);
+    const media = mediaQuery(PHONE_SCREEN, false);
     await ready();
     const svg = drawing();
     fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));

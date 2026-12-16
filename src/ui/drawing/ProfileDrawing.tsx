@@ -9,6 +9,7 @@ import { toScreen } from "../../core/geometry/svgPath";
 import type { DropZone } from "../drag/dropZone";
 import { useDropZone } from "../drag/dropZone";
 import { useCoarsePointer } from "../events/useCoarsePointer";
+import { isPrintable } from "../export/PrintButton";
 import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
@@ -222,7 +223,7 @@ export function ProfileDrawing({
       }}
       marks={marks}
       onMarks={setMarks}
-      printable={profile.left.length > 0}
+      printable={isPrintable(profile)}
     />,
     <Fragment key="summary">{summary}</Fragment>,
   ];

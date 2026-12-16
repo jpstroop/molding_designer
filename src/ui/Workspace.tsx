@@ -1,9 +1,9 @@
 import type { JSX } from "react";
 import { Toolbar } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
+import { usePhoneScreen } from "dtaw-common";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { SidesSwitch } from "./drawing/SidesSwitch";
-import { usePhoneLayout } from "./events/usePhoneLayout";
 import { PrintTemplate } from "./export/PrintTemplate";
 import { Palette } from "./palette/Palette";
 import { ElementEditor } from "./sequence/ElementEditor";
@@ -19,10 +19,10 @@ import { ProfileTools } from "./tools/ProfileTools";
 
 /**
  * The designer's panels for `profile`: the profile tools, the palette, the drawing and the
- * sequence. In a window as narrow as a phone's, they come in the order shown: the drawing first,
- * with the palette or the selected element's card right under it, then the profile tools and the
- * sequence, folded. The drawing and the sequence stay as they are as the window crosses between
- * the two.
+ * sequence. On a phone's screen, where the header holds the profile tools, they come in the order
+ * shown: the drawing first, with the palette or the selected element's card right under it, then
+ * the sequence, folded. The drawing and the sequence stay as they are as the window crosses
+ * between the two.
  */
 export function Workspace({
   state,
@@ -36,14 +36,13 @@ export function Workspace({
   readonly onSeed: (code: string) => void;
 }): JSX.Element {
   const { dispatch } = useDesigner();
-  const phone = usePhoneLayout();
+  const phone = usePhoneScreen();
   const { selected } = state;
   const { title, measures } = describeProfile(profile);
   const tools = (
     <ProfileTools
       key="tools"
-      canUndo={state.history.past.length > 0}
-      canRedo={state.history.future.length > 0}
+      history={state.history}
       files={<Toolbar storage={storage} />}
       onSeed={onSeed}
     />
@@ -72,7 +71,6 @@ export function Workspace({
           }
         />
         <NamingFootnote />
-        {phone && tools}
       </main>
       <aside className="side">
         <SequencePanel profile={profile} selected={selected} folded={phone} />

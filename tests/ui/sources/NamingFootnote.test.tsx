@@ -1,8 +1,10 @@
+import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { FootnoteMark } from "../../../src/ui/sources/NamingFootnote";
 import { NamingFootnote } from "../../../src/ui/sources/NamingFootnote";
 
@@ -21,5 +23,12 @@ describe("NamingFootnote", () => {
     expect(screen.getByRole("link", { name: "The Wooden Plane" }).getAttribute("href")).toBe(
       "https://search.worldcat.org/title/29742201",
     );
+  });
+
+  it("tells when its mark is followed", () => {
+    const onFollow = vi.fn();
+    render(<FootnoteMark onFollow={onFollow} />);
+    fireEvent.click(screen.getByRole("link", { name: "About the names and codes" }));
+    expect(onFollow).toHaveBeenCalledOnce();
   });
 });
