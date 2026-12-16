@@ -49,6 +49,37 @@
     color: var(--muted);
   }
 
+  @media screen and (max-width: 600px) {
+    .drawing {
+      margin-inline: calc(-1 * var(--page-gutter));
+      padding: 10px var(--page-gutter);
+      border-width: 1px 0;
+      border-radius: 0;
+    }
+    .canvas {
+      margin-inline: calc(-1 * var(--page-gutter));
+      border-width: 1px 0;
+      border-radius: 0;
+    }
+  }
+  @media screen and (max-width: 600px) and (orientation: portrait) {
+    .drawing {
+      display: contents;
+    }
+    .canvas {
+      order: -2;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      box-sizing: border-box;
+      height: var(--pinned-drawing-height);
+      max-height: none;
+    }
+    .canvas svg {
+      min-height: 100%;
+    }
+  }
+
   .g16 {
     stroke: var(--grid16);
     stroke-width: 1;
