@@ -675,7 +675,9 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
   });
 }
 
-test("fits four elements a side in under two screens on a small phone", async ({ page }) => {
+test(`fits four elements a side in under two screens in a ${SMALL_PHONE_PX} px window with a mouse`, async ({
+  page,
+}) => {
   await openFourASide(page, SMALL_PHONE_PX);
   const tall = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   expect(tall).toBeLessThan(FOLDED_SCREENS);
