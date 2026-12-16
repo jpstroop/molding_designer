@@ -6,6 +6,7 @@ import { barFit } from "./barFit";
 import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
+import { editorFit } from "./editorFit";
 import { paletteFit } from "./paletteFit";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
@@ -621,19 +622,52 @@ const FOUR_A_SIDE = {
   },
 };
 
-async function openFourASide(page: Page, width: number): Promise<void> {
+const EVERY_ELEMENT = {
+  format: "molding-profile",
+  version: 3,
+  elements: [
+    "bevel",
+    "fillet",
+    "quirk",
+    "ovolo",
+    "bead",
+    "astragal",
+    "cove",
+    "flute",
+    "scotia",
+    "ogee",
+    "reverseOgee",
+    "beak",
+    "gothicBead",
+  ].map((type) => ({ type })),
+  right: {
+    mirror: false,
+    center: { type: "astragal", innerFillet: true },
+    elements: [{ type: "ogee" }],
+  },
+};
+
+async function openProfile(
+  page: Page,
+  profile: object,
+  size: { readonly width: number; readonly height: number },
+): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Open profile" });
   await page
     .getByRole("region", { name: "Profile tools" })
     .getByRole("button", { name: "Open", exact: true })
     .click();
   await dialog.getByLabel("Open file…").setInputFiles({
-    name: "four.json",
+    name: "profile.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(FOUR_A_SIDE)),
+    buffer: Buffer.from(JSON.stringify(profile)),
   });
   await expect(dialog).toBeHidden();
-  await resize(page, { width, height: 812 });
+  await resize(page, size);
+}
+
+async function openFourASide(page: Page, width: number): Promise<void> {
+  await openProfile(page, FOUR_A_SIDE, { width, height: 812 });
   await expect(cards(page)).toHaveCount(9);
 }
 
@@ -682,6 +716,27 @@ test(`fits four elements a side in under two screens in a ${SMALL_PHONE_PX} px w
   const tall = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   expect(tall).toBeLessThan(FOLDED_SCREENS);
 });
+
+for (const phone of PHONES) {
+  test(`fits every element's editor on a ${phone.width} px phone in any font`, async ({ page }) => {
+    await openProfile(page, EVERY_ELEMENT, phone);
+    const choices = editor(page).locator(".choices button");
+    await expect(choices).toHaveCount(EVERY_ELEMENT.elements.length + 2);
+    for (const choice of await choices.all()) {
+      await choice.click();
+      const element = await choice.textContent();
+      await expect(editor(page).getByRole("article")).toBeVisible();
+      for (const family of FONTS) {
+        expect({ element, family, ...(await editorFit(page, family)) }).toEqual({
+          element,
+          family,
+          overflow: 0,
+          pageOverflow: 0,
+        });
+      }
+    }
+  });
+}
 
 test("keeps the drawing below the palette, unpinned, in a wide window", async ({ page }) => {
   for (const size of [
