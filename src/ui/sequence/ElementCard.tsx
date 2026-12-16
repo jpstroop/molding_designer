@@ -162,9 +162,8 @@ export function ElementCard({
         onQuiet={() => {
           setQuietOpen(!quietOpen);
         }}
-      >
-        <CardActions id={e.id} side={side} k={k} count={count} />
-      </CardHead>
+      />
+      <CardActions id={e.id} side={side} k={k} count={count} />
       {collapsed ? (
         <Brief e={e} innermost={faceBound} loud={loud} />
       ) : (

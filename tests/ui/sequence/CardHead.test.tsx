@@ -45,9 +45,7 @@ function head(o: { quiet?: ReadonlyArray<NamingNote>; quietOpen?: boolean; colla
         quiet={o.quiet ?? []}
         quietOpen={o.quietOpen ?? false}
         onQuiet={spies.onQuiet}
-      >
-        <button type="button">Action</button>
-      </CardHead>
+      />
     </article>,
   );
   return spies;
@@ -60,7 +58,7 @@ describe("cardNumber", () => {
 });
 
 describe("CardHead", () => {
-  it("shows the number, a title that toggles the settings, and the actions", () => {
+  it("shows the number and a title that toggles the settings", () => {
     const { onToggle, outer } = head({ collapsed: true });
     expect(screen.getByText("03")).toBeTruthy();
     const title = screen.getByRole("button", { name: "COVE C" });
@@ -70,7 +68,6 @@ describe("CardHead", () => {
     fireEvent.click(title);
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(outer).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Action" })).toBeTruthy();
   });
 
   it("drags the card from the grip, showing the card, and tells the card as it starts and ends", () => {

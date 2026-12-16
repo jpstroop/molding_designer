@@ -4,8 +4,8 @@ import { IconButton } from "../icons/IconButton";
 import { useDesigner } from "../state/designerContext";
 
 /**
- * The buttons on a card that move element `k` of the `count` on its side inward or outward,
- * duplicate it or remove it.
+ * The row of buttons on a card that move element `k` of the `count` on its side inward or outward,
+ * duplicate it or remove it: beside the card's head, or at the foot of the card on a narrow screen.
  */
 export function CardActions({
   id,
@@ -20,7 +20,7 @@ export function CardActions({
 }): JSX.Element {
   const { dispatch } = useDesigner();
   return (
-    <>
+    <div className="actions">
       <IconButton
         label="Move toward the inner side"
         icon="up"
@@ -51,6 +51,6 @@ export function CardActions({
           dispatch({ type: "remove", id });
         }}
       />
-    </>
+    </div>
   );
 }

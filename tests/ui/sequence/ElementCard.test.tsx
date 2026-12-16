@@ -103,6 +103,24 @@ describe("ElementCard header", () => {
     expect(dispatch).not.toHaveBeenCalledWith({ type: "select", id: 7 });
   });
 
+  it("reaches the buttons after the title and before the settings from the keyboard", () => {
+    const { article } = card();
+    const order = Array.from(article.querySelectorAll("button, input")).map(
+      (control) =>
+        control.getAttribute("aria-label") ??
+        (control instanceof HTMLInputElement ? control.labels?.[0]?.textContent : undefined) ??
+        control.textContent,
+    );
+    expect(order.slice(0, 6)).toEqual([
+      "OVOLO V",
+      "Move toward the inner side",
+      "Move toward the board edge",
+      "Duplicate",
+      "Remove",
+      "Width",
+    ]);
+  });
+
   it("selects on click and on focus", () => {
     const { dispatch, article } = card();
     fireEvent.click(article);
