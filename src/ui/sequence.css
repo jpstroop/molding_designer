@@ -101,6 +101,25 @@
     font: 500 12px var(--mono);
     color: var(--muted);
   }
+  .card.folded {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-block: 0;
+  }
+  .card.center.folded {
+    padding-block: 12px;
+  }
+  .card.folded .head {
+    flex: none;
+  }
+  .card.folded .brief {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .sequence-bar {
     display: flex;
     align-items: center;

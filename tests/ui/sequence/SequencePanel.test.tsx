@@ -88,9 +88,9 @@ describe("SequencePanel", () => {
     expect(document.querySelectorAll(".brief")).toHaveLength(0);
   });
 
-  it("keeps every card folded, the center's too, with nothing to unfold them", () => {
+  it("keeps every card folded to one row, the center's too, with nothing to unfold them", () => {
     const right = { ...ONE_SIDED, elements: createElements([{ type: "bead" }], 9) };
-    const { cards, dispatch } = setup(START, right, true);
+    const { cards } = setup(START, right, true);
     expect(cards()).toHaveLength(5);
     expect(document.querySelectorAll(".brief")).toHaveLength(5);
     expect(screen.queryAllByRole("slider")).toHaveLength(0);
@@ -98,8 +98,8 @@ describe("SequencePanel", () => {
     expect(screen.queryByRole("button", { name: "Collapse all" })).toBeNull();
     expect(screen.queryByRole("button", { name: /REVERSE OGEE/ })).toBeNull();
     expect(cards()[1]?.className).toContain("selected");
-    fireEvent.click(nth(screen.getAllByRole("button", { name: "Move toward the board edge" }), 1));
-    expect(dispatch).toHaveBeenCalledWith({ type: "move", side: "left", from: 1, to: 3 });
+    expect(screen.queryAllByRole("button", { name: /^(Move|Duplicate|Remove)/ })).toHaveLength(0);
+    expect(document.querySelectorAll(".card.folded")).toHaveLength(5);
   });
 });
 

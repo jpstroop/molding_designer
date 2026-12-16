@@ -72,7 +72,11 @@ export interface ElementCardProps {
   readonly notes: ReadonlyArray<NamingNote>;
   readonly selected: boolean;
   readonly collapsed: boolean;
-  /** Shows or hides the card's settings; with none, the card stays collapsed or expanded. */
+  /**
+   * Shows or hides the card's settings; with none, the card stays collapsed or expanded. A card that
+   * stays collapsed is for reordering: one row with no buttons, which the selected element's card
+   * has.
+   */
   readonly onToggle: (() => void) | undefined;
   readonly drag: CardDrag;
 }
@@ -146,11 +150,13 @@ export function ElementCard({
   const quiet = notes.filter((n) => !loud.includes(n));
   const listed = quietOpen ? [...loud, ...quiet] : loud;
   const bodyId = `card-body-${e.id}`;
+  const folded = collapsed && onToggle === undefined;
 
   return (
     <article
       className={classNames(
         "card",
+        folded && "folded",
         selected && "selected",
         drag.over && "over",
         drag.dragging && "dragging",
@@ -177,7 +183,7 @@ export function ElementCard({
           setQuietOpen(!quietOpen);
         }}
       />
-      <CardActions id={e.id} side={side} k={k} count={count} />
+      {!folded && <CardActions id={e.id} side={side} k={k} count={count} />}
       {collapsed ? (
         <Brief e={e} innermost={faceBound} loud={loud} />
       ) : (

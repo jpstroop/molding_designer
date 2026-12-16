@@ -368,7 +368,8 @@ test("moves the card buttons below the settings in a narrow window", async ({ pa
     "REVERSE OGEE R",
     "FILLET F",
   ]);
-  for (const f of fit) expect(f).toMatchObject({ overlaps: 0, beside: false, below: true });
+  expect(fit.map((f) => f.buttons)).toEqual([true, false, false, false]);
+  expect(fit[0]).toMatchObject({ overlaps: 0, beside: false, below: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
@@ -601,6 +602,56 @@ for (const phone of PHONES) {
     });
   }
 }
+
+const ACTIONS = /^(Move toward|Duplicate$|Remove$)/;
+const FOLDED_SCREENS = 2;
+
+const FOUR_A_SIDE = {
+  format: "molding-profile",
+  version: 3,
+  elements: [{ type: "fillet" }, { type: "ogee" }, { type: "bead" }, { type: "cove" }],
+  right: {
+    mirror: false,
+    elements: [{ type: "quirk" }, { type: "ovolo" }, { type: "fillet" }, { type: "bead" }],
+  },
+};
+
+test("folds the sequence's cards to one row each on a small phone", async ({ page }) => {
+  const dialog = page.getByRole("dialog", { name: "Open profile" });
+  await page
+    .getByRole("region", { name: "Profile tools" })
+    .getByRole("button", { name: "Open", exact: true })
+    .click();
+  await dialog.getByLabel("Open file…").setInputFiles({
+    name: "four.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(FOUR_A_SIDE)),
+  });
+  await expect(dialog).toBeHidden();
+  await resize(page, { width: SMALL_PHONE_PX, height: 812 });
+  await expect(cards(page)).toHaveCount(9);
+  const sequence = page.getByRole("region", { name: "Sequence" });
+  await expect(sequence.getByRole("button", { name: ACTIONS })).toHaveCount(0);
+  await expect(editor(page).getByRole("button", { name: ACTIONS })).toHaveCount(4);
+  const rows = await page.evaluate(() =>
+    Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
+      const head = el.querySelector(".head")?.getBoundingClientRect();
+      const brief = el.querySelector(".brief")?.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        name: el.getAttribute("aria-label"),
+        oneRow: head !== undefined && brief !== undefined && brief.top < head.bottom,
+        briefInside: brief !== undefined && brief.right <= box.right,
+      };
+    }),
+  );
+  for (const row of rows) {
+    expect(row).toEqual({ name: row.name, oneRow: true, briefInside: true });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+  expect(tall).toBeLessThan(FOLDED_SCREENS);
+});
 
 test("keeps the drawing below the palette, unpinned, in a wide window", async ({ page }) => {
   for (const size of [

@@ -155,7 +155,12 @@ export function CenterCard({
   };
   return (
     <article
-      className={classNames("card center", selected && "selected", over && "over")}
+      className={classNames(
+        "card center",
+        folded && "folded",
+        selected && "selected",
+        over && "over",
+      )}
       aria-label={`Center ${TYPE_INFO[c.type].label}`}
       aria-current={selected ? "true" : undefined}
       onClick={select}
