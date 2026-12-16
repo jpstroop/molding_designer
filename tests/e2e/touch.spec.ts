@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { drawingFit } from "./drawingFit";
 import { paletteFit } from "./paletteFit";
+import { skipPhoneNotice } from "./phoneNotice";
 import { resize } from "./resize";
 
 interface Point {
@@ -174,6 +175,7 @@ async function offTheProfile(page: Page): Promise<Point> {
 test.beforeEach(async ({ page }) => {
   const errors: Array<string> = [];
   page.on("pageerror", (err) => errors.push(err.message));
+  await skipPhoneNotice(page);
   await page.goto("/");
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
   expect(errors).toEqual([]);
