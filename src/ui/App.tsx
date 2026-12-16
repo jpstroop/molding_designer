@@ -22,13 +22,15 @@ import type { DesignerControls } from "./state/designerContext";
 import { DesignerContext } from "./state/designerContext";
 import { useDesignerKeys } from "./events/useDesignerKeys";
 import { usePrintTitle } from "./export/usePrintTitle";
+import { PhoneNotice } from "./help/PhoneNotice";
 import { reportRejection } from "./status/reportRejection";
 import { Workspace } from "./Workspace";
 
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are
  * saved in this browser with the file actions in the profile tools, or in the header on a phone's
- * screen; it opens the profile open on the last visit, or the sample, untitled.
+ * screen; it opens the profile open on the last visit, or the sample, untitled. A phone's first
+ * visit also says the designer works best on a larger screen.
  */
 export function App(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
@@ -88,6 +90,7 @@ export function App(): JSX.Element {
             dispatch({ type: "message", message: undefined });
           }}
         />
+        <PhoneNotice />
       </div>
     </DesignerContext>
   );
