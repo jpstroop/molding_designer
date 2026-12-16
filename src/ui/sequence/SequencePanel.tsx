@@ -39,7 +39,8 @@ function CenterSection({
 /**
  * One card per element, innermost first: the left side, then for a two-sided profile the center
  * element and the right side. Each card can be collapsed and expanded, or all at once; when
- * `folded`, every card stays collapsed, for reordering, and its settings are edited elsewhere.
+ * `folded`, every card stays collapsed to one row, for reordering, and its settings and buttons
+ * are on the selected element's card elsewhere.
  */
 export function SequencePanel({
   profile,

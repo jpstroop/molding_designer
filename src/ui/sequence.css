@@ -68,7 +68,7 @@
     align-items: center;
     justify-content: center;
     width: 24px;
-    height: 32px;
+    height: var(--card-row);
     margin-left: -6px;
   }
   .card .toggle {
@@ -76,7 +76,7 @@
     align-items: center;
     gap: 6px;
     width: 100%;
-    min-height: 32px;
+    min-height: var(--card-row);
     padding: 0;
     border: 0;
     background: none;
@@ -100,6 +100,31 @@
     padding-left: 50px;
     font: 500 12px var(--mono);
     color: var(--muted);
+  }
+  .card.folded {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-block: 0;
+    min-height: var(--card-row);
+  }
+  .card.folded .head {
+    flex: none;
+  }
+  .card.folded .brief {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 0;
+    display: flex;
+    white-space: nowrap;
+  }
+  .card.folded .brief-sizes {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card.folded .brief-notes {
+    flex: none;
+    white-space: pre;
   }
   .sequence-bar {
     display: flex;
@@ -285,11 +310,12 @@
   }
 
   @media (pointer: coarse) {
+    .card {
+      --card-row: var(--touch-target);
+    }
     .card .grip {
       width: 32px;
-      height: var(--touch-target);
     }
-    .card .toggle,
     .card .actions .dtaw-icon-button,
     .element-picker .dtaw-button {
       min-height: var(--touch-target);

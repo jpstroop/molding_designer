@@ -67,7 +67,9 @@ function CenterBrief({ c }: { readonly c: ProfileElement }): JSX.Element {
           </span>
         </h3>
       </div>
-      <p className="brief">{specsBrief(c, centerSpecs(c))}</p>
+      <p className="brief">
+        <span className="brief-sizes">{specsBrief(c, centerSpecs(c))}</span>
+      </p>
     </>
   );
 }
@@ -155,7 +157,12 @@ export function CenterCard({
   };
   return (
     <article
-      className={classNames("card center", selected && "selected", over && "over")}
+      className={classNames(
+        "card center",
+        folded && "folded",
+        selected && "selected",
+        over && "over",
+      )}
       aria-label={`Center ${TYPE_INFO[c.type].label}`}
       aria-current={selected ? "true" : undefined}
       onClick={select}

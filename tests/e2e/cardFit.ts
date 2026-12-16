@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 export interface CardFit {
   /** The card's title text. */
   readonly name: string;
+  /** Whether the card has its row of buttons; a card that stays folded has none. */
+  readonly buttons: boolean;
   /** How many of the card's buttons the name overlaps. */
   readonly overlaps: number;
   /** Whether the name runs onto more than one line. */
@@ -22,11 +24,11 @@ export function cardFit(page: Page): Promise<ReadonlyArray<CardFit>> {
       const head = card.querySelector(".head");
       const actions = card.querySelector(".actions");
       const rest = card.querySelector(".body, .brief");
-      if (name === null || head === null || actions === null || rest === null) {
+      if (name === null || head === null || rest === null) {
         throw new Error("A card isn't laid out.");
       }
       const title = name.getBoundingClientRect();
-      const overlaps = Array.from(actions.querySelectorAll("button")).filter((button) => {
+      const overlaps = Array.from(actions?.querySelectorAll("button") ?? []).filter((button) => {
         const box = button.getBoundingClientRect();
         return (
           box.left < title.right &&
@@ -39,13 +41,18 @@ export function cardFit(page: Page): Promise<ReadonlyArray<CardFit>> {
       const line = name.getBoundingClientRect().height;
       name.style.removeProperty("white-space");
       const row = head.getBoundingClientRect();
-      const buttons = actions.getBoundingClientRect();
+      const buttons = actions?.getBoundingClientRect();
       return {
         name: name.textContent,
+        buttons: buttons !== undefined,
         overlaps,
         wrapped: title.height > line + 1,
-        beside: buttons.left >= title.right && buttons.top < row.bottom && buttons.bottom > row.top,
-        below: buttons.top >= rest.getBoundingClientRect().bottom,
+        beside:
+          buttons !== undefined &&
+          buttons.left >= title.right &&
+          buttons.top < row.bottom &&
+          buttons.bottom > row.top,
+        below: buttons !== undefined && buttons.top >= rest.getBoundingClientRect().bottom,
       };
     }),
   );

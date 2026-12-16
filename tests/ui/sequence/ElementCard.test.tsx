@@ -30,6 +30,7 @@ interface Options {
   readonly collapsed?: boolean;
   readonly over?: boolean;
   readonly dragging?: boolean;
+  readonly fixed?: boolean;
 }
 
 function card(o: Options = {}): {
@@ -63,7 +64,7 @@ function card(o: Options = {}): {
       notes={o.notes ?? []}
       selected={o.selected ?? false}
       collapsed={o.collapsed ?? false}
-      onToggle={spies.onToggle}
+      onToggle={o.fixed === true ? undefined : spies.onToggle}
       drag={{
         over: o.over ?? false,
         dragging: o.dragging ?? false,
@@ -80,6 +81,8 @@ const NAMING: ReadonlyArray<NamingNote> = [
   { level: "warn", text: "Naming warning.", fix: { label: "Fix it", patch: { h: 0.5 } } },
   { level: "info", text: "Naming info." },
 ];
+
+const ACTIONS = /^(Move toward|Duplicate$|Remove$)/;
 
 describe("ElementCard header", () => {
   it("numbers the card and shows its label and code", () => {
@@ -119,6 +122,25 @@ describe("ElementCard header", () => {
       "Remove",
       "Width",
     ]);
+  });
+
+  it.each([false, true])("keeps its buttons while it can be unfolded, folded %s", (collapsed) => {
+    const { article } = card({ collapsed });
+    expect(within(article).getAllByRole("button", { name: ACTIONS })).toHaveLength(4);
+    expect(article.className).toBe("card");
+  });
+
+  it("keeps its buttons when it stays open", () => {
+    const { article } = card({ fixed: true });
+    expect(within(article).getAllByRole("button", { name: ACTIONS })).toHaveLength(4);
+    expect(article.className).toBe("card");
+  });
+
+  it("drops its buttons and fits one row when it stays folded", () => {
+    const { article } = card({ fixed: true, collapsed: true });
+    expect(within(article).queryAllByRole("button")).toHaveLength(0);
+    expect(article.querySelector(".brief")).not.toBeNull();
+    expect(article.className).toBe("card folded");
   });
 
   it("selects on click and on focus", () => {
@@ -189,6 +211,10 @@ describe("ElementCard collapsed", () => {
     expect(within(article).queryByLabelText("Width")).toBeNull();
     expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ! 1 note");
     expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-warn");
+    expect(
+      Array.from(article.querySelector(".brief")?.children ?? []).map((c) => c.className),
+    ).toEqual(["brief-sizes", "brief-notes level-warn"]);
+    expect(article.querySelector(".brief-sizes")?.textContent).toBe("Width 1⁄8″ · level");
     expect(screen.getByRole("button", { name: /OVOLO/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );
