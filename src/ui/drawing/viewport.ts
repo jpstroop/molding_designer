@@ -70,6 +70,8 @@ export const SCREEN_LAYOUT = {
   /** The width of a resize knob for a finger, and the room between it and the selection box. */
   touchKnobSize: 28,
   touchKnobGap: 4,
+  /** The least travel in pixels of a finger resizing an element by a sixteenth of an inch. */
+  touchResizeStepPx: 12,
 } as const;
 
 /** The scale slider's range and step, and the scale a session starts at, in pixels per inch. */

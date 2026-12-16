@@ -97,6 +97,31 @@ describe("usePointerDrag", () => {
     expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
   });
 
+  it("resizes by finger at most a sixteenth for every 12 pixels, on a small drawing", () => {
+    const { dispatch, svg } = canvas(nth(DRAWN, 0));
+    press("handle", { button: 0, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(svg, { pointerType: "touch", clientX: 12, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.25 } });
+    fireEvent.pointerMove(svg, { pointerType: "touch", clientX: -24, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.0625 } });
+    fireEvent.pointerMove(svg, { pointerType: "touch", clientX: 60, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.5 } });
+  });
+
+  it("resizes with a mouse following the pointer exactly, on a small drawing", () => {
+    const { dispatch, svg } = canvas(nth(DRAWN, 0));
+    press("handle", { button: 0, pointerType: "mouse", clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(svg, { pointerType: "mouse", clientX: 12, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.3125 } });
+  });
+
+  it("sets the step by finger as it does with a mouse", () => {
+    const { dispatch, svg } = canvas(nth(DRAWN, 2));
+    press("step", { button: 0, pointerType: "touch", clientX: 100, clientY: 200 });
+    fireEvent.pointerMove(svg, { pointerType: "touch", clientX: 100, clientY: 175 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.1875 } });
+  });
+
   it("sets the step from the step handle, up only and down only, ignoring sideways moves", () => {
     const { dispatch, svg } = canvas(nth(DRAWN, 2));
     press("step", { button: 0, clientX: 100, clientY: 200 });
