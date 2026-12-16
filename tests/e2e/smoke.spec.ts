@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { cardFit } from "./cardFit";
 import { paletteFit } from "./paletteFit";
 
 function name(page: Page): Locator {
@@ -346,6 +347,34 @@ test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
   const remove = await card.getByRole("button", { name: "Remove" }).boundingBox();
   expect([grip?.width, grip?.height, remove?.height]).toEqual([24, 32, 36]);
   await expect(card.getByLabel("Width")).toHaveCSS("touch-action", "auto");
+});
+
+const NARROWEST_PHONE_PX = 320;
+const SMALL_PHONE_PX = 375;
+
+test("moves the card buttons below the settings in a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: NARROWEST_PHONE_PX, height: 900 });
+  for (const label of ["Collapse all", "Expand all"]) {
+    const fit = await cardFit(page);
+    expect(fit.map((f) => f.name)).toEqual(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+    for (const f of fit) expect(f).toMatchObject({ overlaps: 0, beside: false, below: true });
+    await page.getByRole("button", { name: label }).click();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test("keeps the card names on one line in a small phone's window", async ({ page }) => {
+  await page.setViewportSize({ width: SMALL_PHONE_PX, height: 900 });
+  for (const f of await cardFit(page)) expect(f).toMatchObject({ overlaps: 0, wrapped: false });
+});
+
+test("keeps the card buttons beside the name in a wide window", async ({ page }) => {
+  for (const width of [601, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const f of await cardFit(page)) {
+      expect({ width, ...f }).toMatchObject({ width, overlaps: 0, beside: true, below: false });
+    }
+  }
 });
 
 const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
