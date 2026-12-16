@@ -136,6 +136,7 @@ describe("CenterCard", () => {
     expect(article.className).toBe("card center folded selected");
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Bead B");
     expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄4″ · Height 1⁄8″");
+    expect(article.querySelector(".brief-sizes")?.textContent).toBe("Width 1⁄4″ · Height 1⁄8″");
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
     fireEvent.click(article);

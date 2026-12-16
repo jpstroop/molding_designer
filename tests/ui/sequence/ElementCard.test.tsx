@@ -211,6 +211,10 @@ describe("ElementCard collapsed", () => {
     expect(within(article).queryByLabelText("Width")).toBeNull();
     expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄8″ · level · ! 1 note");
     expect(article.querySelector(".brief-notes")?.className).toBe("brief-notes level-warn");
+    expect(
+      Array.from(article.querySelector(".brief")?.children ?? []).map((c) => c.className),
+    ).toEqual(["brief-sizes", "brief-notes level-warn"]);
+    expect(article.querySelector(".brief-sizes")?.textContent).toBe("Width 1⁄8″ · level");
     expect(screen.getByRole("button", { name: /OVOLO/ }).getAttribute("aria-expanded")).toBe(
       "false",
     );

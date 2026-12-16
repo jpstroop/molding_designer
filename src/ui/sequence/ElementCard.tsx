@@ -49,7 +49,7 @@ function Brief({
   const worst: NoteLevel = loud.some((n) => n.level === "warn") ? "warn" : "info";
   return (
     <p className="brief">
-      {cardBrief(e, { innermost })}
+      <span className="brief-sizes">{cardBrief(e, { innermost })}</span>
       {loud.length > 0 && (
         <span className={`brief-notes level-${worst}`}>
           {" "}

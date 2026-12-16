@@ -612,11 +612,16 @@ const FOUR_A_SIDE = {
   elements: [{ type: "fillet" }, { type: "ogee" }, { type: "bead" }, { type: "cove" }],
   right: {
     mirror: false,
-    elements: [{ type: "quirk" }, { type: "ovolo" }, { type: "fillet" }, { type: "bead" }],
+    elements: [
+      { type: "quirk" },
+      { type: "ovolo" },
+      { type: "fillet" },
+      { type: "bead", width: 0.25, height: 0.25 },
+    ],
   },
 };
 
-test("folds the sequence's cards to one row each on a small phone", async ({ page }) => {
+async function openFourASide(page: Page, width: number): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Open profile" });
   await page
     .getByRole("region", { name: "Profile tools" })
@@ -628,27 +633,50 @@ test("folds the sequence's cards to one row each on a small phone", async ({ pag
     buffer: Buffer.from(JSON.stringify(FOUR_A_SIDE)),
   });
   await expect(dialog).toBeHidden();
-  await resize(page, { width: SMALL_PHONE_PX, height: 812 });
+  await resize(page, { width, height: 812 });
   await expect(cards(page)).toHaveCount(9);
-  const sequence = page.getByRole("region", { name: "Sequence" });
-  await expect(sequence.getByRole("button", { name: ACTIONS })).toHaveCount(0);
-  await expect(editor(page).getByRole("button", { name: ACTIONS })).toHaveCount(4);
-  const rows = await page.evaluate(() =>
-    Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
-      const head = el.querySelector(".head")?.getBoundingClientRect();
-      const brief = el.querySelector(".brief")?.getBoundingClientRect();
-      const box = el.getBoundingClientRect();
-      return {
-        name: el.getAttribute("aria-label"),
-        oneRow: head !== undefined && brief !== undefined && brief.top < head.bottom,
-        briefInside: brief !== undefined && brief.right <= box.right,
-      };
-    }),
-  );
-  for (const row of rows) {
-    expect(row).toEqual({ name: row.name, oneRow: true, briefInside: true });
-  }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+}
+
+for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
+  test(`folds the sequence's cards to one row each on a ${width} px phone`, async ({ page }) => {
+    await openFourASide(page, width);
+    const sequence = page.getByRole("region", { name: "Sequence" });
+    await expect(sequence.getByRole("button", { name: ACTIONS })).toHaveCount(0);
+    await expect(editor(page).getByRole("button", { name: ACTIONS })).toHaveCount(4);
+    const rows = await page.evaluate(() =>
+      Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
+        const head = el.querySelector(".head")?.getBoundingClientRect();
+        const brief = el.querySelector(".brief")?.getBoundingClientRect();
+        const notes = el.querySelector(".brief-notes")?.getBoundingClientRect();
+        return {
+          name: el.getAttribute("aria-label"),
+          selected: el.getAttribute("aria-current") === "true",
+          height: el.getBoundingClientRect().height,
+          oneRow: head !== undefined && brief !== undefined && brief.top < head.bottom,
+          notes:
+            notes === undefined
+              ? "none"
+              : brief !== undefined && notes.left >= brief.left && notes.right <= brief.right
+                ? "shown"
+                : "clipped",
+        };
+      }),
+    );
+    for (const row of rows) {
+      expect(row).toMatchObject({ name: row.name, oneRow: true });
+      expect({ name: row.name, notes: row.notes }).not.toEqual({
+        name: row.name,
+        notes: "clipped",
+      });
+    }
+    expect(rows.filter((r) => r.notes === "shown")).not.toHaveLength(0);
+    expect(new Set(rows.filter((r) => !r.selected).map((r) => r.height)).size).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+}
+
+test("fits four elements a side in under two screens on a small phone", async ({ page }) => {
+  await openFourASide(page, SMALL_PHONE_PX);
   const tall = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
   expect(tall).toBeLessThan(FOLDED_SCREENS);
 });

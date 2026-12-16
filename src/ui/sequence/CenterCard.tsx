@@ -67,7 +67,9 @@ function CenterBrief({ c }: { readonly c: ProfileElement }): JSX.Element {
           </span>
         </h3>
       </div>
-      <p className="brief">{specsBrief(c, centerSpecs(c))}</p>
+      <p className="brief">
+        <span className="brief-sizes">{specsBrief(c, centerSpecs(c))}</span>
+      </p>
     </>
   );
 }
