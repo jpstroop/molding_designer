@@ -7,7 +7,8 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
 import { renderInDesigner } from "../../support/designer";
-import { pointerMedia } from "../../support/pointerMedia";
+import { mediaQuery } from "../../support/mediaQuery";
+import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
 function setup(
   canUndo = true,
@@ -66,7 +67,7 @@ describe("ProfileTools", () => {
   });
 
   it("names no shortcuts for undo and redo with a finger", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     setup();
     expect(screen.getByRole("button", { name: "Undo" }).hasAttribute("title")).toBe(false);
     expect(screen.getByRole("button", { name: "Redo" }).hasAttribute("title")).toBe(false);

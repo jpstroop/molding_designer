@@ -1,4 +1,5 @@
 import { act } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -9,6 +10,7 @@ import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import type { DesignerHarness } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
+import type { CardFolds } from "../../../src/ui/sequence/SideList";
 import { SideList } from "../../../src/ui/sequence/SideList";
 import { nth } from "../../support/queries";
 import type { DragChannel } from "../../../src/ui/drag/dragChannel";
@@ -20,7 +22,12 @@ import { press } from "../../support/dragging";
 
 const ELS = createElements([{ type: "fillet" }, { type: "bead" }], 5);
 
-function setup(analysed: ReadonlyArray<ProfileElement> = ELS): DesignerHarness {
+const OPEN: CardFolds = { collapsed: () => false, toggle: undefined };
+
+function setup(
+  analysed: ReadonlyArray<ProfileElement> = ELS,
+  folds: CardFolds = OPEN,
+): DesignerHarness {
   return renderInDesigner(
     <SideList
       side="right"
@@ -28,8 +35,7 @@ function setup(analysed: ReadonlyArray<ProfileElement> = ELS): DesignerHarness {
       elements={ELS}
       analysis={analyze(analysed)}
       selected={undefined}
-      collapsed={new Set()}
-      onToggle={vi.fn()}
+      folds={folds}
     />,
   );
 }
@@ -50,6 +56,25 @@ describe("SideList", () => {
       "02 BEAD B",
     ]);
     expect(screen.getByText("Right board edge · drop here to add at the edge")).toBeTruthy();
+  });
+
+  it("folds each card as told, and shows or hides one through its title", () => {
+    const toggle = vi.fn<(id: number) => void>();
+    setup(ELS, { collapsed: (id) => id === 6, toggle });
+    const [fillet, bead] = screen.getAllByRole("article");
+    expect(fillet?.querySelector(".brief")).toBeNull();
+    expect(bead?.querySelector(".brief")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /BEAD B/ }));
+    expect(toggle).toHaveBeenCalledWith(6);
+  });
+
+  it("gives the cards plain titles when they can't be shown or hidden", () => {
+    setup();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "FILLET F",
+      "BEAD B",
+    ]);
+    expect(screen.queryByRole("button", { name: /FILLET F/ })).toBeNull();
   });
 
   it("copes with an analysis that is behind the list", () => {

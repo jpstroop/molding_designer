@@ -21,8 +21,23 @@ interface Pauses {
 /** Longer than a palette element is held before it drags. */
 const HOLD_MS = 400;
 
+function cards(page: Page): Locator {
+  return page.getByRole("region", { name: "Sequence" }).getByRole("article");
+}
+
 function cardTitles(page: Page): Locator {
-  return page.getByRole("article").getByRole("heading", { level: 3 });
+  return cards(page).getByRole("heading", { level: 3 });
+}
+
+/** The selected element's open card: in the sequence, or on a phone, under the drawing. */
+function selectedSettings(page: Page): Locator {
+  return page.locator('article[aria-current="true"]').filter({ has: page.getByRole("slider") });
+}
+
+/** Clears the selection, which on a phone shows the palette under the drawing. */
+async function deselect(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  await expect(page.locator('article[aria-current="true"]')).toHaveCount(0);
 }
 
 async function centerOf(target: Locator): Promise<Point> {
@@ -36,6 +51,10 @@ async function centerOf(target: Locator): Promise<Point> {
 async function toTop(target: Locator): Promise<void> {
   await target.evaluate((el) => {
     el.scrollIntoView({ block: "start" });
+    const canvas = document.querySelector(".canvas");
+    if (canvas === null || getComputedStyle(canvas).position !== "sticky") return;
+    const covered = canvas.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+    if (covered > 0) scrollBy(0, -covered);
   });
 }
 
@@ -199,12 +218,13 @@ test("leaves an element where it was when a finger lets it go off the profile", 
 });
 
 test("sets an element's step by finger with its step knob", async ({ page }) => {
-  const fillet = page.getByRole("article").nth(2);
+  const tap = await centerOf(page.locator("rect.hit-box").nth(2));
+  await touchDrag(page, tap, tap);
+  const fillet = selectedSettings(page);
+  await expect(fillet).toHaveAttribute("aria-label", "03 FILLET F");
   const step = fillet.getByLabel("Step");
   const width = fillet.getByLabel("Width");
   const [s, w] = [await step.inputValue(), await width.inputValue()];
-  const tap = await centerOf(page.locator("rect.hit-box").nth(2));
-  await touchDrag(page, tap, tap);
   const from = await centerOf(page.locator("circle.handle-step"));
   const before = await scrolled(page);
   await touchDrag(page, from, { x: from.x + 4, y: from.y - 48 });
@@ -215,7 +235,8 @@ test("sets an element's step by finger with its step knob", async ({ page }) => 
 });
 
 test("resizes the selected element from each of its knobs by finger", async ({ page }) => {
-  const ogee = page.getByRole("article").nth(1);
+  const ogee = selectedSettings(page);
+  await expect(ogee).toHaveAttribute("aria-label", "02 REVERSE OGEE R");
   const width = ogee.getByLabel("Width");
   const height = ogee.getByLabel("Rise");
   const drags: ReadonlyArray<readonly [string, Locator, number, number]> = [
@@ -241,10 +262,11 @@ test("sets a small fillet to each sixteenth by finger on a small phone", async (
   await page.setViewportSize({ width: SMALL_PHONE_PX, height: 812 });
   await page.reload();
   await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
-  const width = page.getByRole("article").first().getByLabel("Width");
-  await expect(width).toHaveValue(String(3 / 16));
   const tap = await centerOf(page.locator("rect.hit-box").first());
   await touchDrag(page, tap, tap);
+  await expect(selectedSettings(page)).toHaveAttribute("aria-label", "01 FILLET F");
+  const width = selectedSettings(page).getByLabel("Width");
+  await expect(width).toHaveValue(String(3 / 16));
   let at = 3;
   for (const sixteenths of [4, 1, 2, 6, 5, 8, 7, 3]) {
     const from = await centerOf(page.locator("circle.handle-right"));
@@ -287,12 +309,15 @@ test("pans the page when a finger drags the empty board", async ({ page, browser
 });
 
 test("adds a palette element tapped with a finger", async ({ page }) => {
+  await deselect(page);
   await page.getByRole("button", { name: "Bead B" }).tap();
-  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "BEAD B", "FILLET F"]);
+  await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F", "BEAD B"]);
+  await expect(selectedSettings(page)).toHaveAttribute("aria-label", "04 BEAD B");
 });
 
 test("drags a palette element held by a finger onto the drawing", async ({ page }) => {
   await tall(page);
+  await deselect(page);
   const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
   const canvas = await page.locator(".canvas").boundingBox();
   if (canvas === null) throw new Error("The drawing isn't laid out.");
@@ -305,24 +330,26 @@ test("drags a palette element held by a finger onto the drawing", async ({ page 
 
 test("drags a palette element held by a finger onto a card", async ({ page }) => {
   await tall(page);
+  await deselect(page);
   await toTop(page.getByRole("button", { name: "Bead B" }));
   const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
-  const card = await page.getByRole("article").first().boundingBox();
+  const card = await cards(page).first().boundingBox();
   if (card === null) throw new Error("The first card isn't laid out.");
   await touchDrag(page, bead, { x: card.x + card.width / 2, y: card.y + 20 }, { holdMs: HOLD_MS });
   await expect(cardTitles(page)).toHaveText(["BEAD B", "FILLET F", "REVERSE OGEE R", "FILLET F"]);
 });
 
 test("moves a card dragged by its grip with a finger", async ({ page }) => {
-  await toTop(page.getByRole("article").first().getByRole("button").first());
-  const grip = await centerOf(page.getByRole("article").nth(1).getByTitle("Drag to reorder"));
-  const first = await page.getByRole("article").first().boundingBox();
+  await toTop(cards(page).first());
+  const grip = await centerOf(cards(page).nth(1).getByTitle("Drag to reorder"));
+  const first = await cards(page).first().boundingBox();
   if (first === null) throw new Error("The first card isn't laid out.");
   await touchDrag(page, grip, { x: grip.x, y: first.y + first.height / 2 });
   await expect(cardTitles(page)).toHaveText(["REVERSE OGEE R", /FILLET/, /FILLET/]);
 });
 
 test("scrolls the page while a finger drags a palette element near its edge", async ({ page }) => {
+  await deselect(page);
   const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
   const height = page.viewportSize()?.height ?? 0;
   const before = await scrolled(page);
@@ -332,6 +359,7 @@ test("scrolls the page while a finger drags a palette element near its edge", as
 
 test("scrolls past the palette when a finger moves at once", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Only Chromium takes real touches, which scroll.");
+  await deselect(page);
   const bead = await centerOf(page.getByRole("button", { name: "Bead B" }));
   const before = await scrolled(page);
   await touchDrag(page, bead, { x: bead.x, y: bead.y - 120 });
@@ -348,23 +376,26 @@ async function heights(controls: Locator): Promise<ReadonlyArray<number>> {
 }
 
 test("makes the palette and card controls tall enough for a finger", async ({ page }) => {
-  const card = page.getByRole("article").nth(1);
+  const card = selectedSettings(page);
   const buttons = card.locator(".actions .dtaw-icon-button");
   await expect(buttons).toHaveCount(4);
   const controls = [
-    page.locator(".palette-item"),
     card.getByTitle("Drag to reorder"),
-    card.getByRole("button", { name: "Hide this element's settings" }),
+    cards(page).getByRole("button", { name: "Hide this element's settings" }),
+    page.locator(".element-picker button"),
     buttons,
   ];
   for (const c of controls) {
     for (const h of await heights(c)) expect(h).toBeGreaterThanOrEqual(FINGER_PX);
   }
+  await deselect(page);
+  for (const h of await heights(page.locator(".palette-item"))) {
+    expect(h).toBeGreaterThanOrEqual(FINGER_PX);
+  }
 });
 
 test("takes a press near a card's notes button as a press on it", async ({ page }) => {
-  await page
-    .getByRole("article")
+  await cards(page)
     .nth(1)
     .locator(".head .title")
     .evaluate((title) => {
@@ -386,7 +417,7 @@ test("takes a press near a card's notes button as a press on it", async ({ page 
 });
 
 test("lets a finger drag a slider without scrolling", async ({ page }) => {
-  const slider = page.getByRole("article").nth(1).getByLabel("Width");
+  const slider = selectedSettings(page).getByLabel("Width");
   await expect(slider).toHaveCSS("touch-action", "pan-y");
 });
 
@@ -411,6 +442,7 @@ for (const turned of [false, true]) {
     const size = page.viewportSize();
     if (size === null) throw new Error("The page has no viewport.");
     if (turned) await page.setViewportSize({ width: size.height, height: size.width });
+    await deselect(page);
     const fit = await paletteFit(page);
     expect(fit).toMatchObject({ clipped: [], overflow: 0, wrapped: [] });
   });
@@ -440,6 +472,7 @@ test("puts the drawing first, unpinned, on a phone turned sideways", async ({ pa
 });
 
 test("leaves the grips off the palette for a finger", async ({ page }) => {
+  await deselect(page);
   for (const grip of await page.locator(".palette-item .grip-icon").all()) {
     await expect(grip).toBeHidden();
   }

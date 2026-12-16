@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -22,7 +23,8 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
-import { pointerMedia } from "../../support/pointerMedia";
+import { mediaQuery } from "../../support/mediaQuery";
+import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
@@ -44,6 +46,7 @@ interface Options {
   readonly selected?: number | undefined;
   readonly right?: RightSide;
   readonly ppi?: number;
+  readonly summary?: ReactNode;
 }
 
 type Props = Parameters<typeof ProfileDrawing>[0];
@@ -54,7 +57,7 @@ function props(o: Options = {}): Props {
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: o.ppi ?? PPI,
     actions: null,
-    summary: null,
+    summary: o.summary ?? null,
   };
 }
 
@@ -109,6 +112,11 @@ function ghostPath(): string | null | undefined {
   return document.querySelector(".drag-ghost.outline path")?.getAttribute("d");
 }
 
+function panelOrder(): ReadonlyArray<string> {
+  const panel = screen.getByRole("region", { name: "Profile" });
+  return [...panel.children].map((c) => c.className || c.textContent.toLowerCase());
+}
+
 function labels(svg: SVGSVGElement): ReadonlyArray<string | null> {
   return [...svg.querySelectorAll("text.elabel")].map((t) => t.textContent);
 }
@@ -160,6 +168,23 @@ describe("ProfileDrawing", () => {
     const { dispatch } = setup({ ppi: ZOOM.initial });
     room.mockRestore();
     expect(dispatch.mock.calls).toEqual([[{ type: "zoom", ppi: ZOOM.min }]]);
+  });
+
+  it("puts the bar and summary above the drawing", () => {
+    setup({ summary: <p>Summary</p> });
+    expect(panelOrder()).toEqual(["bar", "summary", "canvas", "legend"]);
+  });
+
+  it("puts the drawing first, with what goes beneath it next, and keeps it as that changes", () => {
+    const { rerender, svg, ...p } = setup({ summary: <p>Summary</p> });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    rerender({ ...p, beneath: <p>Beneath</p> });
+    expect(panelOrder()).toEqual(["canvas", "beneath", "bar", "summary", "legend"]);
+    expect(screen.getByRole("img", { name: /^Molding profile: / })).toBe(svg);
+    expect(labels(svg)).toEqual([]);
+    rerender({ ...p, beneath: undefined });
+    expect(panelOrder()).toEqual(["bar", "summary", "canvas", "legend"]);
+    expect(screen.getByRole("img", { name: /^Molding profile: / })).toBe(svg);
   });
 });
 
@@ -423,7 +448,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("makes elements and handles easier to press for a coarse pointer", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg, hits } = setup();
     expect(new Set(hits().map((h) => h.getAttribute("stroke-width")))).toEqual(new Set(["32"]));
     expect(svg.querySelector("rect.handle")).toBeNull();
@@ -440,7 +465,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("draws the knobs on top of the box, and the box on top of the elements", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { svg, hit } = setup({ selected: START[2]?.id });
     const box = queryRequired(svg, "rect.select-box", SVGElement);
     const knob = queryRequired(svg, "circle.handle-right", SVGElement);
@@ -456,7 +481,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("carries a selected narrow fillet from anywhere in its box for a coarse pointer", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg } = setup({ selected: START[2]?.id });
     const box = queryRequired(svg, "rect.select-box", SVGElement);
     expect(box.getAttribute("class")).toBe("select-box touch-box");
@@ -474,7 +499,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("steps a selected element from its knob for a coarse pointer", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg } = setup({ selected: START[2]?.id });
     const knob = queryRequired(svg, "circle.knob.handle-step", SVGElement);
     fireEvent.pointerDown(knob, { button: 0, clientX: 100, clientY: 200 });
@@ -483,7 +508,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("keeps the step knob of an element at the board edge inside the drawing at the least scale", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const { svg } = setup({ selected: START[2]?.id, ppi: ZOOM.min });
     const knob = queryRequired(svg, "circle.knob.handle-step", SVGElement);
     expect(Number(knob.getAttribute("cx")) - Number(knob.getAttribute("r"))).toBeGreaterThanOrEqual(
@@ -492,7 +517,7 @@ describe("ProfileDrawing steps and handles", () => {
   });
 
   it("keeps the small handles on the box for a mouse or pen, and the box unpressed", () => {
-    const media = pointerMedia(true);
+    const media = mediaQuery(COARSE_POINTER, true);
     const { dispatch, svg } = setup();
     expect(svg.querySelector("circle.knob")).not.toBeNull();
     act(() => {
@@ -669,7 +694,7 @@ describe("ProfileDrawing two-sided", () => {
   });
 
   it("keeps a center bead's knobs inside the drawing for a coarse pointer at the least scale", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     const bead = patchCenter(NO_CENTER, { type: "bead" });
     const { svg } = setup({
       right: { ...ONE_SIDED, mirror: true, center: bead },

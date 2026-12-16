@@ -12,11 +12,21 @@ import type { CenterSource } from "../../../src/core/sides";
 import type { DragSource } from "../../../src/ui/drag/dragSource";
 import type { DesignerHarness } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
+import { createElements } from "../../../src/core/element";
+import { ONE_SIDED } from "../../../src/core/sides";
 import { CenterCard } from "../../../src/ui/sequence/CenterCard";
+import { centerAccepts } from "../../../src/ui/sequence/CenterCard";
 
-function card(c: ProfileElement, selected = false, dragging?: DragSource): DesignerHarness {
+function card(
+  c: ProfileElement,
+  selected = false,
+  dragging?: DragSource,
+  folded = false,
+): DesignerHarness {
   const accepts = (s: CenterSource): boolean => s.kind === "side" || s.type !== "ogee";
-  const harness = renderInDesigner(<CenterCard c={c} selected={selected} accepts={accepts} />);
+  const harness = renderInDesigner(
+    <CenterCard c={c} selected={selected} folded={folded} accepts={accepts} />,
+  );
   if (dragging !== undefined) harness.drag.begin(dragging);
   return harness;
 }
@@ -112,5 +122,41 @@ describe("CenterCard", () => {
       drag.drop();
     });
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("folds to its name and sizes, still selected by a click and taking drops", () => {
+    const { dispatch, drag } = card(
+      patchCenter(NO_CENTER, { type: "bead", w: 0.25 }),
+      true,
+      { kind: "sequence", side: "left", index: 0 },
+      true,
+    );
+    const article = screen.getByRole("article", { name: "Center Bead" });
+    expect(article.getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Bead B");
+    expect(article.querySelector(".brief")?.textContent).toBe("Width 1⁄4″ · Height 1⁄8″");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
+    fireEvent.click(article);
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "select", id: CENTER_ID });
+    act(() => {
+      drag.over(article, 1, 2);
+      drag.drop();
+    });
+    expect(dispatch).toHaveBeenLastCalledWith({
+      type: "center",
+      source: { kind: "side", side: "left", index: 0 },
+    });
+  });
+});
+
+describe("centerAccepts", () => {
+  it("accepts what can go on the profile's center line", () => {
+    const left = createElements([{ type: "bead" }, { type: "ogee" }]);
+    const accepts = centerAccepts({ left, right: { ...ONE_SIDED, mirror: true } });
+    expect(accepts({ kind: "side", side: "left", index: 0 })).toBe(true);
+    expect(accepts({ kind: "side", side: "left", index: 1 })).toBe(false);
+    expect(accepts({ kind: "new", type: "flute" })).toBe(true);
+    expect(accepts({ kind: "new", type: "ogee" })).toBe(false);
   });
 });

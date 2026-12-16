@@ -1,20 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useMediaQuery } from "./useMediaQuery";
 
-const COARSE = "(pointer: coarse)";
-
-function subscribe(onChange: () => void): () => void {
-  const query = window.matchMedia(COARSE);
-  query.addEventListener("change", onChange);
-  return () => {
-    query.removeEventListener("change", onChange);
-  };
-}
-
-function coarse(): boolean {
-  return window.matchMedia(COARSE).matches;
-}
+/** The media query for a coarse main pointer, such as a finger. */
+export const COARSE_POINTER = "(pointer: coarse)";
 
 /** True while the main pointer is coarse, such as a finger, and false for a mouse or pen. */
 export function useCoarsePointer(): boolean {
-  return useSyncExternalStore(subscribe, coarse);
+  return useMediaQuery(COARSE_POINTER);
 }

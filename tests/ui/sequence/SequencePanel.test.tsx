@@ -6,6 +6,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Mock } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
+import { createElements } from "../../../src/core/element";
 import type { DragChannel } from "../../../src/ui/drag/dragChannel";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import { renderInDesigner } from "../../support/designer";
@@ -23,13 +24,14 @@ import { PRESS_AT } from "../../support/dragging";
 function setup(
   left: ReadonlyArray<ProfileElement> = START,
   right: RightSide = ONE_SIDED,
+  folded = false,
 ): {
   dispatch: Mock<(action: DesignerAction) => void>;
   drag: DragChannel;
   cards: () => ReadonlyArray<HTMLElement>;
 } {
   const { dispatch, drag } = renderInDesigner(
-    <SequencePanel profile={{ left, right }} selected={START[1]?.id} />,
+    <SequencePanel profile={{ left, right }} selected={START[1]?.id} folded={folded} />,
   );
   return { dispatch, drag, cards: () => screen.getAllByRole("article") };
 }
@@ -84,6 +86,20 @@ describe("SequencePanel", () => {
     expect(document.querySelectorAll(".brief")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     expect(document.querySelectorAll(".brief")).toHaveLength(0);
+  });
+
+  it("keeps every card folded, the center's too, with nothing to unfold them", () => {
+    const right = { ...ONE_SIDED, elements: createElements([{ type: "bead" }], 9) };
+    const { cards, dispatch } = setup(START, right, true);
+    expect(cards()).toHaveLength(5);
+    expect(document.querySelectorAll(".brief")).toHaveLength(5);
+    expect(screen.queryAllByRole("slider")).toHaveLength(0);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Collapse all" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /REVERSE OGEE/ })).toBeNull();
+    expect(cards()[1]?.className).toContain("selected");
+    fireEvent.click(nth(screen.getAllByRole("button", { name: "Move toward the board edge" }), 1));
+    expect(dispatch).toHaveBeenCalledWith({ type: "move", side: "left", from: 1, to: 3 });
   });
 });
 

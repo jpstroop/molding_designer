@@ -3,17 +3,20 @@ import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { ElementType } from "../../core/elementType";
 import { TYPE_INFO } from "../../core/elementType";
+import { specsBrief } from "../params/cardBrief";
 import { centerSpecs } from "../params/sliders";
 import { CENTER_ID } from "../../core/sides";
 import { CENTER_TYPES } from "../../core/elementType";
 import type { CenterPatch } from "../../core/sides";
 import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
+import { toCenter } from "../../core/sides";
 import { centerSource } from "../drag/dragSource";
 import type { DragSource } from "../drag/dragSource";
 import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
+import type { ProfileSides } from "../state/profileDescription";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { ParamSlider } from "../params/ParamSlider";
 import { classNames } from "../style/classNames";
@@ -47,18 +50,84 @@ function CenterHead({
   );
 }
 
+/** Whether a drop of `source` on `profile`'s center line can make it the center element. */
+export function centerAccepts({ left, right }: ProfileSides): (source: CenterSource) => boolean {
+  return (source) => toCenter(left, right, source) !== undefined;
+}
+
+/** A folded center card's name and one line of its sizes. */
+function CenterBrief({ c }: { readonly c: ProfileElement }): JSX.Element {
+  const { label, code } = TYPE_INFO[c.type];
+  return (
+    <>
+      <div className="head">
+        <h3 className="title">
+          <span>
+            {label} <span className="code">{code}</span>
+          </span>
+        </h3>
+      </div>
+      <p className="brief">{specsBrief(c, centerSpecs(c))}</p>
+    </>
+  );
+}
+
+/** The center card's settings: its type, one of the symmetric elements, and its sliders. */
+function CenterSettings({
+  c,
+  onSet,
+}: {
+  readonly c: ProfileElement;
+  readonly onSet: (patch: CenterPatch) => void;
+}): JSX.Element {
+  const soft = TYPE_INFO[c.type].modifiers.includes("soft");
+  return (
+    <>
+      <CenterHead type={c.type} onSet={onSet} />
+      <div className="body">
+        {centerSpecs(c).map((s) => (
+          <ParamSlider
+            key={s.key}
+            spec={s}
+            id={`center-${s.key}`}
+            stored={c[s.key]}
+            onSet={onSet}
+          />
+        ))}
+        {soft && (
+          <div className="extras">
+            <label>
+              <input
+                type="checkbox"
+                checked={c.mod === "soft"}
+                onChange={(ev) => {
+                  onSet({ mod: ev.target.checked ? "soft" : undefined });
+                }}
+              />
+              {MODIFIER_INFO.soft.label}
+            </label>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 /**
  * The element on the center line of a two-sided profile: its type, one of the
- * symmetric elements, and its sliders. A fillet of no width puts the sides back to back. A card
- * or palette element that `accepts` allows can be dropped on it to become the center element.
+ * symmetric elements, and its sliders, or when `folded`, its name and sizes. A fillet of no width
+ * puts the sides back to back. A card or palette element that `accepts` allows can be dropped on
+ * it to become the center element.
  */
 export function CenterCard({
   c,
   selected,
+  folded,
   accepts,
 }: {
   readonly c: ProfileElement;
   readonly selected: boolean;
+  readonly folded: boolean;
   readonly accepts: (source: CenterSource) => boolean;
 }): JSX.Element {
   const { dispatch } = useDesigner();
@@ -84,7 +153,6 @@ export function CenterCard({
   const update = (patch: CenterPatch): void => {
     dispatch({ type: "updateCenter", patch });
   };
-  const soft = TYPE_INFO[c.type].modifiers.includes("soft");
   return (
     <article
       className={classNames("card center", selected && "selected", over && "over")}
@@ -95,32 +163,7 @@ export function CenterCard({
       data-drop="center"
       ref={dropRef}
     >
-      <CenterHead type={c.type} onSet={update} />
-      <div className="body">
-        {centerSpecs(c).map((s) => (
-          <ParamSlider
-            key={s.key}
-            spec={s}
-            id={`center-${s.key}`}
-            stored={c[s.key]}
-            onSet={update}
-          />
-        ))}
-        {soft && (
-          <div className="extras">
-            <label>
-              <input
-                type="checkbox"
-                checked={c.mod === "soft"}
-                onChange={(ev) => {
-                  update({ mod: ev.target.checked ? "soft" : undefined });
-                }}
-              />
-              {MODIFIER_INFO.soft.label}
-            </label>
-          </div>
-        )}
-      </div>
+      {folded ? <CenterBrief c={c} /> : <CenterSettings c={c} onSet={update} />}
     </article>
   );
 }

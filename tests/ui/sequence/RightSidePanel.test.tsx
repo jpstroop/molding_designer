@@ -2,7 +2,6 @@ import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { vi } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { createElements } from "../../../src/core/element";
 import type { RightSide } from "../../../src/core/sides";
@@ -16,8 +15,7 @@ function panel(right: RightSide): void {
       right={right}
       analysis={analyze(right.elements)}
       selected={undefined}
-      collapsed={new Set()}
-      onToggle={vi.fn()}
+      folds={{ collapsed: () => false, toggle: undefined }}
     />,
   );
 }

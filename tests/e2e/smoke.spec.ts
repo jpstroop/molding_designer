@@ -12,7 +12,7 @@ function name(page: Page): Locator {
 }
 
 function cards(page: Page): Locator {
-  return page.getByRole("article");
+  return page.getByRole("region", { name: "Sequence" }).getByRole("article");
 }
 
 function cardTitles(page: Page): Locator {
@@ -357,12 +357,14 @@ const LARGE_PHONE_PX = 412;
 
 test("moves the card buttons below the settings in a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: NARROWEST_PHONE_PX, height: 900 });
-  for (const label of ["Collapse all", "Expand all"]) {
-    const fit = await cardFit(page);
-    expect(fit.map((f) => f.name)).toEqual(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
-    for (const f of fit) expect(f).toMatchObject({ overlaps: 0, beside: false, below: true });
-    await page.getByRole("button", { name: label }).click();
-  }
+  const fit = await cardFit(page);
+  expect(fit.map((f) => f.name)).toEqual([
+    "REVERSE OGEE R",
+    "FILLET F",
+    "REVERSE OGEE R",
+    "FILLET F",
+  ]);
+  for (const f of fit) expect(f).toMatchObject({ overlaps: 0, beside: false, below: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
@@ -386,7 +388,24 @@ const PHONES = [
   { width: LARGE_PHONE_PX, height: 915 },
 ] as const;
 const PINNED_SHARE = { least: 0.4, most: 0.45 } as const;
-const SLIDERS = 'article input[type="range"]';
+const SLIDERS = '.element-editor article input[type="range"]';
+const SIDES = ["One-sided", "Two-sided"] as const;
+
+function editor(page: Page): Locator {
+  return page.locator(".element-editor");
+}
+
+/** Whether the first match of `selector` lies wholly in the window, below the pinned drawing, and isn't covered. */
+async function inView(page: Page, selector: string): Promise<boolean> {
+  const fit = await drawingFit(page);
+  const box = await page.locator(selector).first().boundingBox();
+  if (box === null) throw new Error(`There is no ${selector}.`);
+  return (
+    box.y >= fit.bottom &&
+    box.y + box.height <= fit.windowHeight &&
+    (await uncovered(page, selector, 0))
+  );
+}
 
 for (const phone of PHONES) {
   test(`pins the drawing first on a ${phone.width} px phone held upright`, async ({ page }) => {
@@ -410,23 +429,65 @@ for (const phone of PHONES) {
     page,
   }) => {
     await page.setViewportSize(phone);
-    const count = await page.locator(SLIDERS).count();
-    expect(count).toBeGreaterThan(0);
-    const down = Array.from({ length: count }, (_, k) => k);
-    for (const k of [...down, ...[...down].reverse()]) {
-      const slider = page.locator(SLIDERS).nth(k);
-      const before = await slider.inputValue();
-      await slider.focus();
-      await slider.press(
-        Number(before) > Number(await slider.getAttribute("min")) ? "ArrowLeft" : "ArrowRight",
-      );
-      await expect(slider).not.toHaveValue(before);
-      const fit = await drawingFit(page);
-      expect(fit.top).toBeGreaterThanOrEqual(0);
-      expect(fit.bottom).toBeLessThanOrEqual(phone.height);
-      expect({ k, uncovered: await uncovered(page, SLIDERS, k) }).toEqual({ k, uncovered: true });
+    const choices = editor(page).locator(".choices button");
+    await expect(choices).toHaveText(["01 F", "02 R", "03 F"]);
+    for (const choice of await choices.all()) {
+      await choice.click();
+      const count = await page.locator(SLIDERS).count();
+      expect(count).toBeGreaterThan(0);
+      const down = Array.from({ length: count }, (_, k) => k);
+      for (const k of [...down, ...[...down].reverse()]) {
+        const slider = page.locator(SLIDERS).nth(k);
+        const before = await slider.inputValue();
+        await slider.focus();
+        await slider.press(
+          Number(before) > Number(await slider.getAttribute("min")) ? "ArrowLeft" : "ArrowRight",
+        );
+        await expect(slider).not.toHaveValue(before);
+        const fit = await drawingFit(page);
+        expect(fit.top).toBeGreaterThanOrEqual(0);
+        expect(fit.bottom).toBeLessThanOrEqual(phone.height);
+        expect({ k, uncovered: await uncovered(page, SLIDERS, k) }).toEqual({
+          k,
+          uncovered: true,
+        });
+      }
     }
   });
+
+  for (const sides of SIDES) {
+    test(`edits the element a tile adds on a ${phone.width} px phone, ${sides}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(phone);
+      await page.reload();
+      await expect(cardTitles(page)).toHaveText(["FILLET F", "REVERSE OGEE R", "FILLET F"]);
+      await page.getByRole("radio", { name: sides }).click();
+      await page.getByRole("button", { name: "Done" }).click();
+      await expect(editor(page).getByRole("region", { name: "Elements" })).toBeVisible();
+      await page.evaluate(() => {
+        scrollTo(0, 0);
+      });
+      expect(await inView(page, ".palette-item")).toBe(true);
+      const first = await page.locator(".palette-item").first().boundingBox();
+      if (first === null) throw new Error("The palette isn't laid out.");
+      await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
+      await expect(editor(page).getByRole("article")).toHaveAttribute("aria-label", /^04 /);
+      await expect(editor(page).getByRole("button", { name: /^04 / }).first()).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect(await inView(page, SLIDERS)).toBe(true);
+      await page.getByRole("button", { name: "Done" }).click();
+      const last = page.locator(".palette-item").last();
+      await last.scrollIntoViewIfNeeded();
+      await last.click();
+      await expect(editor(page).getByRole("article")).toHaveAttribute("aria-label", /^05 /);
+      await expect.poll(() => inView(page, SLIDERS)).toBe(true);
+      expect((await drawingFit(page)).pinned).toBe(true);
+    });
+  }
 }
 
 test("keeps the drawing below the palette, unpinned, in a wide window", async ({ page }) => {
@@ -449,6 +510,7 @@ const WIDE_SCREEN = 2560;
 for (const family of FONTS) {
   const font = family ?? "the page's";
   test(`shows every palette name in full in narrow windows in ${font} font`, async ({ page }) => {
+    await page.keyboard.press("Escape");
     for (const width of [320, 390, 768, 1024]) {
       await page.setViewportSize({ width, height: 900 });
       const fit = await paletteFit(page, family);

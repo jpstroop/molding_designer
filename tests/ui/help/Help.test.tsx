@@ -5,7 +5,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Help } from "../../../src/ui/help/Help";
-import { pointerMedia } from "../../support/pointerMedia";
+import { mediaQuery } from "../../support/mediaQuery";
+import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
 function dialog(): HTMLDialogElement {
   return screen.getByRole<HTMLDialogElement>("dialog", { hidden: true });
@@ -50,7 +51,7 @@ describe("Help", () => {
   });
 
   it("says to tap, and names no keys, with a finger", () => {
-    pointerMedia(true);
+    mediaQuery(COARSE_POINTER, true);
     render(<Help />);
     const text = dialog().textContent;
     expect(text).toContain(
