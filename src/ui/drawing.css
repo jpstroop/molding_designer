@@ -63,11 +63,24 @@
       border-radius: 0;
     }
     .drawing .bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--space-3);
     }
-    .drawing .bar-head {
+    .drawing .bar .dtaw-heading {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .drawing .bar .dtaw-segmented {
       display: flex;
-      flex: 1 1 100%;
+    }
+    .drawing .bar .dtaw-segment {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .drawing .bar-tools {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-3);
@@ -86,7 +99,6 @@
     }
     .drawing-settings {
       display: flex;
-      flex: 1 1 100%;
       flex-wrap: wrap;
       gap: var(--space-3);
     }
@@ -95,6 +107,10 @@
     }
     .drawing .zoom {
       flex: 1 1 100%;
+    }
+    .drawing .zoom .mono {
+      min-width: 9ch;
+      text-align: end;
     }
     .drawing .zoom input {
       flex: 1 1 auto;

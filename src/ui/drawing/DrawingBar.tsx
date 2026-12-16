@@ -59,8 +59,9 @@ function DrawingSettings({
 /**
  * The drawing's heading with its grid sizes, any actions, a checkbox that shows or hides the
  * element ends, chord and element numbers, the scale slider, and Print template, disabled unless
- * the profile is `printable`. In a window as narrow as a phone's, the checkbox and the slider wait
- * behind a settings button beside the heading, and come after Print template once shown.
+ * the profile is `printable`. In a window as narrow as a phone's, the heading, the actions, and
+ * Print template with a settings button each take a row of their own, and the checkbox and the
+ * slider wait behind that button, on a row below it once shown.
  */
 export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps): JSX.Element {
   const phone = usePhoneLayout();
@@ -95,8 +96,10 @@ export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps)
   }
   return (
     <div className="bar">
-      <div className="bar-head">
-        {heading}
+      {heading}
+      {actions}
+      <div className="bar-tools">
+        {print}
         <IconButton
           label="Drawing settings"
           icon="settings"
@@ -107,8 +110,6 @@ export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps)
           }}
         />
       </div>
-      {actions}
-      {print}
       <div id={settingsId} className="drawing-settings" hidden={!open}>
         <DrawingSettings {...settings} />
       </div>
