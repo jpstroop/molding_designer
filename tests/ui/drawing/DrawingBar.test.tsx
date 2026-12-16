@@ -7,6 +7,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { DrawingBar } from "../../../src/ui/drawing/DrawingBar";
+import { PHONE_WIDTH } from "../../../src/ui/events/usePhoneLayout";
+import { mediaQuery } from "../../support/mediaQuery";
 import { required } from "../../support/queries";
 
 describe("DrawingBar", () => {
@@ -62,5 +64,57 @@ describe("DrawingBar", () => {
     expect(print).toHaveBeenCalledOnce();
     rerender(bar(false));
     expect(button.disabled).toBe(true);
+  });
+
+  it("shows the ends checkbox and the scale without a settings button in a wide window", () => {
+    render(
+      <DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={vi.fn()} actions={null} printable />,
+    );
+    expect(screen.queryByRole("button", { name: "Drawing settings" })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Ends, chord and numbers" })).toBeTruthy();
+    expect(screen.getByRole("slider")).toBeTruthy();
+  });
+
+  it("keeps the ends checkbox and the scale behind a settings button in a phone's window", () => {
+    mediaQuery(PHONE_WIDTH, true);
+    const onZoom = vi.fn();
+    const onMarks = vi.fn();
+    render(
+      <DrawingBar
+        ppi={192}
+        onZoom={onZoom}
+        marks={false}
+        onMarks={onMarks}
+        actions={<button type="button">Act</button>}
+        printable
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Act" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Print template" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Drawing settings" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const settings = required(
+      document.getElementById(toggle.getAttribute("aria-controls") ?? ""),
+      HTMLElement,
+    );
+    expect(settings.hidden).toBe(true);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(settings.hidden).toBe(false);
+    const box = required(
+      screen.getByRole("checkbox", { name: "Ends, chord and numbers" }),
+      HTMLInputElement,
+    );
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(onMarks).toHaveBeenCalledWith(true);
+    expect(screen.getByText("192 px/in")).toBeTruthy();
+    fireEvent.change(screen.getByRole("slider", { name: /^Scale/ }), { target: { value: "128" } });
+    expect(onZoom).toHaveBeenCalledWith(128);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("slider")).toBeNull();
   });
 });

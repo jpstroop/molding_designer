@@ -2,6 +2,7 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { barFit } from "./barFit";
 import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
@@ -354,6 +355,7 @@ test("keeps the card controls mouse-sized with a mouse", async ({ page }) => {
 const NARROWEST_PHONE_PX = 320;
 const SMALL_PHONE_PX = 375;
 const LARGE_PHONE_PX = 412;
+const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
 
 test("moves the card buttons below the settings in a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: NARROWEST_PHONE_PX, height: 900 });
@@ -373,6 +375,17 @@ test("keeps the card names on one line in a small phone's window", async ({ page
   for (const f of await cardFit(page)) expect(f).toMatchObject({ overlaps: 0, wrapped: false });
 });
 
+test("keeps the drawing bar whole in a wide window", async ({ page }) => {
+  await page.setViewportSize({ width: 601, height: 900 });
+  await expect(panel(page).getByRole("button", { name: "Drawing settings" })).toHaveCount(0);
+  await expect(panel(page).getByRole("slider", { name: /^Scale/ })).toBeVisible();
+  await expect(panel(page).getByLabel("Ends, chord and numbers")).toBeVisible();
+  const sides = await panel(page)
+    .getByRole("radio")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(sides).toEqual([32, 32, 32]);
+});
+
 test("keeps the card buttons beside the name in a wide window", async ({ page }) => {
   for (const width of [601, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -389,6 +402,7 @@ const PHONES = [
 ] as const;
 const PINNED_SHARE = { least: 0.4, most: 0.45 } as const;
 const SLIDERS = '.element-editor article input[type="range"]';
+const TRIMMED_BAR_PX = 125;
 const SIDES = ["One-sided", "Two-sided"] as const;
 
 function editor(page: Page): Locator {
@@ -423,6 +437,56 @@ for (const phone of PHONES) {
       scrollTo(0, document.documentElement.scrollHeight);
     });
     expect((await drawingFit(page)).top).toBe(0);
+  });
+
+  test(`trims the drawing bar on a ${phone.width} px phone in any font`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    const sides = await panel(page)
+      .getByRole("radio")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(sides).toEqual([44, 44, 44]);
+    const scale = panel(page).getByRole("slider", { name: /^Scale/ });
+    const marks = panel(page).getByLabel("Ends, chord and numbers");
+    await expect(scale).toBeHidden();
+    await expect(marks).toBeHidden();
+    const settings = panel(page).getByRole("button", { name: "Drawing settings" });
+    for (const open of [false, true]) {
+      if (open) {
+        await settings.click();
+        await expect(settings).toHaveAttribute("aria-expanded", "true");
+        await expect(scale).toBeVisible();
+        await expect(marks).toBeVisible();
+      }
+      for (const family of FONTS) {
+        const fit = await barFit(page, family);
+        const [side, tool] = [fit.sides[0] ?? Infinity, fit.tools[0] ?? Infinity];
+        expect({ family, open, ...fit }).toMatchObject({
+          family,
+          open,
+          sides: [side, side, side],
+          tools: [tool, tool],
+          overflow: 0,
+        });
+        expect(side).toBeGreaterThanOrEqual(fit.headingBottom);
+        expect(tool).toBeGreaterThanOrEqual(fit.sidesBottom);
+        if (!open) expect(fit.height).toBeLessThanOrEqual(TRIMMED_BAR_PX);
+        if (family === undefined) expect(fit.pageOverflow).toBe(0);
+        const title = await name(page).evaluate((el) => {
+          const code = el.querySelector(".code")?.getBoundingClientRect();
+          return {
+            lines: Math.round(el.getBoundingClientRect().height / (code?.height ?? Infinity)),
+            codeShown: code !== undefined && code.right <= innerWidth,
+          };
+        });
+        expect({ family, ...title }).toEqual({ family, lines: 1, codeShown: true });
+      }
+    }
+    const lengths: Array<number | undefined> = [];
+    for (const end of ["min", "max"]) {
+      await scale.fill((await scale.getAttribute(end)) ?? "");
+      lengths.push((await scale.boundingBox())?.width);
+    }
+    expect(lengths[1]).toBeCloseTo(lengths[0] ?? 0, 0);
   });
 
   test(`keeps the drawing in view on a ${phone.width} px phone as each slider moves`, async ({
@@ -504,7 +568,6 @@ test("keeps the drawing below the palette, unpinned, in a wide window", async ({
   }
 });
 
-const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
 const WIDE_SCREEN = 2560;
 
 for (const family of FONTS) {
@@ -561,6 +624,7 @@ test("starts a phone-sized window at a scale that fits the whole profile", async
   await page.setViewportSize({ width: 412, height: 900 });
   await page.reload();
   await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with FILLET (FRF)");
+  await panel(page).getByRole("button", { name: "Drawing settings" }).click();
   const fit = await page.locator(".canvas").evaluate((canvas) => ({
     room: canvas.clientWidth,
     drawn: canvas.querySelector("svg")?.getBoundingClientRect().width ?? Infinity,
