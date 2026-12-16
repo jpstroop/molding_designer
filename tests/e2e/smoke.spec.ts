@@ -373,6 +373,17 @@ test("keeps the card names on one line in a small phone's window", async ({ page
   for (const f of await cardFit(page)) expect(f).toMatchObject({ overlaps: 0, wrapped: false });
 });
 
+test("keeps the drawing bar whole in a wide window", async ({ page }) => {
+  await page.setViewportSize({ width: 601, height: 900 });
+  await expect(panel(page).getByRole("button", { name: "Drawing settings" })).toHaveCount(0);
+  await expect(panel(page).getByRole("slider", { name: /^Scale/ })).toBeVisible();
+  await expect(panel(page).getByLabel("Ends, chord and numbers")).toBeVisible();
+  const sides = await panel(page)
+    .getByRole("radio")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  expect(sides).toEqual([32, 32, 32]);
+});
+
 test("keeps the card buttons beside the name in a wide window", async ({ page }) => {
   for (const width of [601, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -389,6 +400,7 @@ const PHONES = [
 ] as const;
 const PINNED_SHARE = { least: 0.4, most: 0.45 } as const;
 const SLIDERS = '.element-editor article input[type="range"]';
+const TRIMMED_BAR_PX = { narrowest: 150, wider: 100 } as const;
 const SIDES = ["One-sided", "Two-sided"] as const;
 
 function editor(page: Page): Locator {
@@ -423,6 +435,39 @@ for (const phone of PHONES) {
       scrollTo(0, document.documentElement.scrollHeight);
     });
     expect((await drawingFit(page)).top).toBe(0);
+  });
+
+  test(`trims the drawing bar on a ${phone.width} px phone`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    const sides = await panel(page)
+      .getByRole("radio")
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(sides).toEqual([44, 44, 44]);
+    const scale = panel(page).getByRole("slider", { name: /^Scale/ });
+    const marks = panel(page).getByLabel("Ends, chord and numbers");
+    await expect(scale).toBeHidden();
+    await expect(marks).toBeHidden();
+    const bar = await panel(page).locator(".bar").boundingBox();
+    expect(bar?.height).toBeLessThanOrEqual(
+      phone.width === NARROWEST_PHONE_PX ? TRIMMED_BAR_PX.narrowest : TRIMMED_BAR_PX.wider,
+    );
+    const title = await name(page).evaluate((el) => {
+      const code = el.querySelector(".code")?.getBoundingClientRect();
+      return {
+        lines: Math.round(el.getBoundingClientRect().height / (code?.height ?? Infinity)),
+        codeShown: code !== undefined && code.right <= innerWidth,
+      };
+    });
+    expect(title).toEqual({ lines: 1, codeShown: true });
+    const overflow = (): Promise<number> =>
+      page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(await overflow()).toBe(0);
+    const settings = panel(page).getByRole("button", { name: "Drawing settings" });
+    await settings.click();
+    await expect(settings).toHaveAttribute("aria-expanded", "true");
+    await expect(scale).toBeVisible();
+    await expect(marks).toBeVisible();
+    expect(await overflow()).toBe(0);
   });
 
   test(`keeps the drawing in view on a ${phone.width} px phone as each slider moves`, async ({
@@ -561,6 +606,7 @@ test("starts a phone-sized window at a scale that fits the whole profile", async
   await page.setViewportSize({ width: 412, height: 900 });
   await page.reload();
   await expect(name(page)).toHaveText("FILLET and REVERSE OGEE with FILLET (FRF)");
+  await panel(page).getByRole("button", { name: "Drawing settings" }).click();
   const fit = await page.locator(".canvas").evaluate((canvas) => ({
     room: canvas.clientWidth,
     drawn: canvas.querySelector("svg")?.getBoundingClientRect().width ?? Infinity,

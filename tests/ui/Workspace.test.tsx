@@ -119,6 +119,9 @@ describe("Workspace in a phone's window", () => {
     expect(editor()).toBeTruthy();
     expect(drawing()).toBe(svg);
     expect(svg.querySelectorAll("text.elabel")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Drawing settings" }));
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Ends, chord and numbers" });
+    expect(box.checked).toBe(false);
     act(() => {
       media.change(false);
     });
