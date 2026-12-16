@@ -4,6 +4,7 @@ import { useId } from "react";
 import { useState } from "react";
 import { usePhoneScreen } from "dtaw-common";
 import { frac } from "../../core/units";
+import { PrintButton } from "../export/PrintButton";
 import { IconButton } from "../icons/IconButton";
 import { ZOOM } from "./viewport";
 
@@ -59,9 +60,9 @@ function DrawingSettings({
 /**
  * The drawing's heading with its grid sizes, any actions, a checkbox that shows or hides the
  * element ends, chord and element numbers, the scale slider, and Print template, disabled unless
- * the profile is `printable`. In a window as narrow as a phone's, the heading, the actions, and
- * Print template with a settings button each take a row of their own, and the checkbox and the
- * slider wait behind that button, on a row below it once shown.
+ * the profile is `printable`. On a phone's screen, where Print template is in the toolbar's menu,
+ * the heading, the actions and a settings button each take a row of their own, and the checkbox
+ * and the slider wait behind that button, on a row below it once shown.
  */
 export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps): JSX.Element {
   const phone = usePhoneScreen();
@@ -72,25 +73,13 @@ export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps)
       Profile <span className="aside">· grid {GRID_TEXT}</span>
     </h2>
   );
-  const print = (
-    <button
-      type="button"
-      className="dtaw-button"
-      disabled={!printable}
-      onClick={() => {
-        window.print();
-      }}
-    >
-      Print template
-    </button>
-  );
   if (!phone) {
     return (
       <div className="bar">
         {heading}
         {actions}
         <DrawingSettings {...settings} />
-        {print}
+        <PrintButton printable={printable} />
       </div>
     );
   }
@@ -99,7 +88,6 @@ export function DrawingBar({ actions, printable, ...settings }: DrawingBarProps)
       {heading}
       {actions}
       <div className="bar-tools">
-        {print}
         <IconButton
           label="Drawing settings"
           icon="settings"

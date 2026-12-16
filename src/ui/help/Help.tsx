@@ -1,11 +1,13 @@
 import type { JSX } from "react";
 import { useRef } from "react";
+import { usePhoneScreen } from "dtaw-common";
 import { useCoarsePointer } from "../events/useCoarsePointer";
 
 /**
  * A Help button that opens a dialog explaining how to edit a profile, how to read the drawing and
- * where profiles are saved, in the words of the pointer in use. Escape, the Close button or a
- * press outside the panel closes it.
+ * where profiles are saved, in the words of the pointer in use and for the layout of a phone's
+ * screen there. Escape, the Close button or a press outside the panel closes it, and only it, even
+ * when it was opened from another dialog.
  */
 export function Help(): JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -24,6 +26,9 @@ export function Help(): JSX.Element {
         ref={dialog}
         className="dtaw-dialog help"
         aria-labelledby="help-title"
+        onCancel={(ev) => {
+          ev.stopPropagation();
+        }}
         onClick={(ev) => {
           if (ev.target === ev.currentTarget) ev.currentTarget.close();
         }}
@@ -54,16 +59,22 @@ export function Help(): JSX.Element {
 
 function HelpText(): JSX.Element {
   const coarse = useCoarsePointer();
+  const phone = usePhoneScreen();
   return (
     <>
-      <EditingHelp coarse={coarse} />
+      <EditingHelp coarse={coarse} phone={phone} />
       <DrawingHelp />
-      <ProfilesHelp coarse={coarse} />
+      <ProfilesHelp coarse={coarse} phone={phone} />
     </>
   );
 }
 
-function EditingHelp({ coarse }: { readonly coarse: boolean }): JSX.Element {
+interface HelpWords {
+  readonly coarse: boolean;
+  readonly phone: boolean;
+}
+
+function EditingHelp({ coarse, phone }: HelpWords): JSX.Element {
   return (
     <>
       <h3>Editing</h3>
@@ -92,12 +103,22 @@ function EditingHelp({ coarse }: { readonly coarse: boolean }): JSX.Element {
           With a finger, drag the round knobs outside the selected element to resize it or set its
           step, and drag inside it to move it.
         </li>
+        {phone && (
+          <li>
+            The selected element’s card is under the drawing. The numbered buttons above it, such as
+            01 F, select another element, and Done goes back to the palette.
+          </li>
+        )}
         {coarse ? (
           <>
             <li>
               The remove button on an element’s card takes it out; tap an empty spot to deselect it.
             </li>
-            <li>Undo and Redo are in the profile tools, under the title.</li>
+            <li>
+              {phone
+                ? "Undo and Redo are beside Save, under the title."
+                : "Undo and Redo are in the profile tools, under the title."}
+            </li>
           </>
         ) : (
           <>
@@ -137,15 +158,18 @@ function DrawingHelp(): JSX.Element {
   );
 }
 
-function ProfilesHelp({ coarse }: { readonly coarse: boolean }): JSX.Element {
+function ProfilesHelp({ coarse, phone }: HelpWords): JSX.Element {
+  const tools = phone ? "Menu" : "the profile tools";
   return (
     <>
       <h3>Your profiles</h3>
       <ul>
         <li>
-          The file actions are in the profile tools. Save saves your changes to the open profile. A
-          dot beside the name means there are changes not yet saved, and New, Open, Delete and Start
-          from a code ask before losing them.
+          {phone
+            ? "Save is beside the profile’s name, and the other file actions, Start from a code and Print template are in Menu."
+            : "The file actions are in the profile tools."}{" "}
+          Save saves your changes to the open profile. A dot beside the name means there are changes
+          not yet saved, and New, Open, Delete and Start from a code ask before losing them.
         </li>
         <li>Turn on Autosave to save changes as you work, with no need to press Save.</li>
         <li>
@@ -158,8 +182,8 @@ function ProfilesHelp({ coarse }: { readonly coarse: boolean }): JSX.Element {
         </li>
         <li>{coarse ? "Tap" : "Click"} the profile’s name, or use Rename, to rename it.</li>
         <li>
-          Open lists your saved profiles, to open, download or delete one. Delete in the profile
-          tools deletes the open profile and goes back to the sample, untitled.
+          Open lists your saved profiles, to open, download or delete one. Delete in {tools} deletes
+          the open profile and goes back to the sample, untitled.
         </li>
         <li>
           Profiles stay on this device and browser. In Open, use Back up to keep a copy of them all

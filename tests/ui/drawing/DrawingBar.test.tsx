@@ -75,7 +75,7 @@ describe("DrawingBar", () => {
     expect(screen.getByRole("slider")).toBeTruthy();
   });
 
-  it("keeps the ends checkbox and the scale behind a settings button in a phone's window", () => {
+  it("keeps the ends checkbox and the scale behind a settings button, with no Print template, in a phone's window", () => {
     mediaQuery(PHONE_SCREEN, true);
     const onZoom = vi.fn();
     const onMarks = vi.fn();
@@ -90,7 +90,7 @@ describe("DrawingBar", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Act" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Print template" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Print template" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
     const toggle = screen.getByRole("button", { name: "Drawing settings" });

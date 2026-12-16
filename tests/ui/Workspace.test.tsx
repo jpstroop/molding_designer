@@ -14,7 +14,7 @@ import { required } from "../support/queries";
 
 async function ready(): Promise<void> {
   render(<App />);
-  await screen.findByRole("region", { name: "Profile tools" });
+  await screen.findByRole("img", { name: /^Molding profile: / });
 }
 
 function drawing(): Element {
@@ -55,18 +55,13 @@ describe("Workspace in a wide window", () => {
 });
 
 describe("Workspace in a phone's window", () => {
-  it("comes in the order shown: the drawing, its editor, its bar, the tools and sequence", async () => {
+  it("comes in the order shown: the drawing, its editor, its bar and the sequence", async () => {
     mediaQuery(PHONE_SCREEN, true);
     await ready();
     expect(
-      inOrder(
-        drawing(),
-        editor(),
-        screen.getByRole("radiogroup", { name: "Sides" }),
-        screen.getByRole("region", { name: "Profile tools" }),
-        sequence(),
-      ),
+      inOrder(drawing(), editor(), screen.getByRole("radiogroup", { name: "Sides" }), sequence()),
     ).toBe(true);
+    expect(screen.queryByRole("region", { name: "Profile tools" })).toBeNull();
   });
 
   it("edits the selected element right under the drawing, and folds the sequence", async () => {

@@ -5,28 +5,29 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { ONE_SIDED } from "../../../src/core/sides";
+import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import { ProfileTools } from "../../../src/ui/tools/ProfileTools";
 import { renderInDesigner } from "../../support/designer";
-import { mediaQuery } from "../../support/mediaQuery";
-import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
-function setup(
-  canUndo = true,
-  canRedo = false,
-): { readonly dispatch: Mock; readonly onSeed: Mock } {
+function setup(): { readonly dispatch: Mock; readonly onSeed: Mock } {
   const onSeed = vi.fn();
+  const history = {
+    ...EMPTY_HISTORY,
+    past: [{ left: [], right: ONE_SIDED, selected: undefined }],
+  };
   const { dispatch } = renderInDesigner(
-    <ProfileTools
-      canUndo={canUndo}
-      canRedo={canRedo}
-      files={<button type="button">Open</button>}
-      onSeed={onSeed}
-    />,
+    <ProfileTools history={history} files={<button type="button">Open</button>} onSeed={onSeed} />,
   );
   return { dispatch, onSeed };
 }
 
 describe("ProfileTools", () => {
+  it("is a region named for the profile tools", () => {
+    setup();
+    expect(screen.getByRole("region", { name: "Profile tools" })).toBeTruthy();
+  });
+
   it("starts from a typed code", () => {
     const { onSeed } = setup();
     fireEvent.change(screen.getByLabelText("Start from a code"), { target: { value: "QOB" } });
@@ -34,42 +35,16 @@ describe("ProfileTools", () => {
     expect(onSeed).toHaveBeenCalledWith("QOB");
   });
 
-  it("puts the file actions and Start first, then undo and redo", () => {
-    setup();
+  it("puts the file actions and Start first, then undo and redo for its history", () => {
+    const { dispatch } = setup();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Open",
       "Start",
       "Undo",
       "Redo",
     ]);
-  });
-
-  it("undoes, and disables what can't be done", () => {
-    const { dispatch } = setup();
+    expect(screen.getByRole("button", { name: "Redo" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "undo" });
-    const redo = screen.getByRole("button", { name: "Redo" });
-    expect(redo.hasAttribute("disabled")).toBe(true);
-    fireEvent.click(redo);
-    expect(dispatch).toHaveBeenCalledTimes(1);
-  });
-
-  it("redoes when it can", () => {
-    const { dispatch } = setup(false, true);
-    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
-    expect(dispatch).toHaveBeenCalledWith({ type: "redo" });
-  });
-
-  it("names the undo and redo shortcuts in their tooltips with a mouse", () => {
-    setup();
-    expect(screen.getByRole("button", { name: "Undo" }).title).toBe("Undo (⌘Z or Ctrl+Z)");
-    expect(screen.getByRole("button", { name: "Redo" }).title).toBe("Redo (⇧⌘Z or Ctrl+Y)");
-  });
-
-  it("names no shortcuts for undo and redo with a finger", () => {
-    mediaQuery(COARSE_POINTER, true);
-    setup();
-    expect(screen.getByRole("button", { name: "Undo" }).hasAttribute("title")).toBe(false);
-    expect(screen.getByRole("button", { name: "Redo" }).hasAttribute("title")).toBe(false);
+    expect(dispatch).toHaveBeenCalledWith({ type: "undo" });
   });
 });

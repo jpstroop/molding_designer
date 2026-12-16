@@ -7,24 +7,41 @@ export interface MediaStub {
   readonly listeners: () => number;
 }
 
-/** Makes `query` match while `matches`, for the rest of the test; any other query never matches. */
+/** The parts of a media query list the app uses. */
+type MediaList = Pick<
+  MediaQueryList,
+  "media" | "matches" | "addEventListener" | "removeEventListener"
+>;
+
+/**
+ * Makes `query` match while `matches`, for the rest of the test; any other query answers as it did
+ * before, so stubs for different queries can be combined.
+ */
 export function mediaQuery(query: string, matches: boolean): MediaStub {
   const original = Object.getOwnPropertyDescriptor(window, "matchMedia");
+  const previous = window.matchMedia.bind(window);
   const listeners = new Set<EventListenerOrEventListenerObject>();
   let matching = matches;
   Object.defineProperty(window, "matchMedia", {
-    value: (
-      asked: string,
-    ): Pick<MediaQueryList, "media" | "matches" | "addEventListener" | "removeEventListener"> => ({
-      media: asked,
-      matches: asked === query && matching,
-      addEventListener: (_type: string, listener: EventListenerOrEventListenerObject): void => {
-        if (asked === query) listeners.add(listener);
-      },
-      removeEventListener: (_type: string, listener: EventListenerOrEventListenerObject): void => {
-        listeners.delete(listener);
-      },
-    }),
+    value: (asked: string): MediaList =>
+      asked === query
+        ? {
+            media: asked,
+            matches: matching,
+            addEventListener: (
+              _type: string,
+              listener: EventListenerOrEventListenerObject,
+            ): void => {
+              listeners.add(listener);
+            },
+            removeEventListener: (
+              _type: string,
+              listener: EventListenerOrEventListenerObject,
+            ): void => {
+              listeners.delete(listener);
+            },
+          }
+        : previous(asked),
     configurable: true,
   });
   onTestFinished(() => {
