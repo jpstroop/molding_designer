@@ -22,6 +22,12 @@ const RAISED_INNER: NamingNote = {
   text: "The innermost element can’t be raised above the board face; that step is ignored.",
 };
 
+// Whelan pp. 395–96: a quirk is at the inner end of a molding or between two other elements.
+const QUIRK_AT_EDGE: NamingNote = {
+  level: "warn",
+  text: "A quirk needs an element on its board-edge side.",
+};
+
 /** The notes on an element's own shape: those that change how it is drawn, with a fix. */
 function elementNotes(e: ProfileElement): ReadonlyArray<NamingNote> {
   const out: Array<NamingNote> = [];
@@ -58,12 +64,15 @@ function elementNotes(e: ProfileElement): ReadonlyArray<NamingNote> {
 /**
  * Each element's notes, indexed like the elements. When the profile was built with its innermost
  * element raised above the board face (`raisedInner`), that element also notes the step ignored.
+ * A quirk at the board edge, the last element, notes that it needs an element on its edge side.
  */
 export function profileNotes(
   elements: ReadonlyArray<ProfileElement>,
   raisedInner: boolean,
 ): ReadonlyArray<ReadonlyArray<NamingNote>> {
-  return elements.map((e, k) =>
-    k === 0 && raisedInner ? [...elementNotes(e), RAISED_INNER] : elementNotes(e),
-  );
+  return elements.map((e, k) => [
+    ...elementNotes(e),
+    ...(k === 0 && raisedInner ? [RAISED_INNER] : []),
+    ...(e.type === "quirk" && k === elements.length - 1 ? [QUIRK_AT_EDGE] : []),
+  ]);
 }

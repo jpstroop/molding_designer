@@ -14,6 +14,7 @@ import { browserPreferences } from "dtaw-common";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { PHONE_SCREEN } from "dtaw-common";
+import type { Side } from "../../src/core/sides";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
 import { SCREEN_LAYOUT } from "../../src/ui/drawing/viewport";
@@ -496,6 +497,101 @@ describe("App dragging", () => {
     expect(titles()).toEqual(["01 FILLET F", "02 REVERSE OGEE R", "03 FILLET F"]);
     expect(selectedCard()).not.toBeNull();
     expect(document.querySelector(".drag-ghost")).toBeNull();
+  });
+});
+
+describe("App with a quirk at the board edge", () => {
+  const NOTE = "A quirk needs an element on its board-edge side.";
+
+  async function openOn(side: Side, elements: ReadonlyArray<string>): Promise<void> {
+    const els = elements.map((type) => ({ type }));
+    const sides =
+      side === "left"
+        ? { elements: els }
+        : { elements: [{ type: "fillet" }], right: { mirror: false, elements: els } };
+    await keep("Quirked", JSON.stringify({ format: "molding-profile", version: 3, ...sides }));
+    await ready();
+  }
+
+  function cardsOf(side: Side): ReadonlyArray<HTMLElement> {
+    const right = screen.queryByRole("region", { name: /Right side/ });
+    const all = screen.getAllByRole("article");
+    return all.filter((card) => (right?.contains(card) ?? false) === (side === "right"));
+  }
+
+  function noted(side: Side): ReadonlyArray<string | null> {
+    const own = cardsOf(side).filter((card) => within(card).queryByText(NOTE) !== null);
+    expect(screen.queryAllByText(NOTE)).toHaveLength(own.length);
+    return own.map((card) => card.getAttribute("aria-label"));
+  }
+
+  function grip(side: Side, k: number): HTMLElement {
+    return within(nth(cardsOf(side), k)).getByTitle("Drag to reorder");
+  }
+
+  function click(side: Side, k: number, button: string): void {
+    fireEvent.click(within(nth(cardsOf(side), k)).getByRole("button", { name: button }));
+  }
+
+  describe.each([
+    { side: "left", edge: /^Board edge · / },
+    { side: "right", edge: /^Right board edge · / },
+  ] as const)("on the $side side", ({ side, edge }) => {
+    it("notes a quirk dropped from the palette until an element is dropped after it", async () => {
+      await openOn(side, ["ogee"]);
+      expect(noted(side)).toEqual([]);
+      dragOnto(screen.getByRole("button", { name: "Quirk Q" }), screen.getByText(edge));
+      expect(noted(side)).toEqual(["02 QUIRK Q"]);
+      dragOnto(screen.getByRole("button", { name: "Bead B" }), screen.getByText(edge));
+      expect(noted(side)).toEqual([]);
+    });
+
+    it("notes a quirk dragged to the edge until it is dragged back", async () => {
+      await openOn(side, ["quirk", "ogee"]);
+      expect(noted(side)).toEqual([]);
+      dragOnto(grip(side, 0), screen.getByText(edge));
+      expect(noted(side)).toEqual(["02 QUIRK Q"]);
+      dragOnto(grip(side, 1), nth(cardsOf(side), 0));
+      expect(noted(side)).toEqual([]);
+    });
+
+    it("notes a quirk moved to the edge with its buttons until it is moved back", async () => {
+      await openOn(side, ["quirk", "ogee"]);
+      click(side, 0, "Move toward the board edge");
+      expect(noted(side)).toEqual(["02 QUIRK Q"]);
+      click(side, 1, "Move toward the inner side");
+      expect(noted(side)).toEqual([]);
+    });
+
+    it("notes a quirk left at the edge when the element beside it is removed", async () => {
+      await openOn(side, ["cove", "quirk", "ogee"]);
+      expect(noted(side)).toEqual([]);
+      click(side, 2, "Remove");
+      expect(noted(side)).toEqual(["02 QUIRK Q"]);
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(noted(side)).toEqual([]);
+    });
+
+    it("notes a quirk opened at the edge, counting the note when its card is folded", async () => {
+      await openOn(side, ["ogee", "quirk"]);
+      expect(noted(side)).toEqual(["02 QUIRK Q"]);
+      click(side, 1, "QUIRK Q");
+      expect(noted(side)).toEqual([]);
+      expect(nth(cardsOf(side), 1).textContent).toContain("! 1 note");
+    });
+  });
+
+  it("notes the quirk of a code ending in Q, named as before, and its copy on the right", async () => {
+    await ready();
+    fireEvent.change(screen.getByLabelText("Start from a code"), { target: { value: "OQ" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await within(header()).findByRole("button", { name: "Rename OQ" });
+    expect(name()).toBe("OGEE with QUIRK (OQ)");
+    expect(noted("left")).toEqual(["02 QUIRK Q"]);
+    fireEvent.click(screen.getByRole("radio", { name: "Two-sided" }));
+    expect(screen.getAllByText(NOTE)).toHaveLength(2);
+    click("left", 1, "Remove");
+    expect(noted("right")).toEqual(["02 QUIRK Q"]);
   });
 });
 

@@ -53,4 +53,22 @@ describe("profileNotes", () => {
     ]);
     expect(notes[1]).toHaveLength(1);
   });
+
+  it("warns on a quirk at the board edge, and on no other", () => {
+    const warning = { level: "warn", text: "A quirk needs an element on its board-edge side." };
+    expect(notesOf([{ type: "quirk" }])).toEqual([[warning]]);
+    expect(notesOf([{ type: "quirk" }, { type: "bead" }, { type: "quirk" }])).toEqual([
+      [],
+      [],
+      [warning],
+    ]);
+    expect(notesOf([{ type: "quirk" }, { type: "fillet", cite: false }])).toEqual([[], []]);
+  });
+
+  it("gives a lone quirk raised above the board face both warnings", () => {
+    expect(notesOf([{ type: "quirk" }], true)[0]?.map((n) => n.text)).toEqual([
+      "The innermost element can’t be raised above the board face; that step is ignored.",
+      "A quirk needs an element on its board-edge side.",
+    ]);
+  });
 });
