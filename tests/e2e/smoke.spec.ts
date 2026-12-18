@@ -738,6 +738,16 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
     expect(rows.filter((r) => r.notes === "shown")).not.toHaveLength(0);
     expect(new Set(rows.filter((r) => !r.selected).map((r) => r.height)).size).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    const label = editor(page).locator(".param label").first();
+    const labelFamily = await label.evaluate((el) => getComputedStyle(el).fontFamily);
+    for (const sizes of await sequence.locator(".brief-sizes").all()) {
+      expect(
+        await sizes.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return { family: style.fontFamily, figures: style.fontVariantNumeric };
+        }),
+      ).toEqual({ family: labelFamily, figures: "tabular-nums" });
+    }
   });
 }
 

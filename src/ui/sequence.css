@@ -98,7 +98,8 @@
     flex: 1 1 100%;
     margin: 0;
     padding-left: 50px;
-    font: 500 12px var(--mono);
+    font: 500 12px var(--sans);
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
   .card.folded {
