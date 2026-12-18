@@ -71,6 +71,14 @@ describe("findCutSpots", () => {
     expect(quirkBetween(fillet, CONFIG.minCutWidth)).toEqual([]);
   });
 
+  it("counts a bottom under 1⁄32″ as no width, and exactly 1⁄32″ as cuttable", () => {
+    const fillet = { type: "fillet", w: 0.125 } as const;
+    for (const bottom of [1 / 64, 3 / 128]) {
+      expect(quirkBetween(fillet, bottom).map((s) => s.level)).toEqual(["cannotCut"]);
+    }
+    expect(quirkBetween(fillet, 1 / 32)).toEqual([]);
+  });
+
   it("leaves a quirk carried on an ovolo clean, even with no flat bottom (Whelan pp. 395–96)", () => {
     expect(quirkBetween({ type: "ovolo", w: 0.375, h: 0.375 }, 0)).toEqual([]);
     expect(levels("QV")).toEqual([]);
