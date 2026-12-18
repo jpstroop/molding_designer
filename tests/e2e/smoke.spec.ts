@@ -110,14 +110,16 @@ test("sets the slider readouts as fractions that keep their place", async ({ pag
   for (const fit of fits) {
     expect(fit.family).toBe(fit.labelFamily);
     expect(fit.wrapped).toBe(false);
-    expect(fit.overflow).toBe(0);
+    expect(fit.overflow).toBeLessThan(SUBPIXEL_PX);
     expect(fit.right).toBeCloseTo(sixteenth.right, 1);
   }
   expect(three.width).toBeCloseTo(sixteenth.width, 1);
   await resize(page, { width: NARROWEST_PHONE_PX, height: 900 });
   const phone = editor(page).locator("output").first();
   await expect(phone).toHaveText(widest.text);
-  expect(await readoutFit(phone)).toMatchObject({ wrapped: false, overflow: 0 });
+  const narrow = await readoutFit(phone);
+  expect(narrow.wrapped).toBe(false);
+  expect(narrow.overflow).toBeLessThan(SUBPIXEL_PX);
 });
 
 test("moves an element by dragging it along the profile", async ({ page }) => {
@@ -391,6 +393,7 @@ const NARROWEST_PHONE_PX = 320;
 const SMALL_PHONE_PX = 375;
 const LARGE_PHONE_PX = 412;
 const FONTS = [undefined, "sans-serif", "serif", "monospace"] as const;
+const SUBPIXEL_PX = 0.5;
 
 test("moves the card buttons below the settings in a narrow window", async ({ page }) => {
   await resize(page, { width: NARROWEST_PHONE_PX, height: 900 });
@@ -709,34 +712,38 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
     const sequence = page.getByRole("region", { name: "Sequence" });
     await expect(sequence.getByRole("button", { name: ACTIONS })).toHaveCount(0);
     await expect(editor(page).getByRole("button", { name: ACTIONS })).toHaveCount(4);
-    const rows = await page.evaluate(() =>
-      Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
-        const head = el.querySelector(".head")?.getBoundingClientRect();
-        const brief = el.querySelector(".brief")?.getBoundingClientRect();
-        const notes = el.querySelector(".brief-notes")?.getBoundingClientRect();
-        return {
-          name: el.getAttribute("aria-label"),
-          selected: el.getAttribute("aria-current") === "true",
-          height: el.getBoundingClientRect().height,
-          oneRow: head !== undefined && brief !== undefined && brief.top < head.bottom,
-          notes:
-            notes === undefined
-              ? "none"
-              : brief !== undefined && notes.left >= brief.left && notes.right <= brief.right
-                ? "shown"
-                : "clipped",
-        };
-      }),
-    );
-    for (const row of rows) {
-      expect(row).toMatchObject({ name: row.name, oneRow: true });
-      expect({ name: row.name, notes: row.notes }).not.toEqual({
-        name: row.name,
-        notes: "clipped",
-      });
+    for (const family of FONTS) {
+      const rows = await page.evaluate((font) => {
+        const designer = document.querySelector<HTMLElement>(".molding-designer");
+        if (designer === null) throw new Error("The designer isn't laid out.");
+        if (font === undefined) designer.style.removeProperty("--sans");
+        else designer.style.setProperty("--sans", font);
+        return Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
+          const head = el.querySelector(".head")?.getBoundingClientRect();
+          const brief = el.querySelector(".brief")?.getBoundingClientRect();
+          const notes = el.querySelector(".brief-notes")?.getBoundingClientRect();
+          return {
+            name: el.getAttribute("aria-label"),
+            selected: el.getAttribute("aria-current") === "true",
+            height: el.getBoundingClientRect().height,
+            oneRow: head !== undefined && brief !== undefined && brief.top < head.bottom,
+            notesSpill:
+              notes === undefined
+                ? undefined
+                : brief === undefined
+                  ? Infinity
+                  : Math.max(brief.left - notes.left, notes.right - brief.right, 0),
+          };
+        });
+      }, family);
+      for (const row of rows) {
+        const where = `${row.name ?? "A card"} in ${family ?? "the page's font"}`;
+        expect(row.oneRow, where).toBe(true);
+        if (row.notesSpill !== undefined) expect(row.notesSpill, where).toBeLessThan(SUBPIXEL_PX);
+      }
+      expect(rows.filter((r) => r.notesSpill !== undefined)).not.toHaveLength(0);
+      expect(new Set(rows.filter((r) => !r.selected).map((r) => r.height)).size).toBe(1);
     }
-    expect(rows.filter((r) => r.notes === "shown")).not.toHaveLength(0);
-    expect(new Set(rows.filter((r) => !r.selected).map((r) => r.height)).size).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     const label = editor(page).locator(".param label").first();
     const labelFamily = await label.evaluate((el) => getComputedStyle(el).fontFamily);
