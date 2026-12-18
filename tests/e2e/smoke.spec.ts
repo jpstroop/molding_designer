@@ -8,8 +8,8 @@ import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
 import { paletteFit } from "./paletteFit";
-import { readoutFit } from "./readoutFit";
 import { skipPhoneNotice } from "./phoneNotice";
+import { readoutFit } from "./readoutFit";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
 
