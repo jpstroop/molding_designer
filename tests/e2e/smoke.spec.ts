@@ -757,12 +757,14 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
     const sequence = page.getByRole("region", { name: "Sequence" });
     await expect(sequence.getByRole("button", { name: ACTIONS })).toHaveCount(0);
     await expect(editor(page).getByRole("button", { name: ACTIONS })).toHaveCount(4);
+    const label = editor(page).locator(".param label").first();
     for (const family of FONTS) {
-      const rows = await page.evaluate((font) => {
+      const font = family ?? "the page's font";
+      const rows = await page.evaluate((sans) => {
         const designer = document.querySelector<HTMLElement>(".molding-designer");
         if (designer === null) throw new Error("The designer isn't laid out.");
-        if (font === undefined) designer.style.removeProperty("--sans");
-        else designer.style.setProperty("--sans", font);
+        if (sans === undefined) designer.style.removeProperty("--sans");
+        else designer.style.setProperty("--sans", sans);
         return Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
           const head = el.querySelector(".head")?.getBoundingClientRect();
           const brief = el.querySelector(".brief")?.getBoundingClientRect();
@@ -782,23 +784,26 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
         });
       }, family);
       for (const row of rows) {
-        const where = `${row.name ?? "A card"} in ${family ?? "the page's font"}`;
+        const where = `${row.name ?? "A card"} in ${font}`;
         expect(row.oneRow, where).toBe(true);
         if (row.notesSpill !== undefined) expect(row.notesSpill, where).toBeLessThan(SUBPIXEL_PX);
       }
       expect(rows.filter((r) => r.notesSpill !== undefined)).not.toHaveLength(0);
       expect(new Set(rows.filter((r) => !r.selected).map((r) => r.height)).size).toBe(1);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    const label = editor(page).locator(".param label").first();
-    const labelFamily = await label.evaluate((el) => getComputedStyle(el).fontFamily);
-    for (const sizes of await sequence.locator(".brief-sizes").all()) {
       expect(
-        await sizes.evaluate((el) => {
-          const style = getComputedStyle(el);
-          return { family: style.fontFamily, figures: style.fontVariantNumeric };
-        }),
-      ).toEqual({ family: labelFamily, figures: "tabular-nums" });
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+        font,
+      ).toBe(0);
+      const labelFamily = await label.evaluate((el) => getComputedStyle(el).fontFamily);
+      for (const sizes of await sequence.locator(".brief-sizes").all()) {
+        expect(
+          await sizes.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return { family: style.fontFamily, figures: style.fontVariantNumeric };
+          }),
+          font,
+        ).toEqual({ family: labelFamily, figures: "tabular-nums" });
+      }
     }
   });
 }

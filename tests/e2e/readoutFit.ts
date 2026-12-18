@@ -4,11 +4,13 @@ import type { Locator } from "@playwright/test";
 export interface ReadoutFit {
   /** The readout's text. */
   readonly text: string;
-  /** The readout's font family and that of its slider's label. */
+  /** The readout's font family. */
   readonly family: string;
+  /** The font family of the readout's slider label. */
   readonly labelFamily: string;
-  /** The width of the readout's text, and the right edge of that text from the window's left. */
+  /** The width of the readout's text. */
   readonly width: number;
+  /** The right edge of the readout's text, from the window's left. */
   readonly right: number;
   /** Whether the text runs onto more than one line. */
   readonly wrapped: boolean;
