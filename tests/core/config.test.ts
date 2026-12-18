@@ -16,6 +16,7 @@ describe("CONFIG", () => {
       CONFIG.nearHorizontalDeg,
       CONFIG.quirkSlopeDeg,
       CONFIG.continuationDeg,
+      CONFIG.verticalDeg,
     ]) {
       expect(angle).toBeLessThan(90);
     }
@@ -34,6 +35,7 @@ describe("CONFIG", () => {
       CONFIG.minChordHeight,
       CONFIG.minLyingSagitta,
       CONFIG.minSoftFillet,
+      CONFIG.minCutWidth,
     ]) {
       expect(CONFIG.eps).toBeLessThan(size);
     }
@@ -47,6 +49,7 @@ describe("ANGLES", () => {
       smoothJoinSine: Math.sin(toRadians(CONFIG.smoothJoinDeg)),
       nearHorizontalSine: Math.sin(toRadians(CONFIG.nearHorizontalDeg)),
       continuation: toRadians(CONFIG.continuationDeg),
+      verticalSine: Math.sin(toRadians(CONFIG.verticalDeg)),
     });
     expect(ANGLES.smoothJoin).toBeCloseTo((12 * Math.PI) / 180, 15);
   });

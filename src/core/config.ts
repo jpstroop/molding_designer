@@ -39,6 +39,10 @@ export const CONFIG = {
   sameEnd: 1e-6,
   /** The shortest chord the drawing shows. */
   minChord: 0.05,
+  /** A tangent within this of vertical is vertical, where the outline may turn straight back. */
+  verticalDeg: 1,
+  /** A groove narrower than this, or wood between two walls thinner than this, can't be cut. */
+  minCutWidth: 1 / 64,
 } as const;
 
 /** The angle thresholds of {@link CONFIG} in radians, and the sines compared against them. */
@@ -51,4 +55,6 @@ export const ANGLES = Object.freeze({
   nearHorizontalSine: Math.sin(toRadians(CONFIG.nearHorizontalDeg)),
   /** {@link CONFIG.continuationDeg} in radians. */
   continuation: toRadians(CONFIG.continuationDeg),
+  /** The sine of {@link CONFIG.verticalDeg}: a tangent whose cosine is within it is vertical. */
+  verticalSine: Math.sin(toRadians(CONFIG.verticalDeg)),
 });
