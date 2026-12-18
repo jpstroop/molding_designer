@@ -218,7 +218,8 @@
     min-height: 28px;
   }
   .param output {
-    font: 500 12px var(--mono);
+    font: 500 12px var(--sans);
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
   .card .extras {

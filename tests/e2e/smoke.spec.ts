@@ -8,6 +8,7 @@ import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
 import { paletteFit } from "./paletteFit";
+import { readoutFit } from "./readoutFit";
 import { skipPhoneNotice } from "./phoneNotice";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
@@ -86,6 +87,37 @@ test("changes a parameter with its slider and applies a modifier", async ({ page
   await expect(ogee.locator("output").first()).toHaveText("1″");
   await ogee.getByLabel("Modifier").selectOption("back");
   await expect(ogee.getByRole("heading", { level: 3 })).toHaveText(/back REVERSE OGEE/);
+});
+
+test("sets the slider readouts as fractions that keep their place", async ({ page }) => {
+  const ogee = cards(page).nth(1);
+  const width = ogee.getByLabel("Width");
+  const readout = ogee.locator("output").first();
+  const fits = [];
+  for (const [value, text] of [
+    ["0.0625", "1⁄16″"],
+    ["0.1875", "3⁄16″"],
+    ["2.9375", "2 15⁄16″"],
+  ] as const) {
+    await width.fill(value);
+    await expect(readout).toHaveText(text);
+    fits.push(await readoutFit(readout));
+  }
+  const [sixteenth, three, widest] = fits;
+  if (sixteenth === undefined || three === undefined || widest === undefined) {
+    throw new Error("A readout wasn't measured.");
+  }
+  for (const fit of fits) {
+    expect(fit.family).toBe(fit.labelFamily);
+    expect(fit.wrapped).toBe(false);
+    expect(fit.overflow).toBe(0);
+    expect(fit.right).toBeCloseTo(sixteenth.right, 1);
+  }
+  expect(three.width).toBeCloseTo(sixteenth.width, 1);
+  await resize(page, { width: NARROWEST_PHONE_PX, height: 900 });
+  const phone = editor(page).locator("output").first();
+  await expect(phone).toHaveText(widest.text);
+  expect(await readoutFit(phone)).toMatchObject({ wrapped: false, overflow: 0 });
 });
 
 test("moves an element by dragging it along the profile", async ({ page }) => {
