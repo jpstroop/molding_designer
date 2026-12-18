@@ -42,7 +42,7 @@ export const CONFIG = {
   /** A tangent within this of vertical is vertical, where the outline may turn straight back. */
   verticalDeg: 1,
   /** A groove narrower than this, or wood between two walls thinner than this, can't be cut. */
-  minCutWidth: 1 / 64,
+  minCutWidth: 1 / 32,
 } as const;
 
 /** The angle thresholds of {@link CONFIG} in radians, and the sines compared against them. */
