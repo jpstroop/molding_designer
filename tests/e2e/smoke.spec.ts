@@ -7,6 +7,7 @@ import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
+import { headerHeight } from "./headerHeight";
 import { paletteFit } from "./paletteFit";
 import { skipPhoneNotice } from "./phoneNotice";
 import { readoutFit } from "./readoutFit";
@@ -436,6 +437,50 @@ test("keeps the header and the profile tools in a wide window", async ({ page })
   await expect(tools.getByLabel("Start from a code")).toBeVisible();
   await expect(panel(page).getByRole("button", { name: "Print template" })).toBeVisible();
 });
+
+const HEADER_WIDTHS = [
+  NARROWEST_PHONE_PX,
+  SMALL_PHONE_PX,
+  LARGE_PHONE_PX,
+  601,
+  620,
+  660,
+  700,
+  740,
+  800,
+  1280,
+] as const;
+const HEADER_NAMES = ["Crown", "Crown cornice for the parlor", "Crown cornice for the parlor hall"];
+
+async function headerHeights(page: Page): Promise<Record<string, number>> {
+  const heights: Record<string, number> = {};
+  for (const width of HEADER_WIDTHS) {
+    await resize(page, { width, height: 900 });
+    for (const family of FONTS) {
+      heights[`${String(width)} px, ${family ?? "page"} font`] = await headerHeight(page, family);
+    }
+  }
+  return heights;
+}
+
+for (const profileName of HEADER_NAMES) {
+  test(`keeps the header's height as the save status changes for “${profileName}”`, async ({
+    page,
+  }) => {
+    const title = page.locator(".dtaw-header-title");
+    await title.getByRole("button", { name: "Rename Untitled" }).click();
+    const field = title.getByRole("textbox", { name: "Profile name" });
+    await field.fill(profileName);
+    await field.press("Enter");
+    await expect(title.getByRole("status")).toHaveText("Saved");
+    const saved = await headerHeights(page);
+    await resize(page, { width: 1280, height: 900 });
+    await page.getByRole("button", { name: "Bead B" }).click();
+    await expect(title.getByRole("img", { name: "Unsaved changes" })).toBeVisible();
+    await expect(title.getByRole("status")).toHaveText("Not saved");
+    expect(await headerHeights(page)).toEqual(saved);
+  });
+}
 
 test("keeps the card buttons beside the name in a wide window", async ({ page }) => {
   for (const width of [601, 1280]) {
