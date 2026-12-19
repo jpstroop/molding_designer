@@ -143,7 +143,7 @@ function ProfileCanvas({
     profile,
     selected,
     shown,
-    carried !== undefined,
+    { carrying: carried !== undefined, coarse },
     pointer.pressHandle,
   );
   const svgRef = useCanvasRef(shown.zone);

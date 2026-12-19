@@ -5,6 +5,8 @@ import { classNames } from "../style/classNames";
 import type { ProfileSides } from "../state/profileDescription";
 import type { Drawn } from "./drawnElements";
 import type { HandleProps } from "./Handles";
+import type { Knob } from "./Handles";
+import { handleKnobs } from "./Handles";
 import { Handles } from "./Handles";
 import { growsDown } from "./growth";
 import type { PixelBox } from "./spans";
@@ -55,17 +57,19 @@ export function SelectionBox({
 /**
  * The selected element of the drawing, if it is drawn and isn't being carried, with its box, and
  * the handles on that box unless which way the element grows isn't known or something is carried
- * over the drawing. Every element but the center one has a step handle.
+ * over the drawing, and those handles as drawn for a `coarse` pointer or not. Every element but
+ * the center one has a step handle.
  */
 export function useSelection(
   profile: ProfileSides,
   selected: number | undefined,
   shown: DraftDrawing,
-  carrying: boolean,
+  { carrying, coarse }: { readonly carrying: boolean; readonly coarse: boolean },
   pressHandle: PointerDragControls["pressHandle"],
 ): {
   readonly held: { readonly selection: Drawn; readonly box: PixelBox } | undefined;
   readonly handles: HandleProps | undefined;
+  readonly knobs: ReadonlyArray<Knob>;
 } {
   const { left, right } = profile;
   const { drawn, draft, board, view } = shown;
@@ -84,17 +88,30 @@ export function useSelection(
         : { selection, box: screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad) },
     [selection, view.frame],
   );
+  const placed = useMemo(
+    () =>
+      held === undefined || down === undefined
+        ? undefined
+        : {
+            e: held.selection.e,
+            down,
+            box: held.box,
+            stepped: held.selection.side !== "center",
+          },
+    [held, down],
+  );
+  const knobs = useMemo(
+    () => (placed === undefined ? [] : handleKnobs(placed, coarse)),
+    [placed, coarse],
+  );
   const handles: HandleProps | undefined =
-    held === undefined || down === undefined
+    held === undefined || placed === undefined
       ? undefined
       : {
-          e: held.selection.e,
-          down,
-          box: held.box,
-          stepped: held.selection.side !== "center",
+          ...placed,
           onStart: (hold, ev): void => {
             pressHandle(held.selection, hold, ev);
           },
         };
-  return { held, handles };
+  return { held, handles, knobs };
 }

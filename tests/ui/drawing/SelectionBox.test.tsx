@@ -19,6 +19,7 @@ import { viewport } from "../../../src/ui/drawing/viewport";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { queryRequired } from "../../support/queries";
 
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };
@@ -60,13 +61,15 @@ describe("SelectionBox", () => {
   });
 });
 
+const FREE = { carrying: false, coarse: false } as const;
+
 describe("useSelection", () => {
   const profile: ProfileSides = { left: START, right: ONE_SIDED };
 
   it("boxes the selected element, with handles that set its size and step", () => {
     const press = vi.fn();
     const { result } = renderHook(() =>
-      useSelection(profile, 2, shown(profile, undefined), false, press),
+      useSelection(profile, 2, shown(profile, undefined), FREE, press),
     );
     expect(result.current.held?.selection.e.id).toBe(2);
     expect(result.current.handles?.stepped).toBe(true);
@@ -87,19 +90,48 @@ describe("useSelection", () => {
   it("boxes nothing while an element is carried, and gives no handles while one is over it", () => {
     const draft: Draft = { kind: "insert", side: "left", elementType: "bead", slot: 0 };
     const carrying = renderHook(() =>
-      useSelection(profile, 2, shown(profile, undefined), true, vi.fn()),
+      useSelection(
+        profile,
+        2,
+        shown(profile, undefined),
+        { carrying: true, coarse: false },
+        vi.fn(),
+      ),
     );
-    expect(carrying.result.current).toEqual({ held: undefined, handles: undefined });
-    const over = renderHook(() => useSelection(profile, 2, shown(profile, draft), false, vi.fn()));
+    expect(carrying.result.current).toEqual({ held: undefined, handles: undefined, knobs: [] });
+    const over = renderHook(() => useSelection(profile, 2, shown(profile, draft), FREE, vi.fn()));
     expect(over.result.current.held).toBeDefined();
     expect(over.result.current.handles).toBeUndefined();
+    expect(over.result.current.knobs).toEqual([]);
+  });
+
+  it("gives the handles as drawn, as knobs for a coarse pointer", () => {
+    const fine = renderHook(() =>
+      useSelection(profile, 2, shown(profile, undefined), FREE, vi.fn()),
+    ).result.current;
+    expect(fine.knobs.map((k) => k.className)).toEqual([
+      "handle handle-step",
+      "handle handle-right",
+      "handle handle-bottom",
+      "handle handle-bottom-right",
+    ]);
+    const coarse = renderHook(() =>
+      useSelection(
+        profile,
+        2,
+        shown(profile, undefined),
+        { carrying: false, coarse: true },
+        vi.fn(),
+      ),
+    ).result.current;
+    expect(coarse.knobs.every((k) => k.round && k.size === SCREEN_LAYOUT.touchKnobSize)).toBe(true);
   });
 
   it("gives the center element no step handle", () => {
     const right = { ...ONE_SIDED, mirror: true, center: patchCenter(NO_CENTER, { type: "bead" }) };
     const sides: ProfileSides = { left: START, right };
     const { result } = renderHook(() =>
-      useSelection(sides, CENTER_ID, shown(sides, undefined), false, vi.fn()),
+      useSelection(sides, CENTER_ID, shown(sides, undefined), FREE, vi.fn()),
     );
     expect(result.current.handles?.stepped).toBe(false);
   });
