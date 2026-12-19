@@ -123,6 +123,33 @@ test("sets the slider readouts as fractions that keep their place", async ({ pag
   expect(narrow.overflow).toBeLessThan(SUBPIXEL_PX);
 });
 
+test("keeps the labels of narrow elements apart and clear of the handles and ring", async ({
+  page,
+}) => {
+  await page.getByLabel("Start from a code").fill("FQQF");
+  await page.getByRole("button", { name: "Start" }).click();
+  await panel(page)
+    .getByRole("slider", { name: /^Scale/ })
+    .fill("192");
+  await cards(page).nth(1).getByRole("heading", { level: 3 }).click();
+  await expect(drawing(page).locator("line.elead")).toHaveCount(4);
+  const overlaps = await drawing(page).evaluate((svg) => {
+    const boxes = (selector: string): Array<DOMRect> =>
+      [...svg.querySelectorAll(selector)].flatMap((el) =>
+        el instanceof SVGGraphicsElement ? [el.getBBox()] : [],
+      );
+    const meet = (a: DOMRect, b: DOMRect): boolean =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const labels = [...boxes("text.elabel"), ...boxes("text.chord-label")];
+    const marks = boxes(".handle, circle.cut-spot");
+    return labels.flatMap((a, i) => [
+      ...labels.filter((b, j) => j > i && meet(a, b)),
+      ...marks.filter((m) => meet(a, m)),
+    ]).length;
+  });
+  expect(overlaps).toBe(0);
+});
+
 test("moves an element by dragging it along the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
   await drawing(page).scrollIntoViewIfNeeded();

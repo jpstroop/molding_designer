@@ -1,11 +1,11 @@
 import type { JSX } from "react";
-import { CONFIG } from "../../core/config";
 import type { BoardLayout } from "../../core/geometry/board";
 import type { Profile } from "../../core/geometry/build";
-import { frac } from "../../core/units";
 import type { Frame } from "../../core/geometry/svgPath";
 import { polylineData } from "../../core/geometry/svgPath";
-import { toScreen } from "../../core/geometry/svgPath";
+import type { ChordMark } from "./boardMarks";
+import { ORIGIN_TEXT } from "./boardMarks";
+import { originMark } from "./boardMarks";
 import { boardPaths } from "./boardPaths";
 import type { GridLabel } from "./viewport";
 import type { GridLine } from "./viewport";
@@ -68,32 +68,21 @@ function GridMarks({
   );
 }
 
-function Chord({
-  f,
-  profile,
-}: {
-  readonly f: Frame;
-  readonly profile: Profile;
-}): JSX.Element | null {
-  if (profile.chord <= CONFIG.minChord) return null;
-  const [c0x, c0y] = toScreen(f, profile.start);
-  const [c1x, c1y] = toScreen(f, [profile.endX, profile.endY]);
+function Chord({ chord }: { readonly chord: ChordMark }): JSX.Element {
+  const [x1, y1] = chord.from;
+  const [x2, y2] = chord.to;
   return (
     <>
-      <line className="chord" x1={c0x} y1={c0y} x2={c1x} y2={c1y} />
-      <text
-        className="chord-label"
-        x={(c0x + c1x) / 2 + SCREEN_LAYOUT.chordLabelDx}
-        y={(c0y + c1y) / 2 + SCREEN_LAYOUT.chordLabelDy}
-      >
-        chord {frac(profile.chord)}
+      <line className="chord" x1={x1} y1={y1} x2={x2} y2={y2} />
+      <text className="chord-label" x={chord.at[0]} y={chord.at[1]}>
+        {chord.text}
       </text>
     </>
   );
 }
 
 /**
- * The grid, the wood with its edges and face, the walls and, with `chord`, the chord.
+ * The grid, the wood with its edges and face, the walls and the `chord` unless it is undefined.
  * A faint dashed line shows the corner the cut removed, the board edge carried up to the
  * face and the face carried back to the edge, and a dot marks 0,0 where they meet, which the grid
  * labels count from. A one-sided board's face runs on to the right of the drawing; a two-sided
@@ -113,13 +102,13 @@ export function Board({
   readonly labels: ReadonlyArray<GridLabel>;
   readonly board: BoardLayout;
   readonly empty: boolean;
-  readonly chord: boolean;
+  readonly chord: ChordMark | undefined;
 }): JSX.Element {
   const f = view.frame;
   const { left, right } = board;
   const base = boardBase(view);
   const paths = boardPaths(board, f, base, view.xr);
-  const [ox, oy] = toScreen(f, [left.start[0], board.endY]);
+  const origin = originMark(board, f);
   return (
     <>
       <GridMarks lines={lines} labels={labels} />
@@ -131,15 +120,15 @@ export function Board({
       {paths.face !== undefined && <path className="face" d={paths.face} />}
       <Walls f={f} profile={left} />
       {right !== undefined && <Walls f={f} profile={right} />}
-      {chord && !empty && right === undefined && <Chord f={f} profile={left} />}
-      <circle className="origin" cx={ox} cy={oy} r={SCREEN_LAYOUT.originRadius} />
-      <text
-        className="origin-label"
-        x={ox - SCREEN_LAYOUT.originLabelGap}
-        y={oy - SCREEN_LAYOUT.originLabelGap}
-        textAnchor="end"
-      >
-        0,0
+      {chord !== undefined && <Chord chord={chord} />}
+      <circle
+        className="origin"
+        cx={origin.at[0]}
+        cy={origin.at[1]}
+        r={SCREEN_LAYOUT.originRadius}
+      />
+      <text className="origin-label" x={origin.label[0]} y={origin.label[1]} textAnchor="end">
+        {ORIGIN_TEXT}
       </text>
       {right !== undefined && (
         <path

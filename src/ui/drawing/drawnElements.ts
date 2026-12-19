@@ -25,6 +25,30 @@ export interface Drawn {
   readonly editable: boolean;
 }
 
+/**
+ * How an element is marked on the drawing: selected, lifted while it is held, or as the gap it
+ * leaves while it is carried.
+ */
+export type ElementMark = "selected" | "lifted" | "carried";
+
+/** What the drawing marks: the selected element, the one held, and the one carried away. */
+export interface Marked {
+  readonly selected: number | undefined;
+  readonly lifted: number | undefined;
+  readonly carried: number | undefined;
+}
+
+/**
+ * How `x` is marked: carried, with any mirrored copy of it, then lifted or selected, unless it is
+ * a mirrored copy.
+ */
+export function markOf(x: Drawn, marked: Marked): ElementMark | undefined {
+  if (x.e.id === marked.carried) return "carried";
+  if (!x.editable) return undefined;
+  if (x.e.id === marked.lifted) return "lifted";
+  return x.e.id === marked.selected ? "selected" : undefined;
+}
+
 function sideItems(
   side: Side,
   list: ReadonlyArray<ProfileElement>,

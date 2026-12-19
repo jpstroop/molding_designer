@@ -344,4 +344,17 @@
     font: 700 13px var(--sans);
     fill: var(--blue);
   }
+  .elead {
+    stroke: var(--muted);
+    stroke-width: 1;
+    pointer-events: none;
+  }
+  .elead.selected,
+  .elead.lifted {
+    stroke: var(--blue);
+  }
+  .elead.mirror,
+  .elead.carried {
+    stroke: var(--faint);
+  }
 }

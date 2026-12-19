@@ -48,6 +48,28 @@ export const SCREEN_LAYOUT = {
   cutSpotRadius: 7,
   /** How far an element's label sits above its top. */
   elementLabelLift: 10,
+  /**
+   * The font sizes in pixels of an element's label, of a selected or held element's label, of the
+   * chord label and of the 0,0 label, as the style sheet draws them.
+   */
+  elementLabelSize: 12,
+  markedLabelSize: 13,
+  chordLabelSize: 11,
+  originLabelSize: 11,
+  /** A label's estimated width per character and depth below its baseline, in ems. */
+  labelCharEm: 0.7,
+  labelDescentEm: 0.25,
+  /** The least room in pixels between two labels, or a label and a mark it keeps clear of. */
+  labelGap: 2,
+  /**
+   * How far a label moves up or down, and labels moved together right, at a time to keep clear,
+   * and the most times they move each way.
+   */
+  labelRowStep: 15,
+  labelShiftStep: 4,
+  labelMaxMoves: 6,
+  /** The room in pixels between a leader line's ends and its label and element. */
+  leadGap: 2,
   /** Room between an element and its selection box, and around its box for pressing it. */
   boxPad: 6,
   hitPad: 6,

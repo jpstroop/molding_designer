@@ -3,12 +3,12 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
-import { createElements } from "../../../src/core/element";
 import { buildBoard } from "../../../src/core/geometry/board";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
+import { chordMark } from "../../../src/ui/drawing/boardMarks";
 import { boardPaths } from "../../../src/ui/drawing/boardPaths";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
@@ -19,9 +19,10 @@ function board(empty: boolean, right?: ReadonlyArray<ProfileElement>, chord = tr
   const b = buildBoard(empty ? [] : START, right, patchCenter(NO_CENTER, { w: 0.5 }));
   const v = viewport(b, 100, false);
   const g = screenGrid(v);
+  const mark = chord ? chordMark(b, v.frame) : undefined;
   const { container } = render(
     <svg>
-      <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={chord} />
+      <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={empty} chord={mark} />
     </svg>,
   );
   return queryRequired(container, "svg", SVGSVGElement);
@@ -35,8 +36,31 @@ describe("Board", () => {
     }
   });
 
-  it("leaves out the chord for an empty profile, or when it is hidden", () => {
-    expect(board(true).querySelector(".chord")).toBeNull();
+  it("draws the chord it is given, with its label where it is placed", () => {
+    const b = buildBoard(START, undefined, NO_CENTER);
+    const v = viewport(b, 100, false);
+    const chord = { from: [10, 20], to: [90, 40], text: "chord 1″", at: [55, 70] } as const;
+    const { container } = render(
+      <svg>
+        <Board view={v} lines={[]} labels={[]} board={b} empty={false} chord={chord} />
+      </svg>,
+    );
+    const line = queryRequired(container, "line.chord", SVGElement);
+    expect(["x1", "y1", "x2", "y2"].map((a) => line.getAttribute(a))).toEqual([
+      "10",
+      "20",
+      "90",
+      "40",
+    ]);
+    const label = queryRequired(container, "text.chord-label", SVGElement);
+    expect([label.textContent, label.getAttribute("x"), label.getAttribute("y")]).toEqual([
+      "chord 1″",
+      "55",
+      "70",
+    ]);
+  });
+
+  it("leaves out the chord when it is hidden", () => {
     const hidden = board(false, undefined, false);
     expect(hidden.querySelector(".chord")).toBeNull();
     expect(hidden.querySelector(".chord-label")).toBeNull();
@@ -69,20 +93,6 @@ describe("Board", () => {
     ).toHaveLength(4);
     expect(board(true).querySelector(".uncut")).toBeNull();
   });
-
-  it("leaves out a chord too short to see", () => {
-    const tiny = createElements([{ type: "fillet", w: 0.03125 }]);
-    const b = buildBoard(tiny, undefined, NO_CENTER);
-    const v = viewport(b, 100, false);
-    const g = screenGrid(v);
-    const { container } = render(
-      <svg>
-        <Board view={v} lines={g.lines} labels={g.labels} board={b} empty={false} chord />
-      </svg>,
-    );
-    expect(container.querySelectorAll(".chord")).toHaveLength(0);
-    expect(container.querySelectorAll(".center-line")).toHaveLength(0);
-  });
 });
 
 describe("Board base", () => {
@@ -92,7 +102,7 @@ describe("Board base", () => {
     expect(v.faceY).not.toBe(0);
     const { container } = render(
       <svg>
-        <Board view={v} lines={[]} labels={[]} board={b} empty={false} chord={false} />
+        <Board view={v} lines={[]} labels={[]} board={b} empty={false} chord={undefined} />
       </svg>,
     );
     const bottom = boardPaths(b, v.frame, v.yb + v.faceY, v.xr);
