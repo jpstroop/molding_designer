@@ -23,6 +23,7 @@ const DRAWN = drawnElements(mirrored, FRAME);
 
 const PLACES: ReadonlyArray<LabelPlace> = DRAWN.map((_, k) => ({
   at: [10 * k, 5 * k],
+  size: 12 + k,
   box: { x0: 0, y0: 0, x1: 0, y1: 0 },
   lead: undefined,
 }));
@@ -65,6 +66,9 @@ describe("ElementLayer", () => {
     expect([...svg.querySelectorAll("text.elabel")].map((t) => t.getAttribute("y"))).toEqual(
       PLACES.map((p) => String(p.at[1])),
     );
+    expect(
+      [...svg.querySelectorAll("text.elabel")].map((t) => t.getAttribute("font-size")),
+    ).toEqual(PLACES.map((p) => String(p.size)));
     expect(svg.querySelectorAll("path.seg.selected")).toHaveLength(1);
   });
 

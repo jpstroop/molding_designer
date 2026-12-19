@@ -118,6 +118,7 @@ describe("drawingLabels", () => {
     const h = (b: PixelBox | undefined): number => (b === undefined ? 0 : b.y1 - b.y0);
     expect(h(selected?.box)).toBeCloseTo(L.markedLabelSize * (1 + L.labelDescentEm));
     expect(h(plain?.box)).toBeCloseTo(L.elementLabelSize * (1 + L.labelDescentEm));
+    expect([selected?.size, plain?.size]).toEqual([L.markedLabelSize, L.elementLabelSize]);
   });
 
   it("leaves the labels of wide elements, and the chord with room, where they always were", () => {

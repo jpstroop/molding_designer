@@ -53,7 +53,12 @@ export function ElementPath({
         />
       )}
       {label !== undefined && (
-        <text className={classNames("elabel", look)} x={label.place.at[0]} y={label.place.at[1]}>
+        <text
+          className={classNames("elabel", look)}
+          x={label.place.at[0]}
+          y={label.place.at[1]}
+          fontSize={label.place.size}
+        >
           {label.text}
         </text>
       )}

@@ -10,6 +10,7 @@ import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
 import { chordMark } from "../../../src/ui/drawing/boardMarks";
 import { boardPaths } from "../../../src/ui/drawing/boardPaths";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/sample";
@@ -53,11 +54,12 @@ describe("Board", () => {
       "40",
     ]);
     const label = queryRequired(container, "text.chord-label", SVGElement);
-    expect([label.textContent, label.getAttribute("x"), label.getAttribute("y")]).toEqual([
-      "chord 1″",
+    expect(["x", "y", "font-size"].map((a) => label.getAttribute(a))).toEqual([
       "55",
       "70",
+      String(SCREEN_LAYOUT.chordLabelSize),
     ]);
+    expect(label.textContent).toBe("chord 1″");
   });
 
   it("leaves out the chord when it is hidden", () => {
@@ -87,6 +89,9 @@ describe("Board", () => {
       oy,
     ]);
     expect(svg.querySelector(".origin-label")?.textContent).toBe("0,0");
+    expect(svg.querySelector(".origin-label")?.getAttribute("font-size")).toBe(
+      String(SCREEN_LAYOUT.originLabelSize),
+    );
     expect(svg.querySelector(".uncut")?.getAttribute("d")?.split(" L")).toHaveLength(3);
     expect(
       board(false, START).querySelector(".uncut")?.getAttribute("d")?.split(" L"),

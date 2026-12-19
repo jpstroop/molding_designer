@@ -14,10 +14,13 @@ import { queryRequired } from "../../support/queries";
 const PRIMS = [line([0, 0], [1, 0])];
 
 const BOX = { x0: 40, y0: 78, x1: 60, y1: 93 };
-const LABEL: ElementLabel = { text: "1 F", place: { at: [50, 90], box: BOX, lead: undefined } };
+const LABEL: ElementLabel = {
+  text: "1 F",
+  place: { at: [50, 90], size: 12, box: BOX, lead: undefined },
+};
 const LED: ElementLabel = {
   text: "1 F",
-  place: { at: [70, 75], box: BOX, lead: { x1: 70, y1: 80, x2: 50, y2: 98 } },
+  place: { at: [70, 75], size: 13, box: BOX, lead: { x1: 70, y1: 80, x2: 50, y2: 98 } },
 };
 
 function draw(
@@ -55,6 +58,7 @@ describe("ElementPath", () => {
     expect(svg.querySelector("text")?.textContent).toBe("1 F");
     expect(svg.querySelector("text")?.getAttribute("x")).toBe("50");
     expect(svg.querySelector("text")?.getAttribute("y")).toBe("90");
+    expect(svg.querySelector("text")?.getAttribute("font-size")).toBe("12");
     expect(svg.querySelector("line")).toBeNull();
     fireEvent.pointerDown(queryRequired(svg, "path.hit", SVGElement));
     expect(onPress).toHaveBeenCalled();
@@ -63,7 +67,7 @@ describe("ElementPath", () => {
   it("draws a label that moved away where it is placed, with its leader line", () => {
     const { svg } = draw("selected", true, false, { label: LED });
     const text = queryRequired(svg, "text.elabel", SVGElement);
-    expect([text.getAttribute("x"), text.getAttribute("y")]).toEqual(["70", "75"]);
+    expect(["x", "y", "font-size"].map((a) => text.getAttribute(a))).toEqual(["70", "75", "13"]);
     const lead = queryRequired(svg, "line.elead.selected", SVGElement);
     expect(["x1", "y1", "x2", "y2"].map((a) => lead.getAttribute(a))).toEqual([
       "70",

@@ -50,7 +50,7 @@ export const SCREEN_LAYOUT = {
   elementLabelLift: 10,
   /**
    * The font sizes in pixels of an element's label, of a selected or held element's label, of the
-   * chord label and of the 0,0 label, as the style sheet draws them.
+   * chord label and of the 0,0 label.
    */
   elementLabelSize: 12,
   markedLabelSize: 13,

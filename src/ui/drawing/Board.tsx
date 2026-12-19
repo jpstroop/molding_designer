@@ -74,7 +74,12 @@ function Chord({ chord }: { readonly chord: ChordMark }): JSX.Element {
   return (
     <>
       <line className="chord" x1={x1} y1={y1} x2={x2} y2={y2} />
-      <text className="chord-label" x={chord.at[0]} y={chord.at[1]}>
+      <text
+        className="chord-label"
+        x={chord.at[0]}
+        y={chord.at[1]}
+        fontSize={SCREEN_LAYOUT.chordLabelSize}
+      >
         {chord.text}
       </text>
     </>
@@ -127,7 +132,13 @@ export function Board({
         cy={origin.at[1]}
         r={SCREEN_LAYOUT.originRadius}
       />
-      <text className="origin-label" x={origin.label[0]} y={origin.label[1]} textAnchor="end">
+      <text
+        className="origin-label"
+        x={origin.label[0]}
+        y={origin.label[1]}
+        fontSize={SCREEN_LAYOUT.originLabelSize}
+        textAnchor="end"
+      >
         {ORIGIN_TEXT}
       </text>
       {right !== undefined && (

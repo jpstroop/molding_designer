@@ -16,11 +16,12 @@ export interface Lead {
 }
 
 /**
- * Where a label is drawn: its x and baseline in pixels, its estimated box, and its leader line if
- * it moved away.
+ * Where a label is drawn: its x and baseline in pixels, its font size in pixels, its estimated
+ * box, and its leader line if it moved away.
  */
 export interface LabelPlace {
   readonly at: Point;
+  readonly size: number;
   readonly box: PixelBox;
   readonly lead: Lead | undefined;
 }
@@ -96,7 +97,7 @@ function lead({ size, anchor }: LabelWant, [x, y]: Point): Lead {
 
 function spot({ k, want }: Member, at: Point, moved: boolean): Spot {
   const box = textBox(want.text, want.size, at, "middle");
-  return { k, place: { at, box, lead: moved ? lead(want, at) : undefined } };
+  return { k, place: { at, size: want.size, box, lead: moved ? lead(want, at) : undefined } };
 }
 
 function laid(cluster: Cluster): Laid {
