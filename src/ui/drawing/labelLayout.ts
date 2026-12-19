@@ -53,7 +53,7 @@ export function textBox(text: string, size: number, at: Point, align: LabelAlign
 }
 
 /** Whether `box` comes nearer than the least gap between labels to any of `marks`. */
-export function clashes(box: PixelBox, marks: ReadonlyArray<PixelBox>): boolean {
+function clashes(box: PixelBox, marks: ReadonlyArray<PixelBox>): boolean {
   const g = L.labelGap;
   return marks.some(
     (m) => box.x0 < m.x1 + g && m.x0 < box.x1 + g && box.y0 < m.y1 + g && m.y0 < box.y1 + g,
