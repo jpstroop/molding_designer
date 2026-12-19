@@ -59,6 +59,8 @@ export function SelectionBox({
  * the handles on that box unless which way the element grows isn't known or something is carried
  * over the drawing, and those handles as drawn for a `coarse` pointer or not. Every element but
  * the center one has a step handle.
+ *
+ * @remarks The knobs are not yet used; #108 uses them.
  */
 export function useSelection(
   profile: ProfileSides,
