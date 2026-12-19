@@ -3,14 +3,9 @@ import type { PointerEvent } from "react";
 import type { Span } from "./spans";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
+import type { ElementMark } from "./drawnElements";
 import { SCREEN_LAYOUT } from "./viewport";
 import { classNames } from "../style/classNames";
-
-/**
- * How an element is marked on the drawing: selected, lifted while it is held, or as the gap it
- * leaves while it is carried.
- */
-export type ElementMark = "selected" | "lifted" | "carried";
 
 /**
  * One element on the drawing: its outline, marked by `mark` unless it is undefined, a wide

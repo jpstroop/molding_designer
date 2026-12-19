@@ -5,6 +5,7 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { drawnElements } from "../../../src/ui/drawing/drawnElements";
+import { markOf } from "../../../src/ui/drawing/drawnElements";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
@@ -60,5 +61,22 @@ describe("drawnElements", () => {
       ["right", 2, false],
       ["right", 3, false],
     ]);
+  });
+});
+
+describe("markOf", () => {
+  const profile = { left: START, right: { ...ONE_SIDED, mirror: true } };
+  const drawn = drawnElements(profile, frameOf(profile));
+  const left = drawn.find((x) => x.editable && x.e.id === 2);
+  const copy = drawn.find((x) => !x.editable && x.e.id === 2);
+
+  it("marks the element carried, with its mirrored copy, then the one held, then the selected", () => {
+    const none = { selected: undefined, lifted: undefined, carried: undefined };
+    expect(left && markOf(left, none)).toBeUndefined();
+    expect(left && markOf(left, { ...none, selected: 2 })).toBe("selected");
+    expect(left && markOf(left, { ...none, selected: 2, lifted: 2 })).toBe("lifted");
+    expect(left && markOf(left, { selected: 2, lifted: 2, carried: 2 })).toBe("carried");
+    expect(copy && markOf(copy, { ...none, selected: 2, lifted: 2 })).toBeUndefined();
+    expect(copy && markOf(copy, { ...none, carried: 2 })).toBe("carried");
   });
 });

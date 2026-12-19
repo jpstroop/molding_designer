@@ -14,6 +14,7 @@ import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
+import { chordMark } from "./boardMarks";
 import type { Draft } from "./draft";
 import type { Drawn } from "./drawnElements";
 import { DrawingBar } from "./DrawingBar";
@@ -143,7 +144,7 @@ function ProfileCanvas({
     profile,
     selected,
     shown,
-    carried !== undefined,
+    { carrying: carried !== undefined, coarse },
     pointer.pressHandle,
   );
   const svgRef = useCanvasRef(shown.zone);
@@ -170,7 +171,7 @@ function ProfileCanvas({
         labels={gridMarks.labels}
         board={board}
         empty={profile.left.length === 0}
-        chord={marks}
+        chord={marks && profile.left.length !== 0 ? chordMark(board, view.frame) : undefined}
       />
       <ElementLayer
         drawn={drawn}

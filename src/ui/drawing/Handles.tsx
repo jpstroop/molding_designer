@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { ProfileElement } from "../../core/element";
 import { TYPE_INFO } from "../../core/elementType";
+import type { Point } from "../../core/geometry/primitives";
 import type { PixelBox } from "./spans";
 import { SCREEN_LAYOUT } from "./viewport";
 
@@ -72,8 +73,6 @@ export interface HandleProps {
   readonly onStart: (hold: HandleHold, ev: PointerEvent<SVGElement>) => void;
 }
 
-type Point = readonly [number, number];
-
 function onEdge(g: HandleGrip, box: PixelBox): Point {
   const x = g.sx === 1 ? box.x1 : (box.x0 + box.x1) / 2;
   const y = g.sy === -1 ? box.y0 : g.sy === 1 ? box.y1 : (box.y0 + box.y1) / 2;
@@ -102,47 +101,67 @@ function outside(g: HandleGrip, box: PixelBox, corner: HandleGrip["sy"]): Point 
   return [g.sx === 1 ? box.x1 + reach : Math.min((box.x0 + box.x1) / 2, box.x1 - r), y];
 }
 
+/** One handle as drawn: what a press on it takes hold of, its look, its center and size, and its tip. */
+export interface Knob {
+  readonly key: string;
+  readonly hold: HandleHold;
+  readonly className: string;
+  readonly round: boolean;
+  readonly at: Point;
+  readonly size: number;
+  readonly tip: string;
+}
+
 /**
  * The step handle on the left of the selected element's box, dragged up or down to raise or drop
  * the element: a small round handle on the box's edge, or for a `coarse` pointer a knob as big as
  * the resize knobs, just outside the box and clear of a knob below or above it (`corner`).
  */
-function StepHandle({
-  box,
-  corner,
-  coarse,
-  onStart,
-}: {
-  readonly box: PixelBox;
-  readonly corner: HandleGrip["sy"];
-  readonly coarse: boolean;
-  readonly onStart: HandleProps["onStart"];
-}): JSX.Element {
+function stepKnob(box: PixelBox, corner: HandleGrip["sy"], coarse: boolean): Knob {
   const { touchKnobSize, touchKnobGap, handleSize } = SCREEN_LAYOUT;
-  return (
-    <circle
-      className={coarse ? "handle knob handle-step" : "handle handle-step"}
-      cx={coarse ? box.x0 - touchKnobGap - touchKnobSize / 2 : box.x0}
-      cy={coarse ? besideY(box, corner) : (box.y0 + box.y1) / 2}
-      r={(coarse ? touchKnobSize : handleSize) / 2}
-      onPointerDown={(ev) => {
-        onStart({ kind: "step" }, ev);
-      }}
-    >
-      <title>Drag up or down to raise or drop the element</title>
-    </circle>
-  );
+  return {
+    key: "step",
+    hold: { kind: "step" },
+    className: coarse ? "handle knob handle-step" : "handle handle-step",
+    round: true,
+    at: coarse
+      ? [box.x0 - touchKnobGap - touchKnobSize / 2, besideY(box, corner)]
+      : [box.x0, (box.y0 + box.y1) / 2],
+    size: coarse ? touchKnobSize : handleSize,
+    tip: "Drag up or down to raise or drop the element",
+  };
 }
 
 /**
- * Handles on the sides of the selected element's box that move when it grows: the right, and for
- * an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
+ * The handles on the sides of the selected element's box that move when it grows: the right, and
+ * for an element with a height (not a fillet, nor an astragal, whose `h` is its fillet width) the
  * bottom, or the top when it grows upward (`down` false), and the corner between them; only the
- * right when which way it grows isn't known (`down` undefined). Dragging a handle away from the
- * box grows the element, toward it shrinks it. A `stepped` element also has a step handle on the
- * left. For a `coarse` pointer each handle is a round knob a finger can press, just outside the
- * box so it never covers the element, and its tooltip names no keys, as the corner alone keeps the
- * proportions.
+ * right when which way it grows isn't known (`down` undefined). A `stepped` element also has a
+ * step handle on the left, first. For a `coarse` pointer each handle is a round knob a finger can
+ * press, just outside the box so it never covers the element, and its tip names no keys, as the
+ * corner alone keeps the proportions; otherwise the resize handles are small squares on the box.
+ */
+export function handleKnobs(
+  { e, down, box, stepped }: Pick<HandleProps, "e" | "down" | "box" | "stepped">,
+  coarse: boolean,
+): ReadonlyArray<Knob> {
+  const all = grips(e, down);
+  const corner = all.find((g) => g.sy !== 0)?.sy ?? 0;
+  const resize = all.map((g): Knob => ({
+    key: name(g),
+    hold: { kind: "resize", grip: g },
+    className: coarse ? `handle knob handle-${name(g)}` : `handle handle-${name(g)}`,
+    round: coarse,
+    at: coarse ? outside(g, box, corner) : onEdge(g, box),
+    size: coarse ? SCREEN_LAYOUT.touchKnobSize : SCREEN_LAYOUT.handleSize,
+    tip: title(g, coarse, corner !== 0),
+  }));
+  return stepped ? [stepKnob(box, corner, coarse), ...resize] : resize;
+}
+
+/**
+ * The {@link handleKnobs} of the selected element. Dragging a handle away from the box grows the
+ * element, toward it shrinks it, and dragging the step handle up or down raises or drops it.
  */
 export function Handles({
   e,
@@ -152,44 +171,35 @@ export function Handles({
   coarse,
   onStart,
 }: HandleProps & { readonly coarse: boolean }): JSX.Element {
-  const all = grips(e, down);
-  const corner = all.find((g) => g.sy !== 0)?.sy ?? 0;
-  const size = SCREEN_LAYOUT.handleSize;
   return (
     <g className="handles">
-      {stepped && <StepHandle box={box} corner={corner} coarse={coarse} onStart={onStart} />}
-      {all.map((g) => {
+      {handleKnobs({ e, down, box, stepped }, coarse).map((k) => {
         const press = (ev: PointerEvent<SVGElement>): void => {
-          onStart({ kind: "resize", grip: g }, ev);
+          onStart(k.hold, ev);
         };
-        const tip = <title>{title(g, coarse, corner !== 0)}</title>;
-        if (coarse) {
-          const [cx, cy] = outside(g, box, corner);
-          return (
-            <circle
-              key={name(g)}
-              className={`handle knob handle-${name(g)}`}
-              cx={cx}
-              cy={cy}
-              r={SCREEN_LAYOUT.touchKnobSize / 2}
-              onPointerDown={press}
-            >
-              {tip}
-            </circle>
-          );
-        }
-        const [x, y] = onEdge(g, box);
-        return (
-          <rect
-            key={name(g)}
-            className={`handle handle-${name(g)}`}
-            x={x - size / 2}
-            y={y - size / 2}
-            width={size}
-            height={size}
+        const [x, y] = k.at;
+        return k.round ? (
+          <circle
+            key={k.key}
+            className={k.className}
+            cx={x}
+            cy={y}
+            r={k.size / 2}
             onPointerDown={press}
           >
-            {tip}
+            <title>{k.tip}</title>
+          </circle>
+        ) : (
+          <rect
+            key={k.key}
+            className={k.className}
+            x={x - k.size / 2}
+            y={y - k.size / 2}
+            width={k.size}
+            height={k.size}
+            onPointerDown={press}
+          >
+            <title>{k.tip}</title>
           </rect>
         );
       })}

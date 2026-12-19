@@ -8,7 +8,7 @@ import type { Mock } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
 import type { Drawn } from "../../../src/ui/drawing/drawnElements";
 import { drawnElements } from "../../../src/ui/drawing/drawnElements";
-import type { Marked } from "../../../src/ui/drawing/ElementLayer";
+import type { Marked } from "../../../src/ui/drawing/drawnElements";
 import { ElementLayer } from "../../../src/ui/drawing/ElementLayer";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { describeProfile } from "../../../src/ui/state/profileDescription";

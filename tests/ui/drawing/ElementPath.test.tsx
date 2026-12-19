@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { line } from "../../../src/core/geometry/primitives";
-import type { ElementMark } from "../../../src/ui/drawing/ElementPath";
+import type { ElementMark } from "../../../src/ui/drawing/drawnElements";
 import { ElementPath } from "../../../src/ui/drawing/ElementPath";
 import { runData } from "../../../src/core/geometry/svgPath";
 import { queryRequired } from "../../support/queries";
