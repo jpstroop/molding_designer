@@ -28,7 +28,6 @@ function CenterSection({
       </h2>
       <CenterCard
         c={profile.right.center}
-        notes={describeProfile(profile).centerNotes}
         selected={selected === CENTER_ID}
         folded={folded}
         accepts={centerAccepts(profile)}

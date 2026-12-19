@@ -86,7 +86,6 @@ describe("describeProfile's spots that can't be cut", () => {
     const d = describeProfile({ left: seeded("FQQF"), right: ONE_SIDED });
     expect(d.cutSpots.map((s) => s.level)).toEqual(["cannotCut"]);
     expect(noted(d.analysis.naming.notes)).toEqual([1]);
-    expect(d.centerNotes).toEqual([]);
   });
 
   it("leaves a profile with nothing that can't be cut as the analysis names it", () => {

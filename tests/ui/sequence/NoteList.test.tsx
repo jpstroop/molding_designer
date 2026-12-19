@@ -61,10 +61,4 @@ describe("NoteList", () => {
     expect(onFix).toHaveBeenCalledWith({ h: 0.25 });
     expect(outer).not.toHaveBeenCalled();
   });
-
-  it("offers no fix without a way to apply it", () => {
-    render(<NoteList notes={[FIXABLE]} onFix={undefined} />);
-    expect(screen.getByRole("listitem").textContent).toBe("iDeep.");
-    expect(screen.queryByRole("button")).toBeNull();
-  });
 });

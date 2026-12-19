@@ -2,7 +2,6 @@ import type { JSX } from "react";
 import { useState } from "react";
 import type { ProfileElement } from "../../core/element";
 import type { ElementType } from "../../core/elementType";
-import type { NamingNote } from "../../core/naming/notes";
 import { TYPE_INFO } from "../../core/elementType";
 import { specsBrief } from "../params/cardBrief";
 import { centerSpecs } from "../params/sliders";
@@ -21,9 +20,6 @@ import type { ProfileSides } from "../state/profileDescription";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { ParamSlider } from "../params/ParamSlider";
 import { classNames } from "../style/classNames";
-import { loudNotes } from "./NoteList";
-import { NoteCount } from "./NoteList";
-import { NoteList } from "./NoteList";
 
 function CenterHead({
   type,
@@ -59,14 +55,8 @@ export function centerAccepts({ left, right }: ProfileSides): (source: CenterSou
   return (source) => toCenter(left, right, source) !== undefined;
 }
 
-/** A folded center card's name and one line of its sizes, with the count of its notes. */
-function CenterBrief({
-  c,
-  notes,
-}: {
-  readonly c: ProfileElement;
-  readonly notes: ReadonlyArray<NamingNote>;
-}): JSX.Element {
+/** A folded center card's name and one line of its sizes. */
+function CenterBrief({ c }: { readonly c: ProfileElement }): JSX.Element {
   const { label, code } = TYPE_INFO[c.type];
   return (
     <>
@@ -79,20 +69,17 @@ function CenterBrief({
       </div>
       <p className="brief">
         <span className="brief-sizes">{specsBrief(c, centerSpecs(c))}</span>
-        <NoteCount loud={notes} />
       </p>
     </>
   );
 }
 
-/** The center card's settings: its type, one of the symmetric elements, its notes and sliders. */
+/** The center card's settings: its type, one of the symmetric elements, and its sliders. */
 function CenterSettings({
   c,
-  notes,
   onSet,
 }: {
   readonly c: ProfileElement;
-  readonly notes: ReadonlyArray<NamingNote>;
   readonly onSet: (patch: CenterPatch) => void;
 }): JSX.Element {
   const soft = TYPE_INFO[c.type].modifiers.includes("soft");
@@ -100,7 +87,6 @@ function CenterSettings({
     <>
       <CenterHead type={c.type} onSet={onSet} />
       <div className="body">
-        {notes.length > 0 && <NoteList notes={notes} onFix={undefined} />}
         {centerSpecs(c).map((s) => (
           <ParamSlider
             key={s.key}
@@ -131,19 +117,17 @@ function CenterSettings({
 
 /**
  * The element on the center line of a two-sided profile: its type, one of the
- * symmetric elements, its warnings and its sliders, or when `folded`, its name and sizes and how
- * many warnings it has. A fillet of no width puts the sides back to back. A card or palette
- * element that `accepts` allows can be dropped on it to become the center element.
+ * symmetric elements, and its sliders, or when `folded`, its name and sizes. A fillet of no width
+ * puts the sides back to back. A card or palette element that `accepts` allows can be dropped on
+ * it to become the center element.
  */
 export function CenterCard({
   c,
-  notes,
   selected,
   folded,
   accepts,
 }: {
   readonly c: ProfileElement;
-  readonly notes: ReadonlyArray<NamingNote>;
   readonly selected: boolean;
   readonly folded: boolean;
   readonly accepts: (source: CenterSource) => boolean;
@@ -171,7 +155,6 @@ export function CenterCard({
   const update = (patch: CenterPatch): void => {
     dispatch({ type: "updateCenter", patch });
   };
-  const loud = loudNotes(notes);
   return (
     <article
       className={classNames(
@@ -187,11 +170,7 @@ export function CenterCard({
       data-drop="center"
       ref={dropRef}
     >
-      {folded ? (
-        <CenterBrief c={c} notes={loud} />
-      ) : (
-        <CenterSettings c={c} notes={loud} onSet={update} />
-      )}
+      {folded ? <CenterBrief c={c} /> : <CenterSettings c={c} onSet={update} />}
     </article>
   );
 }
