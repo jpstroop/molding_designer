@@ -81,6 +81,13 @@ describe("spreadLabels", () => {
     expect(places.map((p) => p.at[1])).toEqual([65, 65]);
   });
 
+  it("starts a crowd at the drawing's left edge when centered it would start left of it", () => {
+    const places = spreadLabels([want(4), want(8), want(12)], [], []);
+    expect(noneClash(places)).toBe(true);
+    expect(Math.min(...places.map((p) => p.box.x0))).toBeCloseTo(0);
+    expect(places.every((p) => p.lead !== undefined)).toBe(true);
+  });
+
   it("gathers a crowd that spreads into another label", () => {
     const wants = [want(100), want(103), want(106), want(130, 85)];
     const places = spreadLabels(wants, [], []);

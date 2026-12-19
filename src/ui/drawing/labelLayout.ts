@@ -68,7 +68,8 @@ interface Member {
 
 /**
  * Labels laid out together, side by side, `moves` rows up from the highest of them and `shifts`
- * steps right of centered over them.
+ * steps right of centered over them, or of the drawing's left edge where centered they would start
+ * left of it.
  */
 interface Cluster {
   readonly members: ReadonlyArray<Member>;
@@ -107,7 +108,7 @@ function laid(cluster: Cluster): Laid {
   const sized = members.map((m) => ({ m, w: width(m.want.text, m.want.size) }));
   const total = sized.reduce((sum, { w }) => sum + w + L.labelRowGap, -L.labelRowGap);
   const center = members.reduce((sum, m) => sum + m.want.at[0], 0) / members.length;
-  let left = center + shifts * L.labelShiftStep - total / 2;
+  let left = Math.max(0, center - total / 2) + shifts * L.labelShiftStep;
   const spots = sized.map(({ m, w }) => {
     const at: Point = [left + w / 2, y];
     left += w + L.labelRowGap;
@@ -184,8 +185,8 @@ function moveFirst(
  * `marks` or any of `texts`, and no leader line too near any of `texts`. A label with room stays
  * where it wants to be unless labels moved up beside it would crowd it, and then it joins their
  * row. Labels that would crowd one another are laid out side by side in their order across, a row
- * above the highest of them and centered over them; a label that would crowd a mark or text moves
- * up a row at a time, and labels whose leader lines would cross a text move right a step at a
+ * above the highest of them and centered over them, but never starting left of the drawing's left
+ * edge; a label that would crowd a mark or text moves up a row at a time, and labels whose leader lines would cross a text move right a step at a
  * time, each up to the most moves. A label that moved has a leader line back to the point it
  * labels.
  */
