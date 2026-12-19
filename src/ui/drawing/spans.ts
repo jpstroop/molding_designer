@@ -1,5 +1,6 @@
 import type { Profile } from "../../core/geometry/build";
 import { bounds } from "../../core/geometry/primitives";
+import type { Point } from "../../core/geometry/primitives";
 import type { Primitive } from "../../core/geometry/primitives";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
@@ -32,6 +33,11 @@ export function screenBox(f: Frame, span: Span, pad: number): PixelBox {
   const [x0, y0] = toScreen(f, [span.lo, span.top]);
   const [x1, y1] = toScreen(f, [span.hi, span.bottom]);
   return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+
+/** The square box in pixels reaching `half` pixels out from `at` on every side. */
+export function boxAround([x, y]: Point, half: number): PixelBox {
+  return { x0: x - half, y0: y - half, x1: x + half, y1: y + half };
 }
 
 /** Each element's span, indexed like the elements. */

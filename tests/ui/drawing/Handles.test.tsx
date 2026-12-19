@@ -30,11 +30,7 @@ function handles(
   const { container } = render(
     <svg>
       <Handles
-        e={createElement(input, 1)}
-        down={down}
-        box={box}
-        stepped={stepped}
-        coarse={coarse}
+        knobs={handleKnobs({ e: createElement(input, 1), down, box, stepped }, coarse)}
         onStart={onStart}
       />
     </svg>,

@@ -14,6 +14,8 @@ import { readoutFit } from "./readoutFit";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
 
+const WIDE_FONT = "monospace";
+
 function name(page: Page): Locator {
   return page.locator(".profile-summary .title-text");
 }
@@ -121,6 +123,102 @@ test("sets the slider readouts as fractions that keep their place", async ({ pag
   const narrow = await readoutFit(phone);
   expect(narrow.wrapped).toBe(false);
   expect(narrow.overflow).toBeLessThan(SUBPIXEL_PX);
+});
+
+test("keeps the labels of narrow elements apart and clear of the handles and ring", async ({
+  page,
+}) => {
+  await page.getByLabel("Start from a code").fill("FQQF");
+  await page.getByRole("button", { name: "Start" }).click();
+  await panel(page)
+    .getByRole("slider", { name: /^Scale/ })
+    .fill("192");
+  await cards(page).nth(1).getByRole("heading", { level: 3 }).click();
+  await expect(drawing(page).locator("line.elead")).toHaveCount(4);
+  const overlaps = await drawing(page).evaluate((svg) => {
+    const boxes = (selector: string): Array<DOMRect> =>
+      [...svg.querySelectorAll(selector)].flatMap((el) =>
+        el instanceof SVGGraphicsElement ? [el.getBBox()] : [],
+      );
+    const meet = (a: DOMRect, b: DOMRect): boolean =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const labels = [...boxes("text.elabel"), ...boxes("text.chord-label")];
+    const marks = boxes(".handle, circle.cut-spot");
+    return labels.flatMap((a, i) => [
+      ...labels.filter((b, j) => j > i && meet(a, b)),
+      ...marks.filter((m) => meet(a, m)),
+    ]).length;
+  });
+  expect(overlaps).toBe(0);
+});
+
+async function expectLabelsInside(page: Page): Promise<void> {
+  for (const code of ["FQVQF", "FQQQQQQQQF"]) {
+    await page.getByLabel("Start from a code").fill(code);
+    await page.getByRole("button", { name: "Start" }).click();
+    await panel(page)
+      .getByRole("slider", { name: /^Scale/ })
+      .fill("64");
+    if (code === "FQVQF") {
+      await cards(page).first().getByRole("heading", { level: 3 }).click();
+      await expect(drawing(page).locator("text.elabel.selected")).toHaveText("1 F");
+    }
+    await expect(drawing(page).locator("text.elabel")).toHaveCount(code.length);
+    const outside = await drawing(page).evaluate((svg) => {
+      if (!(svg instanceof SVGSVGElement)) throw new Error("The drawing isn't an SVG.");
+      const view = svg.viewBox.baseVal;
+      const shown = svg.getBoundingClientRect();
+      const whole = shown.width === view.width && shown.height === view.height;
+      return [...svg.querySelectorAll("text.elabel")].flatMap((el) => {
+        if (!(el instanceof SVGTextElement)) return [];
+        const b = el.getBBox();
+        const half = el.getComputedTextLength() / 2;
+        const x = Number(el.getAttribute("x"));
+        const inside =
+          x - half >= view.x &&
+          x + half <= view.x + view.width &&
+          b.y >= view.y &&
+          b.y + b.height <= view.y + view.height;
+        return whole && inside ? [] : [el.textContent];
+      });
+    });
+    expect(outside).toEqual([]);
+  }
+}
+
+test("keeps every label inside the drawing at the least scale", async ({ page }) => {
+  await expectLabelsInside(page);
+});
+
+test("keeps every label inside the drawing at the least scale in a wider font", async ({
+  page,
+}) => {
+  await page.addInitScript((family) => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = `:root { --sans: ${family}; }`;
+      document.head.append(style);
+    });
+  }, WIDE_FONT);
+  await page.goto("/");
+  await expect(drawing(page).locator("text.elabel").first()).toHaveCSS("font-family", WIDE_FONT);
+  await expectLabelsInside(page);
+});
+
+test("leaves the labels of elements with room where they were", async ({ page }) => {
+  await panel(page)
+    .getByRole("slider", { name: /^Scale/ })
+    .fill("192");
+  for (const k of [0, 1, 2]) {
+    await cards(page).nth(k).getByRole("heading", { level: 3 }).click();
+    await expect(selectedCard(page)).toHaveCount(1);
+    await expect(drawing(page).locator("line.elead")).toHaveCount(0);
+  }
+  await page.getByLabel("Start from a code").fill("FRF");
+  await page.getByRole("button", { name: "Start" }).click();
+  await cards(page).first().getByRole("heading", { level: 3 }).click();
+  await expect(drawing(page).locator("text.elabel.selected")).toHaveText("1 F");
+  await expect(drawing(page).locator("line.elead")).toHaveCount(0);
 });
 
 test("moves an element by dragging it along the profile", async ({ page }) => {

@@ -203,7 +203,8 @@
     stroke-dasharray: 3 4;
   }
   .chord-label {
-    font: 600 11px var(--sans);
+    font-family: var(--sans);
+    font-weight: 600;
     fill: var(--chord-text);
     pointer-events: none;
   }
@@ -284,7 +285,8 @@
     fill: var(--ink);
   }
   .origin-label {
-    font: 600 11px var(--sans);
+    font-family: var(--sans);
+    font-weight: 600;
     fill: var(--ink);
   }
   .center-line {
@@ -334,14 +336,34 @@
     cursor: nesw-resize;
   }
   .elabel {
-    font: 600 12px var(--sans);
+    font-family: var(--sans);
+    font-weight: 600;
     fill: var(--ink);
     text-anchor: middle;
     pointer-events: none;
   }
   .elabel.selected,
   .elabel.lifted {
-    font: 700 13px var(--sans);
+    font-weight: 700;
     fill: var(--blue);
+  }
+  .label-probe {
+    font-family: var(--sans);
+    font-weight: 700;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .elead {
+    stroke: var(--muted);
+    stroke-width: 1;
+    pointer-events: none;
+  }
+  .elead.selected,
+  .elead.lifted {
+    stroke: var(--blue);
+  }
+  .elead.mirror,
+  .elead.carried {
+    stroke: var(--faint);
   }
 }

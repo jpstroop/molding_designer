@@ -1,10 +1,11 @@
 import type { JSX } from "react";
+import type { PointerEvent } from "react";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 import { useCallback } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
-import type { CutSpot } from "../../core/geometry/cutSpots";
+import type { Point } from "../../core/geometry/primitives";
 import { toScreen } from "../../core/geometry/svgPath";
 import type { DropZone } from "../drag/dropZone";
 import { useDropZone } from "../drag/dropZone";
@@ -14,12 +15,17 @@ import { useDesigner } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
-import { chordMark } from "./boardMarks";
 import type { Draft } from "./draft";
+import type { DrawingLabels } from "./drawingLabels";
+import { drawingLabels } from "./drawingLabels";
+import { labelledView } from "./drawingLabels";
+import { labelMeasure } from "./labelMetric";
 import type { Drawn } from "./drawnElements";
+import type { Marked } from "./drawnElements";
 import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
+import type { Knob } from "./Handles";
 import { SelectionBox } from "./SelectionBox";
 import { useSelection } from "./SelectionBox";
 import { holdTouches } from "./touchHold";
@@ -29,6 +35,7 @@ import type { DraftDrawing } from "./useDraftDrawing";
 import { useDraftDrawing } from "./useDraftDrawing";
 import { useStartingScale } from "./useStartingScale";
 import { usePointerDrag } from "./usePointerDrag";
+import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
 
@@ -44,25 +51,26 @@ export interface ProfileDrawingProps {
 }
 
 /**
- * The element ends, when `marks` are shown, a ring on each of the `spots` that can't be cut, and
- * where a carried element would land: the slot along a side it would go into, or the center line's
- * drop zone while it is a target. A feather edge isn't marked.
+ * The element ends, when `marks` are shown, a ring on each of the `cuts`, the spots that can't be
+ * cut, and where a carried element would land: the slot along a side it would go into, or the
+ * center line's drop zone while it is a target, each from the top of `view` to its bottom. A
+ * feather edge isn't marked.
  */
 function CanvasMarks({
   marks,
   shown,
-  spots,
+  view,
+  cuts,
 }: {
   readonly marks: boolean;
   readonly shown: DraftDrawing;
-  readonly spots: ReadonlyArray<CutSpot>;
+  readonly view: Viewport;
+  readonly cuts: ReadonlyArray<Point>;
 }): JSX.Element {
-  const { board, view, draft, target } = shown;
+  const { board, draft, target } = shown;
+  const top = -view.above;
+  const bottom = view.height - view.above;
   const ends = useMemo(() => boardEnds(board).map((p) => toScreen(view.frame, p)), [board, view]);
-  const cuts = useMemo(
-    () => spots.filter((s) => s.level === "cannotCut").map((s) => toScreen(view.frame, s.at)),
-    [spots, view],
-  );
   const at = draft === undefined ? undefined : target.markAt(draft);
   const markX = at === undefined ? undefined : toScreen(view.frame, [at, 0])[0];
   return (
@@ -75,13 +83,13 @@ function CanvasMarks({
         <circle key={k} className="cut-spot" cx={x} cy={y} r={SCREEN_LAYOUT.cutSpotRadius} />
       ))}
       {markX !== undefined && (
-        <line className="insert-mark" x1={markX} y1={0} x2={markX} y2={view.height} />
+        <line className="insert-mark" x1={markX} y1={top} x2={markX} y2={bottom} />
       )}
       {draft?.kind === "center" && (
         <rect
           className="center-target"
           x={toScreen(view.frame, [target.zoneMid - draft.width / 2, 0])[0]}
-          y={0}
+          y={top}
           width={draft.width * view.ppi}
           height={view.height}
         />
@@ -120,38 +128,92 @@ function useCanvasRef(zone: DropZone): (svg: SVGSVGElement) => () => void {
   );
 }
 
-/** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
-function ProfileCanvas({
-  profile,
-  selected,
-  ppi,
-  marks,
-}: {
+/**
+ * The spots of `profile` that can't be cut, in pixels, and, when `marks` are shown, where the
+ * drawing's labels go, clear of one another, of those spots and of the selected element's handles,
+ * its `knobs`, with the view of the drawing made larger to show every label. The labels are
+ * measured with the hidden text given to `probe`, in whatever font the page draws them.
+ */
+function useCanvasLabels(
+  profile: ProfileSides,
+  shown: DraftDrawing,
+  marks: boolean,
+  marked: Marked,
+  knobs: ReadonlyArray<Knob>,
+): {
+  readonly cuts: ReadonlyArray<Point>;
+  readonly labels: DrawingLabels | undefined;
+  readonly view: Viewport;
+  readonly probe: (text: SVGTextElement | null) => void;
+} {
+  const { drawn, board, view } = shown;
+  const [probe, setProbe] = useState<SVGTextElement | null>(null);
+  const measure = useMemo(() => labelMeasure(probe), [probe]);
+  const { cutSpots } = describeProfile(profile);
+  const cuts = useMemo(
+    () => cutSpots.filter((s) => s.level === "cannotCut").map((s) => toScreen(view.frame, s.at)),
+    [cutSpots, view],
+  );
+  const { selected, lifted, carried } = marked;
+  const empty = profile.left.length === 0;
+  const labels = useMemo(
+    () =>
+      marks
+        ? drawingLabels({
+            drawn,
+            marked: { selected, lifted, carried },
+            board,
+            frame: view.frame,
+            empty,
+            knobs,
+            cuts,
+            measure,
+          })
+        : undefined,
+    [marks, drawn, selected, lifted, carried, board, view, empty, knobs, cuts, measure],
+  );
+  const labelled = useMemo(
+    () => (labels === undefined ? view : labelledView(view, labels)),
+    [view, labels],
+  );
+  return { cuts, labels, view: labelled, probe: setProbe };
+}
+
+interface CanvasProps {
   readonly profile: ProfileSides;
   readonly selected: number | undefined;
   readonly ppi: number;
   readonly marks: boolean;
-}): JSX.Element {
+}
+
+/** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
+function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Element {
   const { dispatch } = useDesigner();
   const coarse = useCoarsePointer();
   const shown = useDraftDrawing(profile, ppi, coarse);
-  const { draft, board, view, drawn } = shown;
-  const gridMarks = useMemo(() => screenGrid(view), [view]);
-  const pointer = usePointerDrag({ profile, twoSided: board.right !== undefined, ppi });
-  const { carry, pressElement } = useCarry(view.frame);
-  const carried = carriedId(carry, draft, drawn);
-  const { held, handles } = useSelection(
+  const gridMarks = useMemo(() => screenGrid(shown.view), [shown.view]);
+  const pointer = usePointerDrag({ profile, twoSided: shown.board.right !== undefined, ppi });
+  const { carry, pressElement } = useCarry();
+  const carried = carriedId(carry, shown.draft, shown.drawn);
+  const { held, handles, knobs } = useSelection(
     profile,
     selected,
     shown,
     { carrying: carried !== undefined, coarse },
     pointer.pressHandle,
   );
+  const marked = { selected, lifted: carry?.id, carried };
+  const { cuts, labels, view, probe } = useCanvasLabels(profile, shown, marks, marked, knobs);
+  const press = (x: Drawn, ev: PointerEvent<SVGElement>): void => {
+    pressElement(x, ev, view);
+  };
   const svgRef = useCanvasRef(shown.zone);
   return (
     <svg
       width={view.width}
       height={view.height}
+      viewBox={`0 ${-view.above} ${view.width} ${view.height}`}
+      preserveAspectRatio="xMinYMin meet"
       data-drop="drawing"
       ref={svgRef}
       role="img"
@@ -165,30 +227,31 @@ function ProfileCanvas({
       onPointerUp={pointer.release}
       onPointerCancel={pointer.release}
     >
+      <text className="label-probe" ref={probe} />
       <Board
         view={view}
         lines={gridMarks.lines}
         labels={gridMarks.labels}
-        board={board}
+        board={shown.board}
         empty={profile.left.length === 0}
-        chord={marks && profile.left.length !== 0 ? chordMark(board, view.frame) : undefined}
+        chord={labels?.chord}
       />
       <ElementLayer
-        drawn={drawn}
+        drawn={shown.drawn}
         frame={view.frame}
-        marks={marks}
-        marked={{ selected, lifted: carry?.id, carried }}
+        labels={labels?.elements}
+        marked={marked}
         coarse={coarse}
-        onPress={pressElement}
+        onPress={press}
       />
-      <CanvasMarks marks={marks} shown={shown} spots={describeProfile(profile).cutSpots} />
+      <CanvasMarks marks={marks} shown={shown} view={view} cuts={cuts} />
       {held !== undefined && (
         <SelectionBox
           box={held.box}
           handles={handles}
           coarse={coarse}
           onPress={(ev) => {
-            pressElement(held.selection, ev);
+            press(held.selection, ev);
           }}
         />
       )}

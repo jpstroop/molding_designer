@@ -1,36 +1,37 @@
 import type { JSX } from "react";
 import type { PointerEvent } from "react";
-import type { Span } from "./spans";
-import type { Frame } from "../../core/geometry/svgPath";
-import { toScreen } from "../../core/geometry/svgPath";
 import type { ElementMark } from "./drawnElements";
+import type { LabelPlace } from "./labelLayout";
 import { SCREEN_LAYOUT } from "./viewport";
 import { classNames } from "../style/classNames";
 
+/** An element's label as drawn: its text, and where it goes. */
+export interface ElementLabel {
+  readonly text: string;
+  readonly place: LabelPlace;
+}
+
 /**
  * One element on the drawing: its outline, marked by `mark` unless it is undefined, a wide
- * invisible stroke to press, wider for a `coarse` pointer, and its label above it unless `label`
- * is undefined. Without `onPress` it is a mirrored copy, drawn lighter and not pressable.
+ * invisible stroke to press, wider for a `coarse` pointer, and its label unless `label` is
+ * undefined, with its leader line if it has one. Without `onPress` it is a mirrored copy, drawn
+ * lighter and not pressable.
  */
 export function ElementPath({
   d,
-  span,
-  frame,
   label,
   mark,
   coarse,
   onPress,
 }: {
   readonly d: string;
-  readonly span: Span;
-  readonly frame: Frame;
-  readonly label: string | undefined;
+  readonly label: ElementLabel | undefined;
   readonly mark: ElementMark | undefined;
   readonly coarse: boolean;
   readonly onPress: ((ev: PointerEvent<SVGPathElement>) => void) | undefined;
 }): JSX.Element {
-  const [lx, ly] = toScreen(frame, [span.mid, span.top]);
   const look = mark ?? (onPress === undefined && "mirror");
+  const lead = label?.place.lead;
   return (
     <g>
       <path className={classNames("seg", look)} d={d} />
@@ -42,9 +43,23 @@ export function ElementPath({
           onPointerDown={onPress}
         />
       )}
+      {lead !== undefined && (
+        <line
+          className={classNames("elead", look)}
+          x1={lead.x1}
+          y1={lead.y1}
+          x2={lead.x2}
+          y2={lead.y2}
+        />
+      )}
       {label !== undefined && (
-        <text className={classNames("elabel", look)} x={lx} y={ly - SCREEN_LAYOUT.elementLabelLift}>
-          {label}
+        <text
+          className={classNames("elabel", look)}
+          x={label.place.at[0]}
+          y={label.place.at[1]}
+          fontSize={label.place.size}
+        >
+          {label.text}
         </text>
       )}
     </g>

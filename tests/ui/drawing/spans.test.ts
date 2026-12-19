@@ -7,6 +7,7 @@ import type { Span } from "../../../src/ui/drawing/spans";
 import { elementSpans } from "../../../src/ui/drawing/spans";
 import { spanOf } from "../../../src/ui/drawing/spans";
 import { line } from "../../../src/core/geometry/primitives";
+import { boxAround } from "../../../src/ui/drawing/spans";
 import { screenBox } from "../../../src/ui/drawing/spans";
 import { slotAt } from "../../../src/ui/drawing/spans";
 
@@ -71,5 +72,11 @@ describe("screenBox", () => {
     const s = { lo: 0.5, hi: 1, mid: 0.75, top: 0.25, bottom: -0.5 };
     expect(screenBox(frame, s, 0)).toEqual({ x0: 60, y0: 175, x1: 110, y1: 250 });
     expect(screenBox(frame, s, 6)).toEqual({ x0: 54, y0: 169, x1: 116, y1: 256 });
+  });
+});
+
+describe("boxAround", () => {
+  it("reaches the same distance out from a point on every side", () => {
+    expect(boxAround([10, 20], 5)).toEqual({ x0: 5, y0: 15, x1: 15, y1: 25 });
   });
 });

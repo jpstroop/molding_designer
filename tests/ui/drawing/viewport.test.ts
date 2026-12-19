@@ -10,9 +10,9 @@ import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
 
 describe("viewport", () => {
-  it("has a minimum size and room around a small profile", () => {
+  it("has a minimum size and room around a small profile, with no room above y = 0", () => {
     const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64, false);
-    expect([v.xl, v.xr, v.yb, v.yt]).toEqual([-0.5, 2.5, -1, 0.5]);
+    expect([v.xl, v.xr, v.yb, v.yt, v.above]).toEqual([-0.5, 2.5, -1, 0.5, 0]);
     expect(v.width).toBe(Math.round(30 + 3 * 64 + 8));
     expect(v.height).toBe(Math.round(1.5 * 64 + 6 + 30));
   });

@@ -179,6 +179,63 @@ describe("ProfileDrawing", () => {
     expect(rings()).toHaveLength(0);
   });
 
+  it("keeps the labels of narrow elements apart, led back to their elements", () => {
+    const left = createElements(profileFromCode("FQQF"));
+    const { svg } = setup({ left, selected: 2, ppi: ZOOM.initial });
+    const texts = queryEvery(svg, "text.elabel", SVGElement);
+    const xs = texts.map((t) => Number(t.getAttribute("x")));
+    expect(texts.map((t) => t.textContent)).toEqual(["1 F", "2 Q", "3 Q", "4 F"]);
+    expect(xs.slice(1).every((x, i) => (xs[i] ?? 0) - x > 20)).toBe(true);
+    expect(svg.querySelectorAll("line.elead")).toHaveLength(4);
+    expect(svg.querySelectorAll("line.elead.selected")).toHaveLength(1);
+    const chord = queryRequired(svg, "text.chord-label", SVGElement);
+    const handle = handleAt(svg, "bottom-right");
+    expect(Number(chord.getAttribute("y")) - SCREEN_LAYOUT.chordLabelSize).toBeGreaterThan(
+      Number(handle.getAttribute("y")) + SCREEN_LAYOUT.handleSize,
+    );
+  });
+
+  it.each([
+    ["FQVQF", 1],
+    ["FQQQQQQQQF", undefined],
+  ])(
+    "makes room above and right of the drawing for every label of %s at the least scale",
+    (code, selected) => {
+      const left = createElements(profileFromCode(code));
+      const { svg } = setup({ left, selected, ppi: ZOOM.min });
+      const base = viewport(describeProfile({ left, right: ONE_SIDED }).board, ZOOM.min, false);
+      const [x, y = 0, width = 0, height = 0] = (svg.getAttribute("viewBox") ?? "")
+        .split(" ")
+        .map(Number);
+      expect([x, svg.getAttribute("width"), svg.getAttribute("height")]).toEqual([
+        0,
+        `${width}`,
+        `${height}`,
+      ]);
+      expect(height + y).toBe(base.height);
+      expect(svg.getAttribute("preserveAspectRatio")).toBe("xMinYMin meet");
+      expect(width).toBeGreaterThanOrEqual(base.width);
+      expect([y < 0, width > base.width]).not.toEqual([false, false]);
+      for (const t of queryEvery(svg, "text.elabel", SVGElement)) {
+        expect(Number(t.getAttribute("y")) - SCREEN_LAYOUT.markedLabelSize).toBeGreaterThanOrEqual(
+          y,
+        );
+      }
+    },
+  );
+
+  it("shows the drawing as it is, with no room around it, when the labels are hidden", () => {
+    const { svg } = setup({ left: createElements(profileFromCode("FQVQF")), ppi: ZOOM.min });
+    expect(svg.getAttribute("viewBox")?.split(" ")[1]).not.toBe("0");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    expect(svg.getAttribute("viewBox")?.split(" ")[1]).toBe("0");
+  });
+
+  it("leads no label away on wide elements", () => {
+    const { svg } = setup({ ppi: ZOOM.initial });
+    expect(svg.querySelector("line.elead")).toBeNull();
+  });
+
   it("rings the spots on both sides of a mirrored profile", () => {
     const left = createElements(profileFromCode("FQQF"));
     const { svg } = setup({ left, selected: undefined, right: { ...ONE_SIDED, mirror: true } });
@@ -429,6 +486,17 @@ describe("ProfileDrawing drops", () => {
     dropIt(drag);
     expect(dispatch).not.toHaveBeenCalled();
     expect(svg.getAttribute("data-drop")).toBe("drawing");
+  });
+
+  it("draws the mark from the top of the room above the drawing to its bottom", () => {
+    const left = createElements(profileFromCode("FQVQF"));
+    const { drag, svg } = setup({ left, selected: undefined, ppi: ZOOM.min });
+    drag.begin({ kind: "palette", elementType: "bead" });
+    hover(drag, svg, px(2));
+    const [, y = 0, , height = 0] = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
+    expect(y).toBeLessThan(0);
+    const mark = queryRequired(svg, "line.insert-mark", SVGElement);
+    expect([mark.getAttribute("y1"), mark.getAttribute("y2")]).toEqual([`${y}`, `${height + y}`]);
   });
 
   it("keeps the mark while moving inside the drawing and clears it on leaving", () => {

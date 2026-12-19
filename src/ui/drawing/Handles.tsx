@@ -62,15 +62,14 @@ export type HandleHold =
   { readonly kind: "resize"; readonly grip: HandleGrip } | { readonly kind: "step" };
 
 /**
- * What the {@link Handles} of the selected element are drawn for, whether it has a step to set,
- * and what a press on one does.
+ * What the handles of the selected element are drawn for: the element, which way it grows, its
+ * box, and whether it has a step to set.
  */
-export interface HandleProps {
+export interface HandleSite {
   readonly e: ProfileElement;
   readonly down: boolean | undefined;
   readonly box: PixelBox;
   readonly stepped: boolean;
-  readonly onStart: (hold: HandleHold, ev: PointerEvent<SVGElement>) => void;
 }
 
 function onEdge(g: HandleGrip, box: PixelBox): Point {
@@ -142,7 +141,7 @@ function stepKnob(box: PixelBox, corner: HandleGrip["sy"], coarse: boolean): Kno
  * corner alone keeps the proportions; otherwise the resize handles are small squares on the box.
  */
 export function handleKnobs(
-  { e, down, box, stepped }: Pick<HandleProps, "e" | "down" | "box" | "stepped">,
+  { e, down, box, stepped }: HandleSite,
   coarse: boolean,
 ): ReadonlyArray<Knob> {
   const all = grips(e, down);
@@ -159,21 +158,21 @@ export function handleKnobs(
   return stepped ? [stepKnob(box, corner, coarse), ...resize] : resize;
 }
 
+/** The {@link handleKnobs} of the selected element, and what a press on one does. */
+export interface HandleProps {
+  readonly knobs: ReadonlyArray<Knob>;
+  readonly onStart: (hold: HandleHold, ev: PointerEvent<SVGElement>) => void;
+}
+
 /**
- * The {@link handleKnobs} of the selected element. Dragging a handle away from the box grows the
- * element, toward it shrinks it, and dragging the step handle up or down raises or drops it.
+ * The `knobs` of the selected element, each pressed through `onStart`. Dragging a handle away from
+ * the box grows the element, toward it shrinks it, and dragging the step handle up or down raises
+ * or drops it.
  */
-export function Handles({
-  e,
-  down,
-  box,
-  stepped,
-  coarse,
-  onStart,
-}: HandleProps & { readonly coarse: boolean }): JSX.Element {
+export function Handles({ knobs, onStart }: HandleProps): JSX.Element {
   return (
     <g className="handles">
-      {handleKnobs({ e, down, box, stepped }, coarse).map((k) => {
+      {knobs.map((k) => {
         const press = (ev: PointerEvent<SVGElement>): void => {
           onStart(k.hold, ev);
         };

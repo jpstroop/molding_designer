@@ -147,6 +147,7 @@ function DrawingHelp(): JSX.Element {
           it.
         </li>
         <li>Ring: a spot no plane can cut as drawn. The card of its element says why.</li>
+        <li>Thin line: ties a label that moved up out of the way to its element.</li>
         <li>Purple dashed: the chord from the board edge to the face.</li>
         <li>Plain dashed: the board face.</li>
         <li>Dotted: the center line of a two-sided profile.</li>

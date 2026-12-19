@@ -40,16 +40,7 @@ export function SelectionBox({
         height={box.y1 - box.y0}
         onPointerDown={coarse ? onPress : undefined}
       />
-      {handles !== undefined && (
-        <Handles
-          e={handles.e}
-          down={handles.down}
-          box={handles.box}
-          stepped={handles.stepped}
-          coarse={coarse}
-          onStart={handles.onStart}
-        />
-      )}
+      {handles !== undefined && <Handles knobs={handles.knobs} onStart={handles.onStart} />}
     </>
   );
 }
@@ -59,8 +50,6 @@ export function SelectionBox({
  * the handles on that box unless which way the element grows isn't known or something is carried
  * over the drawing, and those handles as drawn for a `coarse` pointer or not. Every element but
  * the center one has a step handle.
- *
- * @remarks The knobs are not yet used; #108 uses them.
  */
 export function useSelection(
   profile: ProfileSides,
@@ -110,7 +99,7 @@ export function useSelection(
     held === undefined || placed === undefined
       ? undefined
       : {
-          ...placed,
+          knobs,
           onStart: (hold, ev): void => {
             pressHandle(held.selection, hold, ev);
           },
