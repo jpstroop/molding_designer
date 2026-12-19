@@ -182,11 +182,12 @@ function moveFirst(
 /**
  * Where to draw each of `wants`, in their order, so that none comes too near another, any of
  * `marks` or any of `texts`, and no leader line too near any of `texts`. A label with room stays
- * where it wants to be. Labels that would crowd one another are laid out side by side in their
- * order across, a row above the highest of them and centered over them; a label that would crowd
- * a mark or text moves up a row at a time, and labels whose leader lines would cross a text move
- * right a step at a time, each up to the most moves. A label that moved has a leader line back to
- * the point it labels.
+ * where it wants to be unless labels moved up beside it would crowd it, and then it joins their
+ * row. Labels that would crowd one another are laid out side by side in their order across, a row
+ * above the highest of them and centered over them; a label that would crowd a mark or text moves
+ * up a row at a time, and labels whose leader lines would cross a text move right a step at a
+ * time, each up to the most moves. A label that moved has a leader line back to the point it
+ * labels.
  */
 export function spreadLabels(
   wants: ReadonlyArray<LabelWant>,

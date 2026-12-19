@@ -57,9 +57,9 @@ function want(x: Drawn, marked: Marked, frame: Frame): LabelWant {
 /**
  * Where to draw the labels of `drawing` so that none hides another, the selected element's
  * handles, a ring on a spot that can't be cut, or the 0,0 label, and no leader line crosses the
- * 0,0 label. Each element's number and code sits above it where there is room, and moves away
- * with a leader line where there isn't; the chord of a one-sided board with elements then moves
- * down, clear of them all.
+ * 0,0 label. Each element's number and code sits above it where there is room, unless labels
+ * moved up beside it would crowd it, and moves away with a leader line where there isn't; the
+ * chord of a one-sided board with elements then moves down, clear of them all.
  */
 export function drawingLabels(drawing: LabelledDrawing): DrawingLabels {
   const { drawn, marked, board, frame } = drawing;
