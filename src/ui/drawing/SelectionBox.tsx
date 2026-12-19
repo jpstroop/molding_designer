@@ -40,16 +40,7 @@ export function SelectionBox({
         height={box.y1 - box.y0}
         onPointerDown={coarse ? onPress : undefined}
       />
-      {handles !== undefined && (
-        <Handles
-          e={handles.e}
-          down={handles.down}
-          box={handles.box}
-          stepped={handles.stepped}
-          coarse={coarse}
-          onStart={handles.onStart}
-        />
-      )}
+      {handles !== undefined && <Handles knobs={handles.knobs} onStart={handles.onStart} />}
     </>
   );
 }
@@ -108,7 +99,7 @@ export function useSelection(
     held === undefined || placed === undefined
       ? undefined
       : {
-          ...placed,
+          knobs,
           onStart: (hold, ev): void => {
             pressHandle(held.selection, hold, ev);
           },

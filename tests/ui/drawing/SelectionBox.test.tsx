@@ -72,8 +72,13 @@ describe("useSelection", () => {
       useSelection(profile, 2, shown(profile, undefined), FREE, press),
     );
     expect(result.current.held?.selection.e.id).toBe(2);
-    expect(result.current.handles?.stepped).toBe(true);
-    expect(result.current.handles?.down).toBe(true);
+    expect(result.current.handles?.knobs).toBe(result.current.knobs);
+    expect(result.current.knobs.map((k) => k.key)).toEqual([
+      "step",
+      "right",
+      "bottom",
+      "bottom-right",
+    ]);
     const { container } = render(
       <svg>
         <SelectionBox box={BOX} handles={result.current.handles} coarse={false} onPress={vi.fn()} />
@@ -133,6 +138,6 @@ describe("useSelection", () => {
     const { result } = renderHook(() =>
       useSelection(sides, CENTER_ID, shown(sides, undefined), FREE, vi.fn()),
     );
-    expect(result.current.handles?.stepped).toBe(false);
+    expect(result.current.handles?.knobs.map((k) => k.key)).not.toContain("step");
   });
 });
