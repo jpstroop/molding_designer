@@ -19,6 +19,8 @@ import type { Marked } from "../../../src/ui/drawing/drawnElements";
 import { drawnElements } from "../../../src/ui/drawing/drawnElements";
 import { handleKnobs } from "../../../src/ui/drawing/Handles";
 import { textBox } from "../../../src/ui/drawing/labelLayout";
+import type { LabelMeasure } from "../../../src/ui/drawing/labelMetric";
+import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
 import type { PixelBox } from "../../../src/ui/drawing/spans";
 import { boxAround } from "../../../src/ui/drawing/spans";
 import { screenBox } from "../../../src/ui/drawing/spans";
@@ -61,6 +63,7 @@ function drawing(
     empty: left.length === 0,
     knobs,
     cuts,
+    measure: estimateLabel,
   };
 }
 
@@ -73,7 +76,7 @@ function marksOf(d: LabelledDrawing): ReadonlyArray<PixelBox> {
   return [
     ...d.knobs.map((k) => boxAround(k.at, k.size / 2)),
     ...d.cuts.map((p) => boxAround(p, L.cutSpotRadius)),
-    originLabelBox(originMark(d.board, d.frame)),
+    originLabelBox(originMark(d.board, d.frame), d.measure),
   ];
 }
 
@@ -82,7 +85,7 @@ function allApart(d: LabelledDrawing, labels: DrawingLabels): boolean {
   const chord =
     labels.chord === undefined
       ? []
-      : [textBox(labels.chord.text, L.chordLabelSize, labels.chord.at, "start")];
+      : [textBox(labels.chord.text, L.chordLabelSize, labels.chord.at, "start", d.measure)];
   const texts = [...boxes, ...chord];
   return texts.every(
     (a, i) => texts.every((b, j) => i === j || apart(a, b)) && marksOf(d).every((m) => apart(a, m)),
@@ -90,6 +93,7 @@ function allApart(d: LabelledDrawing, labels: DrawingLabels): boolean {
 }
 
 const FQQF = createElements(profileFromCode("FQQF"));
+const WIDER = 1.3;
 
 describe("drawingLabels", () => {
   it("keeps the labels of narrow elements apart, and clear of the handles and rings", () => {
@@ -111,6 +115,23 @@ describe("drawingLabels", () => {
       drawing(FQQF, 2, { ...ONE_SIDED, mirror: true }),
     ]) {
       expect(allApart(d, drawingLabels(d))).toBe(true);
+    }
+  });
+
+  it("keeps them apart and measures them as the measure gives them, in a wider, taller font", () => {
+    const measure: LabelMeasure = (text, size) => {
+      const { width, ascent } = estimateLabel(text, size);
+      return { width: width * WIDER, ascent: ascent * WIDER };
+    };
+    for (const d of [drawing(FQQF, 2), drawing(FQQF, 3, ONE_SIDED, ZOOM.min)]) {
+      const wide = { ...d, measure };
+      const labels = drawingLabels(wide);
+      expect(allApart(wide, labels)).toBe(true);
+      for (const [k, { box, size }] of labels.elements.entries()) {
+        const label = d.drawn[k]?.label ?? "";
+        expect(box.x1 - box.x0).toBeCloseTo(estimateLabel(label, size).width * WIDER);
+        expect(box.y1 - box.y0).toBeCloseTo(size * (WIDER + L.labelDescentEm));
+      }
     }
   });
 

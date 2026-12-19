@@ -14,6 +14,8 @@ import { readoutFit } from "./readoutFit";
 import { resize } from "./resize";
 import { titleRowFit } from "./titleRowFit";
 
+const WIDE_FONT = "monospace";
+
 function name(page: Page): Locator {
   return page.locator(".profile-summary .title-text");
 }
@@ -150,7 +152,7 @@ test("keeps the labels of narrow elements apart and clear of the handles and rin
   expect(overlaps).toBe(0);
 });
 
-test("keeps every label inside the drawing at the least scale", async ({ page }) => {
+async function expectLabelsInside(page: Page): Promise<void> {
   for (const code of ["FQVQF", "FQQQQQQQQF"]) {
     await page.getByLabel("Start from a code").fill(code);
     await page.getByRole("button", { name: "Start" }).click();
@@ -182,6 +184,25 @@ test("keeps every label inside the drawing at the least scale", async ({ page })
     });
     expect(outside).toEqual([]);
   }
+}
+
+test("keeps every label inside the drawing at the least scale", async ({ page }) => {
+  await expectLabelsInside(page);
+});
+
+test("keeps every label inside the drawing at the least scale in a wider font", async ({
+  page,
+}) => {
+  await page.addInitScript((family) => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = `:root { --sans: ${family}; }`;
+      document.head.append(style);
+    });
+  }, WIDE_FONT);
+  await page.goto("/");
+  await expect(drawing(page).locator("text.elabel").first()).toHaveCSS("font-family", WIDE_FONT);
+  await expectLabelsInside(page);
 });
 
 test("leaves the labels of elements with room where they were", async ({ page }) => {

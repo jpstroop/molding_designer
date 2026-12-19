@@ -4,6 +4,7 @@ import type { Point } from "../../core/geometry/primitives";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
 import { frac } from "../../core/units";
+import type { LabelMeasure } from "./labelMetric";
 import type { PixelBox } from "./spans";
 import { textBox } from "./labelLayout";
 import { SCREEN_LAYOUT } from "./viewport";
@@ -53,7 +54,7 @@ export function originMark(board: BoardLayout, f: Frame): OriginMark {
   return { at, label: [at[0] - gap, at[1] - gap] };
 }
 
-/** The box of the 0,0 mark's label. */
-export function originLabelBox(origin: OriginMark): PixelBox {
-  return textBox(ORIGIN_TEXT, SCREEN_LAYOUT.originLabelSize, origin.label, "end");
+/** The box of the 0,0 mark's label, as `measure` gives its size. */
+export function originLabelBox(origin: OriginMark, measure: LabelMeasure): PixelBox {
+  return textBox(ORIGIN_TEXT, SCREEN_LAYOUT.originLabelSize, origin.label, "end", measure);
 }

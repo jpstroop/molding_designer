@@ -347,6 +347,12 @@
     font-weight: 700;
     fill: var(--blue);
   }
+  .label-probe {
+    font-family: var(--sans);
+    font-weight: 700;
+    visibility: hidden;
+    pointer-events: none;
+  }
   .elead {
     stroke: var(--muted);
     stroke-width: 1;

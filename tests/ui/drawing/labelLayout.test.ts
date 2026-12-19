@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Point } from "../../../src/core/geometry/primitives";
 import type { LabelPlace } from "../../../src/ui/drawing/labelLayout";
+import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
 import type { LabelWant } from "../../../src/ui/drawing/labelLayout";
 import { clearPlace } from "../../../src/ui/drawing/labelLayout";
 import { spreadLabels } from "../../../src/ui/drawing/labelLayout";
@@ -26,34 +27,29 @@ function noneClash(places: ReadonlyArray<LabelPlace>): boolean {
 }
 
 describe("textBox", () => {
-  it("estimates a label's box from its text and size, aligned by its anchor", () => {
+  it("takes a label's box from its measure and size, aligned by its anchor", () => {
     const ems = L.labelCharEms;
     const w = (ems["1"] + ems[" "] + ems.F) * 10;
     const below = 10 * L.labelDescentEm;
-    const box = textBox("1 F", 10, [50, 40], "start");
+    const box = textBox("1 F", 10, [50, 40], "start", estimateLabel);
     expect(box).toEqual({ x0: 50, y0: 30, x1: box.x1, y1: 40 + below });
     expect(box.x1).toBeCloseTo(50 + w);
-    expect(textBox("1 F", 10, [50, 40], "middle").x0).toBeCloseTo(50 - w / 2);
-    expect(textBox("1 F", 10, [50, 40], "end").x1).toBeCloseTo(50);
-  });
-
-  it("counts a character the labels don't use as the widest", () => {
-    const box = textBox("1W", 10, [0, 0], "start");
-    expect(box.x1).toBeCloseTo((L.labelCharEms["1"] + L.labelOtherCharEm) * 10);
+    expect(textBox("1 F", 10, [50, 40], "middle", estimateLabel).x0).toBeCloseTo(50 - w / 2);
+    expect(textBox("1 F", 10, [50, 40], "end", estimateLabel).x1).toBeCloseTo(50);
   });
 });
 
 describe("spreadLabels", () => {
   it("leaves labels with room where they want to be, with no leader lines", () => {
     const wants = [want(100), want(160), want(220, 80)];
-    const places = spreadLabels(wants, [], []);
+    const places = spreadLabels(wants, [], [], estimateLabel);
     expect(places.map((p) => p.at)).toEqual(wants.map((w) => w.at));
     expect(places.every((p) => p.lead === undefined)).toBe(true);
   });
 
   it("lays crowded labels side by side a row up, in order across, with leader lines", () => {
     const wants = [want(106), want(100), want(112), want(300)];
-    const places = spreadLabels(wants, [], []);
+    const places = spreadLabels(wants, [], [], estimateLabel);
     expect(noneClash(places)).toBe(true);
     const [a, b, c, far] = places;
     expect(far?.at).toEqual(wants[3]?.at);
@@ -77,12 +73,12 @@ describe("spreadLabels", () => {
   });
 
   it("lays a crowd out a row above the highest of its labels", () => {
-    const places = spreadLabels([want(100, 100), want(104, 90)], [], []);
+    const places = spreadLabels([want(100, 100), want(104, 90)], [], [], estimateLabel);
     expect(places.map((p) => p.at[1])).toEqual([65, 65]);
   });
 
   it("starts a crowd at the drawing's left edge when centered it would start left of it", () => {
-    const places = spreadLabels([want(4), want(8), want(12)], [], []);
+    const places = spreadLabels([want(4), want(8), want(12)], [], [], estimateLabel);
     expect(noneClash(places)).toBe(true);
     expect(Math.min(...places.map((p) => p.box.x0))).toBeCloseTo(0);
     expect(places.every((p) => p.lead !== undefined)).toBe(true);
@@ -90,7 +86,7 @@ describe("spreadLabels", () => {
 
   it("gathers a crowd that spreads into another label", () => {
     const wants = [want(100), want(103), want(106), want(130, 85)];
-    const places = spreadLabels(wants, [], []);
+    const places = spreadLabels(wants, [], [], estimateLabel);
     expect(noneClash(places)).toBe(true);
     expect(places.every((p) => p.lead !== undefined)).toBe(true);
   });
@@ -100,15 +96,17 @@ describe("spreadLabels", () => {
     const below = label.at[1] + 10 * L.labelDescentEm + L.labelGap;
     const mark = (y0: number): PixelBox => ({ x0: 95, y0, x1: 105, y1: y0 + 10 });
     const right = (x0: number): PixelBox => ({ x0, y0: 80, x1: x0 + 10, y1: 90 });
-    const edge = textBox(label.text, 10, label.at, "middle").x1 + L.labelGap;
-    expect(spreadLabels([label], [mark(below), right(edge)], [])[0]?.lead).toBeUndefined();
-    expect(spreadLabels([label], [mark(below - 0.5)], [])[0]?.lead).toBeDefined();
-    expect(spreadLabels([label], [right(edge - 0.5)], [])[0]?.lead).toBeDefined();
+    const edge = textBox(label.text, 10, label.at, "middle", estimateLabel).x1 + L.labelGap;
+    expect(
+      spreadLabels([label], [mark(below), right(edge)], [], estimateLabel)[0]?.lead,
+    ).toBeUndefined();
+    expect(spreadLabels([label], [mark(below - 0.5)], [], estimateLabel)[0]?.lead).toBeDefined();
+    expect(spreadLabels([label], [right(edge - 0.5)], [], estimateLabel)[0]?.lead).toBeDefined();
   });
 
   it("moves a label up a row at a time until it clears a mark", () => {
     const mark: PixelBox = { x0: 95, y0: 70, x1: 105, y1: 95 };
-    const [place] = spreadLabels([want(100)], [mark], []);
+    const [place] = spreadLabels([want(100)], [mark], [], estimateLabel);
     expect(place?.at).toEqual([100, 90 - 2 * L.labelRowStep]);
     expect(place && apart(place.box, mark)).toBe(true);
     expect(place?.lead?.x2).toBe(100);
@@ -116,22 +114,22 @@ describe("spreadLabels", () => {
 
   it("stops moving a label at the most moves when nothing is clear", () => {
     const wall: PixelBox = { x0: 0, y0: -1000, x1: 200, y1: 1000 };
-    const [place] = spreadLabels([want(100)], [wall], []);
+    const [place] = spreadLabels([want(100)], [wall], [], estimateLabel);
     expect(place?.at).toEqual([100, 90 - L.labelMaxMoves * L.labelRowStep]);
   });
 
   it("keeps labels clear of texts as of marks", () => {
     const text: PixelBox = { x0: 95, y0: 70, x1: 105, y1: 95 };
-    const [place] = spreadLabels([want(100)], [], [text]);
+    const [place] = spreadLabels([want(100)], [], [text], estimateLabel);
     expect(place?.at[1]).toBe(90 - 2 * L.labelRowStep);
     expect(place && apart(place.box, text)).toBe(true);
   });
 
   it("moves crowded labels right a step at a time until their leader lines clear a text", () => {
     const wants = [want(100), want(104)];
-    const centered = spreadLabels(wants, [], []);
+    const centered = spreadLabels(wants, [], [], estimateLabel);
     const text: PixelBox = { x0: 70, y0: 84, x1: 96, y1: 92 };
-    const places = spreadLabels(wants, [], [text]);
+    const places = spreadLabels(wants, [], [text], estimateLabel);
     const dx = (places[0]?.at[0] ?? 0) - (centered[0]?.at[0] ?? 0);
     expect(dx).toBeGreaterThan(0);
     expect(dx % L.labelShiftStep).toBeCloseTo(0);
@@ -151,9 +149,9 @@ describe("spreadLabels", () => {
 
   it("stops moving crowded labels right at the most moves when no leader line can clear", () => {
     const wants = [want(100), want(104)];
-    const centered = spreadLabels(wants, [], []);
+    const centered = spreadLabels(wants, [], [], estimateLabel);
     const bar: PixelBox = { x0: 0, y0: 85, x1: 1000, y1: 90 };
-    const places = spreadLabels(wants, [], [bar]);
+    const places = spreadLabels(wants, [], [bar], estimateLabel);
     expect((places[0]?.at[0] ?? 0) - (centered[0]?.at[0] ?? 0)).toBeCloseTo(
       L.labelMaxMoves * L.labelShiftStep,
     );
@@ -161,13 +159,13 @@ describe("spreadLabels", () => {
 
   it("keeps a long run of narrow labels apart", () => {
     const wants = Array.from({ length: 30 }, (_, k) => want(100 + 3 * k, 100 - (k % 3) * 4));
-    const places = spreadLabels(wants, [], []);
+    const places = spreadLabels(wants, [], [], estimateLabel);
     expect(places).toHaveLength(30);
     expect(noneClash(places)).toBe(true);
   });
 
   it("places nothing for no labels", () => {
-    expect(spreadLabels([], [], [])).toEqual([]);
+    expect(spreadLabels([], [], [], estimateLabel)).toEqual([]);
   });
 });
 
@@ -175,25 +173,27 @@ describe("clearPlace", () => {
   const at: Point = [10, 50];
 
   it("keeps a label with room where it is", () => {
-    expect(clearPlace("chord 1″", 11, at, "start", [])).toEqual(at);
+    expect(clearPlace("chord 1″", 11, at, "start", [], estimateLabel)).toEqual(at);
   });
 
   it("keeps a label the least gap from a mark, and moves one half a pixel nearer", () => {
     const y0 = at[1] + 10 * L.labelDescentEm + L.labelGap;
     const mark = (top: number): PixelBox => ({ x0: 0, y0: top, x1: 100, y1: top + 10 });
-    expect(clearPlace("1 F", 10, at, "start", [mark(y0)])).toEqual(at);
-    expect(clearPlace("1 F", 10, at, "start", [mark(y0 - 0.5)])).not.toEqual(at);
+    expect(clearPlace("1 F", 10, at, "start", [mark(y0)], estimateLabel)).toEqual(at);
+    expect(clearPlace("1 F", 10, at, "start", [mark(y0 - 0.5)], estimateLabel)).not.toEqual(at);
   });
 
   it("moves a label down a row at a time until it clears the marks", () => {
     const marks: ReadonlyArray<PixelBox> = [{ x0: 0, y0: 40, x1: 100, y1: 60 }];
-    const moved = clearPlace("chord 1″", 11, at, "start", marks);
+    const moved = clearPlace("chord 1″", 11, at, "start", marks, estimateLabel);
     expect(moved).toEqual([10, 50 + 2 * L.labelRowStep]);
-    expect(marks.every((m) => apart(textBox("chord 1″", 11, moved, "start"), m))).toBe(true);
+    expect(
+      marks.every((m) => apart(textBox("chord 1″", 11, moved, "start", estimateLabel), m)),
+    ).toBe(true);
   });
 
   it("leaves a label where it was when no place is clear", () => {
     const wall: ReadonlyArray<PixelBox> = [{ x0: 0, y0: 0, x1: 100, y1: 1000 }];
-    expect(clearPlace("chord 1″", 11, at, "start", wall)).toEqual(at);
+    expect(clearPlace("chord 1″", 11, at, "start", wall, estimateLabel)).toEqual(at);
   });
 });

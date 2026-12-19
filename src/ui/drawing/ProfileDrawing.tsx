@@ -19,6 +19,7 @@ import type { Draft } from "./draft";
 import type { DrawingLabels } from "./drawingLabels";
 import { drawingLabels } from "./drawingLabels";
 import { labelledView } from "./drawingLabels";
+import { labelMeasure } from "./labelMetric";
 import type { Drawn } from "./drawnElements";
 import type { Marked } from "./drawnElements";
 import { DrawingBar } from "./DrawingBar";
@@ -130,7 +131,8 @@ function useCanvasRef(zone: DropZone): (svg: SVGSVGElement) => () => void {
 /**
  * The spots of `profile` that can't be cut, in pixels, and, when `marks` are shown, where the
  * drawing's labels go, clear of one another, of those spots and of the selected element's handles,
- * its `knobs`, with the view of the drawing made larger to show every label.
+ * its `knobs`, with the view of the drawing made larger to show every label. The labels are
+ * measured with the hidden text given to `probe`, in whatever font the page draws them.
  */
 function useCanvasLabels(
   profile: ProfileSides,
@@ -142,8 +144,11 @@ function useCanvasLabels(
   readonly cuts: ReadonlyArray<Point>;
   readonly labels: DrawingLabels | undefined;
   readonly view: Viewport;
+  readonly probe: (text: SVGTextElement | null) => void;
 } {
   const { drawn, board, view } = shown;
+  const [probe, setProbe] = useState<SVGTextElement | null>(null);
+  const measure = useMemo(() => labelMeasure(probe), [probe]);
   const { cutSpots } = describeProfile(profile);
   const cuts = useMemo(
     () => cutSpots.filter((s) => s.level === "cannotCut").map((s) => toScreen(view.frame, s.at)),
@@ -162,29 +167,27 @@ function useCanvasLabels(
             empty,
             knobs,
             cuts,
+            measure,
           })
         : undefined,
-    [marks, drawn, selected, lifted, carried, board, view, empty, knobs, cuts],
+    [marks, drawn, selected, lifted, carried, board, view, empty, knobs, cuts, measure],
   );
   const labelled = useMemo(
     () => (labels === undefined ? view : labelledView(view, labels)),
     [view, labels],
   );
-  return { cuts, labels, view: labelled };
+  return { cuts, labels, view: labelled, probe: setProbe };
 }
 
-/** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
-function ProfileCanvas({
-  profile,
-  selected,
-  ppi,
-  marks,
-}: {
+interface CanvasProps {
   readonly profile: ProfileSides;
   readonly selected: number | undefined;
   readonly ppi: number;
   readonly marks: boolean;
-}): JSX.Element {
+}
+
+/** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
+function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Element {
   const { dispatch } = useDesigner();
   const coarse = useCoarsePointer();
   const shown = useDraftDrawing(profile, ppi, coarse);
@@ -200,7 +203,7 @@ function ProfileCanvas({
     pointer.pressHandle,
   );
   const marked = { selected, lifted: carry?.id, carried };
-  const { cuts, labels, view } = useCanvasLabels(profile, shown, marks, marked, knobs);
+  const { cuts, labels, view, probe } = useCanvasLabels(profile, shown, marks, marked, knobs);
   const press = (x: Drawn, ev: PointerEvent<SVGElement>): void => {
     pressElement(x, ev, view);
   };
@@ -224,6 +227,7 @@ function ProfileCanvas({
       onPointerUp={pointer.release}
       onPointerCancel={pointer.release}
     >
+      <text className="label-probe" ref={probe} />
       <Board
         view={view}
         lines={gridMarks.lines}

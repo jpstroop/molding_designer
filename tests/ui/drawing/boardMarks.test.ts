@@ -11,6 +11,7 @@ import { chordMark } from "../../../src/ui/drawing/boardMarks";
 import { originLabelBox } from "../../../src/ui/drawing/boardMarks";
 import { originMark } from "../../../src/ui/drawing/boardMarks";
 import { textBox } from "../../../src/ui/drawing/labelLayout";
+import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
 import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/sample";
@@ -48,9 +49,9 @@ describe("originMark", () => {
     const origin = originMark(b, f);
     const gap = L.originLabelGap;
     expect(origin).toEqual({ at: [x, y], label: [x - gap, y - gap] });
-    expect(originLabelBox(origin)).toEqual(
-      textBox(ORIGIN_TEXT, L.originLabelSize, [x - gap, y - gap], "end"),
+    expect(originLabelBox(origin, estimateLabel)).toEqual(
+      textBox(ORIGIN_TEXT, L.originLabelSize, [x - gap, y - gap], "end", estimateLabel),
     );
-    expect(originLabelBox(origin).x1).toBeCloseTo(x - gap);
+    expect(originLabelBox(origin, estimateLabel).x1).toBeCloseTo(x - gap);
   });
 });

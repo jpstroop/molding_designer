@@ -1,4 +1,5 @@
 import type { Point } from "../../core/geometry/primitives";
+import type { LabelMeasure } from "./labelMetric";
 import type { PixelBox } from "./spans";
 import { SCREEN_LAYOUT } from "./viewport";
 
@@ -37,20 +38,18 @@ export interface LabelWant {
   readonly anchor: Point;
 }
 
-const CHAR_EMS: ReadonlyMap<string, number> = new Map(Object.entries(L.labelCharEms));
-
-function width(text: string, size: number): number {
-  let ems = 0;
-  for (const c of text) ems += CHAR_EMS.get(c) ?? L.labelOtherCharEm;
-  return ems * size;
-}
-
-/** The estimated box of `text` drawn `size` pixels high at `at`, its x aligned by `align`. */
-export function textBox(text: string, size: number, at: Point, align: LabelAlign): PixelBox {
+/** The box of `text` drawn `size` pixels high at `at`, its x aligned by `align`, by `measure`. */
+export function textBox(
+  text: string,
+  size: number,
+  at: Point,
+  align: LabelAlign,
+  measure: LabelMeasure,
+): PixelBox {
   const [x, y] = at;
-  const w = width(text, size);
+  const { width: w, ascent } = measure(text, size);
   const x0 = align === "start" ? x : align === "middle" ? x - w / 2 : x - w;
-  return { x0, y0: y - size, x1: x0 + w, y1: y + size * L.labelDescentEm };
+  return { x0, y0: y - ascent, x1: x0 + w, y1: y + size * L.labelDescentEm };
 }
 
 /** Whether `box` comes nearer than the least gap between labels to any of `marks`. */
@@ -96,23 +95,25 @@ function lead({ size, anchor }: LabelWant, [x, y]: Point): Lead {
   };
 }
 
-function spot({ k, want }: Member, at: Point, moved: boolean): Spot {
-  const box = textBox(want.text, want.size, at, "middle");
+function spot({ k, want }: Member, at: Point, moved: boolean, measure: LabelMeasure): Spot {
+  const box = textBox(want.text, want.size, at, "middle", measure);
   return { k, place: { at, size: want.size, box, lead: moved ? lead(want, at) : undefined } };
 }
 
-function laid(cluster: Cluster): Laid {
+function laid(cluster: Cluster, measure: LabelMeasure): Laid {
   const { members, moves, shifts } = cluster;
-  if (moves === 0) return { cluster, spots: members.map((m) => spot(m, m.want.at, false)) };
+  if (moves === 0) {
+    return { cluster, spots: members.map((m) => spot(m, m.want.at, false, measure)) };
+  }
   const y = Math.min(...members.map((m) => m.want.at[1])) - moves * L.labelRowStep;
-  const sized = members.map((m) => ({ m, w: width(m.want.text, m.want.size) }));
+  const sized = members.map((m) => ({ m, w: measure(m.want.text, m.want.size).width }));
   const total = sized.reduce((sum, { w }) => sum + w + L.labelRowGap, -L.labelRowGap);
   const center = members.reduce((sum, m) => sum + m.want.at[0], 0) / members.length;
   let left = Math.max(0, center - total / 2) + shifts * L.labelShiftStep;
   const spots = sized.map(({ m, w }) => {
     const at: Point = [left + w / 2, y];
     left += w + L.labelRowGap;
-    return spot(m, at, true);
+    return spot(m, at, true, measure);
   });
   return { cluster, spots };
 }
@@ -181,26 +182,27 @@ function moveFirst(
 }
 
 /**
- * Where to draw each of `wants`, in their order, so that none comes too near another, any of
- * `marks` or any of `texts`, and no leader line too near any of `texts`. A label with room stays
- * where it wants to be unless labels moved up beside it would crowd it, and then it joins their
- * row. Labels that would crowd one another are laid out side by side in their order across, a row
- * above the highest of them and centered over them, but never starting left of the drawing's left
- * edge; a label that would crowd a mark or text moves up a row at a time, and labels whose leader lines would cross a text move right a step at a
- * time, each up to the most moves. A label that moved has a leader line back to the point it
- * labels.
+ * Where to draw each of `wants`, in their order, as `measure` gives their sizes, so that none comes
+ * too near another, any of `marks` or any of `texts`, and no leader line too near any of `texts`.
+ * A label with room stays where it wants to be unless labels moved up beside it would crowd it, and
+ * then it joins their row. Labels that would crowd one another are laid out side by side in their
+ * order across, a row above the highest of them and centered over them, but never starting left of
+ * the drawing's left edge; a label that would crowd a mark or text moves up a row at a time, and
+ * labels whose leader lines would cross a text move right a step at a time, each up to the most
+ * moves. A label that moved has a leader line back to the point it labels.
  */
 export function spreadLabels(
   wants: ReadonlyArray<LabelWant>,
   marks: ReadonlyArray<PixelBox>,
   texts: ReadonlyArray<PixelBox>,
+  measure: LabelMeasure,
 ): ReadonlyArray<LabelPlace> {
   let clusters: ReadonlyArray<Cluster> = wants
     .map((want, k): Member => ({ k, want }))
     .sort((a, b) => a.want.at[0] - b.want.at[0])
     .map((m): Cluster => ({ members: [m], moves: 0, shifts: 0 }));
   for (;;) {
-    const all = clusters.map(laid);
+    const all = clusters.map((c) => laid(c, measure));
     const next = mergeFirst(all) ?? moveFirst(all, marks, texts);
     if (next === undefined) {
       const spots = all.flatMap((x) => x.spots).sort((a, b) => a.k - b.k);
@@ -211,9 +213,9 @@ export function spreadLabels(
 }
 
 /**
- * Where to draw `text` at `size` pixels, its x aligned by `align`: at `at`, or moved down a row at
- * a time, up to the most moves, to the first place not too near any of `marks`; at `at` when no
- * place is clear.
+ * Where to draw `text` at `size` pixels, its x aligned by `align` and its size given by `measure`:
+ * at `at`, or moved down a row at a time, up to the most moves, to the first place not too near any
+ * of `marks`; at `at` when no place is clear.
  */
 export function clearPlace(
   text: string,
@@ -221,10 +223,11 @@ export function clearPlace(
   at: Point,
   align: LabelAlign,
   marks: ReadonlyArray<PixelBox>,
+  measure: LabelMeasure,
 ): Point {
   for (let n = 0; n <= L.labelMaxMoves; n++) {
     const tried: Point = [at[0], at[1] + n * L.labelRowStep];
-    if (!clashes(textBox(text, size, tried, align), marks)) return tried;
+    if (!clashes(textBox(text, size, tried, align, measure), marks)) return tried;
   }
   return at;
 }

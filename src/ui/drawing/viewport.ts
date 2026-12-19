@@ -58,7 +58,8 @@ export const SCREEN_LAYOUT = {
   originLabelSize: 11,
   /**
    * The widths in ems of the characters the drawing's labels use, the widest each is drawn in the
-   * fonts the style sheet names at their boldest label weight, and the width of any other character.
+   * fonts the style sheet names at their boldest label weight, and the width of any other character,
+   * to estimate a label's width where the page can't measure it.
    */
   labelCharEms: {
     " ": 0.27,

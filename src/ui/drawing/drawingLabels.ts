@@ -13,6 +13,7 @@ import type { Knob } from "./Handles";
 import type { LabelPlace } from "./labelLayout";
 import type { LabelWant } from "./labelLayout";
 import { clearPlace } from "./labelLayout";
+import type { LabelMeasure } from "./labelMetric";
 import { spreadLabels } from "./labelLayout";
 import { boxAround } from "./spans";
 import type { Viewport } from "./viewport";
@@ -32,6 +33,8 @@ export interface LabelledDrawing {
   readonly knobs: ReadonlyArray<Knob>;
   /** The spots that can't be cut, in pixels. */
   readonly cuts: ReadonlyArray<Point>;
+  /** How wide and high the labels are drawn. */
+  readonly measure: LabelMeasure;
 }
 
 /** Where the drawing's labels go: each drawn element's, in order, and the chord with its label. */
@@ -63,20 +66,23 @@ function want(x: Drawn, marked: Marked, frame: Frame): LabelWant {
  * chord of a one-sided board with elements then moves down, clear of them all.
  */
 export function drawingLabels(drawing: LabelledDrawing): DrawingLabels {
-  const { drawn, marked, board, frame } = drawing;
+  const { drawn, marked, board, frame, measure } = drawing;
   const marks = [
     ...drawing.knobs.map((k) => boxAround(k.at, k.size / 2)),
     ...drawing.cuts.map((p) => boxAround(p, L.cutSpotRadius)),
   ];
-  const texts = [originLabelBox(originMark(board, frame))];
+  const texts = [originLabelBox(originMark(board, frame), measure)];
   const wants = drawn.map((x) => want(x, marked, frame));
-  const elements = spreadLabels(wants, marks, texts);
+  const elements = spreadLabels(wants, marks, texts, measure);
   const chord = drawing.empty ? undefined : chordMark(board, frame);
   if (chord === undefined) return { elements, chord };
   const taken = [...marks, ...texts, ...elements.map((p) => p.box)];
   return {
     elements,
-    chord: { ...chord, at: clearPlace(chord.text, L.chordLabelSize, chord.at, "start", taken) },
+    chord: {
+      ...chord,
+      at: clearPlace(chord.text, L.chordLabelSize, chord.at, "start", taken, measure),
+    },
   };
 }
 
