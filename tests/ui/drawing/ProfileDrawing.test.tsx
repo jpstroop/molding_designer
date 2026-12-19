@@ -9,6 +9,8 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
+import { toScreen } from "../../../src/core/geometry/svgPath";
+import { profileFromCode } from "../../../src/core/naming/fromCode";
 import type { DragChannel } from "../../../src/ui/drag/dragChannel";
 import type { DropTarget } from "../../../src/ui/drawing/dropTarget";
 import { dropTarget } from "../../../src/ui/drawing/dropTarget";
@@ -23,6 +25,7 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { mediaQuery } from "../../support/mediaQuery";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { nth } from "../../support/queries";
@@ -155,6 +158,31 @@ describe("ProfileDrawing", () => {
     expect(labels(svg)).toEqual(["1 F", "2 R", "3 F"]);
     expect(svg.querySelector("circle.element-end")).not.toBeNull();
     expect(svg.querySelector(".chord")).not.toBeNull();
+  });
+
+  it("rings each spot that can't be cut, with the ends shown or hidden, and no feather edge", () => {
+    const left = createElements(profileFromCode("FQQF"));
+    const { svg, rerender } = setup({ left, selected: undefined });
+    const rings = (): ReadonlyArray<SVGElement> => queryEvery(svg, "circle.cut-spot", SVGElement);
+    const spot = nth(describeProfile({ left, right: ONE_SIDED }).cutSpots, 0);
+    const view = viewport(describeProfile({ left, right: ONE_SIDED }).board, PPI, false);
+    const [cx, cy] = toScreen(view.frame, spot.at);
+    expect(rings().map((c) => [c.getAttribute("cx"), c.getAttribute("cy")])).toEqual([
+      [String(cx), String(cy)],
+    ]);
+    expect(nth(rings(), 0).getAttribute("r")).toBe(String(SCREEN_LAYOUT.cutSpotRadius));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    expect(rings()).toHaveLength(1);
+    const beads = createElements(profileFromCode("BB"));
+    rerender(props({ left: beads, selected: undefined }));
+    expect(describeProfile({ left: beads, right: ONE_SIDED }).cutSpots).not.toHaveLength(0);
+    expect(rings()).toHaveLength(0);
+  });
+
+  it("rings the spots on both sides of a mirrored profile", () => {
+    const left = createElements(profileFromCode("FQQF"));
+    const { svg } = setup({ left, selected: undefined, right: { ...ONE_SIDED, mirror: true } });
+    expect(svg.querySelectorAll("circle.cut-spot")).toHaveLength(2);
   });
 
   it("zooms with the scale slider", () => {

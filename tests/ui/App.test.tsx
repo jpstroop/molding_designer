@@ -644,6 +644,78 @@ describe("App reading files", () => {
   });
 });
 
+describe("App with spots that can't be cut", () => {
+  const WOOD = "Can’t be cut: the wood between these two walls has no thickness.";
+  const GROOVE = "Can’t be cut: this groove has no width at the bottom.";
+
+  async function openWith(
+    elements: ReadonlyArray<Readonly<Record<string, string | number>>>,
+  ): Promise<void> {
+    const text = JSON.stringify({ format: "molding-profile", version: 3, elements });
+    await keep("Uncut", text);
+    await ready();
+  }
+
+  function rings(): number {
+    const svg = screen.getByRole("img", { name: /^Molding profile: / });
+    return svg.querySelectorAll("circle.cut-spot").length;
+  }
+
+  function noted(text: string): ReadonlyArray<string | null> {
+    return screen
+      .getAllByRole("article")
+      .filter((card) => within(card).queryByText(text) !== null)
+      .map((card) => card.getAttribute("aria-label"));
+  }
+
+  it("marks two quirks side by side until a fillet goes between them, and back on undo", async () => {
+    await openWith([{ type: "fillet" }, { type: "quirk" }, { type: "quirk" }, { type: "fillet" }]);
+    expect(noted(WOOD)).toEqual(["02 QUIRK Q"]);
+    expect(rings()).toBe(1);
+    dragOnto(
+      screen.getByRole("button", { name: "Fillet F" }),
+      nth(screen.getAllByRole("article"), 2),
+    );
+    expect(titles()).toEqual([
+      "01 FILLET F",
+      "02 QUIRK Q",
+      "03 FILLET F",
+      "04 QUIRK Q",
+      "05 FILLET F",
+    ]);
+    expect(noted(WOOD)).toEqual([]);
+    expect(rings()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(noted(WOOD)).toEqual(["02 QUIRK Q"]);
+    expect(rings()).toBe(1);
+  });
+
+  it("marks a quirk with no bottom width until its slider gives it one", async () => {
+    await openWith([{ type: "fillet" }, { type: "quirk", bottomWidth: 0 }, { type: "fillet" }]);
+    expect(noted(GROOVE)).toEqual(["02 QUIRK Q"]);
+    const card = nth(screen.getAllByRole("article"), 1);
+    fireEvent.change(within(card).getByRole("slider", { name: "Bottom width" }), {
+      target: { value: String(1 / 32) },
+    });
+    expect(noted(GROOVE)).toEqual([]);
+    expect(rings()).toBe(0);
+  });
+
+  it("saves a profile with a mark showing, as drawn", async () => {
+    await openWith([{ type: "fillet" }, { type: "quirk" }, { type: "quirk" }, { type: "fillet" }]);
+    expect(rings()).toBe(1);
+    fireEvent.click(tools().getByRole("button", { name: "Save as" }));
+    await named("Save profile as", "Kept", "Save");
+    await waitFor(async () => {
+      expect(await savedNames()).toContain("Kept");
+    });
+    const kept = (await store.list()).find((r) => r.name === "Kept");
+    const text = kept === undefined ? undefined : (await store.load(kept.id)).text;
+    expect(text).toMatch(/"quirk"[\s\S]*"quirk"/);
+    expect(rings()).toBe(1);
+  });
+});
+
 describe("App with storage blocked", () => {
   function blockStorage(): () => void {
     const kept = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
