@@ -1,11 +1,7 @@
 node_modules
 dist
 coverage
-scripts
 .DS_Store
 test-results
 playwright-report
-CLAUDE.md
-NAMING.md
-SPEC.md
 lib/
