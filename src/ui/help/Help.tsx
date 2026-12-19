@@ -146,6 +146,7 @@ function DrawingHelp(): JSX.Element {
           Dots: where one element ends and the next begins, so an astragal’s fillets show as part of
           it.
         </li>
+        <li>Ring: a spot no plane can cut as drawn. The card of its element says why.</li>
         <li>Purple dashed: the chord from the board edge to the face.</li>
         <li>Plain dashed: the board face.</li>
         <li>Dotted: the center line of a two-sided profile.</li>

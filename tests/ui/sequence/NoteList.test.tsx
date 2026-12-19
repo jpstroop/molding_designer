@@ -5,12 +5,36 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { NamingNote } from "../../../src/core/naming/notes";
+import { loudNotes } from "../../../src/ui/sequence/NoteList";
 import { NOTE_MARK } from "../../../src/ui/sequence/NoteList";
+import { NoteCount } from "../../../src/ui/sequence/NoteList";
 import { NoteList } from "../../../src/ui/sequence/NoteList";
 
 describe("NOTE_MARK", () => {
   it("marks warnings with ! and other notes with i", () => {
     expect(NOTE_MARK).toEqual({ warn: "!", info: "i" });
+  });
+});
+
+const WARN: NamingNote = { level: "warn", text: "Can’t be cut." };
+const FIXABLE: NamingNote = { level: "info", text: "Deep.", fix: { label: "Fix", patch: {} } };
+const QUIET: NamingNote = { level: "info", text: "Read as a flute." };
+
+describe("loudNotes", () => {
+  it("keeps warnings and notes with a fix", () => {
+    expect(loudNotes([QUIET, WARN, FIXABLE])).toEqual([WARN, FIXABLE]);
+  });
+});
+
+describe("NoteCount", () => {
+  it("counts the notes with the worst level's mark, and shows nothing for none", () => {
+    const { container, rerender } = render(<NoteCount loud={[FIXABLE]} />);
+    expect(container.innerHTML).toBe('<span class="brief-notes level-info"> · i 1 note</span>');
+    rerender(<NoteCount loud={[FIXABLE, WARN]} />);
+    expect(container.textContent).toBe(" · ! 2 notes");
+    rerender(<NoteCount loud={[]} />);
+    expect(container.innerHTML).toBe("");
   });
 });
 

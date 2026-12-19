@@ -44,6 +44,8 @@ export const SCREEN_LAYOUT = {
   originLabelGap: 6,
   /** The radius of the dots marking element ends. */
   endRadius: 3,
+  /** The radius of the ring marking a spot that can't be cut. */
+  cutSpotRadius: 7,
   /** How far an element's label sits above its top. */
   elementLabelLift: 10,
   /** Room between an element and its selection box, and around its box for pressing it. */

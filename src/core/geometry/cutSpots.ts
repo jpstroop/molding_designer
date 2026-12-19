@@ -21,6 +21,12 @@ import { startInfo } from "./primitives";
  */
 export type CutSpotLevel = "cannotCut" | "featherEdge";
 
+/**
+ * What lies between the two vertical lines at a spot: `wood` where the outline runs up and back
+ * down, `groove` where it runs down and back up.
+ */
+export type CutSpotGap = "wood" | "groove";
+
 /** The element a spot belongs to: element `index` of a side, innermost first, or the center one. */
 export type CutSpotOwner =
   { readonly place: Side; readonly index: number } | { readonly place: "center" };
@@ -28,6 +34,7 @@ export type CutSpotOwner =
 /** A place where the outline turns straight back on itself, so no plane can cut it as drawn. */
 export interface CutSpot {
   readonly level: CutSpotLevel;
+  readonly gap: CutSpotGap;
   /** Where the outline turns back, in board coordinates. */
   readonly at: Point;
   /**
@@ -83,9 +90,10 @@ function owners(a: CutSpotOwner, b: CutSpotOwner): CutSpot["owners"] {
   return [a.index <= b.index ? a : b];
 }
 
-function spot(a: Piece, b: Piece): CutSpot {
+function spot(a: Piece, b: Piece, rising: number): CutSpot {
   return {
     level: a.p.kind === "line" && b.p.kind === "line" ? "cannotCut" : "featherEdge",
+    gap: rising > 0 ? "wood" : "groove",
     at: endPoint(a.p),
     owners: owners(a.owner, b.owner),
   };
@@ -102,7 +110,7 @@ function turnsBack(pieces: ReadonlyArray<Piece>): ReadonlyArray<CutSpot> {
   for (const piece of pieces) {
     if (open !== undefined) {
       const turn = vertical(startInfo(piece.p));
-      if (turn === -open.rising) out.push(spot(open.piece, piece));
+      if (turn === -open.rising) out.push(spot(open.piece, piece, open.rising));
       gap += pieceWidth(piece.p);
       if (turn !== 0 || gap >= CONFIG.minCutWidth) open = undefined;
     }
@@ -121,8 +129,6 @@ function turnsBack(pieces: ReadonlyArray<Piece>): ReadonlyArray<CutSpot> {
  * check walks the whole cut surface, both sides and the center element, but not the board edges, so
  * an element that starts straight down at an edge is clean. A quirk carried on a convex arc is
  * clean too, since the arc gives the groove its width (Whelan pp. 395–96).
- *
- * @remarks Not yet used; #100 uses it.
  */
 export function findCutSpots(board: BoardLayout): ReadonlyArray<CutSpot> {
   // INTERPRETATION: no iron reaches the bottom of a groove with no width, and wood with no

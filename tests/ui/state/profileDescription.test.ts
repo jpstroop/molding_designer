@@ -1,7 +1,12 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { analyze } from "../../../src/core/analysis";
+import type { ProfileElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
+import { serializeDocument } from "../../../src/core/document/document";
+import { profileFromCode } from "../../../src/core/naming/fromCode";
+import type { NamingNote } from "../../../src/core/naming/notes";
 import { DocumentError } from "../../../src/core/document/documentError";
 import { parseDocument } from "../../../src/core/document/document";
 import { NO_CENTER } from "../../../src/core/sides";
@@ -63,6 +68,55 @@ describe("describeProfile", () => {
     expect(
       describeProfile({ left: COVE.left, right: { ...ONE_SIDED, center: bead } }).centerNaming,
     ).toBeUndefined();
+  });
+});
+
+describe("describeProfile's spots that can't be cut", () => {
+  const WOOD = "Can’t be cut: the wood between these two walls has no thickness.";
+
+  function seeded(code: string, from = 1): ReadonlyArray<ProfileElement> {
+    return createElements(profileFromCode(code), from);
+  }
+
+  function noted(notes: ReadonlyArray<ReadonlyArray<NamingNote>>): ReadonlyArray<number> {
+    return notes.flatMap((own, k) => (own.some((n) => n.text === WOOD) ? [k] : []));
+  }
+
+  it("finds the spots on the board and notes them on their elements' cards", () => {
+    const d = describeProfile({ left: seeded("FQQF"), right: ONE_SIDED });
+    expect(d.cutSpots.map((s) => s.level)).toEqual(["cannotCut"]);
+    expect(noted(d.analysis.naming.notes)).toEqual([1]);
+  });
+
+  it("leaves a profile with nothing that can't be cut as the analysis names it", () => {
+    const left = seeded("BB");
+    const d = describeProfile({ left, right: ONE_SIDED });
+    expect(d.cutSpots).not.toHaveLength(0);
+    expect(d.analysis).toEqual(analyze(left));
+  });
+
+  it("notes a right side of its own, and both innermost elements across the center line", () => {
+    const left = seeded("QV");
+    const right = { ...ONE_SIDED, elements: seeded("QFQQF", left.length + 1) };
+    const d = describeProfile({ left, right });
+    expect(noted(d.analysis.naming.notes)).toEqual([0]);
+    expect(noted(d.rightAnalysis.naming.notes)).toEqual([0, 2]);
+  });
+
+  it("notes a mirrored right side's spots on the left side alone", () => {
+    const left = seeded("FQQF");
+    const kept = seeded("FQQF", left.length + 1);
+    const d = describeProfile({ left, right: { ...ONE_SIDED, mirror: true, elements: kept } });
+    expect(d.cutSpots).toHaveLength(2);
+    expect(noted(d.analysis.naming.notes)).toEqual([1]);
+    expect(noted(d.rightAnalysis.naming.notes)).toEqual([]);
+  });
+
+  it("writes the same document whether or not a spot is noted", () => {
+    const left = seeded("FQQF");
+    const d = describeProfile({ left, right: ONE_SIDED });
+    expect(d.json).toBe(serializeDocument(d.document));
+    expect(readProfile(d.json).left).toEqual(left);
   });
 });
 

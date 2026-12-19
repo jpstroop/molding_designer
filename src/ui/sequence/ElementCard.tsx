@@ -14,14 +14,13 @@ import type { DragSource } from "../drag/dragSource";
 import type { DropZone } from "../drag/dropZone";
 import { useDropZone } from "../drag/dropZone";
 import type { DragSourceEvents } from "../drag/useDragSource";
-import { plural } from "../text/plural";
 import { classNames } from "../style/classNames";
 import { CardActions } from "./CardActions";
 import { CardHead } from "./CardHead";
 import { cardNumber } from "./CardHead";
 import { ElementExtras } from "./ElementExtras";
-import type { NoteLevel } from "./NoteList";
-import { NOTE_MARK } from "./NoteList";
+import { loudNotes } from "./NoteList";
+import { NoteCount } from "./NoteList";
 import { NoteList } from "./NoteList";
 
 /**
@@ -46,16 +45,10 @@ function Brief({
   readonly innermost: boolean;
   readonly loud: ReadonlyArray<NamingNote>;
 }): JSX.Element {
-  const worst: NoteLevel = loud.some((n) => n.level === "warn") ? "warn" : "info";
   return (
     <p className="brief">
       <span className="brief-sizes">{cardBrief(e, { innermost })}</span>
-      {loud.length > 0 && (
-        <span className={`brief-notes level-${worst}`}>
-          {" "}
-          · {NOTE_MARK[worst]} {plural(loud.length, "note")}
-        </span>
-      )}
+      <NoteCount loud={loud} />
     </p>
   );
 }
@@ -146,7 +139,7 @@ export function ElementCard({
   };
   const faceBound = k === 0 && !twoSided;
   const [quietOpen, setQuietOpen] = useState(false);
-  const loud = notes.filter((n) => n.level === "warn" || n.fix !== undefined);
+  const loud = loudNotes(notes);
   const quiet = notes.filter((n) => !loud.includes(n));
   const listed = quietOpen ? [...loud, ...quiet] : loud;
   const bodyId = `card-body-${e.id}`;

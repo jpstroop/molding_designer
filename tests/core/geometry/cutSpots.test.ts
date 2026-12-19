@@ -48,7 +48,7 @@ describe("findCutSpots", () => {
 
   it("finds the wall with no wood between two quirks side by side", () => {
     expect(oneSided(seeded("FQQF"))).toEqual([
-      { level: "cannotCut", at: [0.125 + 1 / 32, 0.125], owners: [LEFT_1] },
+      { level: "cannotCut", gap: "wood", at: [0.125 + 1 / 32, 0.125], owners: [LEFT_1] },
     ]);
   });
 
@@ -61,8 +61,21 @@ describe("findCutSpots", () => {
     const fillet = { type: "fillet", w: 0.125 } as const;
     const bead = { type: "bead", w: 0.25, h: 0.125 } as const;
     for (const edgeSide of [fillet, bead]) {
-      expect(quirkBetween(edgeSide, 0).map((s) => s.level)).toEqual(["cannotCut"]);
+      expect(quirkBetween(edgeSide, 0).map(({ level, gap }) => ({ level, gap }))).toEqual([
+        { level: "cannotCut", gap: "groove" },
+      ]);
     }
+  });
+
+  it("tells wood with no thickness from a groove with no width", () => {
+    for (const code of ["FrQV", "FQdF"]) {
+      expect(
+        oneSided(seeded(code)).map((s) => s.gap),
+        code,
+      ).toEqual(["wood"]);
+    }
+    expect(levels("BB")).toHaveLength(2);
+    expect(oneSided(seeded("BB")).map((s) => s.gap)).toEqual(["groove", "groove"]);
   });
 
   it("counts a bottom narrower than the tolerance as no width", () => {

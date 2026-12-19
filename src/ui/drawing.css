@@ -235,6 +235,12 @@
     stroke-width: 1.5;
     pointer-events: none;
   }
+  .cut-spot {
+    fill: none;
+    stroke: var(--warn);
+    stroke-width: 2;
+    pointer-events: none;
+  }
   .seg.mirror {
     stroke: var(--faint);
     stroke-dasharray: 6 4;
