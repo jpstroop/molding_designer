@@ -14,6 +14,7 @@ import { originMark } from "../../../src/ui/drawing/boardMarks";
 import type { DrawingLabels } from "../../../src/ui/drawing/drawingLabels";
 import type { LabelledDrawing } from "../../../src/ui/drawing/drawingLabels";
 import { drawingLabels } from "../../../src/ui/drawing/drawingLabels";
+import { labelledView } from "../../../src/ui/drawing/drawingLabels";
 import type { Marked } from "../../../src/ui/drawing/drawnElements";
 import { drawnElements } from "../../../src/ui/drawing/drawnElements";
 import { handleKnobs } from "../../../src/ui/drawing/Handles";
@@ -21,6 +22,7 @@ import { textBox } from "../../../src/ui/drawing/labelLayout";
 import type { PixelBox } from "../../../src/ui/drawing/spans";
 import { boxAround } from "../../../src/ui/drawing/spans";
 import { screenBox } from "../../../src/ui/drawing/spans";
+import type { Viewport } from "../../../src/ui/drawing/viewport";
 import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
@@ -161,5 +163,66 @@ describe("drawingLabels", () => {
     const two = drawing(START, undefined, { ...ONE_SIDED, elements: START });
     expect(drawingLabels(two).chord).toBeUndefined();
     expect(drawingLabels(two).elements).toHaveLength(6);
+  });
+});
+
+function viewOf(d: LabelledDrawing, ppi: number): Viewport {
+  const view = viewport(d.board, ppi, false);
+  expect(view.frame).toEqual(d.frame);
+  return view;
+}
+
+function inside(box: PixelBox, view: Viewport): boolean {
+  return (
+    box.x0 >= 0 &&
+    box.x1 <= view.width &&
+    box.y0 >= -view.above &&
+    box.y1 <= view.height - view.above
+  );
+}
+
+describe("labelledView", () => {
+  it("makes room for every label at the least scale", () => {
+    const cases = [
+      drawing(createElements(profileFromCode("FQVQF")), 1, ONE_SIDED, ZOOM.min),
+      drawing(createElements(profileFromCode("FQQQQQQQQF")), undefined, ONE_SIDED, ZOOM.min),
+    ];
+    for (const d of cases) {
+      const view = viewOf(d, ZOOM.min);
+      const labels = drawingLabels(d);
+      expect(labels.elements.every((p) => inside(p.box, view))).toBe(false);
+      const room = labelledView(view, labels);
+      expect(labels.elements.every((p) => inside(p.box, room))).toBe(true);
+      expect(allApart(d, labels)).toBe(true);
+      expect(room.frame).toBe(view.frame);
+      expect(room.height - room.above).toBe(view.height);
+    }
+  });
+
+  it("grows the view above by the least whole pixels the labels need, and across", () => {
+    const d = drawing(createElements(profileFromCode("FQVQF")), 1, ONE_SIDED, ZOOM.min);
+    const view = viewOf(d, ZOOM.min);
+    const labels = drawingLabels(d);
+    const top = Math.min(...labels.elements.map((p) => p.box.y0));
+    const room = labelledView(view, labels);
+    expect(room.above).toBe(Math.ceil(-top));
+    expect(room.width).toBe(view.width);
+    const wide = drawing(
+      createElements(profileFromCode("FQQQQQQQQF")),
+      undefined,
+      ONE_SIDED,
+      ZOOM.min,
+    );
+    const across = labelledView(viewOf(wide, ZOOM.min), drawingLabels(wide));
+    const right = Math.max(...drawingLabels(wide).elements.map((p) => p.box.x1));
+    expect(across.width).toBe(Math.ceil(right));
+    expect(labelledView(across, drawingLabels(wide))).toEqual(across);
+  });
+
+  it("leaves the view as it is when every label fits", () => {
+    for (const d of [drawing(START, 2), drawing(FQQF, 2), drawing(FQQF, undefined)]) {
+      const view = viewOf(d, ZOOM.initial);
+      expect(labelledView(view, drawingLabels(d))).toEqual(view);
+    }
   });
 });

@@ -15,6 +15,7 @@ import type { LabelWant } from "./labelLayout";
 import { clearPlace } from "./labelLayout";
 import { spreadLabels } from "./labelLayout";
 import { boxAround } from "./spans";
+import type { Viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
 
 const L = SCREEN_LAYOUT;
@@ -76,5 +77,26 @@ export function drawingLabels(drawing: LabelledDrawing): DrawingLabels {
   return {
     elements,
     chord: { ...chord, at: clearPlace(chord.text, L.chordLabelSize, chord.at, "start", taken) },
+  };
+}
+
+/**
+ * `view` with room for the element `labels`: taller above and wider on the right by as much as
+ * they reach out of it, so none is cut off. Its frame is unchanged, and the room above is shown
+ * above y = 0.
+ */
+export function labelledView(view: Viewport, labels: DrawingLabels): Viewport {
+  let up = 0;
+  let across = 0;
+  for (const { box } of labels.elements) {
+    up = Math.max(up, -view.above - box.y0);
+    across = Math.max(across, box.x1 - view.width);
+  }
+  const above = Math.ceil(up);
+  return {
+    ...view,
+    above: view.above + above,
+    width: view.width + Math.ceil(across),
+    height: view.height + above,
   };
 }

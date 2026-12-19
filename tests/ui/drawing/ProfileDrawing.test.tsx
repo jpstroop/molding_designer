@@ -195,6 +195,42 @@ describe("ProfileDrawing", () => {
     );
   });
 
+  it.each([
+    ["FQVQF", 1],
+    ["FQQQQQQQQF", undefined],
+  ])(
+    "makes room above and right of the drawing for every label of %s at the least scale",
+    (code, selected) => {
+      const left = createElements(profileFromCode(code));
+      const { svg } = setup({ left, selected, ppi: ZOOM.min });
+      const base = viewport(describeProfile({ left, right: ONE_SIDED }).board, ZOOM.min, false);
+      const [x, y = 0, width = 0, height = 0] = (svg.getAttribute("viewBox") ?? "")
+        .split(" ")
+        .map(Number);
+      expect([x, svg.getAttribute("width"), svg.getAttribute("height")]).toEqual([
+        0,
+        `${width}`,
+        `${height}`,
+      ]);
+      expect(height + y).toBe(base.height);
+      expect(svg.getAttribute("preserveAspectRatio")).toBe("xMinYMin meet");
+      expect(width).toBeGreaterThanOrEqual(base.width);
+      expect([y < 0, width > base.width]).not.toEqual([false, false]);
+      for (const t of queryEvery(svg, "text.elabel", SVGElement)) {
+        expect(Number(t.getAttribute("y")) - SCREEN_LAYOUT.markedLabelSize).toBeGreaterThanOrEqual(
+          y,
+        );
+      }
+    },
+  );
+
+  it("shows the drawing as it is, with no room around it, when the labels are hidden", () => {
+    const { svg } = setup({ left: createElements(profileFromCode("FQVQF")), ppi: ZOOM.min });
+    expect(svg.getAttribute("viewBox")?.split(" ")[1]).not.toBe("0");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    expect(svg.getAttribute("viewBox")?.split(" ")[1]).toBe("0");
+  });
+
   it("leads no label away on wide elements", () => {
     const { svg } = setup({ ppi: ZOOM.initial });
     expect(svg.querySelector("line.elead")).toBeNull();
@@ -450,6 +486,17 @@ describe("ProfileDrawing drops", () => {
     dropIt(drag);
     expect(dispatch).not.toHaveBeenCalled();
     expect(svg.getAttribute("data-drop")).toBe("drawing");
+  });
+
+  it("draws the mark from the top of the room above the drawing to its bottom", () => {
+    const left = createElements(profileFromCode("FQVQF"));
+    const { drag, svg } = setup({ left, selected: undefined, ppi: ZOOM.min });
+    drag.begin({ kind: "palette", elementType: "bead" });
+    hover(drag, svg, px(2));
+    const [, y = 0, , height = 0] = (svg.getAttribute("viewBox") ?? "").split(" ").map(Number);
+    expect(y).toBeLessThan(0);
+    const mark = queryRequired(svg, "line.insert-mark", SVGElement);
+    expect([mark.getAttribute("y1"), mark.getAttribute("y2")]).toEqual([`${y}`, `${height + y}`]);
   });
 
   it("keeps the mark while moving inside the drawing and clears it on leaving", () => {

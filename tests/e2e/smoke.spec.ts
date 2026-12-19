@@ -150,6 +150,40 @@ test("keeps the labels of narrow elements apart and clear of the handles and rin
   expect(overlaps).toBe(0);
 });
 
+test("keeps every label inside the drawing at the least scale", async ({ page }) => {
+  for (const code of ["FQVQF", "FQQQQQQQQF"]) {
+    await page.getByLabel("Start from a code").fill(code);
+    await page.getByRole("button", { name: "Start" }).click();
+    await panel(page)
+      .getByRole("slider", { name: /^Scale/ })
+      .fill("64");
+    if (code === "FQVQF") {
+      await cards(page).first().getByRole("heading", { level: 3 }).click();
+      await expect(drawing(page).locator("text.elabel.selected")).toHaveText("1 F");
+    }
+    await expect(drawing(page).locator("text.elabel")).toHaveCount(code.length);
+    const outside = await drawing(page).evaluate((svg) => {
+      if (!(svg instanceof SVGSVGElement)) throw new Error("The drawing isn't an SVG.");
+      const view = svg.viewBox.baseVal;
+      const shown = svg.getBoundingClientRect();
+      const whole = shown.width === view.width && shown.height === view.height;
+      return [...svg.querySelectorAll("text.elabel")].flatMap((el) => {
+        if (!(el instanceof SVGTextElement)) return [];
+        const b = el.getBBox();
+        const half = el.getComputedTextLength() / 2;
+        const x = Number(el.getAttribute("x"));
+        const inside =
+          x - half >= view.x &&
+          x + half <= view.x + view.width &&
+          b.y >= view.y &&
+          b.y + b.height <= view.y + view.height;
+        return whole && inside ? [] : [el.textContent];
+      });
+    });
+    expect(outside).toEqual([]);
+  }
+});
+
 test("leaves the labels of elements with room where they were", async ({ page }) => {
   await panel(page)
     .getByRole("slider", { name: /^Scale/ })

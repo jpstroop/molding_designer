@@ -25,8 +25,9 @@ const PROFILE: ProfileSides = { left: START, right: ONE_SIDED };
 const DRAWN = drawnElements(PROFILE, FRAME);
 const CENTER: Drawn = { ...nth(DRAWN, 0), side: "center", e: ONE_SIDED.center };
 
-function Canvas({ x }: { readonly x: Drawn }): JSX.Element {
-  const { carry, pressElement } = useCarry(FRAME);
+function Canvas({ x, above }: { readonly x: Drawn; readonly above: number }): JSX.Element {
+  const { carry, pressElement } = useCarry();
+  const view = { frame: FRAME, above };
   const label =
     carry === undefined ? "nothing held" : `${carry.id} ${carry.moving ? "carried" : "lifted"}`;
   return (
@@ -34,21 +35,24 @@ function Canvas({ x }: { readonly x: Drawn }): JSX.Element {
       role="img"
       aria-label={label}
       onPointerDown={(ev) => {
-        pressElement(x, ev);
+        pressElement(x, ev, view);
       }}
     >
       <rect
         role="button"
         aria-label="element"
         onPointerDown={(ev) => {
-          pressElement(x, ev);
+          pressElement(x, ev, view);
         }}
       />
     </svg>
   );
 }
 
-function canvas(x: Drawn): DesignerHarness & {
+function canvas(
+  x: Drawn,
+  above = 0,
+): DesignerHarness & {
   readonly svg: SVGSVGElement;
   readonly element: Element;
   readonly outer: ReturnType<typeof vi.fn>;
@@ -56,7 +60,7 @@ function canvas(x: Drawn): DesignerHarness & {
   const outer = vi.fn();
   const harness = renderInDesigner(
     <div onPointerDown={outer}>
-      <Canvas x={x} />
+      <Canvas x={x} above={above} />
       <div data-drop="list">List</div>
     </div>,
   );
@@ -111,6 +115,17 @@ describe("useCarry", () => {
     );
     expect(held(t.svg)).toBe("nothing held");
     expect(document.querySelector(".drag-ghost")).toBeNull();
+  });
+
+  it("holds the outline where it was pressed in a view with room above the drawing", () => {
+    const t = canvas(nth(DRAWN, 2), 20);
+    press(t.element);
+    moveOver(screen.getByText("List"));
+    const ghost = queryRequired(document, ".drag-ghost.outline", HTMLElement);
+    const box = ghost.querySelector("svg")?.getAttribute("viewBox")?.split(" ").map(Number);
+    const [x0 = 0, y0 = 0] = box ?? [];
+    expect(ghost.style.transform).toBe(`translate(${x0 + 40}px, ${y0 + 20}px)`);
+    letGo();
   });
 
   it("only selects the center element, which can't be carried", () => {

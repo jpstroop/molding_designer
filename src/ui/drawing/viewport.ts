@@ -183,6 +183,11 @@ export interface Viewport {
   /** The face's height in the core's coordinates. */
   readonly faceY: number;
   readonly frame: Frame;
+  /**
+   * Room in pixels shown above y = 0, for labels moved up out of the drawing; the width and height
+   * count it, and any room right of the drawing for them.
+   */
+  readonly above: number;
   readonly width: number;
   readonly height: number;
 }
@@ -231,6 +236,7 @@ export function viewport(
     yt,
     faceY: profile.endY,
     frame: { scale: ppi, ox: L.gutter - xl * ppi, oy: (yt + profile.endY) * ppi + top },
+    above: 0,
     width: widthPx(xr - xl, ppi),
     height: Math.round((yt - yb) * ppi + top + L.gutter),
   };
