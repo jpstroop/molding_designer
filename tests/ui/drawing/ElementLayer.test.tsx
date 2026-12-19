@@ -8,8 +8,9 @@ import type { Mock } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
 import type { Drawn } from "../../../src/ui/drawing/drawnElements";
 import { drawnElements } from "../../../src/ui/drawing/drawnElements";
-import type { Marked } from "../../../src/ui/drawing/ElementLayer";
+import type { Marked } from "../../../src/ui/drawing/drawnElements";
 import { ElementLayer } from "../../../src/ui/drawing/ElementLayer";
+import type { LabelPlace } from "../../../src/ui/drawing/labelLayout";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
@@ -19,6 +20,12 @@ import { queryRequired } from "../../support/queries";
 const mirrored = { left: START, right: { ...ONE_SIDED, mirror: true } };
 const FRAME = viewport(describeProfile(mirrored).board, 100, false).frame;
 const DRAWN = drawnElements(mirrored, FRAME);
+
+const PLACES: ReadonlyArray<LabelPlace> = DRAWN.map((_, k) => ({
+  at: [10 * k, 5 * k],
+  box: { x0: 0, y0: 0, x1: 0, y1: 0 },
+  lead: undefined,
+}));
 
 const SELECTED: Marked = { selected: 2, lifted: undefined, carried: undefined };
 
@@ -36,7 +43,7 @@ function layer(
       <ElementLayer
         drawn={DRAWN}
         frame={FRAME}
-        marks={marks}
+        labels={marks ? PLACES : undefined}
         marked={marked}
         coarse={coarse}
         onPress={(x) => {
@@ -54,6 +61,9 @@ describe("ElementLayer", () => {
     expect(svg.querySelectorAll("path.seg")).toHaveLength(6);
     expect([...svg.querySelectorAll("text.elabel")].map((t) => t.textContent)).toEqual(
       DRAWN.map((x) => x.label),
+    );
+    expect([...svg.querySelectorAll("text.elabel")].map((t) => t.getAttribute("y"))).toEqual(
+      PLACES.map((p) => String(p.at[1])),
     );
     expect(svg.querySelectorAll("path.seg.selected")).toHaveLength(1);
   });

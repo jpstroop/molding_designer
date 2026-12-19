@@ -179,6 +179,27 @@ describe("ProfileDrawing", () => {
     expect(rings()).toHaveLength(0);
   });
 
+  it("keeps the labels of narrow elements apart, led back to their elements", () => {
+    const left = createElements(profileFromCode("FQQF"));
+    const { svg } = setup({ left, selected: 2, ppi: ZOOM.initial });
+    const texts = queryEvery(svg, "text.elabel", SVGElement);
+    const xs = texts.map((t) => Number(t.getAttribute("x")));
+    expect(texts.map((t) => t.textContent)).toEqual(["1 F", "2 Q", "3 Q", "4 F"]);
+    expect(xs.slice(1).every((x, i) => (xs[i] ?? 0) - x > 20)).toBe(true);
+    expect(svg.querySelectorAll("line.elead")).toHaveLength(4);
+    expect(svg.querySelectorAll("line.elead.selected")).toHaveLength(1);
+    const chord = queryRequired(svg, "text.chord-label", SVGElement);
+    const handle = handleAt(svg, "bottom-right");
+    expect(Number(chord.getAttribute("y")) - SCREEN_LAYOUT.chordLabelSize).toBeGreaterThan(
+      Number(handle.getAttribute("y")) + SCREEN_LAYOUT.handleSize,
+    );
+  });
+
+  it("leads no label away on wide elements", () => {
+    const { svg } = setup({ ppi: ZOOM.initial });
+    expect(svg.querySelector("line.elead")).toBeNull();
+  });
+
   it("rings the spots on both sides of a mirrored profile", () => {
     const left = createElements(profileFromCode("FQQF"));
     const { svg } = setup({ left, selected: undefined, right: { ...ONE_SIDED, mirror: true } });

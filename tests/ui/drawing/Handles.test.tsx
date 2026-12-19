@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElement } from "../../../src/core/element";
 import { Handles } from "../../../src/ui/drawing/Handles";
+import { handleKnobs } from "../../../src/ui/drawing/Handles";
 import { gripResize } from "../../../src/ui/drawing/Handles";
 import type { PixelBox } from "../../../src/ui/drawing/spans";
 import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
@@ -256,5 +257,31 @@ describe("gripResize", () => {
       delta: 5,
       keepRatio: true,
     });
+  });
+});
+
+describe("handleKnobs", () => {
+  const e = createElement({ type: "ovolo" }, 1);
+
+  it("gives each handle's center, size and look, the step handle first", () => {
+    const drawn = handleKnobs({ e, down: true, box: BOX, stepped: true }, false);
+    expect(drawn.map((k) => [k.key, k.className, k.round, k.at, k.size])).toEqual([
+      ["step", "handle handle-step", true, [10, 45], SCREEN_LAYOUT.handleSize],
+      ["right", "handle handle-right", false, [110, 45], SCREEN_LAYOUT.handleSize],
+      ["bottom", "handle handle-bottom", false, [60, 70], SCREEN_LAYOUT.handleSize],
+      ["bottom-right", "handle handle-bottom-right", false, [110, 70], SCREEN_LAYOUT.handleSize],
+    ]);
+    expect(drawn.map((k) => k.hold)).toEqual([
+      { kind: "step" },
+      { kind: "resize", grip: { sx: 1, sy: 0 } },
+      { kind: "resize", grip: { sx: 0, sy: 1 } },
+      { kind: "resize", grip: { sx: 1, sy: 1 } },
+    ]);
+  });
+
+  it("gives round knobs outside the box for a coarse pointer", () => {
+    const drawn = handleKnobs({ e, down: false, box: BOX, stepped: false }, true);
+    expect(drawn.every((k) => k.round && k.size === SCREEN_LAYOUT.touchKnobSize)).toBe(true);
+    expect(drawn.every((k) => k.at[0] > BOX.x1 || k.at[1] < BOX.y0)).toBe(true);
   });
 });
