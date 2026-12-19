@@ -28,16 +28,19 @@ function noneClash(places: ReadonlyArray<LabelPlace>): boolean {
 
 describe("textBox", () => {
   it("estimates a label's box from its text and size, aligned by its anchor", () => {
-    const w = 3 * 10 * L.labelCharEm;
+    const ems = L.labelCharEms;
+    const w = (ems["1"] + ems[" "] + ems.F) * 10;
     const below = 10 * L.labelDescentEm;
-    expect(textBox("abc", 10, [50, 40], "start")).toEqual({
-      x0: 50,
-      y0: 30,
-      x1: 50 + w,
-      y1: 40 + below,
-    });
-    expect(textBox("abc", 10, [50, 40], "middle").x0).toBeCloseTo(50 - w / 2);
-    expect(textBox("abc", 10, [50, 40], "end").x1).toBeCloseTo(50);
+    const box = textBox("1 F", 10, [50, 40], "start");
+    expect(box).toEqual({ x0: 50, y0: 30, x1: box.x1, y1: 40 + below });
+    expect(box.x1).toBeCloseTo(50 + w);
+    expect(textBox("1 F", 10, [50, 40], "middle").x0).toBeCloseTo(50 - w / 2);
+    expect(textBox("1 F", 10, [50, 40], "end").x1).toBeCloseTo(50);
+  });
+
+  it("counts a character the labels don't use as the widest", () => {
+    const box = textBox("1W", 10, [0, 0], "start");
+    expect(box.x1).toBeCloseTo((L.labelCharEms["1"] + L.labelOtherCharEm) * 10);
   });
 });
 
@@ -74,6 +77,11 @@ describe("spreadLabels", () => {
     const xs = crowded.map((p) => p?.at[0] ?? 0);
     expect([...xs].sort((m, n) => m - n)).toEqual(xs);
     expect((xs[0] ?? 0) + (xs[2] ?? 0)).toBeCloseTo(2 * 106);
+    const boxes = crowded.map((p) => p?.box ?? { x0: 0, y0: 0, x1: 0, y1: 0 });
+    expect(boxes.slice(1).map((q, i) => q.x0 - (boxes[i]?.x1 ?? 0))).toEqual([
+      expect.closeTo(L.labelRowGap),
+      expect.closeTo(L.labelRowGap),
+    ]);
     expect(a?.lead).toEqual({
       x1: a?.at[0],
       y1: 75 + 12 * L.labelDescentEm + L.leadGap,

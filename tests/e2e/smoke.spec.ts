@@ -150,6 +150,22 @@ test("keeps the labels of narrow elements apart and clear of the handles and rin
   expect(overlaps).toBe(0);
 });
 
+test("leaves the labels of elements with room where they were", async ({ page }) => {
+  await panel(page)
+    .getByRole("slider", { name: /^Scale/ })
+    .fill("192");
+  for (const k of [0, 1, 2]) {
+    await cards(page).nth(k).getByRole("heading", { level: 3 }).click();
+    await expect(selectedCard(page)).toHaveCount(1);
+    await expect(drawing(page).locator("line.elead")).toHaveCount(0);
+  }
+  await page.getByLabel("Start from a code").fill("FRF");
+  await page.getByRole("button", { name: "Start" }).click();
+  await cards(page).first().getByRole("heading", { level: 3 }).click();
+  await expect(drawing(page).locator("text.elabel.selected")).toHaveText("1 F");
+  await expect(drawing(page).locator("line.elead")).toHaveCount(0);
+});
+
 test("moves an element by dragging it along the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
   await drawing(page).scrollIntoViewIfNeeded();

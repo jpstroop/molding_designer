@@ -36,8 +36,12 @@ export interface LabelWant {
   readonly anchor: Point;
 }
 
+const CHAR_EMS: ReadonlyMap<string, number> = new Map(Object.entries(L.labelCharEms));
+
 function width(text: string, size: number): number {
-  return text.length * size * L.labelCharEm;
+  let ems = 0;
+  for (const c of text) ems += CHAR_EMS.get(c) ?? L.labelOtherCharEm;
+  return ems * size;
 }
 
 /** The estimated box of `text` drawn `size` pixels high at `at`, its x aligned by `align`. */
@@ -100,12 +104,12 @@ function laid(cluster: Cluster): Laid {
   if (moves === 0) return { cluster, spots: members.map((m) => spot(m, m.want.at, false)) };
   const y = Math.min(...members.map((m) => m.want.at[1])) - moves * L.labelRowStep;
   const sized = members.map((m) => ({ m, w: width(m.want.text, m.want.size) }));
-  const total = sized.reduce((sum, { w }) => sum + w + L.labelGap, -L.labelGap);
+  const total = sized.reduce((sum, { w }) => sum + w + L.labelRowGap, -L.labelRowGap);
   const center = members.reduce((sum, m) => sum + m.want.at[0], 0) / members.length;
   let left = center + shifts * L.labelShiftStep - total / 2;
   const spots = sized.map(({ m, w }) => {
     const at: Point = [left + w / 2, y];
-    left += w + L.labelGap;
+    left += w + L.labelRowGap;
     return spot(m, at, true);
   });
   return { cluster, spots };

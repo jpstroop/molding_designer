@@ -56,11 +56,62 @@ export const SCREEN_LAYOUT = {
   markedLabelSize: 13,
   chordLabelSize: 11,
   originLabelSize: 11,
-  /** A label's estimated width per character and depth below its baseline, in ems. */
-  labelCharEm: 0.7,
-  labelDescentEm: 0.25,
+  /**
+   * The widths in ems of the characters the drawing's labels use, the widest each is drawn in the
+   * fonts the style sheet names at their boldest label weight, and the width of any other character.
+   */
+  labelCharEms: {
+    " ": 0.27,
+    "0": 0.68,
+    "1": 0.51,
+    "2": 0.64,
+    "3": 0.67,
+    "4": 0.69,
+    "5": 0.66,
+    "6": 0.68,
+    "7": 0.62,
+    "8": 0.69,
+    "9": 0.68,
+    ",": 0.35,
+    "(": 0.43,
+    ")": 0.43,
+    A: 0.73,
+    B: 0.69,
+    C: 0.74,
+    F: 0.6,
+    G: 0.76,
+    H: 0.78,
+    K: 0.71,
+    L: 0.59,
+    O: 0.79,
+    Q: 0.79,
+    R: 0.69,
+    S: 0.67,
+    V: 0.72,
+    b: 0.65,
+    c: 0.59,
+    d: 0.65,
+    h: 0.63,
+    l: 0.29,
+    o: 0.62,
+    r: 0.44,
+    s: 0.56,
+    "⁄": 0.26,
+    "″": 0.55,
+    "℄": 0.67,
+    "≈": 0.67,
+    "−": 0.67,
+  },
+  labelOtherCharEm: 1,
+  /**
+   * How far a label's box reaches below its baseline, in ems: its characters draw nothing lower,
+   * and with the least gap it clears the box the browser gives the text.
+   */
+  labelDescentEm: 0.1,
   /** The least room in pixels between two labels, or a label and a mark it keeps clear of. */
   labelGap: 2,
+  /** The room in pixels between labels laid out side by side, wider than a space in a label. */
+  labelRowGap: 8,
   /**
    * How far a label moves up or down, and labels moved together right, at a time to keep clear,
    * and the most times they move each way.

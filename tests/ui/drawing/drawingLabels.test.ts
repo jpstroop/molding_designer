@@ -137,6 +137,17 @@ describe("drawingLabels", () => {
     expect(drawingLabels(plain).chord).toEqual(chordMark(plain.board, plain.frame));
   });
 
+  it("leaves a label with room beside the selected element's handles where it was", () => {
+    const d = drawing(createElements(profileFromCode("FRF")), 1);
+    const [first] = drawingLabels(d).elements;
+    const [x] = d.drawn;
+    if (x === undefined) throw new Error("FRF has no first element.");
+    const [ax, ay] = toScreen(d.frame, [x.span.mid, x.span.top]);
+    expect(x.label).toBe("1 F");
+    expect(first?.at).toEqual([ax, ay - L.elementLabelLift]);
+    expect(first?.lead).toBeUndefined();
+  });
+
   it("moves the chord label down, clear of the selected element's handles", () => {
     const d = drawing(START, 2);
     const chord = drawingLabels(d).chord;
