@@ -1,10 +1,12 @@
 import { fireEvent } from "@testing-library/react";
 import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { ProfileElement } from "../../../src/core/element";
+import type { NamingNote } from "../../../src/core/naming/notes";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
@@ -22,10 +24,11 @@ function card(
   selected = false,
   dragging?: DragSource,
   folded = false,
+  notes: ReadonlyArray<NamingNote> = [],
 ): DesignerHarness {
   const accepts = (s: CenterSource): boolean => s.kind === "side" || s.type !== "ogee";
   const harness = renderInDesigner(
-    <CenterCard c={c} selected={selected} folded={folded} accepts={accepts} />,
+    <CenterCard c={c} notes={notes} selected={selected} folded={folded} accepts={accepts} />,
   );
   if (dragging !== undefined) harness.drag.begin(dragging);
   return harness;
@@ -149,6 +152,33 @@ describe("CenterCard", () => {
       type: "center",
       source: { kind: "side", side: "left", index: 0 },
     });
+  });
+
+  it("lists its warnings, without a fix, and counts them when folded", () => {
+    const bead = patchCenter(NO_CENTER, { type: "bead", w: 0.25 });
+    const notes: ReadonlyArray<NamingNote> = [
+      { level: "warn", text: "Can’t be cut here." },
+      { level: "info", text: "Quiet." },
+      { level: "warn", text: "Too tall.", fix: { label: "Lower it", patch: { h: 0.125 } } },
+    ];
+    card(bead, true, undefined, false, notes);
+    const article = screen.getByRole("article", { name: "Center Bead" });
+    expect([...article.querySelectorAll(".note .text")].map((n) => n.textContent)).toEqual([
+      "Can’t be cut here.",
+      "Too tall.",
+    ]);
+    expect(screen.queryByRole("button", { name: "Lower it" })).toBeNull();
+    cleanup();
+    card(bead, true, undefined, true, notes);
+    expect(screen.getByRole("article").querySelector(".brief-notes")?.textContent).toBe(
+      " · ! 2 notes",
+    );
+  });
+
+  it("has no notes or count without warnings", () => {
+    const bead = patchCenter(NO_CENTER, { type: "bead", w: 0.25 });
+    card(bead);
+    expect(screen.getByRole("article").querySelector(".notes")).toBeNull();
   });
 });
 

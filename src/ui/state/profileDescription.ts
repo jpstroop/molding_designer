@@ -2,9 +2,14 @@ import type { Analysis } from "../../core/analysis";
 import { analyze } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import { createElements } from "../../core/element";
+import { cutSpotNotes } from "../../core/cutSpotNotes";
+import { withCutSpotNotes } from "../../core/cutSpotNotes";
 import type { BoardLayout } from "../../core/geometry/board";
 import { buildBoard } from "../../core/geometry/board";
 import { buildProfile } from "../../core/geometry/build";
+import type { CutSpot } from "../../core/geometry/cutSpots";
+import { findCutSpots } from "../../core/geometry/cutSpots";
+import type { NamingNote } from "../../core/naming/notes";
 import type { NamingResult } from "../../core/naming/whelan";
 import { nameProfile } from "../../core/naming/whelan";
 import { NO_CODE } from "../../core/naming/whelan";
@@ -28,15 +33,18 @@ export interface ProfileSides {
 }
 
 /**
- * Everything the app shows of a profile: its analysis, the right side's, the board, the naming of
- * a two-sided profile's center element on its own, its title and measures, its document and that
- * document's text, and the name it is first saved under.
+ * Everything the app shows of a profile: its analysis, the right side's, the board and the spots
+ * on it that can't be cut, the naming of a two-sided profile's center element on its own and the
+ * center element's notes, its title and measures, its document and that document's text, and the
+ * name it is first saved under. Each side's analysis carries its elements' notes of the spots.
  */
 export interface ProfileDescription {
   readonly analysis: Analysis;
   readonly rightAnalysis: Analysis;
   readonly board: BoardLayout;
+  readonly cutSpots: ReadonlyArray<CutSpot>;
   readonly centerNaming: NamingResult | undefined;
+  readonly centerNotes: ReadonlyArray<NamingNote>;
   readonly title: ProfileTitle;
   readonly measures: string;
   readonly document: ProfileDocument;
@@ -72,11 +80,14 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
   const title = profileTitle(left, right, analysis, board);
   const document = exportDocument(left, right, title.name, title.codes);
   const code = title.codes.withSteps;
+  const cutSpots = findCutSpots(board);
   return {
-    analysis,
-    rightAnalysis,
+    analysis: withCutSpotNotes(analysis, cutSpots, "left"),
+    rightAnalysis: withCutSpotNotes(rightAnalysis, right.mirror ? [] : cutSpots, "right"),
     board,
+    cutSpots,
     centerNaming,
+    centerNotes: cutSpotNotes(cutSpots, { place: "center" }),
     title,
     measures: measuresText(left, right, analysis, board),
     document,

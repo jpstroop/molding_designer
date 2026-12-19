@@ -92,7 +92,15 @@ function SelectedCard({
   readonly shown: SelectedElement;
 }): JSX.Element {
   if (shown.kind === "center") {
-    return <CenterCard c={shown.e} selected folded={false} accepts={centerAccepts(profile)} />;
+    return (
+      <CenterCard
+        c={shown.e}
+        notes={describeProfile(profile).centerNotes}
+        selected
+        folded={false}
+        accepts={centerAccepts(profile)}
+      />
+    );
   }
   return <SideCard key={shown.e.id} profile={profile} side={shown.side} k={shown.k} e={shown.e} />;
 }
