@@ -33,7 +33,8 @@ export interface ProfileSides {
 /**
  * Everything the app shows of a profile: its analysis, the right side's, the board and the spots
  * on it that can't be cut, the naming of a two-sided profile's center element on its own, its title
- * and measures, its document and that document's text, and the name it is first saved under. Each side's analysis carries its elements' notes of the spots.
+ * and measures, its document and that document's text, and the name it is first saved under. Each
+ * side's analysis adds a warning to the card of each element with a spot that can't be cut.
  */
 export interface ProfileDescription {
   readonly analysis: Analysis;
