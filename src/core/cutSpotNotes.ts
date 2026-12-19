@@ -10,22 +10,22 @@ const CANNOT_CUT: Readonly<Record<CutSpotGap, NamingNote>> = {
   groove: { level: "warn", text: "Can’t be cut: this groove has no width at the bottom." },
 };
 
-function sameOwner(a: CutSpotOwner, b: CutSpotOwner): boolean {
-  if (a.place === "center" || b.place === "center") return a.place === b.place;
-  return a.place === b.place && a.index === b.index;
+interface SideElement {
+  readonly place: Side;
+  readonly index: number;
 }
 
-/**
- * The notes `owner` gets from the spots on its board that can't be cut, one for each kind of spot
- * it has. A feather edge gets none, since common profiles such as touching beads have them.
- */
-export function cutSpotNotes(
+function owns(owner: CutSpotOwner, element: SideElement): boolean {
+  return owner.place !== "center" && owner.place === element.place && owner.index === element.index;
+}
+
+function cutSpotNotes(
   spots: ReadonlyArray<CutSpot>,
-  owner: CutSpotOwner,
+  element: SideElement,
 ): ReadonlyArray<NamingNote> {
   const notes = new Set<NamingNote>();
   for (const s of spots) {
-    if (s.level === "cannotCut" && s.owners.some((o) => sameOwner(o, owner))) {
+    if (s.level === "cannotCut" && s.owners.some((o) => owns(o, element))) {
       notes.add(CANNOT_CUT[s.gap]);
     }
   }
@@ -33,8 +33,9 @@ export function cutSpotNotes(
 }
 
 /**
- * `analysis` of a board's `side` with each element's {@link cutSpotNotes} after its naming notes;
- * the same analysis when none of its elements has one.
+ * `analysis` of a board's `side` with a warning after each element's naming notes for each kind of
+ * spot it has that can't be cut; the same analysis when none of its elements has one. A feather
+ * edge adds none, since common profiles such as touching beads have them.
  */
 export function withCutSpotNotes(
   analysis: Analysis,
