@@ -267,6 +267,22 @@ test("asks what to open on the first load of a visit, and not on reloading", asy
   await expect(again).toBeHidden();
 });
 
+test("reopens each tab's own profile on reloading after another tab opens", async ({ page }) => {
+  await start(page);
+  await openFile(page, "astragal.json");
+  await page.reload();
+  await expect(header(page).getByRole("button", { name: "Rename astragal" })).toBeVisible();
+
+  const other = await page.context().newPage();
+  await other.goto("/");
+  await expect(other.getByRole("dialog", { name: "Open a saved profile?" })).toBeVisible();
+  await expect(code(other)).toHaveText("(FRF)");
+
+  await page.reload();
+  await expect(header(page).getByRole("button", { name: "Rename astragal" })).toBeVisible();
+  await expect(code(page)).toHaveText("(A)");
+});
+
 test("backs up every profile and restores the backup in another browser", async ({
   page,
   browser,
