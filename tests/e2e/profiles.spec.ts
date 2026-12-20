@@ -229,6 +229,44 @@ test("saves a copy under a new name, leaving the original as last saved", async 
   await expect(header(page).getByRole("button", { name: "Rename Crown" })).toBeVisible();
 });
 
+test("asks what to open on the first load of a visit, and not on reloading", async ({ page }) => {
+  await start(page);
+  await openFile(page, "astragal.json");
+  await openFile(page, "cornice.json");
+
+  const visit = await page.context().newPage();
+  await visit.goto("/");
+  const asking = visit.getByRole("dialog", { name: "Open a saved profile?" });
+  await expect(asking).toBeVisible();
+  await expect(code(visit)).toHaveText("(FRF)");
+  await expect(header(visit).getByRole("button", { name: "Rename Untitled" })).toBeVisible();
+  await expect(asking.locator(".dtaw-saved-name")).toHaveText(["cornice", "astragal"]);
+  const name = await asking.locator(".dtaw-saved-name").first().boundingBox();
+  const button = await asking.getByRole("button", { name: "Open “cornice”" }).boundingBox();
+  expect(name !== null && button !== null).toBe(true);
+  if (name !== null && button !== null) {
+    expect(button.x).toBeGreaterThan(name.x + name.width);
+    expect(Math.abs(button.y + button.height / 2 - (name.y + name.height / 2))).toBeLessThan(2);
+  }
+  await asking.getByRole("button", { name: "Open “astragal”" }).click();
+  await expect(asking).toBeHidden();
+  await expect(header(visit).getByRole("button", { name: "Rename astragal" })).toBeVisible();
+  await visit.reload();
+  await expect(header(visit).getByRole("button", { name: "Rename astragal" })).toBeVisible();
+  await expect(asking).toBeHidden();
+
+  const another = await page.context().newPage();
+  await another.goto("/");
+  const again = another.getByRole("dialog", { name: "Open a saved profile?" });
+  await again.press("Escape");
+  await expect(again).toBeHidden();
+  await expect(code(another)).toHaveText("(FRF)");
+  await another.reload();
+  await expect(code(another)).toHaveText("(FRF)");
+  await expect(header(another).getByRole("button", { name: "Rename Untitled" })).toBeVisible();
+  await expect(again).toBeHidden();
+});
+
 test("backs up every profile and restores the backup in another browser", async ({
   page,
   browser,
