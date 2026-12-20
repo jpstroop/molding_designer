@@ -1,11 +1,10 @@
 import type { JSX } from "react";
-import { useEffect } from "react";
-import { useRef } from "react";
 import { useState } from "react";
 import { localStorageArea } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import { attempt } from "dtaw-common/core";
 import { PROFILE_APP } from "../profiles/profileApp";
+import { PromptDialog } from "../PromptDialog";
 
 /** The local storage key that remembers the phone notice was closed. */
 export const PHONE_NOTICE_KEY = `${PROFILE_APP.namespace}-phone-notice`;
@@ -42,34 +41,17 @@ export function PhoneNotice(): JSX.Element | undefined {
 }
 
 function NoticeDialog({ onClose }: { readonly onClose: () => void }): JSX.Element {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      className="dtaw-dialog dtaw-dialog-narrow phone-notice"
-      aria-labelledby="phone-notice-text"
-      onCancel={(ev) => {
-        ev.preventDefault();
-        onClose();
-      }}
-      onClick={(ev) => {
-        if (ev.target === ev.currentTarget) onClose();
-      }}
-    >
-      <div className="dtaw-dialog-body">
-        <p id="phone-notice-text" className="dtaw-dialog-text">
-          Most features work on a phone, but the molding designer works best on a laptop, desktop
-          computer or tablet.
-        </p>
-        <div className="dtaw-dialog-buttons">
-          <button type="button" className="dtaw-button" onClick={onClose}>
-            OK
-          </button>
-        </div>
+    <PromptDialog className="phone-notice" labelledBy="phone-notice-text" onClose={onClose}>
+      <p id="phone-notice-text" className="dtaw-dialog-text">
+        Most features work on a phone, but the molding designer works best on a laptop, desktop
+        computer or tablet.
+      </p>
+      <div className="dtaw-dialog-buttons">
+        <button type="button" className="dtaw-button" onClick={onClose}>
+          OK
+        </button>
       </div>
-    </dialog>
+    </PromptDialog>
   );
 }
