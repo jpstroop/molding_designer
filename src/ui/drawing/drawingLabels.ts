@@ -10,11 +10,13 @@ import type { Drawn } from "./drawnElements";
 import type { Marked } from "./drawnElements";
 import { markOf } from "./drawnElements";
 import type { Knob } from "./Handles";
+import type { Held } from "./SelectionBox";
 import type { LabelPlace } from "./labelLayout";
 import type { LabelWant } from "./labelLayout";
 import { clearPlace } from "./labelLayout";
 import type { LabelMeasure } from "./labelMetric";
 import { spreadLabels } from "./labelLayout";
+import type { PixelBox } from "./spans";
 import { boxAround } from "./spans";
 import type { Viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./viewport";
@@ -29,6 +31,8 @@ export interface LabelledDrawing {
   readonly frame: Frame;
   /** Whether the profile has no elements, and so no chord. */
   readonly empty: boolean;
+  /** The selected element with its box, while the box is drawn. */
+  readonly held: Held | undefined;
   /** The selected element's handles. */
   readonly knobs: ReadonlyArray<Knob>;
   /** The spots that can't be cut, in pixels. */
@@ -55,7 +59,14 @@ function want(x: Drawn, marked: Marked, frame: Frame): LabelWant {
     size: labelSize(x, marked),
     at: [anchor[0], anchor[1] - L.elementLabelLift],
     anchor,
+    floor: Infinity,
   };
+}
+
+/** `w` with its floor the selected element's label gap above the highest of `under`. */
+function clearOver(w: LabelWant, under: ReadonlyArray<PixelBox>): LabelWant {
+  const top = Math.min(...under.map((m) => m.y0));
+  return { ...w, floor: top - L.selectedLabelGap - w.size * L.labelDescentEm };
 }
 
 /**
@@ -63,16 +74,20 @@ function want(x: Drawn, marked: Marked, frame: Frame): LabelWant {
  * handles, a ring on a spot that can't be cut, or the 0,0 label, and no leader line crosses the
  * 0,0 label. Each element's number and code sits above it where there is room, unless labels
  * moved up beside it would crowd it, and moves away with a leader line where there isn't; the
- * chord of a one-sided board with elements then moves down, clear of them all.
+ * selected element's, while its box is drawn, sits a clear gap above that box and its handles, or
+ * higher, and the labels beside it stay where they would be with it unmoved unless it needs them
+ * higher. The chord of a one-sided board with elements then moves down, clear of them all.
  */
 export function drawingLabels(drawing: LabelledDrawing): DrawingLabels {
-  const { drawn, marked, board, frame, measure } = drawing;
-  const marks = [
-    ...drawing.knobs.map((k) => boxAround(k.at, k.size / 2)),
-    ...drawing.cuts.map((p) => boxAround(p, L.cutSpotRadius)),
-  ];
+  const { drawn, marked, board, frame, measure, held } = drawing;
+  const knobs = drawing.knobs.map((k) => boxAround(k.at, k.size / 2));
+  const marks = [...knobs, ...drawing.cuts.map((p) => boxAround(p, L.cutSpotRadius))];
   const texts = [originLabelBox(originMark(board, frame), measure)];
-  const wants = drawn.map((x) => want(x, marked, frame));
+  const under = held === undefined ? [] : [held.box, ...knobs];
+  const wants = drawn.map((x) => {
+    const w = want(x, marked, frame);
+    return held !== undefined && x === held.selection ? clearOver(w, under) : w;
+  });
   const elements = spreadLabels(wants, marks, texts, measure);
   const chord = drawing.empty ? undefined : chordMark(board, frame);
   if (chord === undefined) return { elements, chord };

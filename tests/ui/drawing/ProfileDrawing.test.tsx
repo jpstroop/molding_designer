@@ -231,6 +231,27 @@ describe("ProfileDrawing", () => {
     expect(svg.getAttribute("viewBox")?.split(" ")[1]).toBe("0");
   });
 
+  it("sits the selected element's label a clear gap above its box and handles", () => {
+    const [fillet, ...rest] = profileFromCode("FR");
+    if (fillet === undefined) throw new Error("FR has no fillet.");
+    const left = createElements([{ ...fillet, step: -0.125 }, ...rest]);
+    const { svg } = setup({ left, selected: left[0]?.id, ppi: ZOOM.initial });
+    const label = queryRequired(svg, "text.elabel.selected", SVGElement);
+    const bottom =
+      Number(label.getAttribute("y")) +
+      SCREEN_LAYOUT.markedLabelSize * SCREEN_LAYOUT.labelDescentEm;
+    const tops = [
+      Number(queryRequired(svg, "rect.select-box", SVGElement).getAttribute("y")),
+      ...queryEvery(svg, "rect.handle", SVGElement).map((h) => Number(h.getAttribute("y"))),
+      ...queryEvery(svg, "circle.handle", SVGElement).map(
+        (h) => Number(h.getAttribute("cy")) - Number(h.getAttribute("r")),
+      ),
+    ];
+    expect(label.textContent).toBe("1 F");
+    expect(svg.querySelector("line.elead")).toBeNull();
+    expect(Math.min(...tops) - bottom).toBeCloseTo(SCREEN_LAYOUT.selectedLabelGap);
+  });
+
   it("leads no label away on wide elements", () => {
     const { svg } = setup({ ppi: ZOOM.initial });
     expect(svg.querySelector("line.elead")).toBeNull();

@@ -26,6 +26,7 @@ import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
 import type { Knob } from "./Handles";
+import type { Held } from "./SelectionBox";
 import { SelectionBox } from "./SelectionBox";
 import { useSelection } from "./SelectionBox";
 import { holdTouches } from "./touchHold";
@@ -131,15 +132,16 @@ function useCanvasRef(zone: DropZone): (svg: SVGSVGElement) => () => void {
 /**
  * The spots of `profile` that can't be cut, in pixels, and, when `marks` are shown, where the
  * drawing's labels go, clear of one another, of those spots and of the selected element's handles,
- * its `knobs`, with the view of the drawing made larger to show every label. The labels are
- * measured with the hidden text given to `probe`, in whatever font the page draws them.
+ * its `knobs`, the `held` element's label clear of its box too, with the view of the drawing made
+ * larger to show every label. The labels are measured with the hidden text given to `probe`, in
+ * whatever font the page draws them.
  */
 function useCanvasLabels(
   profile: ProfileSides,
   shown: DraftDrawing,
   marks: boolean,
   marked: Marked,
-  knobs: ReadonlyArray<Knob>,
+  selection: { readonly held: Held | undefined; readonly knobs: ReadonlyArray<Knob> },
 ): {
   readonly cuts: ReadonlyArray<Point>;
   readonly labels: DrawingLabels | undefined;
@@ -155,6 +157,7 @@ function useCanvasLabels(
     [cutSpots, view],
   );
   const { selected, lifted, carried } = marked;
+  const { held, knobs } = selection;
   const empty = profile.left.length === 0;
   const labels = useMemo(
     () =>
@@ -165,12 +168,13 @@ function useCanvasLabels(
             board,
             frame: view.frame,
             empty,
+            held,
             knobs,
             cuts,
             measure,
           })
         : undefined,
-    [marks, drawn, selected, lifted, carried, board, view, empty, knobs, cuts, measure],
+    [marks, drawn, selected, lifted, carried, board, view, empty, held, knobs, cuts, measure],
   );
   const labelled = useMemo(
     () => (labels === undefined ? view : labelledView(view, labels)),
@@ -203,7 +207,10 @@ function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Elem
     pointer.pressHandle,
   );
   const marked = { selected, lifted: carry?.id, carried };
-  const { cuts, labels, view, probe } = useCanvasLabels(profile, shown, marks, marked, knobs);
+  const { cuts, labels, view, probe } = useCanvasLabels(profile, shown, marks, marked, {
+    held,
+    knobs,
+  });
   const press = (x: Drawn, ev: PointerEvent<SVGElement>): void => {
     pressElement(x, ev, view);
   };

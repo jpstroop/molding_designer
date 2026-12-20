@@ -14,7 +14,7 @@ import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
 const L = SCREEN_LAYOUT;
 
 function want(x: number, top = 100, text = "1 F", size = 12): LabelWant {
-  return { text, size, at: [x, top - L.elementLabelLift], anchor: [x, top] };
+  return { text, size, at: [x, top - L.elementLabelLift], anchor: [x, top], floor: Infinity };
 }
 
 function apart(a: PixelBox, b: PixelBox): boolean {
@@ -75,6 +75,31 @@ describe("spreadLabels", () => {
   it("lays a crowd out a row above the highest of its labels", () => {
     const places = spreadLabels([want(100, 100), want(104, 90)], [], [], estimateLabel);
     expect(places.map((p) => p.at[1])).toEqual([65, 65]);
+  });
+
+  it("raises a label with room to its floor, and never lowers one to it", () => {
+    const raised = { ...want(100), floor: 80 };
+    const lower = { ...want(300), floor: 95 };
+    const places = spreadLabels([raised, lower], [], [], estimateLabel);
+    expect(places.map((p) => p.at)).toEqual([
+      [100, 80],
+      [300, 90],
+    ]);
+    expect(places.every((p) => p.lead === undefined)).toBe(true);
+  });
+
+  it("keeps a crowd's row where it was unless a floor in it needs the row higher", () => {
+    const low = spreadLabels([{ ...want(100), floor: 85 }, want(104)], [], [], estimateLabel);
+    expect(low.map((p) => p.at[1])).toEqual([75, 75]);
+    const high = spreadLabels(
+      [{ ...want(100), floor: 60 }, want(104, 85.1)],
+      [],
+      [],
+      estimateLabel,
+    );
+    expect(high.every((p) => p.lead !== undefined)).toBe(true);
+    expect(high.map((p) => p.at[1])).toEqual([60, 60]);
+    expect(noneClash(high)).toBe(true);
   });
 
   it("starts a crowd at the drawing's left edge when centered it would start left of it", () => {
