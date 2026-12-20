@@ -34,8 +34,8 @@ import { Workspace } from "./Workspace";
  * The molding profile designer: every view derives from the state through the core. Profiles are
  * saved in this browser with the file actions in the profile tools, or in the header on a phone's
  * screen. The first load of a visit starts with the sample, untitled, asking whether to open a
- * saved profile when there are any; later loads reopen the profile open before. A phone's first
- * visit also says the designer works best on a larger screen.
+ * saved profile when there are any; later loads in the same tab reopen the profile open there. A
+ * phone's first visit also says the designer works best on a larger screen.
  */
 export function App(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);

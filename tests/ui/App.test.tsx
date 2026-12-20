@@ -10,7 +10,6 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { browserPreferences } from "dtaw-common";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { PHONE_SCREEN } from "dtaw-common";
@@ -18,6 +17,7 @@ import type { Side } from "../../src/core/sides";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
 import { markVisit } from "../../src/ui/profiles/visit";
+import { visitStart } from "../../src/ui/profiles/visit";
 import { SCREEN_LAYOUT } from "../../src/ui/drawing/viewport";
 import { dragOnto } from "../support/dragging";
 import { letGo } from "../support/dragging";
@@ -49,8 +49,8 @@ const store = browserStore(localStorageArea, PROFILE_APP);
 
 async function keep(saved: string, text: string): Promise<void> {
   const record = await store.save({ name: saved, text });
-  browserPreferences(localStorageArea, PROFILE_APP).setOpenId(record.id);
   markVisit();
+  visitStart().preferences.setOpenId(record.id);
 }
 
 function profileText(elements: ReadonlyArray<string>): string {

@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import { browserPreferences } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
+import { OPEN_KEY } from "../../../src/ui/profiles/visit";
 import { VISIT_KEY } from "../../../src/ui/profiles/visit";
 import { VISIT_UNDER_WAY } from "../../../src/ui/profiles/visit";
 import { markVisit } from "../../../src/ui/profiles/visit";
@@ -18,7 +19,19 @@ afterEach(() => {
 const refused = new DOMException("The operation is insecure.", "SecurityError");
 
 function remember(id: string): void {
-  browserPreferences(localStorageArea, PROFILE_APP).setOpenId(id);
+  visitStart().preferences.setOpenId(id);
+}
+
+function tabSession(): ReadonlyArray<readonly [string, string]> {
+  return [OPEN_KEY, VISIT_KEY].flatMap((key) => {
+    const value = window.sessionStorage.getItem(key);
+    return value === null ? [] : [[key, value] as const];
+  });
+}
+
+function switchTo(session: ReadonlyArray<readonly [string, string]>): void {
+  window.sessionStorage.clear();
+  for (const [key, value] of session) window.sessionStorage.setItem(key, value);
 }
 
 describe("visitStart", () => {
@@ -29,12 +42,59 @@ describe("visitStart", () => {
     expect(preferences.openId()).toBeUndefined();
   });
 
-  it("keeps the rest of the browser's preferences on a first load", () => {
+  it("keeps autosave in local storage and the open profile in this tab's session storage", () => {
     const { preferences } = visitStart();
     preferences.setAutosave(true);
     preferences.setOpenId("cove");
     expect(preferences.autosave()).toBe(true);
-    expect(browserPreferences(localStorageArea, PROFILE_APP).openId()).toBe("cove");
+    expect(browserPreferences(localStorageArea, PROFILE_APP).autosave()).toBe(true);
+    expect(window.sessionStorage.getItem(OPEN_KEY)).toBe("cove");
+    expect(browserPreferences(localStorageArea, PROFILE_APP).openId()).toBeUndefined();
+  });
+
+  it("forgets this tab's open profile", () => {
+    remember("cove");
+    visitStart().preferences.setOpenId(undefined);
+    expect(window.sessionStorage.getItem(OPEN_KEY)).toBeNull();
+  });
+
+  it("leaves another tab's remembered profile alone when a new visit starts", () => {
+    markVisit();
+    remember("cove");
+    const first = tabSession();
+    switchTo([]);
+    const other = visitStart();
+    expect(other.first).toBe(true);
+    other.preferences.setOpenId(undefined);
+    other.preferences.setOpenId("astragal");
+    switchTo(first);
+    expect(visitStart().preferences.openId()).toBe("cove");
+  });
+
+  it("remembers no open profile when session storage is blocked", () => {
+    markVisit();
+    remember("cove");
+    const { preferences } = visitStart();
+    vi.spyOn(window.sessionStorage, "getItem").mockImplementation(() => {
+      throw refused;
+    });
+    vi.spyOn(window.sessionStorage, "setItem").mockImplementation(() => {
+      throw refused;
+    });
+    expect(preferences.openId()).toBeUndefined();
+    expect(() => {
+      preferences.setOpenId("astragal");
+    }).not.toThrow();
+  });
+
+  it("lets through an error remembering the open profile that isn't storage refusing", () => {
+    const { preferences } = visitStart();
+    vi.spyOn(window.sessionStorage, "setItem").mockImplementation(() => {
+      throw new TypeError("broken");
+    });
+    expect(() => {
+      preferences.setOpenId("cove");
+    }).toThrow(/broken/);
   });
 
   it("reopens the profile open before on a later load of the visit", () => {
