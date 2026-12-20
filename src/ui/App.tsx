@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { useEffect } from "react";
 import { useMemo } from "react";
 import { useReducer } from "react";
 import { useState } from "react";
@@ -12,7 +13,10 @@ import { profileFromCode } from "../core/naming/fromCode";
 import { ONE_SIDED } from "../core/sides";
 import { DesignerHeader } from "./DesignerHeader";
 import { dragChannel } from "./drag/dragChannel";
+import { OpenOnLoad } from "./profiles/OpenOnLoad";
 import { PROFILE_APP } from "./profiles/profileApp";
+import { markVisit } from "./profiles/visit";
+import { visitStart } from "./profiles/visit";
 import { designerReducer } from "./state/designer";
 import { INITIAL_STATE } from "./state/designer";
 import type { ProfileSides } from "./state/profileDescription";
@@ -29,17 +33,20 @@ import { Workspace } from "./Workspace";
 /**
  * The molding profile designer: every view derives from the state through the core. Profiles are
  * saved in this browser with the file actions in the profile tools, or in the header on a phone's
- * screen; it opens the profile open on the last visit, or the sample, untitled. A phone's first
- * visit also says the designer works best on a larger screen.
+ * screen. The first load of a visit starts with the sample, untitled, asking whether to open a
+ * saved profile when there are any; later loads in the same tab reopen the profile open there. A
+ * phone's first visit also says the designer works best on a larger screen.
  */
 export function App(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const [drag] = useState(dragChannel);
+  const [{ first, preferences }] = useState(visitStart);
   const controls = useMemo<DesignerControls>(() => ({ dispatch, drag }), [drag]);
   const { left, right } = state;
   const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
   const storage = useDesignStorage({
     app: PROFILE_APP,
+    preferences,
     document: profile,
     setDocument: (next: ProfileSides) => {
       dispatch({ type: "open", profile: next });
@@ -61,6 +68,7 @@ export function App(): JSX.Element {
       report,
     );
   };
+  useEffect(markVisit, []);
   usePrintTitle(describeProfile(profile).title.codes.withSteps);
   useDesignerKeys(dispatch);
 
@@ -91,6 +99,7 @@ export function App(): JSX.Element {
           }}
         />
         <PhoneNotice />
+        {first && <OpenOnLoad storage={storage} />}
       </div>
     </DesignerContext>
   );

@@ -10,13 +10,14 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
-import { browserPreferences } from "dtaw-common";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { PHONE_SCREEN } from "dtaw-common";
 import type { Side } from "../../src/core/sides";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
+import { markVisit } from "../../src/ui/profiles/visit";
+import { visitStart } from "../../src/ui/profiles/visit";
 import { SCREEN_LAYOUT } from "../../src/ui/drawing/viewport";
 import { dragOnto } from "../support/dragging";
 import { letGo } from "../support/dragging";
@@ -48,7 +49,8 @@ const store = browserStore(localStorageArea, PROFILE_APP);
 
 async function keep(saved: string, text: string): Promise<void> {
   const record = await store.save({ name: saved, text });
-  browserPreferences(localStorageArea, PROFILE_APP).setOpenId(record.id);
+  markVisit();
+  visitStart().preferences.setOpenId(record.id);
 }
 
 function profileText(elements: ReadonlyArray<string>): string {
@@ -641,6 +643,70 @@ describe("App reading files", () => {
     await ready();
     expect(name()).toBe(SAMPLE_NAME);
     expect(await within(header()).findByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+  });
+});
+
+describe("App on the first load of a visit", () => {
+  const ASKS = "Open a saved profile?";
+
+  async function savedEarlier(saved: string, text: string): Promise<void> {
+    await keep(saved, text);
+    window.sessionStorage.clear();
+  }
+
+  async function reload(unmount: () => void): Promise<void> {
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    render(<App />);
+    await screen.findByRole("region", { name: "Profile tools" });
+  }
+
+  it("starts with the sample and asks nothing when no profile is saved, nor on reloading", async () => {
+    const { unmount } = render(<App />);
+    await screen.findByRole("region", { name: "Profile tools" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("dialog", { name: ASKS })).toBeNull();
+    expect(name()).toBe(SAMPLE_NAME);
+    await reload(unmount);
+    expect(name()).toBe(SAMPLE_NAME);
+  });
+
+  it("asks over the sample, not the profile open last time, and opens the one chosen", async () => {
+    await savedEarlier("Quirked", profileText(["quirk", "ogee"]));
+    await savedEarlier("Cove", profileText(["cove"]));
+    const { unmount } = render(<App />);
+    const dialog = within(await screen.findByRole("dialog", { name: ASKS }));
+    expect(name()).toBe(SAMPLE_NAME);
+    expect(within(header()).getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Open “Quirked”" }));
+    expect(await within(header()).findByRole("button", { name: "Rename Quirked" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: ASKS })).toBeNull();
+    await reload(unmount);
+    expect(await within(header()).findByRole("button", { name: "Rename Quirked" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: ASKS })).toBeNull();
+  });
+
+  it("keeps the sample when asked, and a reload in the same visit keeps it without asking", async () => {
+    await savedEarlier("Cove", profileText(["cove"]));
+    const { unmount } = render(<App />);
+    const dialog = within(await screen.findByRole("dialog", { name: ASKS }));
+    fireEvent.click(dialog.getByRole("button", { name: "Start with the sample" }));
+    expect(screen.queryByRole("dialog", { name: ASKS })).toBeNull();
+    await reload(unmount);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("dialog", { name: ASKS })).toBeNull();
+    expect(name()).toBe(SAMPLE_NAME);
+    expect(within(header()).getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+  });
+
+  it("asks again on a new visit", async () => {
+    await savedEarlier("Cove", profileText(["cove"]));
+    const { unmount } = render(<App />);
+    await screen.findByRole("dialog", { name: ASKS });
+    unmount();
+    window.sessionStorage.clear();
+    render(<App />);
+    expect(await screen.findByRole("dialog", { name: ASKS })).toBeTruthy();
   });
 });
 
