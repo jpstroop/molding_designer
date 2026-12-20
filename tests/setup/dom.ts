@@ -39,7 +39,7 @@ Object.defineProperty(window, "matchMedia", {
   configurable: true,
 });
 
-/** An in-memory local storage; Node's own global would otherwise shadow jsdom's. */
+/** An in-memory web storage; Node's own globals would otherwise shadow jsdom's. */
 class MemoryStorage implements Storage {
   readonly #items = new Map<string, string>();
 
@@ -72,10 +72,15 @@ const storage = new MemoryStorage();
 Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
 Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
 
+const session = new MemoryStorage();
+Object.defineProperty(window, "sessionStorage", { value: session, configurable: true });
+Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+
 /** Saves left waiting when a test's app unmounts finish before storage is cleared for the next. */
 afterEach(async () => {
   cleanup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   window.localStorage.clear();
+  window.sessionStorage.clear();
   document.documentElement.removeAttribute("data-theme");
 });

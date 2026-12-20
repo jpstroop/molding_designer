@@ -16,4 +16,11 @@
   .help li + li {
     margin-top: 4px;
   }
+  .open-on-load .dtaw-saved-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .open-on-load .dtaw-saved-item .dtaw-button {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
