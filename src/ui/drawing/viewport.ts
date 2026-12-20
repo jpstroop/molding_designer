@@ -111,6 +111,8 @@ export const SCREEN_LAYOUT = {
   labelDescentEm: 0.1,
   /** The least room in pixels between two labels, or a label and a mark it keeps clear of. */
   labelGap: 2,
+  /** The room in pixels between the selected element's label and its box and handles below it. */
+  selectedLabelGap: 5,
   /** The room in pixels between labels laid out side by side, wider than a space in a label. */
   labelRowGap: 8,
   /**

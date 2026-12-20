@@ -221,6 +221,46 @@ test("leaves the labels of elements with room where they were", async ({ page })
   await expect(drawing(page).locator("line.elead")).toHaveCount(0);
 });
 
+test("keeps the selected element's label clear above its box and handles", async ({ page }) => {
+  const scale = panel(page).getByRole("slider", { name: /^Scale/ });
+  const cases = [
+    { code: "FQQF", card: 1, text: "2 Q" },
+    { code: "FRF", card: 1, text: "2 R" },
+    { code: "FR", card: 0, text: "1 F" },
+  ];
+  for (const { code, card, text } of cases) {
+    await page.getByLabel("Start from a code").fill(code);
+    await page.getByRole("button", { name: "Start" }).click();
+    if (code === "FR") {
+      await cards(page).first().getByRole("slider", { name: "Below board face" }).fill("0.125");
+      await expect(cards(page).first().locator("output").first()).toHaveText("1⁄8″");
+    }
+    await expect(cards(page)).toHaveCount(code.length);
+    await cards(page).nth(card).getByRole("heading", { level: 3 }).click();
+    await expect(cards(page).nth(card)).toHaveAttribute("aria-current", "true");
+    for (const ppi of ["192", "64"]) {
+      await scale.fill(ppi);
+      await expect(drawing(page).locator("text.elabel.selected")).toHaveText(text);
+      const gaps = await drawing(page).evaluate((svg) => {
+        const label = svg.querySelector("text.elabel.selected");
+        if (!(label instanceof SVGTextElement)) throw new Error("No selected label.");
+        const b = label.getBBox();
+        const baseline = Number(label.getAttribute("y"));
+        return [...svg.querySelectorAll("rect.select-box, .handle")].flatMap((el) => {
+          if (!(el instanceof SVGGraphicsElement)) return [];
+          const m = el.getBBox();
+          return [{ ink: m.y - baseline, box: m.y - (b.y + b.height) }];
+        });
+      });
+      expect(gaps).toHaveLength(code === "FR" ? 3 : 5);
+      for (const { ink, box } of gaps) {
+        expect(ink).toBeGreaterThanOrEqual(5);
+        expect(box).toBeGreaterThan(0);
+      }
+    }
+  }
+});
+
 test("moves an element by dragging it along the profile", async ({ page }) => {
   const hit = page.locator("path.hit").nth(2);
   await drawing(page).scrollIntoViewIfNeeded();

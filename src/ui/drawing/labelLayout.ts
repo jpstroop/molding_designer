@@ -29,13 +29,15 @@ export interface LabelPlace {
 
 /**
  * A label to place, centered on its x: its text, its font size in pixels, the x and baseline it
- * takes when there is room, and the point it labels.
+ * takes when there is room, the point it labels, and the lowest baseline it may be drawn on, to
+ * keep clear of what lies under it, or infinity for none.
  */
 export interface LabelWant {
   readonly text: string;
   readonly size: number;
   readonly at: Point;
   readonly anchor: Point;
+  readonly floor: number;
 }
 
 /** The box of `text` drawn `size` pixels high at `at`, its x aligned by `align`, by `measure`. */
@@ -66,9 +68,9 @@ interface Member {
 }
 
 /**
- * Labels laid out together, side by side, `moves` rows up from the highest of them and `shifts`
- * steps right of centered over them, or of the drawing's left edge where centered they would start
- * left of it.
+ * Labels laid out together, side by side, `moves` rows up from the highest of them, or on the
+ * highest of their floors, and `shifts` steps right of centered over them, or of the drawing's left
+ * edge where centered they would start left of it.
  */
 interface Cluster {
   readonly members: ReadonlyArray<Member>;
@@ -103,9 +105,18 @@ function spot({ k, want }: Member, at: Point, moved: boolean, measure: LabelMeas
 function laid(cluster: Cluster, measure: LabelMeasure): Laid {
   const { members, moves, shifts } = cluster;
   if (moves === 0) {
-    return { cluster, spots: members.map((m) => spot(m, m.want.at, false, measure)) };
+    return {
+      cluster,
+      spots: members.map((m) => {
+        const [x, y] = m.want.at;
+        return spot(m, [x, Math.min(y, m.want.floor)], false, measure);
+      }),
+    };
   }
-  const y = Math.min(...members.map((m) => m.want.at[1])) - moves * L.labelRowStep;
+  const y = Math.min(
+    Math.min(...members.map((m) => m.want.at[1])) - moves * L.labelRowStep,
+    ...members.map((m) => m.want.floor),
+  );
   const sized = members.map((m) => ({ m, w: measure(m.want.text, m.want.size).width }));
   const total = sized.reduce((sum, { w }) => sum + w + L.labelRowGap, -L.labelRowGap);
   const center = members.reduce((sum, m) => sum + m.want.at[0], 0) / members.length;
@@ -183,13 +194,15 @@ function moveFirst(
 
 /**
  * Where to draw each of `wants`, in their order, as `measure` gives their sizes, so that none comes
- * too near another, any of `marks` or any of `texts`, and no leader line too near any of `texts`.
- * A label with room stays where it wants to be unless labels moved up beside it would crowd it, and
- * then it joins their row. Labels that would crowd one another are laid out side by side in their
- * order across, a row above the highest of them and centered over them, but never starting left of
- * the drawing's left edge; a label that would crowd a mark or text moves up a row at a time, and
- * labels whose leader lines would cross a text move right a step at a time, each up to the most
- * moves. A label that moved has a leader line back to the point it labels.
+ * too near another, any of `marks` or any of `texts`, and no leader line too near any of `texts`,
+ * and none sits lower than its floor. A label with room stays where it wants to be, or on its floor
+ * if that is higher, unless labels moved up beside it would crowd it, and then it joins their row,
+ * which rises to the floor of any label in it that needs it to. Labels that would crowd one
+ * another are laid out side by side in their order across, a row above the highest of them and
+ * centered over them, but never starting left of the drawing's left edge; a label that would crowd
+ * a mark or text moves up a row at a time, and labels whose leader lines would cross a text move
+ * right a step at a time, each up to the most moves. A label that moved has a leader line back to
+ * the point it labels.
  */
 export function spreadLabels(
   wants: ReadonlyArray<LabelWant>,

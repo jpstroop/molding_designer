@@ -30,6 +30,7 @@ import { ZOOM } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
+import { SIXTEENTH } from "../../../src/core/units";
 
 const L = SCREEN_LAYOUT;
 const NONE: Marked = { selected: undefined, lifted: undefined, carried: undefined };
@@ -39,18 +40,28 @@ function drawing(
   selected: number | undefined,
   right: RightSide = ONE_SIDED,
   ppi: number = ZOOM.initial,
+  coarse = false,
 ): LabelledDrawing {
   const profile = { left, right };
   const { board, cutSpots } = describeProfile(profile);
-  const frame = viewport(board, ppi, false).frame;
+  const frame = viewport(board, ppi, coarse).frame;
   const drawn = drawnElements(profile, frame);
-  const held = drawn.find((x) => x.editable && x.e.id === selected);
+  const selection = drawn.find((x) => x.editable && x.e.id === selected);
+  const held =
+    selection === undefined
+      ? undefined
+      : { selection, box: screenBox(frame, selection.span, L.boxPad) };
   const knobs =
     held === undefined
       ? []
       : handleKnobs(
-          { e: held.e, down: true, box: screenBox(frame, held.span, L.boxPad), stepped: true },
-          false,
+          {
+            e: held.selection.e,
+            down: true,
+            box: held.box,
+            stepped: held.selection.side !== "center",
+          },
+          coarse,
         );
   const cuts = cutSpots
     .filter((s) => s.level === "cannotCut")
@@ -61,6 +72,7 @@ function drawing(
     board,
     frame,
     empty: left.length === 0,
+    held,
     knobs,
     cuts,
     measure: estimateLabel,
@@ -144,12 +156,13 @@ describe("drawingLabels", () => {
     expect([selected?.size, plain?.size]).toEqual([L.markedLabelSize, L.elementLabelSize]);
   });
 
-  it("leaves the labels of wide elements, and the chord with room, where they always were", () => {
+  it("leaves the unselected labels of wide elements, and the chord with room, where they were", () => {
     for (const selected of [undefined, 1, 2, 3]) {
       const d = drawing(START, selected);
       const labels = drawingLabels(d);
-      expect(labels.elements.map((p) => p.at)).toEqual(
-        d.drawn.map((x) => {
+      const unselected = (_: unknown, k: number): boolean => d.drawn[k]?.e.id !== selected;
+      expect(labels.elements.filter(unselected).map((p) => p.at)).toEqual(
+        d.drawn.filter(unselected).map((x) => {
           const [ax, ay] = toScreen(d.frame, [x.span.mid, x.span.top]);
           return [ax, ay - L.elementLabelLift];
         }),
@@ -162,7 +175,7 @@ describe("drawingLabels", () => {
   });
 
   it("leaves a label with room beside the selected element's handles where it was", () => {
-    const d = drawing(createElements(profileFromCode("FRF")), 1);
+    const d = drawing(createElements(profileFromCode("FRF")), 2);
     const [first] = drawingLabels(d).elements;
     const [x] = d.drawn;
     if (x === undefined) throw new Error("FRF has no first element.");
@@ -170,6 +183,64 @@ describe("drawingLabels", () => {
     expect(x.label).toBe("1 F");
     expect(first?.at).toEqual([ax, ay - L.elementLabelLift]);
     expect(first?.lead).toBeUndefined();
+  });
+
+  it("sits the selected element's label a clear gap above its box and handles", () => {
+    const [fillet, ...rest] = profileFromCode("FR");
+    if (fillet === undefined) throw new Error("FR has no fillet.");
+    const fr = createElements([{ ...fillet, step: -2 * SIXTEENTH }, ...rest]);
+    const cases = [fr, START, FQQF, createElements(profileFromCode("FQVQF"))];
+    for (const left of cases) {
+      for (const ppi of [ZOOM.min, ZOOM.initial, ZOOM.max]) {
+        for (const coarse of [false, true]) {
+          for (const [k, { e }] of drawing(
+            left,
+            undefined,
+            ONE_SIDED,
+            ppi,
+            coarse,
+          ).drawn.entries()) {
+            const d = drawing(left, e.id, ONE_SIDED, ppi, coarse);
+            const label = drawingLabels(d).elements[k];
+            if (label === undefined || d.held === undefined) throw new Error("No selected label.");
+            const under = [d.held.box, ...d.knobs.map((n) => boxAround(n.at, n.size / 2))];
+            const g = L.selectedLabelGap - 1e-9;
+            const { box } = label;
+            expect(under.every((m) => box.y1 + g <= m.y0)).toBe(true);
+            expect(allApart(d, drawingLabels(d))).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("leaves the labels beside the selected one where they were, in a row with it or not", () => {
+    const frf = createElements(profileFromCode("FRF"));
+    for (const d of [
+      drawing(frf, 2, ONE_SIDED, ZOOM.min),
+      drawing(frf, 1),
+      drawing(FQQF, 2),
+      drawing(FQQF, 3, ONE_SIDED, ZOOM.min),
+      drawing(START, 2),
+    ]) {
+      const k = d.drawn.findIndex((x) => x === d.held?.selection);
+      const unselected = (_: unknown, n: number): boolean => n !== k;
+      const was = drawingLabels({ ...d, held: undefined }).elements.filter(unselected);
+      expect(drawingLabels(d).elements.filter(unselected)).toEqual(was);
+    }
+  });
+
+  it("sits the selected label just the gap above the fillet's box and handles where it has room", () => {
+    const [fillet, ...rest] = profileFromCode("FR");
+    if (fillet === undefined) throw new Error("FR has no fillet.");
+    const d = drawing(createElements([{ ...fillet, step: -2 * SIXTEENTH }, ...rest]), 1);
+    const [label] = drawingLabels(d).elements;
+    const top = Math.min(
+      d.held?.box.y0 ?? 0,
+      ...d.knobs.map((n) => boxAround(n.at, n.size / 2).y0),
+    );
+    expect(label?.lead).toBeUndefined();
+    expect(label?.box.y1).toBeCloseTo(top - L.selectedLabelGap);
   });
 
   it("moves the chord label down, clear of the selected element's handles", () => {

@@ -15,6 +15,12 @@ import type { DraftDrawing } from "./useDraftDrawing";
 import type { PointerDragControls } from "./usePointerDrag";
 import { SCREEN_LAYOUT } from "./viewport";
 
+/** The selected element as drawn, with the box around it. */
+export interface Held {
+  readonly selection: Drawn;
+  readonly box: PixelBox;
+}
+
 /**
  * The box around the selected element, and its `handles` unless they are undefined. For a
  * `coarse` pointer a press anywhere in the box takes hold of the element, through `onPress`.
@@ -58,7 +64,7 @@ export function useSelection(
   { carrying, coarse }: { readonly carrying: boolean; readonly coarse: boolean },
   pressHandle: PointerDragControls["pressHandle"],
 ): {
-  readonly held: { readonly selection: Drawn; readonly box: PixelBox } | undefined;
+  readonly held: Held | undefined;
   readonly handles: HandleProps | undefined;
   readonly knobs: ReadonlyArray<Knob>;
 } {
@@ -73,7 +79,7 @@ export function useSelection(
     [left, right, selection, draft, board],
   );
   const held = useMemo(
-    () =>
+    (): Held | undefined =>
       selection === undefined
         ? undefined
         : { selection, box: screenBox(view.frame, selection.span, SCREEN_LAYOUT.boxPad) },
