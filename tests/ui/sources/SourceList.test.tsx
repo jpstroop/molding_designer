@@ -16,6 +16,6 @@ describe("SourceList", () => {
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(link.getAttribute("target")).toBe("_blank");
     const notes = [...container.querySelectorAll(".bib-note")].map((n) => n.textContent);
-    expect(notes).toContain("Used for: a plane cutting a full bead can't be sprung.");
+    expect(notes).toContain("Used for: a plane cutting a full bead can’t be sprung.");
   });
 });

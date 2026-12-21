@@ -95,8 +95,9 @@ export const CAUSES: ReadonlyArray<CannotCutPart> = [
       <p>
         The outline goes straight down, then straight back up, with no width between. No iron is
         that thin, so no plane can reach the bottom. A quirk with its bottom width at 0″ does this
-        beside a fillet or a half circle bead. Beside an ovolo it doesn’t: the quirk is cut by
-        carrying the ovolo’s curve on below the surface, which gives it its width (pp.&nbsp;395–96).
+        beside a fillet, a half circle bead or the edge side of an ovolo. Inward of an ovolo it
+        doesn’t: there the quirk is cut by carrying the ovolo’s curve on below the surface, which
+        gives it its width (pp.&nbsp;395–96).
       </p>
     ),
     basis:
