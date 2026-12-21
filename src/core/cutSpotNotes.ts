@@ -42,8 +42,9 @@ function cutSpotNotes(
 
 /**
  * `analysis` of a board's `side` with a warning after each element's naming notes for each kind of
- * spot it has that can't be cut, naming that kind as its cause; the same analysis when none of its elements has one. A feather
- * edge adds none, since common profiles such as touching beads have them.
+ * spot it has that can't be cut, naming that kind as its cause; the same analysis when none of its
+ * elements has one. A feather edge adds none, since common profiles such as touching beads have
+ * them.
  */
 export function withCutSpotNotes(
   analysis: Analysis,

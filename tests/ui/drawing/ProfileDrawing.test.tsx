@@ -257,6 +257,17 @@ describe("ProfileDrawing", () => {
     expect(svg.querySelector("line.elead")).toBeNull();
   });
 
+  it("selects a ring's element when it is pressed, and opens the About page on a tap", () => {
+    const left = createElements(profileFromCode("FQQF"));
+    const { svg, dispatch } = setup({ left, selected: undefined });
+    const ring = queryRequired(svg, "circle.cut-spot", SVGElement);
+    press(ring, "mouse", 100, 100);
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "select", id: nth(left, 1).id });
+    fireEvent.pointerUp(svg, { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "about", section: "wall" });
+    letGo();
+  });
+
   it("rings the spots on both sides of a mirrored profile", () => {
     const left = createElements(profileFromCode("FQQF"));
     const { svg } = setup({ left, selected: undefined, right: { ...ONE_SIDED, mirror: true } });

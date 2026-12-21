@@ -64,6 +64,7 @@ describe("Help", () => {
       "Drag one out to enlarge it or in to shrink it. Dragging the corner keeps its proportions.",
     );
     expect(text).toContain("Tap the profile’s name, or use Rename, to rename it.");
+    expect(text).toContain("Tap the ring to go straight there.");
     expect(text).toContain("let go anywhere else to leave it.");
     expect(text).toContain(
       "The remove button on an element’s card takes it out; tap an empty spot to deselect it.",
@@ -111,7 +112,7 @@ describe("Help", () => {
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     const ring = required(screen.getByText(/^Ring: /).closest("li"), HTMLLIElement);
     expect(ring.textContent).toBe(
-      "Ring: a spot no plane can cut as drawn. The card of its element says what’s wrong, and About explains why.",
+      "Ring: a spot no plane can cut as drawn. The card of its element says what’s wrong, and About explains why. Click the ring to go straight there.",
     );
     fireEvent.click(screen.getByRole("link", { name: "About" }));
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "cannotCut" });

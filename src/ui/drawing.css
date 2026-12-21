@@ -240,7 +240,9 @@
     fill: none;
     stroke: var(--warn);
     stroke-width: 2;
-    pointer-events: none;
+    pointer-events: all;
+    cursor: help;
+    touch-action: none;
   }
   .seg.mirror {
     stroke: var(--faint);

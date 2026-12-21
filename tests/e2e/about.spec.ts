@@ -75,3 +75,47 @@ test("opens the About page from the menu on a phone, fitting it across", async (
   const overflow = await dialog.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBe(0);
 });
+
+async function startFrom(page: Page, code: string): Promise<Locator> {
+  await page.getByLabel("Start from a code").fill(code);
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('article[aria-current="true"]')).toHaveCount(0);
+  const ring = page.getByRole("img", { name: /^Molding profile: / }).locator("circle.cut-spot");
+  await expect(ring).toHaveCount(1);
+  return ring;
+}
+
+test("opens the About page at the cause when the ring is clicked, selecting its element", async ({
+  page,
+}) => {
+  const ring = await startFrom(page, "FQQF");
+  await ring.click();
+  const dialog = about(page);
+  await expect(dialog.getByRole("heading", { name: "A wall with no wood in it" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('article[aria-current="true"]')).toHaveAttribute(
+    "aria-label",
+    "02 QUIRK Q",
+  );
+});
+
+test("carries the ring's element on a drag that starts on the ring, opening nothing", async ({
+  page,
+}) => {
+  const ring = await startFrom(page, "FQQF");
+  const box = await ring.boundingBox();
+  if (box === null) throw new Error("The ring isn't laid out.");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y, { steps: 4 });
+  await expect(
+    page.getByRole("img", { name: /^Molding profile: / }).locator(".seg.carried"),
+  ).toHaveCount(1);
+  await page.mouse.move(x - 400, y + 600, { steps: 4 });
+  await page.mouse.up();
+  await expect(about(page)).toBeHidden();
+  await expect(page.getByRole("region", { name: "Sequence" }).getByRole("article")).toHaveCount(4);
+});

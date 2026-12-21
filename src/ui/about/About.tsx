@@ -160,9 +160,9 @@ function AboutBody(): JSX.Element {
 /**
  * The About page, a dialog open at `section` while there is one, and holding nothing while closed:
  * what the designer is for, its contents, why some shapes can't be cut, with a drawing for each
- * cause and case, and the sources. Opening it, or moving to a section, scrolls to that section and moves the focus to its heading,
- * or to the introduction at the start. Escape, the Close button or a press outside the panel
- * closes it.
+ * cause and case, and the sources. Opening it, or moving to a section, scrolls to that section
+ * and moves the focus to its heading, or to the introduction at the start. Escape, the Close
+ * button or a press outside the panel closes it.
  */
 export function AboutDialog({
   section,
