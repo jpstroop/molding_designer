@@ -49,7 +49,12 @@ export function ViewPage({
         <h2 id={titleId} className="view-title" tabIndex={-1}>
           {title}
         </h2>
-        <button type="button" className="dtaw-button" onClick={leaveView}>
+        <button
+          type="button"
+          className="dtaw-button"
+          aria-label="Back to the designer"
+          onClick={leaveView}
+        >
           Back
         </button>
       </header>
@@ -58,23 +63,31 @@ export function ViewPage({
   );
 }
 
-/** A button named `label` that shows `route` in place of the workspace, calling any `onOpen` first. */
+/**
+ * A button named `label` that shows `route` in place of the workspace, calling any `onOpen` first.
+ * Coming back moves the focus to the control `returnTo` gives, found before `onOpen`, for a button
+ * that `onOpen` takes away; to the button itself without one, or when it gives none.
+ */
 export function ViewButton({
   route,
   label,
   onOpen,
+  returnTo,
 }: {
   readonly route: ViewRoute;
   readonly label: string;
   readonly onOpen?: (() => void) | undefined;
+  readonly returnTo?: (() => Element | null) | undefined;
 }): JSX.Element {
   return (
     <button
       type="button"
       className="dtaw-button"
-      onClick={() => {
+      onClick={(ev) => {
+        const named = returnTo?.();
+        const from = named instanceof HTMLElement ? named : ev.currentTarget;
         onOpen?.();
-        goTo(route);
+        goTo(route, from);
       }}
     >
       {label}

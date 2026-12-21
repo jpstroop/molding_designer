@@ -26,6 +26,7 @@ import { keepsSelection } from "./events/keepsSelection";
 import type { DesignerControls } from "./state/designerContext";
 import { DesignerContext } from "./state/designerContext";
 import { useDesignerKeys } from "./events/useDesignerKeys";
+import { PrintTemplate } from "./export/PrintTemplate";
 import { usePrintTitle } from "./export/usePrintTitle";
 import { HelpView } from "./help/Help";
 import { PhoneNotice } from "./help/PhoneNotice";
@@ -136,6 +137,7 @@ export function App(): JSX.Element {
           />
         )}
         <RoutedView route={route} />
+        {storage.ready && <PrintTemplate profile={profile} />}
         <MessageBar
           message={state.message}
           onDismiss={() => {

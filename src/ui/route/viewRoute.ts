@@ -85,13 +85,14 @@ export function useViewRoute(): ViewRoute {
 
 /**
  * Shows `route`. From the designer it adds a history entry, so the browser's Back button returns
- * to the designer, and remembers the focused control to return the focus to; from one view to
- * another, or to a section of the same one, it replaces the entry, so Back still goes to the
- * designer.
+ * to the designer, and remembers the control to return the focus to: `from`, or else the focused
+ * one. From one view to another, or to a section of the same one, it replaces the entry, so Back
+ * still goes to the designer.
  */
-export function goTo(route: ViewRoute): void {
+export function goTo(route: ViewRoute, from?: HTMLElement): void {
   if (routeOf(currentHash()).view === "designer") {
-    opener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    const focused = document.activeElement;
+    opener = from ?? (focused instanceof HTMLElement ? focused : undefined);
     window.history.pushState({ [OPENED]: true }, "", addressOf(route));
   } else {
     window.history.replaceState(window.history.state, "", addressOf(route));

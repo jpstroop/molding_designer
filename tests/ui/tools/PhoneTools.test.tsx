@@ -17,6 +17,7 @@ import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
 import type { History } from "../../../src/ui/state/history";
 import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
+import { takeOpener } from "../../../src/ui/route/viewRoute";
 import { PhoneTools } from "../../../src/ui/tools/PhoneTools";
 import { renderInDesigner } from "../../support/designer";
 import { mediaQuery } from "../../support/mediaQuery";
@@ -157,6 +158,7 @@ describe("PhoneTools", () => {
       fireEvent.click(openMenu().getByRole("button", { name: label }));
       expect(window.location.hash).toBe(hash);
       expect(menuShown()).toBe(false);
+      expect(takeOpener()).toBe(within(row()).getByRole("button", { name: "Menu" }));
     }
   });
 

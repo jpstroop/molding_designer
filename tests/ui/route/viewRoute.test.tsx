@@ -54,12 +54,20 @@ describe("goTo and leaveView", () => {
     expect(window.location.hash).toBe("#about-wall");
     expect(result.current).toEqual({ view: "about", section: "wall" });
     expect(window.history.length).toBe(start + 1);
+    const popped: Array<unknown> = [];
+    const onPop = (ev: PopStateEvent): void => {
+      popped.push(ev.state);
+    };
+    window.addEventListener("popstate", onPop);
     act(() => {
       leaveView();
     });
     await waitFor(() => {
       expect(result.current).toEqual(DESIGNER);
     });
+    window.removeEventListener("popstate", onPop);
+    expect(popped).toEqual([null]);
+    expect(window.history.state).toBeNull();
     expect(window.location.hash).toBe("");
   });
 
@@ -89,6 +97,14 @@ describe("goTo and leaveView", () => {
 });
 
 describe("takeOpener", () => {
+  it("gives the control a view was opened from when it is named, over the focused one", () => {
+    const named = document.createElement("button");
+    document.body.append(named);
+    goTo(HELP, named);
+    expect(takeOpener()).toBe(named);
+    named.remove();
+  });
+
   it("gives the control focused when a view was opened from the designer, once", () => {
     const button = document.createElement("button");
     document.body.append(button);

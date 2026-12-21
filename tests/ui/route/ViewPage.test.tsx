@@ -8,6 +8,7 @@ import { vi } from "vitest";
 import { focusHeading } from "../../../src/ui/route/ViewPage";
 import { ViewButton } from "../../../src/ui/route/ViewPage";
 import { ViewPage } from "../../../src/ui/route/ViewPage";
+import { takeOpener } from "../../../src/ui/route/viewRoute";
 
 function page(): void {
   window.history.replaceState(null, "", "/#help");
@@ -27,7 +28,9 @@ describe("ViewPage", () => {
     const region = screen.getByRole("region", { name: "Help" });
     expect(region.className).toBe("dtaw-panel view-page help");
     expect(screen.getByRole("heading", { name: "Help", level: 2 }).id).toBe("t");
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    const back = screen.getByRole("button", { name: "Back to the designer" });
+    expect(back.textContent).toBe("Back");
+    fireEvent.click(back);
     expect(window.location.hash).toBe("");
   });
 
@@ -66,10 +69,31 @@ describe("ViewButton", () => {
     expect(window.location.hash).toBe("#about");
   });
 
-  it("shows its view with nothing to do first", () => {
+  it("shows its view with nothing to do first, and comes back to itself", () => {
     render(<ViewButton route={{ view: "help" }} label="Help" />);
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     expect(window.location.hash).toBe("#help");
+    expect(takeOpener()).toBe(screen.getByRole("button", { name: "Help" }));
+  });
+
+  it("comes back to the control it is given, found before what it does first", () => {
+    render(<button type="button">Menu</button>);
+    const menu = screen.getByRole("button", { name: "Menu" });
+    const order: Array<string> = [];
+    render(
+      <ViewButton
+        route={{ view: "help" }}
+        label="Help"
+        returnTo={() => {
+          order.push("returnTo");
+          return menu;
+        }}
+        onOpen={() => order.push("open")}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    expect(order).toEqual(["returnTo", "open"]);
+    expect(takeOpener()).toBe(menu);
   });
 });
 

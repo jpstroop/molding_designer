@@ -4,7 +4,6 @@ import type { DesignStorage } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import { ProfileDrawing } from "./drawing/ProfileDrawing";
 import { SidesSwitch } from "./drawing/SidesSwitch";
-import { PrintTemplate } from "./export/PrintTemplate";
 import { Palette } from "./palette/Palette";
 import { ElementEditor } from "./sequence/ElementEditor";
 import { SequencePanel } from "./sequence/SequencePanel";
@@ -23,7 +22,7 @@ import { ProfileTools } from "./tools/ProfileTools";
  * shown: the drawing first, with the palette or the selected element's card right under it, then
  * the sequence, folded. The drawing and the sequence stay as they are as the window crosses
  * between the two. While `hidden`, under a view shown in its place, they stay as they are, out of
- * sight; the print template stays either way.
+ * sight.
  */
 export function Workspace({
   state,
@@ -80,13 +79,9 @@ export function Workspace({
       </aside>
     </div>
   );
-  const print = <PrintTemplate key="print" profile={profile} />;
   return (
-    <>
-      <div className="workspace" hidden={hidden}>
-        {phone ? row : [tools, palette, row]}
-      </div>
-      {print}
-    </>
+    <div className="workspace" hidden={hidden}>
+      {phone ? row : [tools, palette, row]}
+    </div>
   );
 }

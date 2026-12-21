@@ -35,6 +35,29 @@ describe("AboutLink", () => {
     expect(scrolled.mock.contexts).toEqual([heading]);
     scrolled.mockRestore();
   });
+
+  it("leaves a click with a modifier key, or another button, to the browser", () => {
+    render(<AboutLink section="wall">Why?</AboutLink>);
+    const link = screen.getByRole("link", { name: "Why?" });
+    for (const init of [
+      { metaKey: true },
+      { ctrlKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ]) {
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
+      link.addEventListener(
+        "click",
+        (ev) => {
+          ev.preventDefault();
+        },
+        { once: true },
+      );
+      link.dispatchEvent(click);
+      expect(window.location.hash).toBe("");
+    }
+  });
 });
 
 describe("AboutView", () => {
@@ -101,7 +124,7 @@ describe("AboutView", () => {
   it("goes back to the designer with Back", () => {
     window.history.replaceState(null, "", "/#about");
     render(<AboutView section="intro" />);
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the designer" }));
     expect(window.location.hash).toBe("");
   });
 });

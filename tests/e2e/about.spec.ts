@@ -46,7 +46,7 @@ test("shows a note's cause on the About page, and the browser's Back returns to 
   const heading = view.getByRole("heading", { name: "A wall with no wood in it" });
   await expect(heading).toBeFocused();
   expect(await belowHeader(view, heading)).toBe(true);
-  await expect(view.getByRole("button", { name: "Back" })).toBeInViewport();
+  await expect(view.getByRole("button", { name: "Back to the designer" })).toBeInViewport();
   await expect(page.getByRole("region", { name: "Profile tools" })).toBeHidden();
   await expect(view.getByRole("img", { name: /^Drawing of / })).toHaveCount(7);
   const figureRing = view.getByRole("img", { name: "Drawing of FQQF" }).locator("circle.cut-spot");
@@ -74,7 +74,7 @@ for (const [hash, name] of [
     await expect(view.getByRole("heading", { name, exact: true })).toBeFocused();
     await page.reload();
     await expect(view.getByRole("heading", { name, exact: true })).toBeFocused();
-    await view.getByRole("button", { name: "Back" }).click();
+    await view.getByRole("button", { name: "Back to the designer" }).click();
     await expect(page.getByRole("region", { name: "Profile tools" })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
   });
@@ -135,7 +135,32 @@ test("shows About and Help from the menu on a phone, fitting across", async ({ p
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
-    await view.getByRole("button", { name: "Back" }).click();
+    await view.getByRole("button", { name: "Back to the designer" }).click();
     await expect(view).toHaveCount(0);
+    await expect(
+      page.locator(".dtaw-toolbar-row").getByRole("button", { name: "Menu" }),
+    ).toBeFocused();
   }
+});
+
+test("prints the template from a page loaded at a view", async ({ page }) => {
+  await resize(page, { width: 390, height: 844 });
+  await page.goto("/#about");
+  await expect(about(page)).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".print-template")).toBeVisible();
+  await expect(about(page)).toBeHidden();
+});
+
+test("goes back through history with Back, so the browser's Back doesn't show the view again", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Help" }).click();
+  await expect(help(page)).toBeVisible();
+  await help(page).getByRole("button", { name: "Back to the designer" }).click();
+  await expect(help(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(help(page)).toBeVisible();
+  await page.goBack();
+  await expect(help(page)).toHaveCount(0);
 });

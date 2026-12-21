@@ -20,7 +20,8 @@ import { CaseFigure } from "./CaseFigure";
 
 /**
  * A link to a `section` of the About page, by its address, which shows the page there and moves
- * the focus to the section's heading, scrolled to the top of the page.
+ * the focus to the section's heading, scrolled to the top of the page. A click with a modifier
+ * key, or another button, is left to the browser, to open the address in a new tab or window.
  */
 export function AboutLink({
   section,
@@ -34,6 +35,7 @@ export function AboutLink({
     <a
       href={hashOf(route)}
       onClick={(ev) => {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
         ev.preventDefault();
         goTo(route);
         focusHeading(sectionId(section));

@@ -31,7 +31,7 @@ describe("Help", () => {
         "Save as saves a copy of the profile under a new name and opens it. The original keeps what it had when you last saved it.",
       ),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the designer" }));
     expect(window.location.hash).toBe("");
   });
 

@@ -755,7 +755,7 @@ describe("App with spots that can't be cut", () => {
     expect(document.activeElement).toBe(
       within(about).getByRole("heading", { name: "A wall with no wood in it" }),
     );
-    fireEvent.click(within(about).getByRole("button", { name: "Back" }));
+    fireEvent.click(within(about).getByRole("button", { name: "Back to the designer" }));
     expect(await screen.findByRole("region", { name: "Profile tools" })).toBeTruthy();
     expect(noted(WOOD)).toEqual(["02 QUIRK Q"]);
   });
@@ -858,9 +858,16 @@ describe("App views", () => {
       within(about).getByRole("heading", { name: "A wall with no wood in it" }),
     );
     expect(document.querySelector(".workspace")).toBeNull();
-    fireEvent.click(within(about).getByRole("button", { name: "Back" }));
+    fireEvent.click(within(about).getByRole("button", { name: "Back to the designer" }));
     expect(await screen.findByRole("region", { name: "Profile tools" })).toBeTruthy();
     expect(window.location.hash).toBe("");
+  });
+
+  it("keeps the print template on a page loaded at a view", async () => {
+    window.history.replaceState(null, "", "/#about");
+    render(<App />);
+    await screen.findByRole("region", { name: "About" });
+    expect(document.querySelectorAll(".molding-designer > .print-template")).toHaveLength(1);
   });
 
   it("leaves the designer in place for an anchor that names no view", async () => {
