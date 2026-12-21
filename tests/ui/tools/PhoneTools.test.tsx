@@ -147,20 +147,17 @@ describe("PhoneTools", () => {
     expect(print.disabled).toBe(true);
   });
 
-  it("opens Help from the menu, and Escape in Help leaves the menu open", async () => {
+  it("shows Help or About from the menu, closing it first", async () => {
     await setup();
-    fireEvent.click(openMenu().getByRole("button", { name: "Help" }));
-    const help = required(document.querySelector("dialog.help"), HTMLDialogElement);
-    expect(help.open).toBe(true);
-    fireEvent(help, new Event("cancel", { cancelable: true }));
-    expect(menuShown()).toBe(true);
-  });
-
-  it("opens About from the menu, closing it", async () => {
-    const { dispatch } = await setup();
-    fireEvent.click(openMenu().getByRole("button", { name: "About" }));
-    expect(dispatch).toHaveBeenCalledWith({ type: "about", section: "intro" });
-    expect(menuShown()).toBe(false);
+    for (const [label, hash] of [
+      ["Help", "#help"],
+      ["About", "#about"],
+    ] as const) {
+      window.history.replaceState(null, "", "/");
+      fireEvent.click(openMenu().getByRole("button", { name: label }));
+      expect(window.location.hash).toBe(hash);
+      expect(menuShown()).toBe(false);
+    }
   });
 
   it("closes the menu when the code field's footnote is followed", async () => {

@@ -1,60 +1,28 @@
 import type { JSX } from "react";
-import { useRef } from "react";
+import { useEffect } from "react";
 import { usePhoneScreen } from "dtaw-common";
 import { AboutLink } from "../about/About";
 import { useCoarsePointer } from "../events/useCoarsePointer";
+import { focusHeading } from "../route/ViewPage";
+import { ViewPage } from "../route/ViewPage";
+
+const HELP_TITLE = "help-title";
 
 /**
- * A Help button that opens a dialog explaining how to edit a profile, how to read the drawing and
- * where profiles are saved, in the words of the pointer in use and for the layout of a phone's
- * screen there. Escape, the Close button or a press outside the panel closes it, and only it, even
- * when it was opened from another dialog.
+ * Help, shown in place of the workspace: how to edit a profile, how to read the drawing and where
+ * profiles are saved, in the words of the pointer in use and for the layout of a phone's screen
+ * there. Opening it moves the focus to its title.
  */
-export function Help(): JSX.Element {
-  const dialog = useRef<HTMLDialogElement>(null);
+export function HelpView(): JSX.Element {
+  useEffect(() => {
+    focusHeading(HELP_TITLE);
+  }, []);
   return (
-    <>
-      <button
-        type="button"
-        className="dtaw-button"
-        onClick={() => {
-          dialog.current?.showModal();
-        }}
-      >
-        Help
-      </button>
-      <dialog
-        ref={dialog}
-        className="dtaw-dialog help"
-        aria-labelledby="help-title"
-        onCancel={(ev) => {
-          ev.stopPropagation();
-        }}
-        onClick={(ev) => {
-          if (ev.target === ev.currentTarget) ev.currentTarget.close();
-        }}
-      >
-        <div className="dtaw-dialog-body">
-          <header className="dtaw-dialog-head">
-            <h2 id="help-title" className="dtaw-dialog-title">
-              Help
-            </h2>
-            <button
-              type="button"
-              className="dtaw-button"
-              onClick={() => {
-                dialog.current?.close();
-              }}
-            >
-              Close
-            </button>
-          </header>
-          <div className="help-text">
-            <HelpText />
-          </div>
-        </div>
-      </dialog>
-    </>
+    <ViewPage titleId={HELP_TITLE} title="Help" className="help">
+      <div className="help-text">
+        <HelpText />
+      </div>
+    </ViewPage>
   );
 }
 

@@ -20,7 +20,6 @@ import { NO_CENTER } from "../../core/sides";
 import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
 import { toCenter } from "../../core/sides";
-import type { AboutSection } from "../about/aboutSection";
 import { ZOOM } from "../drawing/viewport";
 import type { History } from "./history";
 import type { StatusMessage } from "dtaw-common";
@@ -42,8 +41,6 @@ export interface DesignerState {
   readonly selected: number | undefined;
   readonly ppi: number;
   readonly message: StatusMessage | undefined;
-  /** The section of the About page open, or undefined while it is closed. */
-  readonly about: AboutSection | undefined;
   readonly history: History;
 }
 
@@ -69,7 +66,6 @@ export type DesignerAction =
   | { readonly type: "zoom"; readonly ppi: number }
   | { readonly type: "open"; readonly profile: ProfileSides }
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
-  | { readonly type: "about"; readonly section: AboutSection | undefined }
   | { readonly type: "undo" }
   | { readonly type: "redo" }
   | { readonly type: "checkpoint" };
@@ -81,7 +77,6 @@ export const INITIAL_STATE: DesignerState = {
   selected: START[1]?.id,
   ppi: ZOOM.initial,
   message: undefined,
-  about: undefined,
   history: EMPTY_HISTORY,
 };
 
@@ -257,7 +252,5 @@ function apply(
       return { ...state, ppi: action.ppi };
     case "message":
       return { ...state, message: action.message };
-    case "about":
-      return { ...state, about: action.section };
   }
 }

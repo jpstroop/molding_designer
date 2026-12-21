@@ -3,9 +3,8 @@ import { DesignStatus } from "dtaw-common";
 import { ThemeSwitch } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
-import { AboutButton } from "./about/About";
-import { Help } from "./help/Help";
 import { ProfileName } from "./profiles/ProfileName";
+import { ViewButton } from "./route/ViewPage";
 import type { History } from "./state/history";
 import type { ProfileSides } from "./state/profileDescription";
 import { PhoneTools } from "./tools/PhoneTools";
@@ -51,8 +50,8 @@ export function DesignerHeader({
           )
         ) : (
           <>
-            <Help />
-            <AboutButton />
+            <ViewButton route={{ view: "help" }} label="Help" />
+            <ViewButton route={{ view: "about", section: "intro" }} label="About" />
             <ThemeSwitch />
           </>
         )}

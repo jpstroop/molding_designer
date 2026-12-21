@@ -10,7 +10,6 @@ import { loudNotes } from "../../../src/ui/sequence/NoteList";
 import { NOTE_MARK } from "../../../src/ui/sequence/NoteList";
 import { NoteCount } from "../../../src/ui/sequence/NoteList";
 import { NoteList } from "../../../src/ui/sequence/NoteList";
-import { renderInDesigner } from "../../support/designer";
 import { nth } from "../../support/queries";
 
 describe("NOTE_MARK", () => {
@@ -65,7 +64,7 @@ describe("NoteList", () => {
   });
 
   it("links a note on a spot that can't be cut to the About page on its cause", () => {
-    const { dispatch } = renderInDesigner(
+    render(
       <NoteList
         notes={[
           { level: "warn", text: "No wood.", cause: "wood" },
@@ -81,6 +80,6 @@ describe("NoteList", () => {
     const links = screen.getAllByRole("link", { name: "Why?" });
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["#about-wall", "#about-groove"]);
     fireEvent.click(nth(links, 1));
-    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "groove" });
+    expect(window.location.hash).toBe("#about-groove");
   });
 });

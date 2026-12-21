@@ -4,8 +4,7 @@ import { Toolbar } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
 import { isPrintable } from "../export/PrintButton";
 import { PrintButton } from "../export/PrintButton";
-import { AboutButton } from "../about/About";
-import { Help } from "../help/Help";
+import { ViewButton } from "../route/ViewPage";
 import type { History } from "../state/history";
 import type { ProfileSides } from "../state/profileDescription";
 import { SeedForm } from "./SeedForm";
@@ -15,8 +14,8 @@ import { UndoButtons } from "./UndoButtons";
  * The profile tools on a phone's screen: the toolbar's one row, with the profile's `name`, Save,
  * Undo and Redo for the `history`, and Menu, whose sheet holds the other file actions, then Start
  * from a code, Print template, grayed out while the `profile` is empty, Help and About. Starting
- * from a code, printing, opening About or following the code field's footnote closes the sheet
- * first.
+ * from a code, printing, opening Help or About or following the code field's footnote closes the
+ * sheet first.
  */
 export function PhoneTools({
   storage,
@@ -46,8 +45,8 @@ export function PhoneTools({
             onFollowNote={close}
           />
           <PrintButton printable={isPrintable(profile)} onPrint={close} />
-          <Help />
-          <AboutButton onOpen={close} />
+          <ViewButton route={{ view: "help" }} label="Help" onOpen={close} />
+          <ViewButton route={{ view: "about", section: "intro" }} label="About" onOpen={close} />
         </>
       )}
     />

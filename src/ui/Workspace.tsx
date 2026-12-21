@@ -22,18 +22,21 @@ import { ProfileTools } from "./tools/ProfileTools";
  * sequence. On a phone's screen, where the header holds the profile tools, they come in the order
  * shown: the drawing first, with the palette or the selected element's card right under it, then
  * the sequence, folded. The drawing and the sequence stay as they are as the window crosses
- * between the two.
+ * between the two. While `hidden`, under a view shown in its place, they stay as they are, out of
+ * sight; the print template stays either way.
  */
 export function Workspace({
   state,
   profile,
   storage,
   onSeed,
+  hidden,
 }: {
   readonly state: DesignerState;
   readonly profile: ProfileSides;
   readonly storage: DesignStorage<ProfileSides>;
   readonly onSeed: (code: string) => void;
+  readonly hidden: boolean;
 }): JSX.Element {
   const { dispatch } = useDesigner();
   const phone = usePhoneScreen();
@@ -78,16 +81,11 @@ export function Workspace({
     </div>
   );
   const print = <PrintTemplate key="print" profile={profile} />;
-  return phone ? (
+  return (
     <>
-      {row}
-      {print}
-    </>
-  ) : (
-    <>
-      {tools}
-      {palette}
-      {row}
+      <div className="workspace" hidden={hidden}>
+        {phone ? row : [tools, palette, row]}
+      </div>
       {print}
     </>
   );
