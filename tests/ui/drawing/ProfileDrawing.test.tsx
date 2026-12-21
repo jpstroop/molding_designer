@@ -266,6 +266,7 @@ describe("ProfileDrawing", () => {
     fireEvent.pointerUp(svg, { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "about", section: "wall" });
     letGo();
+    expect(fireEvent.click(svg)).toBe(false);
   });
 
   it("rings the spots on both sides of a mirrored profile", () => {

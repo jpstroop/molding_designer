@@ -96,7 +96,7 @@ interface Setup {
   readonly dispatch: Mock;
   readonly svg: HTMLElement;
   readonly circle: Element;
-  readonly at: (x: number, pointerType?: string) => PointerAt;
+  readonly at: (x: number, pointerType?: string, over?: Partial<PointerAt>) => PointerAt;
 }
 
 function setup(ring: CutRing = RING): Setup {
@@ -108,13 +108,14 @@ function setup(ring: CutRing = RING): Setup {
   const { dispatch } = renderInDesigner(<Harness pointer={pointer} ring={ring} />);
   const svg = screen.getByRole("img", { name: "Drawing" });
   const circle = nth([...svg.querySelectorAll("circle.cut-spot")], 0);
-  const at = (x: number, pointerType = "mouse"): PointerAt => ({
+  const at = (x: number, pointerType = "mouse", over: Partial<PointerAt> = {}): PointerAt => ({
     pointerId: 1,
     isPrimary: true,
     button: 0,
     pointerType,
     clientX: x,
     clientY: 100,
+    ...over,
   });
   return { pointer, dispatch, svg, circle, at };
 }
@@ -140,6 +141,10 @@ describe("useRingTaps", () => {
     expect(dispatch).toHaveBeenCalledExactlyOnceWith(ABOUT);
     expect(pointer.onPointerMove).toHaveBeenCalledOnce();
     expect(pointer.release).toHaveBeenCalledOnce();
+    expect(fireEvent.mouseDown(document.body)).toBe(false);
+    expect(fireEvent.mouseUp(document.body)).toBe(false);
+    expect(fireEvent.click(document.body)).toBe(false);
+    expect(fireEvent.mouseDown(document.body)).toBe(true);
     fireEvent.pointerUp(svg, at(101));
     expect(dispatch).toHaveBeenCalledOnce();
     expect(pointer.pressElement).not.toHaveBeenCalled();
@@ -182,8 +187,43 @@ describe("useRingTaps", () => {
     fireEvent.pointerDown(circle, at(100, "touch"));
     fireEvent.pointerUp(svg, at(100 + between, "touch"));
     expect(dispatch).toHaveBeenCalledExactlyOnceWith(ABOUT);
+    expect(fireEvent.click(document.body)).toBe(false);
     fireEvent.pointerDown(circle, at(100));
     fireEvent.pointerUp(svg, at(100 + between));
     expect(dispatch).toHaveBeenCalledOnce();
+  });
+
+  it("swallows only the click after a tap, leaving clicks after a later press or key", () => {
+    const { svg, circle, at } = setup();
+    const clicked = vi.fn();
+    document.body.addEventListener("click", clicked);
+    for (const later of [
+      (): boolean => fireEvent.pointerDown(document.body, at(0)),
+      (): boolean => fireEvent.keyDown(document.body, { key: "Enter" }),
+    ]) {
+      fireEvent.pointerDown(circle, at(100));
+      fireEvent.pointerUp(svg, at(100));
+      later();
+      expect(fireEvent.click(document.body)).toBe(true);
+    }
+    expect(clicked).toHaveBeenCalledTimes(2);
+    document.body.removeEventListener("click", clicked);
+  });
+
+  it("counts only a press with the main button and the first pointer, ended by that pointer", () => {
+    const { pointer, dispatch, svg, circle, at } = setup({ ...RING, owner: undefined });
+    fireEvent.pointerDown(circle, at(100, "mouse", { button: 2 }));
+    fireEvent.pointerUp(svg, at(100, "mouse", { button: 2 }));
+    fireEvent.pointerDown(circle, at(100, "touch", { isPrimary: false, pointerId: 2 }));
+    fireEvent.pointerUp(svg, at(100, "touch", { isPrimary: false, pointerId: 2 }));
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.pointerDown(circle, at(100, "touch"));
+    fireEvent.pointerMove(svg, at(200, "touch", { pointerId: 2 }));
+    fireEvent.pointerUp(svg, at(100, "touch", { pointerId: 2 }));
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.pointerUp(svg, at(100, "touch"));
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(ABOUT);
+    expect(fireEvent.click(document.body)).toBe(false);
+    expect(pointer.release).toHaveBeenCalledTimes(4);
   });
 });

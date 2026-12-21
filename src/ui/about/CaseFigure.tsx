@@ -13,7 +13,9 @@ import { NO_CENTER } from "../../core/sides";
 import { boardPaths } from "../drawing/boardPaths";
 import { SCREEN_LAYOUT } from "../drawing/viewport";
 
-/** The About page's drawings: their scale, and the room around a profile and its face, in inches. */
+/**
+ * The About page's drawings: their scale, and the room around a profile and its face, in inches.
+ */
 export const ABOUT_FIGURE = {
   ppi: 256,
   margin: 0.125,

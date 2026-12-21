@@ -46,6 +46,7 @@ export function cutRings(
 /** A press on a ring, waiting to be let go: where it started, and how far it may move. */
 interface RingPress {
   readonly section: AboutSection;
+  readonly pointerId: number;
   readonly x: number;
   readonly y: number;
   readonly reach: number;
@@ -73,31 +74,64 @@ function moved(p: RingPress, ev: PointerEvent<SVGElement>): boolean {
   return Math.hypot(ev.clientX - p.x, ev.clientY - p.y) >= p.reach;
 }
 
+/** The mouse events a browser sends after a press, ending with its click. */
+const AFTER_PRESS = ["mousedown", "mouseup", "click"] as const;
+
+/**
+ * Swallows the mouse events, ending with the click, that a browser sends after the press that
+ * opened the About page, which would otherwise land on the page just opened, taking the focus from
+ * it, closing it from its backdrop or following a link there. Any later press or key ends the wait,
+ * so only the events of that press are swallowed.
+ */
+function swallowNextClick(): void {
+  const swallow = (ev: Event): void => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (ev.type === "click") stop();
+  };
+  const stop = (): void => {
+    for (const type of AFTER_PRESS) window.removeEventListener(type, swallow, true);
+    window.removeEventListener("pointerdown", stop, true);
+    window.removeEventListener("keydown", stop, true);
+  };
+  for (const type of AFTER_PRESS) window.addEventListener(type, swallow, true);
+  window.addEventListener("pointerdown", stop, true);
+  window.addEventListener("keydown", stop, true);
+}
+
 /**
  * Taps on the rings, on top of the drawing's `pointer`: a press on a ring presses its element, so
  * a drag from a ring carries that element. Let go before the pointer moves as far as it takes to
- * start a drag, it opens the About page at the part on the ring's cause; a press that moves that
- * far, or is cancelled, opens nothing.
+ * start a drag, it opens the About page at the part on the ring's cause, and the click that
+ * follows is swallowed; a press that moves that far, or is cancelled, opens nothing. Only a press
+ * with the main button, a pen or the first finger counts, and only that pointer ends it.
  */
 export function useRingTaps(pointer: DrawingPointer): RingTaps {
   const { dispatch } = useDesigner();
   const pending = useRef<RingPress | undefined>(undefined);
   return {
     press: (ring, ev): void => {
+      if (ring.owner !== undefined) pointer.pressElement(ring.owner, ev);
+      if (ev.button !== 0 || !ev.isPrimary) return;
       const reach =
         ev.pointerType === "touch" ? SCREEN_LAYOUT.touchDragThreshold : SCREEN_LAYOUT.dragThreshold;
-      pending.current = { section: ring.section, x: ev.clientX, y: ev.clientY, reach };
-      if (ring.owner !== undefined) pointer.pressElement(ring.owner, ev);
+      const { pointerId, clientX: x, clientY: y } = ev;
+      pending.current = { section: ring.section, pointerId, x, y, reach };
     },
     onPointerMove: (ev): void => {
       const p = pending.current;
-      if (p !== undefined && moved(p, ev)) pending.current = undefined;
+      if (p?.pointerId === ev.pointerId && moved(p, ev)) pending.current = undefined;
       pointer.onPointerMove(ev);
     },
     onPointerUp: (ev): void => {
       const p = pending.current;
-      pending.current = undefined;
-      if (p !== undefined && !moved(p, ev)) dispatch({ type: "about", section: p.section });
+      if (p?.pointerId === ev.pointerId) {
+        pending.current = undefined;
+        if (!moved(p, ev)) {
+          swallowNextClick();
+          dispatch({ type: "about", section: p.section });
+        }
+      }
       pointer.release();
     },
     onPointerCancel: (): void => {

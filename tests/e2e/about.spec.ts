@@ -40,9 +40,11 @@ test("explains a spot that can't be cut from its note, with drawings and the sou
   expect(await inView(dialog, heading)).toBe(true);
   await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
   await expect(dialog.getByRole("img", { name: /^Drawing of / })).toHaveCount(7);
-  await expect(
-    dialog.getByRole("img", { name: "Drawing of FQQF" }).locator("circle.cut-spot"),
-  ).toHaveCount(1);
+  const figureRing = dialog
+    .getByRole("img", { name: "Drawing of FQQF" })
+    .locator("circle.cut-spot");
+  await expect(figureRing).toHaveCount(1);
+  expect(await figureRing.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
   await dialog.getByRole("link", { name: "Sources" }).click();
   await expect(dialog.getByRole("heading", { name: "Sources" })).toBeFocused();
   await expect(dialog.locator(".bib > li").first()).toContainText("Anderson, Bill.");
@@ -118,4 +120,27 @@ test("carries the ring's element on a drag that starts on the ring, opening noth
   await page.mouse.up();
   await expect(about(page)).toBeHidden();
   await expect(page.getByRole("region", { name: "Sequence" }).getByRole("article")).toHaveCount(4);
+});
+
+test.describe("with a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("opens the About page at the cause when the ring is tapped, and keeps it open", async ({
+    page,
+  }) => {
+    const ring = await startFrom(page, "FQQF");
+    expect(await ring.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("all");
+    await ring.tap();
+    const heading = about(page).getByRole("heading", { name: "A wall with no wood in it" });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(about(page)).toBeVisible();
+  });
+
+  test("keeps Help open when its button is tapped", async ({ page }) => {
+    await page.getByRole("button", { name: "Help" }).tap();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible();
+  });
 });
