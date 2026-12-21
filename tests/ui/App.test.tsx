@@ -25,6 +25,7 @@ import { moveOver } from "../support/dragging";
 import { press } from "../support/dragging";
 import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
+import { required } from "../support/queries";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -754,6 +755,23 @@ describe("App with spots that can't be cut", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(noted(WOOD)).toEqual(["02 QUIRK Q"]);
     expect(rings()).toBe(1);
+  });
+
+  it("opens the About page at the cause from a note's link, and closes it", async () => {
+    await openWith([{ type: "fillet" }, { type: "quirk" }, { type: "quirk" }, { type: "fillet" }]);
+    const about = required(document.querySelector("dialog.about"), HTMLDialogElement);
+    expect(about.open).toBe(false);
+    const card = nth(screen.getAllByRole("article"), 1);
+    fireEvent.click(within(card).getByRole("link", { name: "Why?" }));
+    expect(about.open).toBe(true);
+    expect(document.activeElement).toBe(
+      within(about).getByRole("heading", { name: "A wall with no wood in it" }),
+    );
+    fireEvent.click(within(about).getByRole("button", { name: "Close" }));
+    expect(about.open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(about.open).toBe(true);
+    expect(document.activeElement).toBe(about.querySelector("#about-intro"));
   });
 
   it("marks a quirk with no bottom width until its slider gives it one", async () => {

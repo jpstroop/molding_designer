@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useRef } from "react";
 import { usePhoneScreen } from "dtaw-common";
+import { AboutLink } from "../about/About";
 import { useCoarsePointer } from "../events/useCoarsePointer";
 
 /**
@@ -146,7 +147,10 @@ function DrawingHelp(): JSX.Element {
           Dots: where one element ends and the next begins, so an astragal’s fillets show as part of
           it.
         </li>
-        <li>Ring: a spot no plane can cut as drawn. The card of its element says why.</li>
+        <li>
+          Ring: a spot no plane can cut as drawn. The card of its element says why, and{" "}
+          <AboutLink section="cannotCut">About</AboutLink> explains each kind.
+        </li>
         <li>Thin line: ties a label that moved up out of the way to its element.</li>
         <li>Purple dashed: the chord from the board edge to the face.</li>
         <li>Plain dashed: the board face.</li>

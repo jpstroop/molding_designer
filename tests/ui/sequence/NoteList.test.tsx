@@ -10,6 +10,8 @@ import { loudNotes } from "../../../src/ui/sequence/NoteList";
 import { NOTE_MARK } from "../../../src/ui/sequence/NoteList";
 import { NoteCount } from "../../../src/ui/sequence/NoteList";
 import { NoteList } from "../../../src/ui/sequence/NoteList";
+import { renderInDesigner } from "../../support/designer";
+import { nth } from "../../support/queries";
 
 describe("NOTE_MARK", () => {
   it("marks warnings with ! and other notes with i", () => {
@@ -60,5 +62,25 @@ describe("NoteList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lower it" }));
     expect(onFix).toHaveBeenCalledWith({ h: 0.25 });
     expect(outer).not.toHaveBeenCalled();
+  });
+
+  it("links a note on a spot that can't be cut to the About page on its cause", () => {
+    const { dispatch } = renderInDesigner(
+      <NoteList
+        notes={[
+          { level: "warn", text: "No wood.", cause: "wood" },
+          { level: "warn", text: "No width.", cause: "groove" },
+        ]}
+        onFix={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole("listitem").map((i) => i.textContent)).toEqual([
+      "!No wood. Why?",
+      "!No width. Why?",
+    ]);
+    const links = screen.getAllByRole("link", { name: "Why?" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#about-wall", "#about-groove"]);
+    fireEvent.click(nth(links, 1));
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "groove" });
   });
 });

@@ -37,7 +37,7 @@ function title(): string | null {
 }
 
 describe("DesignerHeader in a wide window", () => {
-  it("shows the title, the name and whether it is saved, Help and the theme switch", async () => {
+  it("shows the title, the name and whether it is saved, Help, About and the theme switch", async () => {
     await ready();
     expect(header().getByRole("heading", { level: 1 }).textContent).toBe(
       "Molding Profile Designer",
@@ -45,6 +45,7 @@ describe("DesignerHeader in a wide window", () => {
     expect(header().getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
     expect(header().getByRole("status").textContent).toBe("Not saved");
     expect(header().getByRole("button", { name: "Help" })).toBeTruthy();
+    expect(header().getByRole("button", { name: "About" })).toBeTruthy();
     expect(header().getByRole("button", { name: "Light mode" })).toBeTruthy();
     expect(header().queryByRole("button", { name: "Undo" })).toBeNull();
     expect(header().queryByRole("button", { name: "Menu" })).toBeNull();

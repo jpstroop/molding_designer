@@ -11,6 +11,7 @@ import { createElements } from "../core/element";
 import { CodeError } from "../core/naming/fromCode";
 import { profileFromCode } from "../core/naming/fromCode";
 import { ONE_SIDED } from "../core/sides";
+import { AboutDialog } from "./about/About";
 import { DesignerHeader } from "./DesignerHeader";
 import { dragChannel } from "./drag/dragChannel";
 import { OpenOnLoad } from "./profiles/OpenOnLoad";
@@ -35,7 +36,8 @@ import { Workspace } from "./Workspace";
  * saved in this browser with the file actions in the profile tools, or in the header on a phone's
  * screen. The first load of a visit starts with the sample, untitled, asking whether to open a
  * saved profile when there are any; later loads in the same tab reopen the profile open there. A
- * phone's first visit also says the designer works best on a larger screen.
+ * phone's first visit also says the designer works best on a larger screen. The About page opens
+ * over it from the header, from a note on a spot that can't be cut and from Help.
  */
 export function App(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
@@ -98,6 +100,7 @@ export function App(): JSX.Element {
             dispatch({ type: "message", message: undefined });
           }}
         />
+        <AboutDialog section={state.about} />
         <PhoneNotice />
         {first && <OpenOnLoad storage={storage} />}
       </div>

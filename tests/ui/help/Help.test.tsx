@@ -1,5 +1,4 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -8,6 +7,7 @@ import { vi } from "vitest";
 import { PHONE_SCREEN } from "dtaw-common";
 import { Help } from "../../../src/ui/help/Help";
 import { mediaQuery } from "../../support/mediaQuery";
+import { renderInDesigner } from "../../support/designer";
 import { required } from "../../support/queries";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
@@ -17,7 +17,7 @@ function dialog(): HTMLDialogElement {
 
 describe("Help", () => {
   it("opens with the Help button and closes with Close", () => {
-    render(<Help />);
+    renderInDesigner(<Help />);
     expect(dialog().open).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     expect(dialog().open).toBe(true);
@@ -37,7 +37,7 @@ describe("Help", () => {
   });
 
   it("says to click, and names the keys, with a mouse", () => {
-    render(<Help />);
+    renderInDesigner(<Help />);
     const text = dialog().textContent;
     expect(text).toContain(
       "Add an element by dragging it onto the profile or the sequence, or by clicking it in the palette, which puts it after the selected element.",
@@ -55,7 +55,7 @@ describe("Help", () => {
 
   it("says to tap, and names no keys, with a finger", () => {
     mediaQuery(COARSE_POINTER, true);
-    render(<Help />);
+    renderInDesigner(<Help />);
     const text = dialog().textContent;
     expect(text).toContain(
       "Add an element by dragging it onto the profile or the sequence, or by tapping it in the palette, which puts it after the selected element.",
@@ -79,7 +79,7 @@ describe("Help", () => {
   it("says where the tools are on a phone's screen, and how to move between elements", () => {
     mediaQuery(COARSE_POINTER, true);
     mediaQuery(PHONE_SCREEN, true);
-    render(<Help />);
+    renderInDesigner(<Help />);
     const text = dialog().textContent;
     expect(text).toContain("Undo and Redo are beside Save, under the title.");
     expect(text).not.toContain("in the profile tools");
@@ -96,7 +96,7 @@ describe("Help", () => {
 
   it("closes on Escape without closing a dialog it was opened from", () => {
     const onCancel = vi.fn();
-    render(
+    renderInDesigner(
       <dialog open onCancel={onCancel}>
         <Help />
       </dialog>,
@@ -106,8 +106,19 @@ describe("Help", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it("links its line on the ring to the About page on spots that can't be cut", () => {
+    const { dispatch } = renderInDesigner(<Help />);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    const ring = required(screen.getByText(/^Ring: /).closest("li"), HTMLLIElement);
+    expect(ring.textContent).toBe(
+      "Ring: a spot no plane can cut as drawn. The card of its element says why, and About explains each kind.",
+    );
+    fireEvent.click(screen.getByRole("link", { name: "About" }));
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "cannotCut" });
+  });
+
   it("closes on a press outside its panel, but not inside it", () => {
-    render(<Help />);
+    renderInDesigner(<Help />);
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     fireEvent.click(screen.getByRole("heading", { name: "Editing" }));
     expect(dialog().open).toBe(true);

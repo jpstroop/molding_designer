@@ -6,8 +6,16 @@ import type { NamingNote } from "./naming/notes";
 import type { Side } from "./sides";
 
 const CANNOT_CUT: Readonly<Record<CutSpotGap, NamingNote>> = {
-  wood: { level: "warn", text: "Can’t be cut: the wood between these two walls has no thickness." },
-  groove: { level: "warn", text: "Can’t be cut: this groove has no width at the bottom." },
+  wood: {
+    level: "warn",
+    text: "Can’t be cut: the wood between these two walls has no thickness.",
+    cause: "wood",
+  },
+  groove: {
+    level: "warn",
+    text: "Can’t be cut: this groove has no width at the bottom.",
+    cause: "groove",
+  },
 };
 
 interface SideElement {
@@ -34,7 +42,7 @@ function cutSpotNotes(
 
 /**
  * `analysis` of a board's `side` with a warning after each element's naming notes for each kind of
- * spot it has that can't be cut; the same analysis when none of its elements has one. A feather
+ * spot it has that can't be cut, naming that kind as its cause; the same analysis when none of its elements has one. A feather
  * edge adds none, since common profiles such as touching beads have them.
  */
 export function withCutSpotNotes(

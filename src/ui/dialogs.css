@@ -1,5 +1,6 @@
 .molding-designer {
-  .help h3 {
+  .help h3,
+  .about h3 {
     margin: 16px 0 6px;
     font-size: 13px;
     text-transform: uppercase;
@@ -15,6 +16,83 @@
   }
   .help li + li {
     margin-top: 4px;
+  }
+  .about .dtaw-dialog-body {
+    padding-top: 0;
+  }
+  .about .dtaw-dialog-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: var(--space-8) 0 var(--space-4);
+    background: var(--panel);
+  }
+  .about-text [id] {
+    scroll-margin-top: 72px;
+  }
+  .about-text > :first-child {
+    margin-top: 0;
+  }
+  .about-text p {
+    margin: 0 0 10px;
+  }
+  .about-text nav ul {
+    margin: 0 0 6px;
+    padding-left: 18px;
+  }
+  .about-text [id]:focus {
+    outline: none;
+  }
+  .about h4 {
+    margin: 18px 0 6px;
+    font-size: var(--text-lg);
+  }
+  .about-figure {
+    margin: 0 0 10px;
+  }
+  .about-figure svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .about-figure figcaption {
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .about-figure code {
+    font-family: var(--mono);
+  }
+  .about-outline {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .about-basis {
+    font-size: var(--text-md);
+    font-style: italic;
+    color: var(--muted);
+  }
+  .bib {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--text-md);
+  }
+  .bib li {
+    margin: 0 0 10px;
+    padding-left: 2em;
+    text-indent: -2em;
+  }
+  .about-text .bib p {
+    margin: 0;
+  }
+  .bib-note {
+    text-indent: 0;
+    color: var(--muted);
+  }
+  .bib a {
+    overflow-wrap: anywhere;
   }
   .open-on-load .dtaw-saved-item {
     grid-template-columns: minmax(0, 1fr) auto;
