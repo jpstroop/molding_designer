@@ -242,11 +242,6 @@
     stroke-width: 2;
     pointer-events: none;
   }
-  .canvas .cut-spot {
-    pointer-events: all;
-    cursor: help;
-    touch-action: none;
-  }
   .seg.mirror {
     stroke: var(--faint);
     stroke-dasharray: 6 4;

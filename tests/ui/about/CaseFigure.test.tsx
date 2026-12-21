@@ -22,6 +22,9 @@ describe("CaseFigure", () => {
     const { container } = render(<CaseFigure figure={profileFromCode("B")} note="as drawn" />);
     expect(container.querySelectorAll("circle.cut-spot")).toHaveLength(0);
     expect(container.querySelector("figcaption")?.textContent).toBe("B, as drawn");
+    expect(container.querySelector("figcaption")?.getAttribute("style")).toBe(
+      `padding-inline-start: ${String(ABOUT_FIGURE.margin * ABOUT_FIGURE.ppi)}px;`,
+    );
   });
 
   it("sizes the drawing to the profile, the face run and the margins at its scale", () => {

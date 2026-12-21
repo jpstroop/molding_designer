@@ -27,7 +27,8 @@ const F = ABOUT_FIGURE;
 /**
  * A small drawing of a one-sided profile built from `figure` through the core, as the designer
  * draws it, with a ring on each spot that can't be cut, captioned with its code and any `note` on
- * how it differs from the starting sizes.
+ * how it differs from the starting sizes. The caption starts under the board edge, as the drawing
+ * does.
  */
 export function CaseFigure({
   figure,
@@ -76,7 +77,7 @@ export function CaseFigure({
           <circle key={k} className="cut-spot" cx={x} cy={y} r={SCREEN_LAYOUT.cutSpotRadius} />
         ))}
       </svg>
-      <figcaption>
+      <figcaption style={{ paddingInlineStart: F.margin * F.ppi }}>
         <code>{code}</code>
         {note !== undefined && `, ${note}`}
       </figcaption>

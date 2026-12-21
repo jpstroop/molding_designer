@@ -64,7 +64,7 @@ function HelpText(): JSX.Element {
   return (
     <>
       <EditingHelp coarse={coarse} phone={phone} />
-      <DrawingHelp coarse={coarse} />
+      <DrawingHelp />
       <ProfilesHelp coarse={coarse} phone={phone} />
     </>
   );
@@ -138,7 +138,7 @@ function EditingHelp({ coarse, phone }: HelpWords): JSX.Element {
   );
 }
 
-function DrawingHelp({ coarse }: Pick<HelpWords, "coarse">): JSX.Element {
+function DrawingHelp(): JSX.Element {
   return (
     <>
       <h3>Reading the drawing</h3>
@@ -149,8 +149,7 @@ function DrawingHelp({ coarse }: Pick<HelpWords, "coarse">): JSX.Element {
         </li>
         <li>
           Ring: a spot no plane can cut as drawn. The card of its element says what’s wrong, and{" "}
-          <AboutLink section="cannotCut">About</AboutLink> explains why. {coarse ? "Tap" : "Click"}{" "}
-          the ring to go straight there.
+          <AboutLink section="cannotCut">About</AboutLink> explains why.
         </li>
         <li>Thin line: ties a label that moved up out of the way to its element.</li>
         <li>Purple dashed: the chord from the board edge to the face.</li>
