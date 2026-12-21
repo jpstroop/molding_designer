@@ -148,8 +148,8 @@ function DrawingHelp(): JSX.Element {
           it.
         </li>
         <li>
-          Ring: a spot no plane can cut as drawn. The card of its element says why, and{" "}
-          <AboutLink section="cannotCut">About</AboutLink> explains each kind.
+          Ring: a spot no plane can cut as drawn. The card of its element says what’s wrong, and{" "}
+          <AboutLink section="cannotCut">About</AboutLink> explains why.
         </li>
         <li>Thin line: ties a label that moved up out of the way to its element.</li>
         <li>Purple dashed: the chord from the board edge to the face.</li>

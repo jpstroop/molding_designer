@@ -64,7 +64,7 @@ The designer's `style.css` holds only its own styles; the page loads the shared 
 
 ## Sources
 
-See `BIBLIOGRAPHY.md`.
+The About page in the designer explains why some shapes can't be cut and lists the sources, which are also in `BIBLIOGRAPHY.md`.
 
 ## License
 

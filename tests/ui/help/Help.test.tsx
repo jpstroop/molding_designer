@@ -111,7 +111,7 @@ describe("Help", () => {
     fireEvent.click(screen.getByRole("button", { name: "Help" }));
     const ring = required(screen.getByText(/^Ring: /).closest("li"), HTMLLIElement);
     expect(ring.textContent).toBe(
-      "Ring: a spot no plane can cut as drawn. The card of its element says why, and About explains each kind.",
+      "Ring: a spot no plane can cut as drawn. The card of its element says what’s wrong, and About explains why.",
     );
     fireEvent.click(screen.getByRole("link", { name: "About" }));
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "cannotCut" });

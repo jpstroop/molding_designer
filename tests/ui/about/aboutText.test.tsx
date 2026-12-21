@@ -44,12 +44,12 @@ describe("the About page's text", () => {
 
   it("cites Whelan's pages where he settles a point", () => {
     const cited = Object.fromEntries(PARTS.map((p) => [p.section, `${text(p)} ${p.basis}`]));
-    expect(cited["groove"]).toContain("pp. 395–96");
-    expect(cited["featherEdge"]).toContain("pp. 219–21, 395–98");
-    expect(cited["featherEdge"]).toContain("pp. 395, 400");
-    expect(cited["twoQuirks"]).toContain("pp. 395–96");
-    expect(cited["quirkByCove"]).toContain("pp. 395–96");
-    expect(cited["beadWithoutQuirk"]).toContain("p. 403");
+    expect(cited["groove"]).toContain("pp.\u00a0395–96");
+    expect(cited["featherEdge"]).toContain("pp.\u00a0219–21, 395–98");
+    expect(cited["featherEdge"]).toContain("pp.\u00a0395, 400");
+    expect(cited["twoQuirks"]).toContain("pp.\u00a0395–96");
+    expect(cited["quirkByCove"]).toContain("pp.\u00a0395–96");
+    expect(cited["beadWithoutQuirk"]).toContain("p.\u00a0403");
   });
 
   it("writes fractions with ⁄ and ″, and uses no em dashes", () => {
