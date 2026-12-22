@@ -92,6 +92,41 @@ test("changes a parameter with its slider and applies a modifier", async ({ page
   await expect(ogee.getByRole("heading", { level: 3 })).toHaveText(/back REVERSE OGEE/);
 });
 
+test("stops the Step slider and the step handle at the board face", async ({ page }) => {
+  const step = cards(page).nth(1).getByRole("slider", { name: /^Step/ });
+  const readout = cards(page).nth(1).locator("output").last();
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(step).toHaveValue("-0.0625");
+  await step.focus();
+  for (const key of ["ArrowUp", "ArrowUp"]) await page.keyboard.press(key);
+  await expect(step).toHaveValue("0.0625");
+  await expect(readout).toHaveText("↑ 1⁄16″");
+  await page.keyboard.press("ArrowUp");
+  await expect(step).toHaveValue("0.0625");
+  await expect(readout).toHaveText("↑ 1⁄16″ at the face");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("End");
+  await expect(step).toHaveValue("0.0625");
+  await expect(drawing(page).locator(".handle-step.stopped")).toHaveCount(1);
+  await undo.click();
+  await expect(step).toHaveValue("-0.0625");
+  await expect(undo).toBeDisabled();
+
+  const box = await drawing(page).locator(".handle-step").boundingBox();
+  if (box === null) throw new Error("The step handle isn't laid out.");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 30);
+  await page.mouse.move(x, y - 120);
+  await page.mouse.up();
+  await expect(step).toHaveValue("0.0625");
+  await expect(drawing(page).locator(".handle-step.stopped")).toHaveCount(1);
+  await undo.click();
+  await expect(step).toHaveValue("-0.0625");
+  await expect(undo).toBeDisabled();
+});
+
 test("sets the slider readouts as fractions that keep their place", async ({ page }) => {
   const ogee = cards(page).nth(1);
   const width = ogee.getByLabel("Width");

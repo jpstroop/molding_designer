@@ -329,6 +329,15 @@
     fill: var(--blue);
     stroke: var(--panel);
   }
+  .handle.stopped {
+    fill: var(--stop);
+    stroke: var(--panel);
+  }
+  .stop-bar {
+    stroke: var(--panel);
+    stroke-width: 2;
+    pointer-events: none;
+  }
   .handle-bottom-right {
     cursor: nwse-resize;
   }

@@ -13,6 +13,7 @@ import type { NamingNote } from "../../../src/core/naming/notes";
 import { ElementCard } from "../../../src/ui/sequence/ElementCard";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { DragChannel } from "../../../src/ui/drag/dragChannel";
+import { adjusting } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
 import { letGo } from "../../support/dragging";
 import { moveOver } from "../../support/dragging";
@@ -201,7 +202,7 @@ describe("ElementCard controls", () => {
   it("sets a parameter from its slider", () => {
     const { dispatch } = card();
     fireEvent.change(screen.getByLabelText("Width"), { target: { value: "0.5" } });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { w: 0.5 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(7, { w: 0.5 }));
   });
 });
 
@@ -271,6 +272,6 @@ describe("ElementCard dragging", () => {
     expect(step.getAttribute("min")).toBe("-1");
     expect(screen.getByText("↑ 1⁄4″")).toBeTruthy();
     fireEvent.change(step, { target: { value: "0.5" } });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 7, patch: { step: 0.5 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(7, { step: 0.5 }));
   });
 });

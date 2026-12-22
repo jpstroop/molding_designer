@@ -25,6 +25,7 @@ import { moveOver } from "../support/dragging";
 import { press } from "../support/dragging";
 import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
+import { queryRequired } from "../support/queries";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -805,5 +806,121 @@ describe("App with storage blocked", () => {
     } finally {
       unblock();
     }
+  });
+});
+
+describe("App at the board face", () => {
+  const PPI = 192;
+
+  function step(): HTMLInputElement {
+    const [card] = screen.getAllByRole("article", { current: true });
+    if (card === undefined) throw new Error("Nothing is selected.");
+    return within(card).getByLabelText<HTMLInputElement>(/^Step/);
+  }
+
+  function readout(slider: HTMLInputElement): string | null {
+    return slider.parentElement?.querySelector("output")?.textContent ?? null;
+  }
+
+  function handle(which: string): Element {
+    return queryRequired(document, `.handle-${which}`, SVGElement);
+  }
+
+  it("stops the Step slider at the face, marking it and the handle, until it comes back", async () => {
+    await ready();
+    fireEvent.pointerDown(step());
+    fireEvent.change(step(), { target: { value: "0.75" } });
+    expect(step().value).toBe("0.0625");
+    expect(readout(step())).toBe("↑ 1⁄16″ at the face");
+    expect(handle("step").getAttribute("class")).toBe("handle handle-step stopped");
+    fireEvent.click(step());
+    expect(readout(step())).toBe("↑ 1⁄16″ at the face");
+    fireEvent.change(step(), { target: { value: "-0.25" } });
+    expect(readout(step())).toBe("↓ 1⁄4″");
+    expect(document.querySelector(".stop-bar")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(readout(step())).toBe("↑ 1⁄16″");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(readout(step())).toBe("↓ 1⁄16″");
+    expect(undoable()).toBe(false);
+  });
+
+  it("stops the arrow keys at the face, adding no undo step for a press that can't move", async () => {
+    await ready();
+    fireEvent.change(step(), { target: { value: "0.0625" } });
+    expect(readout(step())).toBe("↑ 1⁄16″");
+    fireEvent.focus(step());
+    fireEvent.change(step(), { target: { value: "0.125" } });
+    expect(step().value).toBe("0.0625");
+    expect(readout(step())).toBe("↑ 1⁄16″ at the face");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undoable()).toBe(false);
+  });
+
+  it.each(["mouse", "touch"])(
+    "stops the step handle dragged by %s, as one undo step",
+    async (pointerType) => {
+      await ready();
+      const svg = screen.getByRole("img", { name: /^Molding profile: / });
+      const at = (clientY: number): PointerEventInit => ({
+        pointerType,
+        button: 0,
+        clientX: 0,
+        clientY,
+      });
+      fireEvent.pointerDown(handle("step"), at(500));
+      fireEvent.pointerMove(svg, at(500 + PPI / 8));
+      fireEvent.pointerMove(svg, at(100));
+      fireEvent.pointerUp(svg, at(100));
+      expect(step().value).toBe("0.0625");
+      expect(handle("step").getAttribute("class")).toMatch(/stopped/);
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(readout(step())).toBe("↓ 1⁄16″");
+      expect(undoable()).toBe(false);
+    },
+  );
+
+  it("stops the size slider and the resize handles at the face", async () => {
+    await keep(
+      "Low",
+      JSON.stringify({
+        format: "molding-profile",
+        version: 3,
+        elements: [
+          { type: "bead", width: 1, height: 0.0625, step: -0.25 },
+          { type: "fillet" },
+        ].reverse(),
+      }),
+    );
+    render(<App />);
+    fireEvent.click(await screen.findByRole("article", { name: /^02/ }));
+    const card = within(screen.getByRole("article", { current: true }));
+    const height = card.getByLabelText<HTMLInputElement>("Height");
+    fireEvent.change(height, { target: { value: "0.5" } });
+    expect(height.value).toBe("0.25");
+    expect(readout(height)).toBe("1⁄4″ at the face");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    const svg = screen.getByRole("img", { name: /^Molding profile: / });
+    const corner = queryRequired(
+      document,
+      '[class*="handle-bottom-right"], [class*="handle-top-right"]',
+      SVGElement,
+    );
+    const up = corner.getAttribute("class")?.includes("top") === true ? -1 : 1;
+    fireEvent.pointerDown(corner, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(svg, { clientX: 0, clientY: up * PPI });
+    expect(Number(height.value)).toBeLessThanOrEqual(0.25);
+    expect(readout(height)).toMatch(/at the face$/);
+    expect(readout(card.getByLabelText<HTMLInputElement>("Width"))).toMatch(/at the face$/);
+  });
+
+  it("starts a palette element at the face, with its lowered step, as one undo step", async () => {
+    await ready();
+    fireEvent.click(screen.getByRole("article", { name: /^01/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
+    expect(titles()[1]).toBe("02 QUIRK BEAD QB");
+    expect(readout(step())).toBe("↓ 1⁄16″");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(titles()).toHaveLength(3);
   });
 });

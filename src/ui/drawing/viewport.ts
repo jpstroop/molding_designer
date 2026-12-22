@@ -145,6 +145,8 @@ export const SCREEN_LAYOUT = {
   touchHitStroke: 32,
   /** The side of a resize handle for a mouse or pen. */
   handleSize: 10,
+  /** How far the bar across a stopped handle reaches from its center, as a share of its size. */
+  stopBarReach: 0.28,
   /** The width of a resize knob for a finger, and the room between it and the selection box. */
   touchKnobSize: 28,
   touchKnobGap: 4,

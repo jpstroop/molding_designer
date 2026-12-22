@@ -1,8 +1,10 @@
 import type { JSX } from "react";
 import type { PointerEvent } from "react";
+import { Fragment } from "react";
 import type { ProfileElement } from "../../core/element";
 import { TYPE_INFO } from "../../core/elementType";
 import type { Point } from "../../core/geometry/primitives";
+import { classNames } from "../style/classNames";
 import type { PixelBox } from "./spans";
 import { SCREEN_LAYOUT } from "./viewport";
 
@@ -158,6 +160,47 @@ export function handleKnobs(
   return stepped ? [stepKnob(box, corner, coarse), ...resize] : resize;
 }
 
+/** True when the board face has stopped every one of the `stopped` fields that `hold` drags. */
+function holdStopped(hold: HandleHold, stopped: ReadonlyArray<string>): boolean {
+  if (hold.kind === "step") return stopped.includes("step");
+  const { sx, sy } = hold.grip;
+  return (sx === 0 || stopped.includes("w")) && (sy === 0 || stopped.includes("h"));
+}
+
+const STOPPED_TIP = "Stopped at the board face";
+
+/** A handle's shape, round or square, in the look `className` gives it. */
+function KnobShape({
+  knob: { round, at, size, tip },
+  className,
+  stopped,
+  onPress,
+}: {
+  readonly knob: Knob;
+  readonly className: string;
+  readonly stopped: boolean;
+  readonly onPress: (ev: PointerEvent<SVGElement>) => void;
+}): JSX.Element {
+  const [x, y] = at;
+  const label = <title>{stopped ? STOPPED_TIP : tip}</title>;
+  return round ? (
+    <circle className={className} cx={x} cy={y} r={size / 2} onPointerDown={onPress}>
+      {label}
+    </circle>
+  ) : (
+    <rect
+      className={className}
+      x={x - size / 2}
+      y={y - size / 2}
+      width={size}
+      height={size}
+      onPointerDown={onPress}
+    >
+      {label}
+    </rect>
+  );
+}
+
 /** The {@link handleKnobs} of the selected element, and what a press on one does. */
 export interface HandleProps {
   readonly knobs: ReadonlyArray<Knob>;
@@ -167,39 +210,32 @@ export interface HandleProps {
 /**
  * The `knobs` of the selected element, each pressed through `onStart`. Dragging a handle away from
  * the box grows the element, toward it shrinks it, and dragging the step handle up or down raises
- * or drops it.
+ * or drops it. A handle whose fields are among those the board face has `stopped` is marked with a
+ * bar across it, and its tip says so.
  */
-export function Handles({ knobs, onStart }: HandleProps): JSX.Element {
+export function Handles({
+  knobs,
+  stopped,
+  onStart,
+}: HandleProps & { readonly stopped: ReadonlyArray<string> }): JSX.Element {
   return (
     <g className="handles">
       {knobs.map((k) => {
-        const press = (ev: PointerEvent<SVGElement>): void => {
-          onStart(k.hold, ev);
-        };
+        const halted = holdStopped(k.hold, stopped);
         const [x, y] = k.at;
-        return k.round ? (
-          <circle
-            key={k.key}
-            className={k.className}
-            cx={x}
-            cy={y}
-            r={k.size / 2}
-            onPointerDown={press}
-          >
-            <title>{k.tip}</title>
-          </circle>
-        ) : (
-          <rect
-            key={k.key}
-            className={k.className}
-            x={x - k.size / 2}
-            y={y - k.size / 2}
-            width={k.size}
-            height={k.size}
-            onPointerDown={press}
-          >
-            <title>{k.tip}</title>
-          </rect>
+        const reach = k.size * SCREEN_LAYOUT.stopBarReach;
+        return (
+          <Fragment key={k.key}>
+            <KnobShape
+              knob={k}
+              className={classNames(k.className, halted && "stopped")}
+              stopped={halted}
+              onPress={(ev) => {
+                onStart(k.hold, ev);
+              }}
+            />
+            {halted && <line className="stop-bar" x1={x - reach} y1={y} x2={x + reach} y2={y} />}
+          </Fragment>
         );
       })}
     </g>

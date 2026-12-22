@@ -12,6 +12,7 @@ import { useDropZone } from "../drag/dropZone";
 import { useCoarsePointer } from "../events/useCoarsePointer";
 import { isPrintable } from "../export/PrintButton";
 import { useDesigner } from "../state/designerContext";
+import { stoppedFields } from "../state/faceStop";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Board } from "./Board";
@@ -192,7 +193,7 @@ interface CanvasProps {
 
 /** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
 function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Element {
-  const { dispatch } = useDesigner();
+  const { dispatch, faceStop } = useDesigner();
   const coarse = useCoarsePointer();
   const shown = useDraftDrawing(profile, ppi, coarse);
   const gridMarks = useMemo(() => screenGrid(shown.view), [shown.view]);
@@ -256,6 +257,7 @@ function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Elem
         <SelectionBox
           box={held.box}
           handles={handles}
+          stopped={stoppedFields(faceStop, held.selection.e.id)}
           coarse={coarse}
           onPress={(ev) => {
             press(held.selection, ev);

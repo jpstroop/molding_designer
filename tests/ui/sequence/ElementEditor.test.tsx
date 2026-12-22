@@ -17,6 +17,7 @@ import { ElementEditor } from "../../../src/ui/sequence/ElementEditor";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
 import type { DesignerHarness } from "../../support/designer";
+import { adjusting } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
 import { required } from "../../support/queries";
 
@@ -55,11 +56,7 @@ describe("ElementEditor", () => {
     expect(screen.queryByRole("button", { name: /REVERSE OGEE/ })).toBeNull();
     expect(screen.getByRole("button", { name: "02 R" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.change(screen.getByLabelText("Width"), { target: { value: "1" } });
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: START[1]?.id,
-      patch: { w: 1 },
-    });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { w: 1 }));
     fireEvent.click(screen.getByRole("button", { name: "Move toward the board edge" }));
     expect(dispatch).toHaveBeenLastCalledWith({ type: "move", side: "left", from: 1, to: 3 });
   });

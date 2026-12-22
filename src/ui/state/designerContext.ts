@@ -3,11 +3,16 @@ import { createContext } from "react";
 import { use } from "react";
 import type { DragChannel } from "../drag/dragChannel";
 import type { DesignerAction } from "./designer";
+import type { FaceStop } from "./faceStop";
 
-/** What every part of the designer shares: the way to change its state, and the drag channel. */
+/**
+ * What every part of the designer shares: the way to change its state, the drag channel, and the
+ * change the board face last stopped, while it is marked.
+ */
 export interface DesignerControls {
   readonly dispatch: Dispatch<DesignerAction>;
   readonly drag: DragChannel;
+  readonly faceStop: FaceStop | undefined;
 }
 
 /** A part of the designer rendered outside the designer that provides its controls. */

@@ -31,6 +31,14 @@ export function record(h: History, before: Snapshot, group: string | undefined):
   return { past: [...h.past, before].slice(-HISTORY_LIMIT), future: [], group };
 }
 
+/**
+ * What a change in `group` started from: `current`, or when it joins the last change, as the next
+ * step of a drag does, the snapshot before the first of them.
+ */
+export function groupStart(h: History, group: string | undefined, current: Snapshot): Snapshot {
+  return (group !== undefined && group === h.group ? h.past.at(-1) : undefined) ?? current;
+}
+
 /** Starts a new group, so the next change is its own undo step. */
 export function checkpoint(h: History): History {
   return h.group === undefined ? h : { ...h, group: undefined };

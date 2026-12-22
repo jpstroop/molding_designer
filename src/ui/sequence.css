@@ -223,6 +223,16 @@
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
+  .param.stopped input {
+    accent-color: var(--stop);
+  }
+  .param.stopped output {
+    color: var(--stop);
+  }
+  .param .stop {
+    display: block;
+    font-size: 11px;
+  }
   .card .extras {
     display: flex;
     flex-wrap: wrap;

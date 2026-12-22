@@ -32,6 +32,7 @@ import { nth } from "../../support/queries";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 import { required } from "../../support/queries";
+import { adjusting } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
 import { letGo } from "../../support/dragging";
 import { moveOver } from "../../support/dragging";
@@ -537,12 +538,12 @@ describe("ProfileDrawing steps and handles", () => {
     press(hit(1), "mouse", px(0.5), 200);
     moveOver(svg, px(0.5) + 1, 170);
     letGo();
-    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "update" }));
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: "adjust" }));
     const step = queryRequired(svg, "circle.handle-step", SVGElement);
     fireEvent.pointerDown(step, { button: 0, clientX: 100, clientY: 200 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
     fireEvent.pointerMove(svg, { clientX: 101, clientY: 175 });
-    const stepped = { type: "update", id: 2, patch: { step: 0.1875 } };
+    const stepped = adjusting(2, { step: 0.1875 });
     expect(dispatch).toHaveBeenLastCalledWith(stepped);
     fireEvent.pointerUp(svg);
     fireEvent.pointerMove(svg, { clientX: 101, clientY: 150 });
@@ -578,7 +579,7 @@ describe("ProfileDrawing steps and handles", () => {
     fireEvent.pointerDown(knob, { button: 0, clientX: 0, clientY: 0 });
     expect(dispatch).toHaveBeenLastCalledWith({ type: "checkpoint" });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { w: 1 }));
   });
 
   it("draws the knobs on top of the box, and the box on top of the elements", () => {
@@ -621,7 +622,7 @@ describe("ProfileDrawing steps and handles", () => {
     const knob = queryRequired(svg, "circle.knob.handle-step", SVGElement);
     fireEvent.pointerDown(knob, { button: 0, clientX: 100, clientY: 200 });
     fireEvent.pointerMove(svg, { clientX: 104, clientY: 170 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.25 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(3, { step: 0.25 }));
   });
 
   it("keeps the step knob of an element at the board edge inside the drawing at the least scale", () => {
@@ -656,8 +657,8 @@ describe("ProfileDrawing steps and handles", () => {
       clientY: 0,
     });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
-    const both = { type: "update", id: 2, patch: { w: 1, h: 0.6875 } };
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { w: 1 }));
+    const both = adjusting(2, { w: 1, h: 0.6875 });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0, shiftKey: true });
     expect(dispatch).toHaveBeenLastCalledWith(both);
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0, metaKey: true });
@@ -672,11 +673,7 @@ describe("ProfileDrawing steps and handles", () => {
       clientY: 0,
     });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 5 });
-    expect(dispatch).toHaveBeenLastCalledWith({
-      type: "update",
-      id: 2,
-      patch: { w: 1, h: 0.6875 },
-    });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { w: 1, h: 0.6875 }));
   });
 
   it("grows a rise when its bottom handle is dragged down", () => {
@@ -687,7 +684,7 @@ describe("ProfileDrawing steps and handles", () => {
       clientY: 0,
     });
     fireEvent.pointerMove(svg, { clientX: 0, clientY: 25 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { h: 0.75 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { h: 0.75 }));
   });
 
   it("grows a depth downward", () => {
@@ -699,7 +696,7 @@ describe("ProfileDrawing steps and handles", () => {
       clientY: 0,
     });
     fireEvent.pointerMove(svg, { clientX: 0, clientY: 25 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { h: 0.5 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(1, { h: 0.5 }));
   });
 
   it("ignores other buttons on a handle", () => {
@@ -788,7 +785,7 @@ describe("ProfileDrawing two-sided", () => {
     );
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 5, patch: { w: 1 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(5, { w: 1 }));
   });
 
   it("draws a center element, which can be selected but not moved or stepped", () => {
@@ -905,6 +902,6 @@ describe("ProfileDrawing two-sided", () => {
     const step = queryRequired(svg, "circle.handle-step", SVGElement);
     fireEvent.pointerDown(step, { button: 0, clientX: 100, clientY: 200 });
     fireEvent.pointerMove(svg, { clientX: 101, clientY: 170 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { step: 0.25 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(1, { step: 0.25 }));
   });
 });

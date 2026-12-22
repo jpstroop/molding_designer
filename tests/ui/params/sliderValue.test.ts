@@ -5,6 +5,7 @@ import type { ParamSpec } from "../../../src/ui/params/sliders";
 import { paramSpecs } from "../../../src/ui/params/sliders";
 import { sliderText } from "../../../src/ui/params/sliderValue";
 import { sliderValue } from "../../../src/ui/params/sliderValue";
+import { valuesBetween } from "../../../src/ui/params/sliderValue";
 import { storedValue } from "../../../src/ui/params/sliderValue";
 
 function specOf(type: "fillet" | "quirk", innermost: boolean, key: string): ParamSpec {
@@ -12,6 +13,21 @@ function specOf(type: "fillet" | "quirk", innermost: boolean, key: string): Para
   if (s === undefined) throw new Error(`no ${key}`);
   return s;
 }
+
+describe("valuesBetween", () => {
+  it("lists the multiples between two values, nearest the first, leaving both out", () => {
+    expect(valuesBetween(0.25, 0, 1)).toEqual([0.25, 0.5, 0.75]);
+    expect(valuesBetween(0.25, 0.5, -0.5)).toEqual([0.25, -0, -0.25]);
+    expect(valuesBetween(0.25, 0.3, 0.8)).toEqual([0.5, 0.75]);
+    expect(valuesBetween(0.25, -0.3, 0.1)).toEqual([-0.25, 0]);
+  });
+
+  it("is empty for a single step or none", () => {
+    expect(valuesBetween(0.25, 0.25, 0.5)).toEqual([]);
+    expect(valuesBetween(0.25, 0.3, 0.25)).toEqual([]);
+    expect(valuesBetween(0.25, 0.25, 0.25)).toEqual([]);
+  });
+});
 
 describe("slider values", () => {
   const innerStep = specOf("fillet", true, "step");

@@ -16,6 +16,14 @@ export function storedValue(spec: ParamSpec, slider: number): number {
   return spec.invert ? -v : v;
 }
 
+/** The multiples of `step` strictly between `from` and `to`, nearest `from` first. */
+export function valuesBetween(step: number, from: number, to: number): ReadonlyArray<number> {
+  const way = Math.sign(to - from);
+  const first = Math.floor((way * from) / step + CONFIG.eps) + 1;
+  const count = Math.max(Math.ceil((way * to) / step - CONFIG.eps) - first, 0);
+  return Array.from({ length: count }, (_, i) => way * (first + i) * step);
+}
+
 /** The readout beside a slider: ↑ raised, ↓ dropped or level for steps, else a fraction. */
 export function sliderText(spec: ParamSpec, slider: number): string {
   if (spec.signed) {
