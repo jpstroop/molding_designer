@@ -21,6 +21,7 @@
     }
     .print-template {
       display: block;
+      padding-top: 0.25in;
       color: var(--print-ink);
       font-family: var(--sans);
     }
