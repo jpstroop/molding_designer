@@ -1,25 +1,26 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { PHONE_SCREEN } from "dtaw-common";
-import { HelpView } from "../../../src/ui/help/Help";
+import { Help } from "../../../src/ui/help/Help";
 import { mediaQuery } from "../../support/mediaQuery";
+import { renderInDesigner } from "../../support/designer";
 import { required } from "../../support/queries";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
-function view(): HTMLElement {
-  return required(document.querySelector("section.help"), HTMLElement);
+function dialog(): HTMLDialogElement {
+  return required(document.querySelector("dialog.help"), HTMLDialogElement);
 }
 
 describe("Help", () => {
-  it("shows Help with its title focused, and goes back to the designer with Back", () => {
-    window.history.replaceState(null, "", "/#help");
-    render(<HelpView />);
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Help", level: 2 }));
-    expect(screen.getByRole("region", { name: "Help" })).toBe(view());
+  it("opens with the Help button and closes with Close", () => {
+    renderInDesigner(<Help />);
+    expect(dialog().open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    expect(dialog().open).toBe(true);
     expect(screen.getByRole("heading", { name: "Editing" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Reading the drawing" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Your profiles" })).toBeTruthy();
@@ -31,13 +32,13 @@ describe("Help", () => {
         "Save as saves a copy of the profile under a new name and opens it. The original keeps what it had when you last saved it.",
       ),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back to the designer" }));
-    expect(window.location.hash).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(dialog().open).toBe(false);
   });
 
   it("says to click, and names the keys, with a mouse", () => {
-    render(<HelpView />);
-    const text = view().textContent;
+    renderInDesigner(<Help />);
+    const text = dialog().textContent;
     expect(text).toContain(
       "Add an element by dragging it onto the profile or the sequence, or by clicking it in the palette, which puts it after the selected element.",
     );
@@ -54,8 +55,8 @@ describe("Help", () => {
 
   it("says to tap, and names no keys, with a finger", () => {
     mediaQuery(COARSE_POINTER, true);
-    render(<HelpView />);
-    const text = view().textContent;
+    renderInDesigner(<Help />);
+    const text = dialog().textContent;
     expect(text).toContain(
       "Add an element by dragging it onto the profile or the sequence, or by tapping it in the palette, which puts it after the selected element.",
     );
@@ -78,8 +79,8 @@ describe("Help", () => {
   it("says where the tools are on a phone's screen, and how to move between elements", () => {
     mediaQuery(COARSE_POINTER, true);
     mediaQuery(PHONE_SCREEN, true);
-    render(<HelpView />);
-    const text = view().textContent;
+    renderInDesigner(<Help />);
+    const text = dialog().textContent;
     expect(text).toContain("Undo and Redo are beside Save, under the title.");
     expect(text).not.toContain("in the profile tools");
     expect(text).toContain(
@@ -93,14 +94,35 @@ describe("Help", () => {
     expect(text).not.toMatch(/click|Shift|Escape|Backspace|⌘|Ctrl/i);
   });
 
+  it("closes on Escape without closing a dialog it was opened from", () => {
+    const onCancel = vi.fn();
+    renderInDesigner(
+      <dialog open onCancel={onCancel}>
+        <Help />
+      </dialog>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    fireEvent(dialog(), new Event("cancel", { cancelable: true }));
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it("links its line on the ring to the About page on spots that can't be cut", () => {
-    window.history.replaceState(null, "", "/#help");
-    render(<HelpView />);
+    const { dispatch } = renderInDesigner(<Help />);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
     const ring = required(screen.getByText(/^Ring: /).closest("li"), HTMLLIElement);
     expect(ring.textContent).toBe(
       "Ring: a spot no plane can cut as drawn. The card of its element says what’s wrong, and About explains why.",
     );
     fireEvent.click(screen.getByRole("link", { name: "About" }));
-    expect(window.location.hash).toBe("#about-cannotCut");
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "cannotCut" });
+  });
+
+  it("closes on a press outside its panel, but not inside it", () => {
+    renderInDesigner(<Help />);
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    fireEvent.click(screen.getByRole("heading", { name: "Editing" }));
+    expect(dialog().open).toBe(true);
+    fireEvent.click(dialog());
+    expect(dialog().open).toBe(false);
   });
 });

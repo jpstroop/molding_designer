@@ -1,21 +1,23 @@
 import { fireEvent } from "@testing-library/react";
-import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { AboutButton } from "../../../src/ui/about/About";
+import { AboutDialog } from "../../../src/ui/about/About";
 import { AboutLink } from "../../../src/ui/about/About";
-import { AboutView } from "../../../src/ui/about/About";
+import { renderInDesigner } from "../../support/designer";
+import { required } from "../../support/queries";
 
-function page(): HTMLElement {
-  return screen.getByRole("region", { name: "About" });
+function dialog(): HTMLDialogElement {
+  return required(document.querySelector("dialog.about"), HTMLDialogElement);
 }
 
 describe("AboutLink", () => {
-  it("goes to its section by its address, focusing the heading there and scrolling to it", () => {
-    render(
+  it("opens the About page at its section, focusing the heading there, and keeps the page put", () => {
+    const { dispatch } = renderInDesigner(
       <>
         <AboutLink section="raisedQuirk">Why?</AboutLink>
         <h4 id="about-raisedQuirk" tabIndex={-1}>
@@ -29,59 +31,63 @@ describe("AboutLink", () => {
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     link.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);
-    expect(window.location.hash).toBe("#about-raisedQuirk");
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "raisedQuirk" });
     const heading = screen.getByRole("heading", { name: "A raised quirk" });
     expect(document.activeElement).toBe(heading);
     expect(scrolled.mock.contexts).toEqual([heading]);
+    expect(scrolled).toHaveBeenCalledWith({ block: "start" });
     scrolled.mockRestore();
-  });
-
-  it("leaves a click with a modifier key, or another button, to the browser", () => {
-    render(<AboutLink section="wall">Why?</AboutLink>);
-    const link = screen.getByRole("link", { name: "Why?" });
-    for (const init of [
-      { metaKey: true },
-      { ctrlKey: true },
-      { shiftKey: true },
-      { altKey: true },
-      { button: 1 },
-    ]) {
-      const click = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
-      link.addEventListener(
-        "click",
-        (ev) => {
-          ev.preventDefault();
-        },
-        { once: true },
-      );
-      link.dispatchEvent(click);
-      expect(window.location.hash).toBe("");
-    }
   });
 });
 
-describe("AboutView", () => {
-  it("opens at a section, focusing its heading, and moves between them", () => {
-    const { rerender } = render(<AboutView section="groove" />);
-    const view = within(page());
+describe("AboutButton", () => {
+  it("opens the About page at its start, after anything it is given to do first", () => {
+    const order: Array<string> = [];
+    const onOpen = vi.fn(() => order.push("open"));
+    const { dispatch } = renderInDesigner(<AboutButton onOpen={onOpen} />);
+    dispatch.mockImplementation(() => order.push("dispatch"));
+    fireEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "intro" });
+    expect(order).toEqual(["open", "dispatch"]);
+  });
+
+  it("opens with nothing to do first", () => {
+    const { dispatch } = renderInDesigner(<AboutButton />);
+    fireEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "intro" });
+  });
+});
+
+describe("AboutDialog", () => {
+  it("stays closed and empty with no section, opens at one, focusing its heading, and moves between them", () => {
+    const { rerender } = renderInDesigner(<AboutDialog section={undefined} />);
+    expect(dialog().open).toBe(false);
+    expect(dialog().querySelector(".about-text")).toBeNull();
+    rerender(<AboutDialog section="groove" />);
+    expect(dialog().open).toBe(true);
+    const page = within(dialog());
     expect(document.activeElement).toBe(
-      view.getByRole("heading", { name: "A groove with no width" }),
+      page.getByRole("heading", { name: "A groove with no width" }),
     );
-    rerender(<AboutView section="sources" />);
-    expect(document.activeElement).toBe(view.getByRole("heading", { name: "Sources" }));
-    rerender(<AboutView section="intro" />);
-    expect(document.activeElement).toBe(view.getByRole("heading", { name: "About", level: 2 }));
+    rerender(<AboutDialog section="sources" />);
+    expect(dialog().open).toBe(true);
+    expect(document.activeElement).toBe(page.getByRole("heading", { name: "Sources" }));
+    rerender(<AboutDialog section="intro" />);
+    expect(document.activeElement?.textContent).toMatch(/^The Molding Profile Designer is for/);
+    rerender(<AboutDialog section={undefined} />);
+    expect(dialog().open).toBe(false);
+    expect(dialog().querySelector(".about-text")).toBeNull();
   });
 
   it("holds the introduction, the contents, each cause and case with its drawing, and the sources", () => {
-    render(<AboutView section="intro" />);
-    const view = within(page());
-    expect(view.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+    renderInDesigner(<AboutDialog section="intro" />);
+    const page = within(dialog());
+    expect(page.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Why some shapes can’t be cut",
       "Cases you’ll meet",
       "Sources",
     ]);
-    expect(view.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
+    expect(page.getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([
       "A wall with no wood in it",
       "A groove with no width",
       "A feather edge",
@@ -90,7 +96,7 @@ describe("AboutView", () => {
       "A quirk beside the top of a cove",
       "A half circle bead with no quirk",
     ]);
-    expect(view.getAllByRole("img").map((img) => img.getAttribute("aria-label"))).toEqual([
+    expect(page.getAllByRole("img").map((img) => img.getAttribute("aria-label"))).toEqual([
       "Drawing of FQdF",
       "Drawing of FQF",
       "Drawing of SQF",
@@ -99,32 +105,38 @@ describe("AboutView", () => {
       "Drawing of FQC",
       "Drawing of B",
     ]);
-    const contents = within(view.getByRole("navigation", { name: "Contents" }));
+    const contents = within(page.getByRole("navigation", { name: "Contents" }));
     expect(contents.getAllByRole("link")).toHaveLength(10);
     expect(contents.getByRole("link", { name: "A feather edge" }).getAttribute("href")).toBe(
       "#about-featherEdge",
     );
-    expect(view.getByText(/John Whelan’s systematic naming/)).toBeTruthy();
-    expect(page().querySelectorAll(".bib > li").length).toBeGreaterThanOrEqual(16);
+    expect(page.getByText(/John Whelan’s systematic naming/)).toBeTruthy();
+    expect(dialog().querySelectorAll(".bib > li").length).toBeGreaterThanOrEqual(16);
   });
 
-  it("moves to a section from its contents, in place of the entry it was opened at", () => {
-    window.history.replaceState(null, "", "/#about");
-    const start = window.history.length;
-    render(<AboutView section="intro" />);
+  it("moves to a section from its contents", () => {
+    const { dispatch } = renderInDesigner(<AboutDialog section="intro" />);
     const contents = within(screen.getByRole("navigation", { name: "Contents" }));
     fireEvent.click(contents.getByRole("link", { name: "Two quirks side by side" }));
-    expect(window.location.hash).toBe("#about-twoQuirks");
-    expect(window.history.length).toBe(start);
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "twoQuirks" });
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: "Two quirks side by side" }),
     );
   });
 
-  it("goes back to the designer with Back", () => {
-    window.history.replaceState(null, "", "/#about");
-    render(<AboutView section="intro" />);
-    fireEvent.click(screen.getByRole("button", { name: "Back to the designer" }));
-    expect(window.location.hash).toBe("");
+  it("closes with Close, Escape or a press outside its panel, but not inside it", () => {
+    const { dispatch } = renderInDesigner(<AboutDialog section="intro" />);
+    const closed = { type: "about", section: undefined };
+    fireEvent.click(screen.getByRole("heading", { name: "Sources" }));
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(dispatch).toHaveBeenLastCalledWith(closed);
+    const cancel = new Event("cancel", { cancelable: true });
+    dialog().dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    fireEvent.click(dialog());
+    expect(dispatch).toHaveBeenCalledTimes(3);
+    expect(dispatch).toHaveBeenLastCalledWith(closed);
   });
 });

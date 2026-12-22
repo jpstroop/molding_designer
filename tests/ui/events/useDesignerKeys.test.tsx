@@ -13,13 +13,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function keys(active = true): {
-  dispatch: Mock<(action: DesignerAction) => void>;
-  unmount: () => void;
-} {
+function keys(): { dispatch: Mock<(action: DesignerAction) => void>; unmount: () => void } {
   const dispatch = vi.fn<(action: DesignerAction) => void>();
   const { unmount } = renderHook(() => {
-    useDesignerKeys(dispatch, active);
+    useDesignerKeys(dispatch);
   });
   return { dispatch, unmount };
 }
@@ -58,15 +55,6 @@ describe("useDesignerKeys", () => {
     expect(press(document.body, { key: "z", metaKey: true })).toBe(false);
     expect(press(document.body, { key: "y", ctrlKey: true })).toBe(false);
     expect(dispatch.mock.calls).toEqual([[{ type: "undo" }], [{ type: "redo" }]]);
-  });
-
-  it("leaves every key alone while a view is shown in the designer's place", () => {
-    const { dispatch } = keys(false);
-    for (const key of ["Escape", "Delete", "Backspace"]) {
-      expect(press(document.body, { key })).toBe(true);
-    }
-    press(document.body, { key: "z", metaKey: true });
-    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it("leaves other keys alone", () => {

@@ -28,7 +28,7 @@ describe("INITIAL_STATE", () => {
   it("starts with FILLET, REVERSE OGEE and FILLET, the ogee selected", () => {
     expect(types(S0)).toEqual(["fillet", "reverseOgee", "fillet"]);
     expect(S0.selected).toBe(START[1]?.id);
-    expect(S0).toMatchObject({ ppi: 192, message: undefined, right: ONE_SIDED });
+    expect(S0).toMatchObject({ ppi: 192, message: undefined, about: undefined, right: ONE_SIDED });
   });
 });
 
@@ -224,6 +224,16 @@ describe("settings", () => {
     expect(run({ type: "message", message: m }).message).toBe(m);
     const cleared = run({ type: "message", message: m }, { type: "message", message: undefined });
     expect(cleared.message).toBeUndefined();
+  });
+
+  it("opens the About page at a section, moves to another and closes it", () => {
+    expect(run({ type: "about", section: "wall" }).about).toBe("wall");
+    const moved = run({ type: "about", section: "wall" }, { type: "about", section: "sources" });
+    expect(moved.about).toBe("sources");
+    expect(moved.left).toBe(S0.left);
+    expect(
+      run({ type: "about", section: "wall" }, { type: "about", section: undefined }).about,
+    ).toBeUndefined();
   });
 });
 

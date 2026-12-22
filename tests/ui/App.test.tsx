@@ -25,6 +25,7 @@ import { moveOver } from "../support/dragging";
 import { press } from "../support/dragging";
 import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
+import { required } from "../support/queries";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -348,6 +349,17 @@ describe("App", () => {
     expect(selectedCard()).toBeNull();
   });
 
+  it("leaves the profile alone while the help is open", async () => {
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    const help = screen.getByRole("heading", { name: "Editing" });
+    fireEvent.keyDown(help, { key: "Delete" });
+    fireEvent.keyDown(help, { key: "Escape" });
+    fireEvent.pointerDown(help, { button: 0 });
+    expect(name()).toBe(SAMPLE_NAME);
+    expect(selectedCard()).not.toBeNull();
+  });
+
   it("titles the page after the code while printing, so a saved PDF is named for it", async () => {
     document.title = "Molding Profile Designer";
     render(<App />);
@@ -435,8 +447,7 @@ describe("App on a phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const menu = within(screen.getByRole("dialog", { name: "Menu" }));
     fireEvent.click(menu.getByRole("button", { name: "Help" }));
-    expect(screen.getByRole("region", { name: "Help" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Help" })).toBeTruthy();
   });
 });
 
@@ -746,18 +757,21 @@ describe("App with spots that can't be cut", () => {
     expect(rings()).toBe(1);
   });
 
-  it("shows the About page at the cause from a note's link, keeping the profile", async () => {
+  it("opens the About page at the cause from a note's link, and closes it", async () => {
     await openWith([{ type: "fillet" }, { type: "quirk" }, { type: "quirk" }, { type: "fillet" }]);
+    const about = required(document.querySelector("dialog.about"), HTMLDialogElement);
+    expect(about.open).toBe(false);
     const card = nth(screen.getAllByRole("article"), 1);
     fireEvent.click(within(card).getByRole("link", { name: "Why?" }));
-    expect(window.location.hash).toBe("#about-wall");
-    const about = screen.getByRole("region", { name: "About" });
+    expect(about.open).toBe(true);
     expect(document.activeElement).toBe(
       within(about).getByRole("heading", { name: "A wall with no wood in it" }),
     );
-    fireEvent.click(within(about).getByRole("button", { name: "Back to the designer" }));
-    expect(await screen.findByRole("region", { name: "Profile tools" })).toBeTruthy();
-    expect(noted(WOOD)).toEqual(["02 QUIRK Q"]);
+    fireEvent.click(within(about).getByRole("button", { name: "Close" }));
+    expect(about.open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(about.open).toBe(true);
+    expect(document.activeElement).toBe(about.querySelector("#about-intro"));
   });
 
   it("marks a quirk with no bottom width until its slider gives it one", async () => {
@@ -820,61 +834,5 @@ describe("App with storage blocked", () => {
     } finally {
       unblock();
     }
-  });
-});
-
-describe("App views", () => {
-  it("shows Help in place of the workspace, keeping the profile, and comes back to the Help button", async () => {
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Bead B" }));
-    const kept = titles();
-    const opener = screen.getByRole("button", { name: "Help" });
-    opener.focus();
-    fireEvent.click(opener);
-    expect(window.location.hash).toBe("#help");
-    const help = screen.getByRole("region", { name: "Help" });
-    expect(screen.queryByRole("region", { name: "Profile tools" })).toBeNull();
-    const heading = within(help).getByRole("heading", { name: "Editing" });
-    fireEvent.keyDown(heading, { key: "Delete" });
-    fireEvent.pointerDown(heading, { button: 0 });
-    fireEvent.keyDown(heading, { key: "Escape" });
-    await screen.findByRole("region", { name: "Profile tools" });
-    expect(screen.queryByRole("region", { name: "Help" })).toBeNull();
-    expect(titles()).toEqual(kept);
-    expect(selectedCard()?.getAttribute("aria-label")).toBe("03 BEAD B");
-    expect(undoable()).toBe(true);
-    expect(document.activeElement).toBe(opener);
-  });
-
-  it("opens on Help, or on the About page at a section, when the page loads at its address", async () => {
-    window.history.replaceState(null, "", "/#help");
-    const { unmount } = render(<App />);
-    expect(await screen.findByRole("region", { name: "Help" })).toBeTruthy();
-    unmount();
-    window.history.replaceState(null, "", "/#about-wall");
-    render(<App />);
-    const about = await screen.findByRole("region", { name: "About" });
-    expect(document.activeElement).toBe(
-      within(about).getByRole("heading", { name: "A wall with no wood in it" }),
-    );
-    expect(document.querySelector(".workspace")).toBeNull();
-    fireEvent.click(within(about).getByRole("button", { name: "Back to the designer" }));
-    expect(await screen.findByRole("region", { name: "Profile tools" })).toBeTruthy();
-    expect(window.location.hash).toBe("");
-  });
-
-  it("keeps the print template on a page loaded at a view", async () => {
-    window.history.replaceState(null, "", "/#about");
-    render(<App />);
-    await screen.findByRole("region", { name: "About" });
-    expect(document.querySelectorAll(".molding-designer > .print-template")).toHaveLength(1);
-  });
-
-  it("leaves the designer in place for an anchor that names no view", async () => {
-    await ready();
-    window.history.replaceState(null, "", "/#naming-note");
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-    expect(await screen.findByRole("region", { name: "Profile tools" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "About" })).toBeNull();
   });
 });

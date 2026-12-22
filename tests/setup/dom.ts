@@ -89,6 +89,5 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   window.localStorage.clear();
   window.sessionStorage.clear();
-  window.history.replaceState(null, "", "/");
   document.documentElement.removeAttribute("data-theme");
 });

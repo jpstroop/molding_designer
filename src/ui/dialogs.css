@@ -17,38 +17,18 @@
   .help li + li {
     margin-top: 4px;
   }
-  .workspace {
-    display: contents;
-  }
-  .workspace[hidden] {
-    display: none;
-  }
-  .view-page {
-    max-width: 54rem;
+  .about .dtaw-dialog-body {
     padding-top: 0;
-    font-size: var(--text-lg);
-    line-height: 1.5;
   }
-  .view-head {
+  .about .dtaw-dialog-head {
     position: sticky;
     top: 0;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-6);
     padding: var(--space-8) 0 var(--space-4);
     background: var(--panel);
   }
-  .view-title {
-    margin: 0;
-    font-size: var(--text-xl);
-  }
-  .view-page [id] {
+  .about-text [id] {
     scroll-margin-top: 72px;
-  }
-  .view-page [id]:focus {
-    outline: none;
   }
   .about-text > :first-child {
     margin-top: 0;
@@ -59,6 +39,9 @@
   .about-text nav ul {
     margin: 0 0 6px;
     padding-left: 18px;
+  }
+  .about-text [id]:focus {
+    outline: none;
   }
   .about h4 {
     margin: 18px 0 6px;
