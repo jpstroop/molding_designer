@@ -87,10 +87,6 @@
   .about-text .bib p {
     margin: 0;
   }
-  .bib-note {
-    text-indent: 0;
-    color: var(--muted);
-  }
   .bib a {
     overflow-wrap: anywhere;
   }

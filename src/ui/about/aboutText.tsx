@@ -194,8 +194,3 @@ export const CASES: ReadonlyArray<CannotCutPart> = [
       "The half circle is Whelan’s, and the quirk beside a side bead is Hack’s and Pavlak’s. That a bead needs one is our own reasoning.",
   },
 ];
-
-/** What the sources are for. */
-export function SourcesIntro(): JSX.Element {
-  return <p>What the designer takes from each source.</p>;
-}

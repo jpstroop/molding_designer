@@ -13,7 +13,6 @@ import { AboutIntro } from "./aboutText";
 import { CannotCutIntro } from "./aboutText";
 import { CASES } from "./aboutText";
 import { CAUSES } from "./aboutText";
-import { SourcesIntro } from "./aboutText";
 import { CaseFigure } from "./CaseFigure";
 
 function focusSection(section: AboutSection): void {
@@ -151,7 +150,6 @@ function AboutBody(): JSX.Element {
       <Heading section="sources" level="h3">
         {ABOUT_HEADINGS.sources}
       </Heading>
-      <SourcesIntro />
       <SourceList />
     </div>
   );

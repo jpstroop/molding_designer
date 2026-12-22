@@ -26,20 +26,15 @@ function Runs({ citation }: { readonly citation: Citation }): JSX.Element {
   );
 }
 
-/** The annotated bibliography read from BIBLIOGRAPHY.md: each citation, with its notes under it. */
+/** The bibliography read from BIBLIOGRAPHY.md: its citations, without the notes under them. */
 export function SourceList(): JSX.Element {
   return (
     <ul className="bib">
-      {SOURCES.map((source, k) => (
+      {SOURCES.map((citation, k) => (
         <li key={k}>
           <p className="bib-citation">
-            <Runs citation={source.citation} />
+            <Runs citation={citation} />
           </p>
-          {source.notes.map((note, n) => (
-            <p key={n} className="bib-note">
-              <Runs citation={note} />
-            </p>
-          ))}
         </li>
       ))}
     </ul>

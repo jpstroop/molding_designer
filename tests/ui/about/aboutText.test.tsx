@@ -12,7 +12,6 @@ import { AboutIntro } from "../../../src/ui/about/aboutText";
 import { CannotCutIntro } from "../../../src/ui/about/aboutText";
 import { CASES } from "../../../src/ui/about/aboutText";
 import { CAUSES } from "../../../src/ui/about/aboutText";
-import { SourcesIntro } from "../../../src/ui/about/aboutText";
 
 function spots(part: CannotCutPart): ReadonlyArray<string> {
   const board = buildBoard(createElements(part.figure), undefined, NO_CENTER);
@@ -57,7 +56,6 @@ describe("the About page's text", () => {
       ...PARTS.flatMap((p) => [text(p), p.title, p.basis, p.figureNote ?? ""]),
       render(<AboutIntro />).container.textContent,
       render(<CannotCutIntro />).container.textContent,
-      render(<SourcesIntro />).container.textContent,
       ...Object.values(ABOUT_HEADINGS),
     ].join(" ");
     expect(all).not.toMatch(/—|\d\/\d|\d"/);
