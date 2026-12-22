@@ -134,4 +134,9 @@ describe("PrintTemplate", () => {
     );
     expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
   });
+
+  it("moves a short table to the heading when the heading can't share the first drawing's sheet", () => {
+    const t = template([{ type: "fillet", w: 6.5, step: -3 }]);
+    expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
+  });
 });

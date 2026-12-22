@@ -9,15 +9,18 @@ import { tableRows } from "./ElementTable";
 import { PrintFigure } from "./PrintFigure";
 import { printFit } from "./printFit";
 import { printFlow } from "./printFlow";
+import { codeLine } from "./printHeading";
+import { headingHeight } from "./printHeading";
 import { figureSize } from "./printLayout";
 
 function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element {
   const { board, title, measures } = describeProfile(profile);
-  const { codes, name } = title;
+  const { name } = title;
+  const codes = codeLine(title.codes);
   const twoSided = board.right !== undefined;
   const fit = printFit(figureSize(board));
   const shrunk = fit.scale < 1;
-  const flow = printFlow(fit, tableRows(profile));
+  const flow = printFlow(fit, tableRows(profile), headingHeight(name, codes, shrunk));
   const drawings = (
     <div className={flow.paired ? "figures paired" : "figures"}>
       <PrintFigure board={board} name={name} mirrored={false} fit={fit} />
@@ -44,12 +47,7 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
           to fit the page. The dimensions give the true sizes.
         </p>
       )}
-      <p className="codes">
-        Code {codes.withSteps}
-        {codes.withoutSteps !== codes.withSteps && (
-          <> · without step letters {codes.withoutSteps}</>
-        )}
-      </p>
+      <p className="codes">{codes}</p>
       <p>{measures}</p>
       {!shrunk && (
         <div className="calibration-row">
@@ -84,7 +82,7 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
  * other for a two-sided profile. Drawings wider than the sheet are turned sideways on it; ones
  * that fit neither way are shrunk and marked as not to scale, and the calibration bar is left out.
  * Such drawings go side by side, and the table with its line of notes before them, where that
- * takes fewer sheets.
+ * takes fewer sheets or keeps the heading from taking one by itself.
  * Hidden on screen; the print stylesheet shows only this. It is drawn again only when the profile
  * changes.
  */

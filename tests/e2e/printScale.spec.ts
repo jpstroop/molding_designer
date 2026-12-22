@@ -225,8 +225,8 @@ test("wraps a code too long for one line instead of widening the page", async ({
   expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
 });
 
-/** The line spacing of a site the designer is embedded in, which its text takes on. */
-const SITE_LINE_SPACING = "body { line-height: 1.55; }";
+/** The line spacing of the designer by itself, and of a site it is embedded in. */
+const LINE_SPACINGS = ["normal", "1.55"] as const;
 
 /** How many sheets the page prints on. */
 async function sheetCount(page: Page): Promise<number> {
@@ -235,34 +235,37 @@ async function sheetCount(page: Page): Promise<number> {
 }
 
 /**
- * Profiles of equal fillets, whether their drawings share a sheet, and the sheets each takes: with
- * the designer by itself, and with a site's line spacing, where a taller heading leaves less room.
+ * Profiles of equal fillets, what shares the first sheet with the heading, and the sheets each
+ * takes. Only a profile that takes two with the table first has its drawings side by side.
  */
 const SHEETS = [
-  { prints: "a small profile", count: 3, width: 1, depth: 0.5, paired: false, sheets: [1, 1] },
-  { prints: "a wide profile", count: 3, width: 6, depth: 1, paired: true, sheets: [2, 2] },
-  { prints: "a long, wide profile", count: 12, width: 6, depth: 1, paired: true, sheets: [2, 2] },
-  { prints: "a shrunk profile", count: 7, width: 10, depth: 1, paired: true, sheets: [2, 2] },
-  { prints: "a wide, deep profile", count: 5, width: 6, depth: 3, paired: false, sheets: [2, 3] },
-  {
-    prints: "a long, wide, deep profile",
-    count: 7,
-    width: 6,
-    depth: 3,
-    paired: false,
-    sheets: [3, 3],
-  },
-  {
-    prints: "a shrunk, deep profile",
-    count: 7,
-    width: 10,
-    depth: 6,
-    paired: false,
-    sheets: [3, 3],
-  },
+  { prints: "a small profile", count: 3, width: 1, depth: 0.5, under: "drawing", sheets: 1 },
+  { prints: "a wide profile", count: 3, width: 6, depth: 1, under: "table", sheets: 2 },
+  { prints: "a long, wide profile", count: 12, width: 6, depth: 1, under: "table", sheets: 2 },
+  { prints: "a shrunk profile", count: 7, width: 10, depth: 1, under: "table", sheets: 2 },
+  { prints: "a wide, deep profile", count: 5, width: 6, depth: 3, under: "drawing", sheets: 2 },
+  { prints: "a deep one, long-named", count: 8, width: 5.5, depth: 3, under: "drawing", sheets: 2 },
+  { prints: "a wider, deep profile", count: 3, width: 6.5, depth: 3, under: "table", sheets: 3 },
+  { prints: "a single wide fillet", count: 1, width: 7, depth: 3, under: "table", sheets: 3 },
+  { prints: "a long, wide, deep profile", count: 7, width: 6, depth: 3, under: "table", sheets: 3 },
+  { prints: "a shrunk, deep profile", count: 7, width: 10, depth: 6, under: "table", sheets: 3 },
 ] as const;
 
-for (const { prints, count, width, depth, paired, sheets } of SHEETS) {
+/** Where the part of the template under its heading ends, down from the top of the first sheet. */
+async function firstPartEnd(page: Page, under: "drawing" | "table"): Promise<number> {
+  const template = page.getByRole("region", { name: "Printable template" });
+  const part =
+    under === "table"
+      ? template.getByRole("table")
+      : template.getByRole("img", { name: /^(Full-size profile|Profile)/ });
+  const sheet = await template.boundingBox();
+  const box = await part.boundingBox();
+  if (sheet === null || box === null) throw new Error("The template isn't laid out.");
+  return box.y + box.height - sheet.y;
+}
+
+for (const { prints, count, width, depth, under, sheets } of SHEETS) {
+  const paired = sheets === 2 && under === "table";
   test(`prints ${prints} on as few sheets as it fits`, async ({ page, browserName }) => {
     const element = { type: "fillet", width: width / count, step: -depth / count };
     await printProfile(
@@ -279,9 +282,10 @@ for (const { prints, count, width, depth, paired, sheets } of SHEETS) {
       expect(second.x).toBeGreaterThan(first.x + first.width);
       expect(second.x + second.width).toBeLessThanOrEqual(SHEET.width);
     }
-    if (browserName !== "chromium") return;
-    const alone = await sheetCount(page);
-    await page.addStyleTag({ content: SITE_LINE_SPACING });
-    expect([alone, await sheetCount(page)]).toEqual(sheets);
+    for (const spacing of LINE_SPACINGS) {
+      await page.addStyleTag({ content: `body { line-height: ${spacing}; }` });
+      expect(await firstPartEnd(page, under)).toBeLessThanOrEqual(SHEET.height);
+      if (browserName === "chromium") expect(await sheetCount(page)).toBe(sheets);
+    }
   });
 }

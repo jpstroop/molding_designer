@@ -25,6 +25,9 @@
       color: var(--print-ink);
       font-family: var(--sans);
     }
+    .print-template.fitted {
+      line-height: 1.2;
+    }
     .print-template h1 {
       margin: 0 0 4pt;
       font-size: 16pt;
@@ -45,6 +48,9 @@
     }
     .calibration-row p {
       max-width: 3.5in;
+    }
+    .fitted .calibration-row p {
+      max-width: 4.5in;
     }
     .cal-bar {
       fill: var(--print-ink);
@@ -108,7 +114,6 @@
     }
     .fitted .template-elements {
       margin-top: 10pt;
-      line-height: 1.2;
     }
     .fitted .foot + .template-elements {
       margin-top: 0;
@@ -182,9 +187,6 @@
       margin-top: 10pt;
       font-size: 8pt;
       color: var(--print-caption);
-    }
-    .print-template.fitted .foot {
-      line-height: 1.2;
     }
   }
 }
