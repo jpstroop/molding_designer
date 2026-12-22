@@ -10,7 +10,7 @@ A browser tool for designing molding profiles. Build a profile from thirteen ele
 
 - Designs a profile on one edge of a board, or on both edges, mirrored or different, with an element on the center line between them.
 - Names and codes every profile, and starts a design from a code such as `QOB`.
-- Prints a full-size template, with a mirror image for the other end of the board.
+- Prints a full-size template on letter paper, with a mirror image for the other end of the board. Drawings too wide to fit upright print sideways on the same upright sheet; ones that fit neither way are shrunk to fit and marked "Not to scale".
 - Saves profiles in the browser with New, Open, Save, Save as, Rename and Delete, and opens and downloads them as JSON files.
 - Undo and redo.
 
