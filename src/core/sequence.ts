@@ -3,6 +3,7 @@ import type { ElementPatch } from "./element";
 import type { ElementType } from "./elementType";
 import { createElement } from "./element";
 import { patchElement } from "./element";
+import { sameShape } from "./element";
 
 /** A sequence after an edit, with the element that should be selected. */
 export interface SequenceEdit {
@@ -94,12 +95,17 @@ export function removeElement(elements: ReadonlyArray<ProfileElement>, id: numbe
   return { elements: out.length === elements.length ? elements : out, selected: undefined };
 }
 
-/** Applies a patch to the element with `id`; the same sequence back when there is none. */
+/**
+ * Applies a patch to the element with `id`; the same sequence back when there is none or the patch
+ * changes nothing.
+ */
 export function updateElement(
   elements: ReadonlyArray<ProfileElement>,
   id: number,
   patch: ElementPatch,
 ): ReadonlyArray<ProfileElement> {
-  if (!elements.some((e) => e.id === id)) return elements;
-  return elements.map((e) => (e.id === id ? patchElement(e, patch) : e));
+  const e = elements.find((x) => x.id === id);
+  if (e === undefined) return elements;
+  const next = patchElement(e, patch);
+  return sameShape(e, next) ? elements : elements.map((x) => (x === e ? next : x));
 }

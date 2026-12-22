@@ -22,6 +22,7 @@ function handles(
   coarse = false,
   box: PixelBox = BOX,
   stepped = false,
+  stopped: ReadonlyArray<string> = [],
 ): {
   svg: SVGSVGElement;
   onStart: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ function handles(
     <svg>
       <Handles
         knobs={handleKnobs({ e: createElement(input, 1), down, box, stepped }, coarse)}
+        stopped={stopped}
         onStart={onStart}
       />
     </svg>,
@@ -253,6 +255,44 @@ describe("gripResize", () => {
       delta: 5,
       keepRatio: true,
     });
+  });
+});
+
+describe("Handles stopped at the board face", () => {
+  const marked = (svg: SVGSVGElement): ReadonlyArray<string | null> =>
+    queryEvery(svg, ".handle.stopped", SVGElement).map((h) => h.getAttribute("class"));
+
+  it.each([
+    [["step"], ["handle handle-step stopped"]],
+    [["w"], ["handle handle-right stopped"]],
+    [["h"], ["handle handle-bottom stopped"]],
+    [
+      ["w", "h"],
+      [
+        "handle handle-right stopped",
+        "handle handle-bottom stopped",
+        "handle handle-bottom-right stopped",
+      ],
+    ],
+    [["r"], []],
+  ])("marks the handles that change %j, with a bar and a tip", (stopped, expected) => {
+    const { svg } = handles({ type: "ovolo" }, true, false, BOX, true, stopped);
+    expect(marked(svg)).toEqual(expected);
+    expect(svg.querySelectorAll(".stop-bar")).toHaveLength(expected.length);
+    expect(tips(svg).filter((t) => t === "Stopped at the board face")).toHaveLength(
+      expected.length,
+    );
+  });
+
+  it("marks a finger's knob too, with the bar inside it", () => {
+    const { svg } = handles({ type: "ovolo" }, true, true, BOX, true, ["step"]);
+    expect(marked(svg)).toEqual(["handle knob handle-step stopped"]);
+    const bar = queryRequired(svg, ".stop-bar", SVGElement);
+    const knob = queryRequired(svg, ".handle.stopped", SVGElement);
+    const [x, r] = [Number(knob.getAttribute("cx")), Number(knob.getAttribute("r"))];
+    expect(Number(bar.getAttribute("x1"))).toBeGreaterThan(x - r);
+    expect(Number(bar.getAttribute("x2"))).toBeLessThan(x + r);
+    expect(bar.getAttribute("y1")).toBe(knob.getAttribute("cy"));
   });
 });
 

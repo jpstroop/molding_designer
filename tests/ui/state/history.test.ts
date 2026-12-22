@@ -7,6 +7,7 @@ import type { Snapshot } from "../../../src/ui/state/history";
 import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import { HISTORY_LIMIT } from "../../../src/ui/state/history";
 import { checkpoint } from "../../../src/ui/state/history";
+import { groupStart } from "../../../src/ui/state/history";
 import { record } from "../../../src/ui/state/history";
 import { redo } from "../../../src/ui/state/history";
 import { undo } from "../../../src/ui/state/history";
@@ -32,6 +33,14 @@ describe("history", () => {
     const b = record(EMPTY_HISTORY, snap(1), "drag");
     expect(record(checkpoint(b), snap(2), "drag").past).toHaveLength(2);
     expect(checkpoint(EMPTY_HISTORY)).toBe(EMPTY_HISTORY);
+  });
+
+  it("finds what a group started from, and the current state for any other change", () => {
+    const h = record(record(EMPTY_HISTORY, snap(0), undefined), snap(1), "drag");
+    const now = snap(2);
+    expect(groupStart(h, "drag", now)).toEqual(snap(1));
+    expect(groupStart(h, "other", now)).toBe(now);
+    expect(groupStart(checkpoint(h), undefined, now)).toBe(now);
   });
 
   it("undoes and redoes, and a new change clears the redo stack", () => {

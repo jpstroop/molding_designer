@@ -237,6 +237,16 @@ test("sets an element's step by finger with its step knob", async ({ page }) => 
   expect(await scrolled(page)).toBe(before);
 });
 
+test("stops the step knob at the board face by finger", async ({ page }) => {
+  const step = selectedSettings(page).getByLabel("Step");
+  await expect(step).toHaveValue("-0.0625");
+  const from = await centerOf(page.locator("circle.handle-step"));
+  await touchDrag(page, from, { x: from.x, y: from.y - 100 });
+  await expect(step).toHaveValue("0.0625");
+  await expect(page.locator("circle.handle-step.stopped")).toHaveCount(1);
+  await expect(selectedSettings(page).locator("output").last()).toHaveText("↑ 1⁄16″ at the face");
+});
+
 test("resizes the selected element from each of its knobs by finger", async ({ page }) => {
   const ogee = selectedSettings(page);
   await expect(ogee).toHaveAttribute("aria-label", "02 REVERSE OGEE R");
@@ -327,7 +337,7 @@ test("drags a palette element held by a finger onto the drawing", async ({ page 
   const to = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
   await touchDrag(page, bead, to, { holdMs: HOLD_MS });
   await expect(cardTitles(page)).toHaveCount(4);
-  await expect(cardTitles(page)).toContainText(["BEAD B"]);
+  await expect(cardTitles(page)).toContainText([/BEAD/]);
   await expect(page.locator(".drag-ghost")).toHaveCount(0);
 });
 

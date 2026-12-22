@@ -13,6 +13,7 @@ import { usePointerDrag } from "../../../src/ui/drawing/usePointerDrag";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
+import { adjusting } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
 import { nth } from "../../support/queries";
 
@@ -94,41 +95,41 @@ describe("usePointerDrag", () => {
     const { dispatch, svg } = canvas(nth(DRAWN, 1));
     press("handle", { button: 0, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(svg, { clientX: 25, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 2, patch: { w: 1 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { w: 1 }));
   });
 
   it("resizes by finger at most a sixteenth for every 12 pixels, on a small drawing", () => {
     const { dispatch, svg } = canvas(nth(DRAWN, 0));
     press("handle", { button: 0, pointerType: "touch", clientX: 0, clientY: 0 });
     fireEvent.pointerMove(svg, { pointerType: "touch", clientX: 12, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.25 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(1, { w: 0.25 }));
     fireEvent.pointerMove(svg, { pointerType: "touch", clientX: -24, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.0625 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(1, { w: 0.0625 }));
     fireEvent.pointerMove(svg, { pointerType: "touch", clientX: 60, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.5 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(1, { w: 0.5 }));
   });
 
   it("resizes with a mouse following the pointer exactly, on a small drawing", () => {
     const { dispatch, svg } = canvas(nth(DRAWN, 0));
     press("handle", { button: 0, pointerType: "mouse", clientX: 0, clientY: 0 });
     fireEvent.pointerMove(svg, { pointerType: "mouse", clientX: 12, clientY: 0 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 1, patch: { w: 0.3125 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(1, { w: 0.3125 }));
   });
 
   it("sets the step by finger as it does with a mouse", () => {
     const { dispatch, svg } = canvas(nth(DRAWN, 2));
     press("step", { button: 0, pointerType: "touch", clientX: 100, clientY: 200 });
     fireEvent.pointerMove(svg, { pointerType: "touch", clientX: 100, clientY: 175 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.1875 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(3, { step: 0.1875 }));
   });
 
   it("sets the step from the step handle, up only and down only, ignoring sideways moves", () => {
     const { dispatch, svg } = canvas(nth(DRAWN, 2));
     press("step", { button: 0, clientX: 100, clientY: 200 });
     fireEvent.pointerMove(svg, { clientX: 400, clientY: 175 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: 0.1875 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(3, { step: 0.1875 }));
     fireEvent.pointerMove(svg, { clientX: 100, clientY: 225 });
-    expect(dispatch).toHaveBeenLastCalledWith({ type: "update", id: 3, patch: { step: -0.3125 } });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(3, { step: -0.3125 }));
   });
 
   it("raises the innermost element of a one-sided profile no higher than the face", () => {
@@ -138,7 +139,7 @@ describe("usePointerDrag", () => {
       fireEvent.pointerMove(svg, { clientX: 100, clientY: 175 });
       svg.remove();
       const action = dispatch.mock.lastCall?.[0];
-      return action?.type === "update" && action.id === 1 ? action.patch.step : undefined;
+      return action?.type === "adjust" && action.id === 1 ? action.patch.step : undefined;
     };
     expect(steps(false)).toBeCloseTo(0);
     expect(steps(true)).toBe(0.1875);

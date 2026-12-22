@@ -1,5 +1,8 @@
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
+import { fitToFace } from "../../core/faceLimit";
+import { stopAtFace } from "../../core/faceLimit";
+import type { Adjustment } from "../../core/faceLimit";
 import type { ElementType } from "../../core/elementType";
 import type { SequenceEdit } from "../../core/sequence";
 import { duplicateElement } from "../../core/sequence";
@@ -14,6 +17,7 @@ import type { CenterSource } from "../../core/sides";
 import type { RightSide } from "../../core/sides";
 import type { Side } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
+import { isTwoSided } from "../../core/sides";
 import { sidesMode } from "../../core/sides";
 import { CENTER_ID } from "../../core/sides";
 import { NO_CENTER } from "../../core/sides";
@@ -21,12 +25,15 @@ import { ONE_SIDED } from "../../core/sides";
 import { patchCenter } from "../../core/sides";
 import { toCenter } from "../../core/sides";
 import { ZOOM } from "../drawing/viewport";
+import type { FaceStop } from "./faceStop";
+import { faceStopOf } from "./faceStop";
 import type { History } from "./history";
 import type { StatusMessage } from "dtaw-common";
 import type { Snapshot } from "./history";
 import type { Travel } from "./history";
 import { EMPTY_HISTORY } from "./history";
 import { checkpoint } from "./history";
+import { groupStart } from "./history";
 import { record } from "./history";
 import { redo } from "./history";
 import { undo } from "./history";
@@ -42,6 +49,8 @@ export interface DesignerState {
   readonly ppi: number;
   readonly message: StatusMessage | undefined;
   readonly history: History;
+  /** The last change to the profile, when the board face stopped it. */
+  readonly faceStop: FaceStop | undefined;
 }
 
 /** A change to the designer's state. */
@@ -60,6 +69,7 @@ export type DesignerAction =
   | { readonly type: "remove"; readonly id: number }
   | { readonly type: "removeSelected" }
   | { readonly type: "update"; readonly id: number; readonly patch: ElementPatch }
+  | ({ readonly type: "adjust"; readonly id: number } & Adjustment)
   | { readonly type: "updateCenter"; readonly patch: CenterPatch }
   | { readonly type: "select"; readonly id: number }
   | { readonly type: "deselect" }
@@ -78,6 +88,7 @@ export const INITIAL_STATE: DesignerState = {
   ppi: ZOOM.initial,
   message: undefined,
   history: EMPTY_HISTORY,
+  faceStop: undefined,
 };
 
 function sideElements(state: DesignerState, side: Side): ReadonlyArray<ProfileElement> {
@@ -95,8 +106,50 @@ function withSide(
     : { ...state, right: { ...state.right, elements } };
 }
 
+/**
+ * The state with `side` as an edit of the element with `id` leaves it, with nothing newly above the
+ * board face on a one-sided profile.
+ */
+function withEdited(
+  state: DesignerState,
+  side: Side,
+  elements: ReadonlyArray<ProfileElement>,
+  id: number | undefined,
+): DesignerState {
+  const faced = side === "left" && id !== undefined && !isTwoSided(state.right);
+  return withSide(state, side, faced ? fitToFace(state.left, elements, id) : elements);
+}
+
 function edit(state: DesignerState, side: Side, e: SequenceEdit): DesignerState {
-  return { ...withSide(state, side, e.elements), selected: e.selected ?? state.selected };
+  return {
+    ...withEdited(state, side, e.elements, e.selected),
+    selected: e.selected ?? state.selected,
+  };
+}
+
+/** Makes `change`, an edit of the element with `id`, on whichever side has that element. */
+function editById(
+  state: DesignerState,
+  id: number,
+  change: (elements: ReadonlyArray<ProfileElement>) => ReadonlyArray<ProfileElement>,
+): DesignerState {
+  const edited = withEdited(state, "left", change(state.left), id);
+  return withSide(edited, "right", change(state.right.elements));
+}
+
+function update(state: DesignerState, id: number, patch: ElementPatch): DesignerState {
+  return editById(state, id, (elements) => updateElement(elements, id, patch));
+}
+
+/** Makes a slider's or handle's change, which the board face stops on a one-sided profile. */
+function adjust(state: DesignerState, id: number, adjustment: Adjustment): DesignerState {
+  const { patch } = adjustment;
+  if (isTwoSided(state.right)) return update(state, id, patch);
+  const { left } = groupStart(state.history, updateGroup(id, patch), snapshotOf(state));
+  const { elements, stopped } = stopAtFace(state.left, id, adjustment, left);
+  const faceStop = stopped ? faceStopOf(state.faceStop, id, patch) : undefined;
+  if (elements === state.left && faceStop === state.faceStop) return state;
+  return { ...withSide(state, "left", elements), faceStop };
 }
 
 function freeId(state: DesignerState): number {
@@ -109,7 +162,7 @@ function snapshotOf(state: DesignerState): Snapshot {
 
 function restore(state: DesignerState, travel: Travel | undefined): DesignerState {
   if (travel === undefined) return state;
-  return { ...state, ...travel.snapshot, history: travel.history };
+  return { ...state, ...travel.snapshot, history: travel.history, faceStop: undefined };
 }
 
 /**
@@ -142,7 +195,9 @@ function setSidesMode(state: DesignerState, mode: SidesMode): DesignerState {
 
 /** The undo group of an action: one per element and set of fields, so a drag is one step. */
 function groupOf(action: DesignerAction): string | undefined {
-  if (action.type === "update") return updateGroup(action.id, action.patch);
+  if (action.type === "update" || action.type === "adjust") {
+    return updateGroup(action.id, action.patch);
+  }
   return action.type === "updateCenter" ? updateGroup(CENTER_ID, action.patch) : undefined;
 }
 
@@ -152,8 +207,9 @@ function updateGroup(id: number, patch: object): string {
 
 /**
  * Applies an action to the designer's state. Changes to the profile are recorded for undo; the
- * view and the selection are not. Opening a profile starts its history afresh and selects its
- * first element, unless it is the profile already shown.
+ * view and the selection are not. A mark that the board face stopped a change goes with the next
+ * press, selection or change to the profile. Opening a profile starts its history afresh and
+ * selects its first element, unless it is the profile already shown.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "open") {
@@ -165,24 +221,35 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
       right,
       selected: shown ? state.selected : left[0]?.id,
       history: EMPTY_HISTORY,
+      faceStop: undefined,
     };
   }
   if (action.type === "undo") return restore(state, undo(state.history, snapshotOf(state)));
   if (action.type === "redo") return restore(state, redo(state.history, snapshotOf(state)));
-  if (action.type === "checkpoint") return { ...state, history: checkpoint(state.history) };
+  if (action.type === "checkpoint") {
+    return { ...state, history: checkpoint(state.history), faceStop: undefined };
+  }
   if (action.type === "deselect") {
     return state.selected === undefined
       ? state
-      : { ...state, selected: undefined, history: checkpoint(state.history) };
+      : {
+          ...state,
+          selected: undefined,
+          history: checkpoint(state.history),
+          faceStop: undefined,
+        };
   }
   if (action.type === "select") {
     const history = checkpoint(state.history);
-    if (state.selected === action.id && history === state.history) return state;
-    return { ...state, selected: action.id, history };
+    if (state.selected !== action.id) {
+      return { ...state, selected: action.id, history, faceStop: undefined };
+    }
+    return history === state.history ? state : { ...state, history };
   }
   const next = apply(state, action);
   if (next.left === state.left && next.right === state.right) return next;
-  return { ...next, history: record(state.history, snapshotOf(state), groupOf(action)) };
+  const faceStop = action.type === "adjust" ? next.faceStop : undefined;
+  return { ...next, faceStop, history: record(state.history, snapshotOf(state), groupOf(action)) };
 }
 
 function apply(
@@ -202,8 +269,9 @@ function apply(
       );
     }
     case "move": {
-      const elements = moveElement(sideElements(state, action.side), action.from, action.to);
-      return withSide(state, action.side, elements);
+      const elements = sideElements(state, action.side);
+      const moved = moveElement(elements, action.from, action.to);
+      return withEdited(state, action.side, moved, elements[action.from]?.id);
     }
     case "place":
       return edit(
@@ -225,9 +293,8 @@ function apply(
       if (action.id === CENTER_ID) {
         return { ...state, right: { ...state.right, center: NO_CENTER }, selected: undefined };
       }
-      const left = removeElement(state.left, action.id).elements;
-      const right = removeElement(state.right.elements, action.id).elements;
-      return { ...withSide(withSide(state, "left", left), "right", right), selected: undefined };
+      const removed = editById(state, action.id, (x) => removeElement(x, action.id).elements);
+      return { ...removed, selected: undefined };
     }
     case "updateCenter": {
       const center = patchCenter(state.right.center, action.patch);
@@ -235,11 +302,10 @@ function apply(
         ? state
         : { ...state, right: { ...state.right, center } };
     }
-    case "update": {
-      const left = updateElement(state.left, action.id, action.patch);
-      const right = updateElement(state.right.elements, action.id, action.patch);
-      return withSide(withSide(state, "left", left), "right", right);
-    }
+    case "update":
+      return update(state, action.id, action.patch);
+    case "adjust":
+      return adjust(state, action.id, action);
     case "sides":
       return setSidesMode(state, action.mode);
     case "center": {

@@ -42,7 +42,7 @@ describe("SelectionBox", () => {
     const onPress = vi.fn();
     const { container, rerender } = render(
       <svg>
-        <SelectionBox box={BOX} handles={undefined} coarse={false} onPress={onPress} />
+        <SelectionBox box={BOX} stopped={[]} handles={undefined} coarse={false} onPress={onPress} />
       </svg>,
     );
     const box = queryRequired(container, "rect.select-box", SVGElement);
@@ -51,7 +51,7 @@ describe("SelectionBox", () => {
     expect(onPress).not.toHaveBeenCalled();
     rerender(
       <svg>
-        <SelectionBox box={BOX} handles={undefined} coarse={true} onPress={onPress} />
+        <SelectionBox box={BOX} stopped={[]} handles={undefined} coarse={true} onPress={onPress} />
       </svg>,
     );
     expect(box.getAttribute("class")).toBe("select-box touch-box");
@@ -81,7 +81,13 @@ describe("useSelection", () => {
     ]);
     const { container } = render(
       <svg>
-        <SelectionBox box={BOX} handles={result.current.handles} coarse={false} onPress={vi.fn()} />
+        <SelectionBox
+          box={BOX}
+          stopped={[]}
+          handles={result.current.handles}
+          coarse={false}
+          onPress={vi.fn()}
+        />
       </svg>,
     );
     fireEvent.pointerDown(queryRequired(container, "circle.handle-step", SVGElement));

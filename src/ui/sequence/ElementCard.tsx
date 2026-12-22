@@ -3,10 +3,12 @@ import { useState } from "react";
 import type { Analysis } from "../../core/analysis";
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
+import type { Adjustment } from "../../core/faceLimit";
 import type { Side } from "../../core/sides";
 import type { NamingNote } from "../../core/naming/notes";
 import { paramSpecs } from "../params/sliders";
 import { useDesigner } from "../state/designerContext";
+import { stoppedFields } from "../state/faceStop";
 import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
 import { ParamSlider } from "../params/ParamSlider";
@@ -86,25 +88,40 @@ export function cardNaming({ naming }: Analysis, k: number): CardNaming {
   };
 }
 
-/** An expanded card's settings: its notes, sliders and extra settings. */
+/**
+ * An expanded card's settings: its notes, sliders and extra settings. A slider gives `onAdjust` its
+ * changes, anything else `onSet`.
+ */
 function CardBody({
   e,
   id,
   innermost,
   notes,
   onSet,
+  onAdjust,
 }: {
   readonly e: ProfileElement;
   readonly id: string;
   readonly innermost: boolean;
   readonly notes: ReadonlyArray<NamingNote>;
   readonly onSet: (patch: ElementPatch) => void;
+  readonly onAdjust: (adjustment: Adjustment) => void;
 }): JSX.Element {
+  const stopped = stoppedFields(useDesigner().faceStop, e.id);
   return (
     <div className="body" id={id}>
       {notes.length > 0 && <NoteList notes={notes} onFix={onSet} />}
       {paramSpecs(e, { innermost }).map((s) => (
-        <ParamSlider key={s.key} spec={s} id={`p${e.id}${s.key}`} stored={e[s.key]} onSet={onSet} />
+        <ParamSlider
+          key={s.key}
+          spec={s}
+          id={`p${e.id}${s.key}`}
+          stored={e[s.key]}
+          stopped={stopped.includes(s.key)}
+          onSet={(patch, through) => {
+            onAdjust({ patch, through });
+          }}
+        />
       ))}
       <ElementExtras e={e} onSet={onSet} />
     </div>
@@ -136,6 +153,9 @@ export function ElementCard({
   const dropRef = useDropZone(drag.zone);
   const update = (patch: ElementPatch): void => {
     dispatch({ type: "update", id: e.id, patch });
+  };
+  const adjust = (adjustment: Adjustment): void => {
+    dispatch({ type: "adjust", id: e.id, ...adjustment });
   };
   const faceBound = k === 0 && !twoSided;
   const [quietOpen, setQuietOpen] = useState(false);
@@ -180,7 +200,14 @@ export function ElementCard({
       {collapsed ? (
         <Brief e={e} innermost={faceBound} loud={loud} />
       ) : (
-        <CardBody e={e} id={bodyId} innermost={faceBound} notes={listed} onSet={update} />
+        <CardBody
+          e={e}
+          id={bodyId}
+          innermost={faceBound}
+          notes={listed}
+          onSet={update}
+          onAdjust={adjust}
+        />
       )}
     </article>
   );

@@ -41,8 +41,11 @@ export function App(): JSX.Element {
   const [state, dispatch] = useReducer(designerReducer, INITIAL_STATE);
   const [drag] = useState(dragChannel);
   const [{ first, preferences }] = useState(visitStart);
-  const controls = useMemo<DesignerControls>(() => ({ dispatch, drag }), [drag]);
-  const { left, right } = state;
+  const { left, right, faceStop } = state;
+  const controls = useMemo<DesignerControls>(
+    () => ({ dispatch, drag, faceStop }),
+    [drag, faceStop],
+  );
   const profile = useMemo<ProfileSides>(() => ({ left, right }), [left, right]);
   const storage = useDesignStorage({
     app: PROFILE_APP,

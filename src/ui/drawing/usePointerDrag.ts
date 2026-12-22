@@ -1,6 +1,6 @@
 import type { PointerEvent } from "react";
 import { useState } from "react";
-import type { ElementPatch } from "../../core/element";
+import type { Adjustment } from "../../core/faceLimit";
 import { sizeSliders } from "../params/sliders";
 import { stepSpec } from "../params/sliders";
 import { useDesigner } from "../state/designerContext";
@@ -12,8 +12,9 @@ import type { PointerDrag } from "./pointerDrag";
 import { dragScale } from "./pointerDrag";
 import { heldElement } from "./pointerDrag";
 import { pressOn } from "./pointerDrag";
-import { resizePatch } from "./resize";
-import { stepPatch } from "./resize";
+import type { DragPatch } from "./resize";
+import { resizeDrag } from "./resize";
+import { stepDrag } from "./resize";
 
 /** What a handle drag on the drawing reads: the profile and its scale. */
 export interface PointerDragSetup {
@@ -30,8 +31,6 @@ export interface PointerDragControls {
   /** Lets go of the handle, when the pointer is let go or the browser takes it. */
   readonly release: () => void;
 }
-
-type SizePatch = Pick<ElementPatch, "w" | "h" | "step">;
 
 /**
  * Presses and drags on the selected element's handles. A press with the main button starts an
@@ -60,7 +59,7 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
       const e = heldElement(profile, held);
       if (e === undefined) return;
       const { side } = held;
-      let patch: SizePatch;
+      let drag: Adjustment<DragPatch>;
       switch (held.kind) {
         case "resize": {
           const r = gripResize(
@@ -70,7 +69,7 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
             ev.shiftKey || ev.metaKey,
           );
           const sliders = sizeSliders(e, { center: side === "center" });
-          patch = resizePatch(
+          drag = resizeDrag(
             sliders,
             held.start,
             r.axis,
@@ -82,12 +81,14 @@ export function usePointerDrag(setup: PointerDragSetup): PointerDragControls {
         case "step": {
           if (side === "center") return;
           const spec = stepSpec({ innermost: held.k === 0 && !twoSided });
-          patch = stepPatch(spec, held.start, (held.y0 - ev.clientY) / ppi);
+          drag = stepDrag(spec, held.start, (held.y0 - ev.clientY) / ppi);
           break;
         }
       }
       dispatch(
-        side === "center" ? { type: "updateCenter", patch } : { type: "update", id: e.id, patch },
+        side === "center"
+          ? { type: "updateCenter", patch: drag.patch }
+          : { type: "adjust", id: e.id, ...drag },
       );
     },
     release: (): void => {

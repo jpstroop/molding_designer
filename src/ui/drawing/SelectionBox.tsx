@@ -22,17 +22,20 @@ export interface Held {
 }
 
 /**
- * The box around the selected element, and its `handles` unless they are undefined. For a
+ * The box around the selected element, and its `handles` unless they are undefined, marking those
+ * whose fields the board face has `stopped`. For a
  * `coarse` pointer a press anywhere in the box takes hold of the element, through `onPress`.
  */
 export function SelectionBox({
   box,
   handles,
+  stopped,
   coarse,
   onPress,
 }: {
   readonly box: PixelBox;
   readonly handles: HandleProps | undefined;
+  readonly stopped: ReadonlyArray<string>;
   readonly coarse: boolean;
   readonly onPress: (ev: PointerEvent<SVGElement>) => void;
 }): JSX.Element {
@@ -46,7 +49,9 @@ export function SelectionBox({
         height={box.y1 - box.y0}
         onPointerDown={coarse ? onPress : undefined}
       />
-      {handles !== undefined && <Handles knobs={handles.knobs} onStart={handles.onStart} />}
+      {handles !== undefined && (
+        <Handles knobs={handles.knobs} stopped={stopped} onStart={handles.onStart} />
+      )}
     </>
   );
 }
