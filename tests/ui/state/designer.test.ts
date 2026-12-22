@@ -4,10 +4,12 @@ import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import type { CenterPatch } from "../../../src/core/sides";
+import type { RightSide } from "../../../src/core/sides";
 import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
+import { sidesMode } from "../../../src/core/sides";
 import type { DesignerAction } from "../../../src/ui/state/designer";
 import type { DesignerState } from "../../../src/ui/state/designer";
 import { START } from "../../../src/ui/state/sample";
@@ -465,5 +467,48 @@ describe("the board face", () => {
     });
     expect(steps(s)).toEqual([0, 0, 9]);
     expect(s.faceStop).toBeUndefined();
+  });
+
+  const FREE: ReadonlyArray<ProfileElementInput> = [
+    { type: "fillet", step: 2 * S },
+    { type: "fillet", step: 4 * S },
+    { type: "fillet", step: -2 * S },
+    { type: "fillet", step: 3 * S },
+  ];
+  const BEAD = patchCenter(NO_CENTER, { type: "bead" });
+  const MIRRORED = { elements: [], mirror: true, center: BEAD };
+  const OWN_RIGHT = {
+    elements: createElements([{ type: "cove" }], 5),
+    mirror: false,
+    center: BEAD,
+  };
+
+  it.each<readonly [string, RightSide, DesignerAction]>([
+    ["switching a mirrored profile", MIRRORED, { type: "sides", mode: "one" }],
+    ["switching a two-sided profile", OWN_RIGHT, { type: "sides", mode: "one" }],
+    ["removing the right side's last element", OWN_RIGHT, { type: "remove", id: 5 }],
+  ])("fits the left side to the face on %s to one-sided, in one step", (_, right, action) => {
+    const s = open(FREE, right);
+    const one = designerReducer(s, action);
+    expect(sidesMode(one.right)).toBe("one");
+    expect(steps(one)).toEqual([2, -1, -2, 3]);
+    expect(one.history.past).toHaveLength(1);
+    const back = designerReducer(one, { type: "undo" });
+    expect(back.left).toBe(s.left);
+    expect(back.right).toBe(s.right);
+    expect(back.history.past).toHaveLength(0);
+    const again = designerReducer(back, { type: "redo" });
+    expect(again.left).toBe(one.left);
+    expect(again.right).toBe(one.right);
+  });
+
+  it("leaves the left side alone when it fits, or when the profile stays two-sided", () => {
+    for (const right of [MIRRORED, OWN_RIGHT]) {
+      const low = open(LOW, right);
+      expect(designerReducer(low, { type: "sides", mode: "one" }).left).toBe(low.left);
+      const free = open(FREE, right);
+      const mode = right.mirror ? "two" : "mirror";
+      expect(designerReducer(free, { type: "sides", mode }).left).toBe(free.left);
+    }
   });
 });

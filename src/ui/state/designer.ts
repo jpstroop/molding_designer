@@ -1,5 +1,6 @@
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
+import { fitSideToFace } from "../../core/faceLimit";
 import { fitToFace } from "../../core/faceLimit";
 import { stopAtFace } from "../../core/faceLimit";
 import type { Adjustment } from "../../core/faceLimit";
@@ -197,6 +198,12 @@ function setSidesMode(state: DesignerState, mode: SidesMode): DesignerState {
   return { ...state, right: { ...state.right, mirror: false, elements } };
 }
 
+/** `next`, with its left side fitted to the board face when the change made it one-sided. */
+function fittedAlone(state: DesignerState, next: DesignerState): DesignerState {
+  if (!isTwoSided(state.right) || isTwoSided(next.right)) return next;
+  return withSide(next, "left", fitSideToFace(next.left));
+}
+
 /** The undo group of an action: one per element and set of fields, so a drag is one step. */
 function groupOf(action: DesignerAction): string | undefined {
   if (action.type === "update" || action.type === "adjust") {
@@ -211,7 +218,8 @@ function updateGroup(id: number, patch: object): string {
 
 /**
  * Applies an action to the designer's state. Changes to the profile are recorded for undo; the
- * view and the selection are not. Once zoomed, the scale no longer changes to fit. A mark that the
+ * view and the selection are not. A change that makes the profile one-sided also fits it to the
+ * board face, as one undo step. Once zoomed, the scale no longer changes to fit. A mark that the
  * board face stopped a change goes with the next press, selection or change to the profile. Opening
  * a profile starts its history afresh and selects its first element, unless it is the profile
  * already shown.
@@ -251,7 +259,7 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
     }
     return history === state.history ? state : { ...state, history };
   }
-  const next = apply(state, action);
+  const next = fittedAlone(state, apply(state, action));
   if (next.left === state.left && next.right === state.right) return next;
   const faceStop = action.type === "adjust" ? next.faceStop : undefined;
   return { ...next, faceStop, history: record(state.history, snapshotOf(state), groupOf(action)) };

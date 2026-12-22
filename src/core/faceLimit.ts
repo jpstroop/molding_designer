@@ -135,3 +135,19 @@ export function fitToFace(
   const left = from >= 0 && to > from ? lowerToFit(after, from, to, above) : after;
   return lowerToFit(left, to, n, above);
 }
+
+const NONE_ABOVE: ReadonlyMap<number, number> = new Map();
+
+/**
+ * A side of a two-sided profile as it stands alone, one-sided: when elements stand above the board
+ * face, the innermost of them has its step lowered just enough, to the next sixteenth, that neither
+ * it nor any on its edge side does. The same sequence back when none stands above the face.
+ */
+export function fitSideToFace(
+  elements: ReadonlyArray<ProfileElement>,
+): ReadonlyArray<ProfileElement> {
+  const now = heightsOf(buildProfile(elements));
+  const face = faceOver(now, 1);
+  const k = now.tops.findIndex((top) => top > face + CONFIG.eps);
+  return lowerToFit(elements, k, elements.length, NONE_ABOVE);
+}
