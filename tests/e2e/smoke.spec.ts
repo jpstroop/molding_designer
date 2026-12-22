@@ -168,6 +168,21 @@ test("lowers a raised element to the face when the one that held it down goes", 
   await expect(step(2)).toHaveValue("0.5");
 });
 
+for (const from of ["Mirrored", "Two-sided"]) {
+  test(`lowers a step to the face when a ${from} profile becomes one-sided`, async ({ page }) => {
+    const step = cards(page).nth(2).getByRole("slider", { name: /^Step/ });
+    const side = (label: string): Locator => panel(page).getByRole("radio", { name: label });
+    await side(from).click();
+    await step.fill("1");
+    await expect(step).toHaveValue("1");
+    await side("One-sided").click();
+    await expect(step).toHaveValue("0.625");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(side(from)).toBeChecked();
+    await expect(step).toHaveValue("1");
+  });
+}
+
 test("sets the slider readouts as fractions that keep their place", async ({ page }) => {
   const ogee = cards(page).nth(1);
   const width = ogee.getByLabel("Width");
