@@ -79,10 +79,16 @@
     .print-template .not-to-scale {
       font-weight: bold;
     }
-    .figures.fitted {
+    .fitted .figures {
       display: block;
     }
+    .fitted .figures.paired {
+      display: flex;
+      flex-wrap: nowrap;
+      break-inside: avoid;
+    }
     .figure-box {
+      flex: none;
       overflow: hidden;
       break-inside: avoid;
     }
@@ -100,8 +106,12 @@
     .figure-box figcaption {
       line-height: 12pt;
     }
-    .figures.fitted + .template-elements {
+    .fitted .template-elements {
       margin-top: 10pt;
+      line-height: 1.2;
+    }
+    .fitted .foot + .template-elements {
+      margin-top: 0;
     }
     .template-profile {
       display: block;
@@ -172,6 +182,9 @@
       margin-top: 10pt;
       font-size: 8pt;
       color: var(--print-caption);
+    }
+    .print-template.fitted .foot {
+      line-height: 1.2;
     }
   }
 }

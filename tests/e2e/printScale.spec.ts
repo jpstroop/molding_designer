@@ -224,3 +224,64 @@ test("wraps a code too long for one line instead of widening the page", async ({
   await expect(page.locator(".print-template .codes")).toHaveText(/[A-Za-z]{100}/);
   expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
 });
+
+/** The line spacing of a site the designer is embedded in, which its text takes on. */
+const SITE_LINE_SPACING = "body { line-height: 1.55; }";
+
+/** How many sheets the page prints on. */
+async function sheetCount(page: Page): Promise<number> {
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  return pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0;
+}
+
+/**
+ * Profiles of equal fillets, whether their drawings share a sheet, and the sheets each takes: with
+ * the designer by itself, and with a site's line spacing, where a taller heading leaves less room.
+ */
+const SHEETS = [
+  { prints: "a small profile", count: 3, width: 1, depth: 0.5, paired: false, sheets: [1, 1] },
+  { prints: "a wide profile", count: 3, width: 6, depth: 1, paired: true, sheets: [2, 2] },
+  { prints: "a long, wide profile", count: 12, width: 6, depth: 1, paired: true, sheets: [2, 2] },
+  { prints: "a shrunk profile", count: 7, width: 10, depth: 1, paired: true, sheets: [2, 2] },
+  { prints: "a wide, deep profile", count: 5, width: 6, depth: 3, paired: false, sheets: [2, 3] },
+  {
+    prints: "a long, wide, deep profile",
+    count: 7,
+    width: 6,
+    depth: 3,
+    paired: false,
+    sheets: [3, 3],
+  },
+  {
+    prints: "a shrunk, deep profile",
+    count: 7,
+    width: 10,
+    depth: 6,
+    paired: false,
+    sheets: [3, 3],
+  },
+] as const;
+
+for (const { prints, count, width, depth, paired, sheets } of SHEETS) {
+  test(`prints ${prints} on as few sheets as it fits`, async ({ page, browserName }) => {
+    const element = { type: "fillet", width: width / count, step: -depth / count };
+    await printProfile(
+      page,
+      Array.from({ length: count }, () => element),
+    );
+    const boxes = page.locator(".paired > .figure-box");
+    await expect(boxes).toHaveCount(paired ? 2 : 0);
+    if (paired) {
+      const first = await boxes.nth(0).boundingBox();
+      const second = await boxes.nth(1).boundingBox();
+      if (first === null || second === null) throw new Error("The drawings aren't laid out.");
+      expect(second.y).toBe(first.y);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(second.x + second.width).toBeLessThanOrEqual(SHEET.width);
+    }
+    if (browserName !== "chromium") return;
+    const alone = await sheetCount(page);
+    await page.addStyleTag({ content: SITE_LINE_SPACING });
+    expect([alone, await sheetCount(page)]).toEqual(sheets);
+  });
+}

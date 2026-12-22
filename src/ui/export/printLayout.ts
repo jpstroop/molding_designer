@@ -14,6 +14,15 @@ export const PRINT_LAYOUT = {
   /** The room a fitted drawing's caption takes below it, and its not-to-scale note above it. */
   captionHeight: 0.2,
   noteHeight: 0.25,
+  /** The gap between two fitted drawings side by side. */
+  pairGap: 1 / 3,
+  /**
+   * The element table's row heights when the drawings are fitted: an element's or the header's,
+   * and a side heading's; and the room around the table with the closing line under it.
+   */
+  tableRow: 0.22,
+  tableHeading: 0.28,
+  tableMargins: 0.45,
   /** Coordinates are rounded to this many parts of an inch. */
   precision: 10000,
   /** How far the grid runs past the board edge and above the highest point. */

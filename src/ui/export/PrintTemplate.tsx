@@ -4,23 +4,39 @@ import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { Calibration } from "./Calibration";
 import { CALIBRATION_IN } from "./Calibration";
-import { ElementRows } from "./ElementRows";
-import { SideHeading } from "./ElementRows";
+import { ElementTable } from "./ElementTable";
+import { tableRows } from "./ElementTable";
 import { PrintFigure } from "./PrintFigure";
 import { printFit } from "./printFit";
+import { printFlow } from "./printFlow";
 import { figureSize } from "./printLayout";
 
 function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element {
-  const { left, right } = profile;
-  const { analysis, rightAnalysis, board, centerNaming, title, measures } =
-    describeProfile(profile);
+  const { board, title, measures } = describeProfile(profile);
   const { codes, name } = title;
   const twoSided = board.right !== undefined;
   const fit = printFit(figureSize(board));
   const shrunk = fit.scale < 1;
+  const flow = printFlow(fit, tableRows(profile));
+  const drawings = (
+    <div className={flow.paired ? "figures paired" : "figures"}>
+      <PrintFigure board={board} name={name} mirrored={false} fit={fit} />
+      <PrintFigure board={board} name={name} mirrored fit={fit} />
+    </div>
+  );
+  const table = <ElementTable profile={profile} />;
+  const tableNote = (
+    <p className="foot">
+      {!shrunk && "Full size. "}Innermost element first in the table
+      {twoSided ? ", on each side" : ""}.
+    </p>
+  );
 
   return (
-    <section className="print-template" aria-label="Printable template">
+    <section
+      className={fit.box === undefined ? "print-template" : "print-template fitted"}
+      aria-label="Printable template"
+    >
       <h1>{name}</h1>
       {shrunk && (
         <p className="not-to-scale">
@@ -44,42 +60,19 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
           </p>
         </div>
       )}
-      <div className={fit.box === undefined ? "figures" : "figures fitted"}>
-        <PrintFigure board={board} name={name} mirrored={false} fit={fit} />
-        <PrintFigure board={board} name={name} mirrored fit={fit} />
-      </div>
-      <table className="template-elements">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Element</th>
-            <th>Code</th>
-            <th>Sizes</th>
-          </tr>
-        </thead>
-        <tbody>
-          {twoSided && <SideHeading text="Left side" />}
-          <ElementRows elements={left} naming={analysis.naming} twoSided={twoSided} />
-          {centerNaming !== undefined && (
-            <>
-              <SideHeading text="Center" />
-              <ElementRows elements={[right.center]} naming={centerNaming} twoSided center />
-            </>
-          )}
-          {twoSided && (
-            <SideHeading
-              text={right.mirror ? "Right side: the left side’s mirror image" : "Right side"}
-            />
-          )}
-          {twoSided && !right.mirror && (
-            <ElementRows elements={right.elements} naming={rightAnalysis.naming} twoSided />
-          )}
-        </tbody>
-      </table>
-      <p className="foot">
-        {!shrunk && "Full size. "}Innermost element first in the table
-        {twoSided ? ", on each side" : ""}.
-      </p>
+      {flow.tableFirst ? (
+        <>
+          {tableNote}
+          {table}
+          {drawings}
+        </>
+      ) : (
+        <>
+          {drawings}
+          {table}
+          {tableNote}
+        </>
+      )}
     </section>
   );
 }
@@ -90,6 +83,8 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
  * to check the printer's scale, the name and codes, and each element's sizes, one side after the
  * other for a two-sided profile. Drawings wider than the sheet are turned sideways on it; ones
  * that fit neither way are shrunk and marked as not to scale, and the calibration bar is left out.
+ * Such drawings go side by side, and the table with its line of notes before them, where that
+ * takes fewer sheets.
  * Hidden on screen; the print stylesheet shows only this. It is drawn again only when the profile
  * changes.
  */
