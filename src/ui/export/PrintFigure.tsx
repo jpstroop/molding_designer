@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
 import type { PrintFit } from "./printFit";
+import { boxOnSheet } from "./printFit";
 import type { PaperSize } from "./printLayout";
 import { ProfileFigure } from "./ProfileFigure";
 
@@ -40,7 +41,7 @@ export function PrintFigure({
   return (
     <div
       className={sideways ? "figure-box sideways" : "figure-box"}
-      style={inches(sideways ? { width: box.height, height: box.width } : box)}
+      style={inches(boxOnSheet(box, sideways))}
     >
       {figure}
     </div>

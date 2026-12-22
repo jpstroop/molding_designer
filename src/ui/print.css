@@ -25,6 +25,9 @@
       color: var(--print-ink);
       font-family: var(--sans);
     }
+    .print-template.fitted {
+      line-height: 1.2;
+    }
     .print-template h1 {
       margin: 0 0 4pt;
       font-size: 16pt;
@@ -45,6 +48,9 @@
     }
     .calibration-row p {
       max-width: 3.5in;
+    }
+    .fitted .calibration-row p {
+      max-width: 4.5in;
     }
     .cal-bar {
       fill: var(--print-ink);
@@ -79,10 +85,16 @@
     .print-template .not-to-scale {
       font-weight: bold;
     }
-    .figures.fitted {
+    .fitted .figures {
       display: block;
     }
+    .fitted .figures.paired {
+      display: flex;
+      flex-wrap: nowrap;
+      break-inside: avoid;
+    }
     .figure-box {
+      flex: none;
       overflow: hidden;
       break-inside: avoid;
     }
@@ -100,8 +112,11 @@
     .figure-box figcaption {
       line-height: 12pt;
     }
-    .figures.fitted + .template-elements {
+    .fitted .template-elements {
       margin-top: 10pt;
+    }
+    .fitted .foot + .template-elements {
+      margin-top: 0;
     }
     .template-profile {
       display: block;

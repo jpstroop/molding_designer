@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { boxOnSheet } from "../../../src/ui/export/printFit";
 import { printFit } from "../../../src/ui/export/printFit";
 import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
 
@@ -56,5 +57,12 @@ describe("printFit", () => {
         expect(box?.height).toBeGreaterThan(height * scale + captionHeight - 1e-3);
       }
     }
+  });
+});
+
+describe("boxOnSheet", () => {
+  it("swaps a sideways drawing's width and height, and leaves an upright one's", () => {
+    expect(boxOnSheet({ width: 9, height: 3 }, true)).toEqual({ width: 3, height: 9 });
+    expect(boxOnSheet({ width: 7.5, height: 9 }, false)).toEqual({ width: 7.5, height: 9 });
   });
 });

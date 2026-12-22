@@ -27,6 +27,11 @@ function template(
   return screen.getByRole("region", { name: "Printable template" });
 }
 
+/** The template's parts after its heading, by class, in the order they print. */
+function partsInOrder(t: HTMLElement): ReadonlyArray<string> {
+  return Array.from(t.querySelectorAll(".figures, .template-elements, .foot"), (e) => e.className);
+}
+
 const START_INPUTS: ReadonlyArray<ProfileElementInput> = [
   { type: "fillet", w: 0.1875, step: -0.0625 },
   { type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 },
@@ -49,7 +54,9 @@ describe("PrintTemplate", () => {
     expect(within(nth(rows, 1)).getAllByRole("cell").at(-1)?.textContent).toBe(
       "Width 3⁄16″ · Below board face 1⁄16″",
     );
-    expect(t.querySelector(".fitted, .not-to-scale")).toBeNull();
+    expect(t.querySelector(".paired, .not-to-scale")).toBeNull();
+    expect(t.className).toBe("print-template");
+    expect(partsInOrder(t)).toEqual(["figures", "template-elements", "foot"]);
   });
 
   it("draws the profile and its mirror image for the other end of the board", () => {
@@ -90,7 +97,7 @@ describe("PrintTemplate", () => {
 
   it("turns both drawings sideways at full size when they are wider than the sheet", () => {
     const t = template([{ type: "fillet", w: 7 }]);
-    expect(t.querySelectorAll(".figures.fitted > .figure-box.sideways")).toHaveLength(2);
+    expect(t.querySelectorAll(".fitted .figures > .figure-box.sideways")).toHaveLength(2);
     expect(within(t).getByRole("img", { name: /^Full-size profile: / })).toBeTruthy();
     expect(within(t).getByRole("img", { name: /^Calibration bar/ })).toBeTruthy();
     expect(t.querySelector(".foot")?.textContent).toMatch(/^Full size\. /);
@@ -109,5 +116,27 @@ describe("PrintTemplate", () => {
     expect(within(t).queryByRole("img", { name: /^Calibration bar/ })).toBeNull();
     expect(t.textContent).not.toMatch(/should measure|Full size/);
     expect(t.querySelector(".foot")?.textContent).toBe("Innermost element first in the table.");
+  });
+
+  it("prints wide drawings side by side after the table and its note", () => {
+    const t = template([{ type: "fillet", w: 6 }]);
+    expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures paired"]);
+  });
+
+  it("keeps the table under deep wide drawings while it fits there", () => {
+    const t = template([{ type: "fillet", w: 6, step: -3 }]);
+    expect(partsInOrder(t)).toEqual(["figures", "template-elements", "foot"]);
+  });
+
+  it("moves a table too long to go under deep wide drawings to the heading", () => {
+    const t = template(
+      Array.from({ length: 6 }, (): ProfileElementInput => ({ type: "fillet", w: 1, step: -0.5 })),
+    );
+    expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
+  });
+
+  it("moves a short table to the heading when the heading can't share the first drawing's sheet", () => {
+    const t = template([{ type: "fillet", w: 6.5, step: -3 }]);
+    expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
   });
 });

@@ -15,6 +15,11 @@ export interface PrintFit {
   readonly box: PaperSize | undefined;
 }
 
+/** The room a fitted drawing's `box` takes on the upright sheet, once turned. */
+export function boxOnSheet(box: PaperSize, sideways: boolean): PaperSize {
+  return sideways ? { width: box.height, height: box.width } : box;
+}
+
 const { page: UPRIGHT, captionHeight, noteHeight } = PRINT_LAYOUT;
 
 const SIDEWAYS: PaperSize = { width: UPRIGHT.height, height: UPRIGHT.width };
