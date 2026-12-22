@@ -1,6 +1,6 @@
 import type { ProfileElement } from "../../core/element";
 import type { ElementPatch } from "../../core/element";
-import { startAtFace } from "../../core/faceLimit";
+import { fitToFace } from "../../core/faceLimit";
 import { stopAtFace } from "../../core/faceLimit";
 import type { Adjustment } from "../../core/faceLimit";
 import type { ElementType } from "../../core/elementType";
@@ -107,8 +107,8 @@ function withSide(
 }
 
 /**
- * The state with `side` as an edit of the element with `id` leaves it, that element starting no
- * higher than the board face on a one-sided profile.
+ * The state with `side` as an edit of the element with `id` leaves it, with nothing newly above the
+ * board face on a one-sided profile.
  */
 function withEdited(
   state: DesignerState,
@@ -117,7 +117,7 @@ function withEdited(
   id: number | undefined,
 ): DesignerState {
   const faced = side === "left" && id !== undefined && !isTwoSided(state.right);
-  return withSide(state, side, faced ? startAtFace(state.left, elements, id) : elements);
+  return withSide(state, side, faced ? fitToFace(state.left, elements, id) : elements);
 }
 
 function edit(state: DesignerState, side: Side, e: SequenceEdit): DesignerState {
@@ -127,10 +127,18 @@ function edit(state: DesignerState, side: Side, e: SequenceEdit): DesignerState 
   };
 }
 
+/** Makes `change`, an edit of the element with `id`, on whichever side has that element. */
+function editById(
+  state: DesignerState,
+  id: number,
+  change: (elements: ReadonlyArray<ProfileElement>) => ReadonlyArray<ProfileElement>,
+): DesignerState {
+  const edited = withEdited(state, "left", change(state.left), id);
+  return withSide(edited, "right", change(state.right.elements));
+}
+
 function update(state: DesignerState, id: number, patch: ElementPatch): DesignerState {
-  const left = updateElement(state.left, id, patch);
-  const right = updateElement(state.right.elements, id, patch);
-  return withSide(withEdited(state, "left", left, id), "right", right);
+  return editById(state, id, (elements) => updateElement(elements, id, patch));
 }
 
 /** Makes a slider's or handle's change, which the board face stops on a one-sided profile. */
@@ -285,9 +293,8 @@ function apply(
       if (action.id === CENTER_ID) {
         return { ...state, right: { ...state.right, center: NO_CENTER }, selected: undefined };
       }
-      const left = removeElement(state.left, action.id).elements;
-      const right = removeElement(state.right.elements, action.id).elements;
-      return { ...withSide(withSide(state, "left", left), "right", right), selected: undefined };
+      const removed = editById(state, action.id, (x) => removeElement(x, action.id).elements);
+      return { ...removed, selected: undefined };
     }
     case "updateCenter": {
       const center = patchCenter(state.right.center, action.patch);

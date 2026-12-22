@@ -76,37 +76,61 @@ export function stopAtFace(
 }
 
 /**
- * The one-sided profile `after` an edit that adds, copies, moves or changes the element with `id`,
- * with that element's own step lowered just enough, to the next sixteenth, that neither it nor the
- * elements on its edge side stand above the board face. Where there is room the step stays as it
- * is. Elements that stood above the face `before` the edit may stay as high as they were, and so
- * may the element itself when it keeps its place and type.
+ * `elements` with the step of the one at `k` lowered just enough, to the next sixteenth, that none
+ * from it up to `end` stands above the board face, or above its height in `above` when that is
+ * higher. The same sequence back where there is room, or no element at `k`.
  */
-export function startAtFace(
+function lowerToFit(
+  elements: ReadonlyArray<ProfileElement>,
+  k: number,
+  end: number,
+  above: ReadonlyMap<number, number>,
+): ReadonlyArray<ProfileElement> {
+  const e = elements[k];
+  if (e === undefined) return elements;
+  const now = heightsOf(buildProfile(elements));
+  const base = faceOver(now, 1);
+  const face = faceOver(now, Math.max(k, 1));
+  const excess = Math.max(
+    ...pairUp(elements, now.tops)
+      .slice(k, end)
+      .map(([x, top]) => top - Math.max(face, base + (above.get(x.id) ?? 0))),
+  );
+  if (excess <= CONFIG.eps) return elements;
+  const from = k === 0 ? Math.min(e.step, 0) - (base - now.level) : e.step;
+  const step = Math.floor((from - excess) / SIXTEENTH + CONFIG.eps) * SIXTEENTH;
+  return updateElement(elements, e.id, { step });
+}
+
+/**
+ * The one-sided profile `after` an edit that adds, copies, moves, changes or removes the element
+ * with `id`, with steps lowered just enough, to the next sixteenth, that nothing newly stands above
+ * the board face. An added, copied, moved or changed element has its own step lowered for itself
+ * and the elements on its edge side. Where one was taken away, by removing it or moving it toward
+ * the edge, the nearest on the edge side of its old place has its step lowered for itself and the
+ * others up to the element's new place; one moved inward still holds down those it leaves behind.
+ * Where there is room the steps stay as they are. Elements that stood above the face `before` the
+ * edit may stay as high as they were, and so may the element itself when it keeps its place and
+ * type.
+ */
+export function fitToFace(
   before: ReadonlyArray<ProfileElement>,
   after: ReadonlyArray<ProfileElement>,
   id: number,
 ): ReadonlyArray<ProfileElement> {
-  const k = after.findIndex((e) => e.id === id);
-  const edited = after[k];
-  if (after === before || edited === undefined) return after;
+  if (after === before) return after;
+  const from = before.findIndex((e) => e.id === id);
+  const to = after.findIndex((e) => e.id === id);
   const old = heightsOf(buildProfile(before));
   const oldFace = faceOver(old, 1);
-  const above = new Map(pairUp(before, old.tops).map(([e, top]) => [e.id, top - oldFace]));
-  const place = before[k];
-  const kept = place?.id === id && place.type === edited.type;
-  const allowed = (e: ProfileElement): number =>
-    (e.id === id && !kept ? undefined : above.get(e.id)) ?? 0;
-  const now = heightsOf(buildProfile(after));
-  const base = faceOver(now, 1);
-  const face = faceOver(now, Math.max(k, 1));
-  const excess = Math.max(
-    ...pairUp(after, now.tops)
-      .slice(k)
-      .map(([e, top]) => top - Math.max(face, base + allowed(e))),
+  const kept = from === to && before[from]?.type === after[to]?.type;
+  const above = new Map(
+    pairUp(before, old.tops)
+      .filter(([e]) => kept || e.id !== id)
+      .map(([e, top]) => [e.id, top - oldFace]),
   );
-  if (excess <= CONFIG.eps) return after;
-  const from = k === 0 ? Math.min(edited.step, 0) - (base - now.level) : edited.step;
-  const step = Math.floor((from - excess) / SIXTEENTH + CONFIG.eps) * SIXTEENTH;
-  return updateElement(after, id, { step });
+  const n = after.length;
+  if (to < 0) return lowerToFit(after, from, n, above);
+  const left = from >= 0 && to > from ? lowerToFit(after, from, to, above) : after;
+  return lowerToFit(left, to, n, above);
 }

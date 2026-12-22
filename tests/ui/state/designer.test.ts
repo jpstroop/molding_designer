@@ -396,6 +396,44 @@ describe("the board face", () => {
     expect(steps(changed)).toEqual([0, -1]);
   });
 
+  const HELD: ReadonlyArray<ProfileElementInput> = [
+    { type: "fillet" },
+    { type: "fillet", step: -4 * S },
+    { type: "ovolo", h: 0.5, step: 4 * S },
+    { type: "fillet", step: 8 * S },
+  ];
+
+  it.each<readonly [string, DesignerAction, ReadonlyArray<number>, number | undefined]>([
+    ["removing", { type: "remove", id: 3 }, [0, -4, 4], undefined],
+    ["deleting the selected", { type: "removeSelected" }, [0, -4, 4], undefined],
+    ["moving", { type: "move", side: "left", from: 2, to: 4 }, [0, -4, 4, 0], 3],
+    ["carrying", { type: "place", side: "left", from: 2, slot: 3 }, [0, -4, 4, 0], 3],
+  ])("fits what %s an element leaves to the face, in one step", (_, action, fitted, selected) => {
+    const s = open(HELD, ONE_SIDED, { type: "select", id: 3 });
+    const taken = designerReducer(s, action);
+    expect(steps(taken)).toEqual(fitted);
+    expect(taken.selected).toBe(selected);
+    expect(taken.history.past).toHaveLength(1);
+    const back = designerReducer(taken, { type: "undo" });
+    expect(back.left).toBe(s.left);
+    expect(back.selected).toBe(3);
+    expect(designerReducer(back, { type: "redo" }).left).toBe(taken.left);
+  });
+
+  it("leaves the steps of a two-sided or mirrored profile alone as an element goes", () => {
+    const two = {
+      ...ONE_SIDED,
+      elements: createElements(HELD).map((e) => ({ ...e, id: e.id + 4 })),
+    };
+    for (const right of [two, { ...ONE_SIDED, mirror: true }]) {
+      expect(steps(open(HELD, right, { type: "remove", id: 3 }))).toEqual([0, -4, 8]);
+      const move = { type: "move", side: "left", from: 2, to: 4 } as const;
+      expect(steps(open(HELD, right, move))).toEqual([0, -4, 8, 4]);
+    }
+    const right = open(HELD, two, { type: "remove", id: 7 }).right.elements;
+    expect(right.map((e) => e.step / S)).toEqual([0, -4, 8]);
+  });
+
   it("leaves a two-sided profile's steps free", () => {
     const mirrored = { ...ONE_SIDED, mirror: true };
     const s = open(LOW, mirrored, raise(-4, 9), {

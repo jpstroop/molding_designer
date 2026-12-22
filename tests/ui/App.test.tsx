@@ -923,4 +923,50 @@ describe("App at the board face", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(titles()).toHaveLength(3);
   });
+
+  it.each<readonly [string, () => void]>([
+    [
+      "Delete",
+      (): void => {
+        fireEvent.keyDown(window, { key: "Delete" });
+      },
+    ],
+    [
+      "the Remove button",
+      (): void => {
+        fireEvent.click(nth(screen.getAllByRole("button", { name: "Remove" }), 1));
+      },
+    ],
+    [
+      "the arrow toward the edge",
+      (): void => {
+        fireEvent.click(
+          nth(screen.getAllByRole("button", { name: "Move toward the board edge" }), 1),
+        );
+      },
+    ],
+    [
+      "dragging its card",
+      (): void => {
+        dragOnto(
+          nth(screen.getAllByTitle("Drag to reorder"), 1),
+          screen.getByText("Board edge · drop here to add at the edge"),
+        );
+      },
+    ],
+  ])("lowers what %s leaves above the face, as one undo step", async (_, take) => {
+    await ready();
+    const card = (at: number): HTMLElement => nth(screen.getAllByRole("article"), at);
+    fireEvent.click(card(2));
+    fireEvent.change(step(), { target: { value: "0.5" } });
+    expect(readout(step())).toBe("↑ 1⁄2″");
+    fireEvent.click(card(1));
+    take();
+    fireEvent.click(card(1));
+    expect(readout(step())).toBe("↑ 1⁄16″");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(titles()).toHaveLength(3);
+    fireEvent.click(card(2));
+    expect(readout(step())).toBe("↑ 1⁄2″");
+  });
 });

@@ -7,7 +7,7 @@ import type { ProfileElementInput } from "../../src/core/element";
 import { createElements } from "../../src/core/element";
 import { ELEMENT_TYPES } from "../../src/core/elementType";
 import { TYPE_INFO } from "../../src/core/elementType";
-import { startAtFace } from "../../src/core/faceLimit";
+import { fitToFace } from "../../src/core/faceLimit";
 import { stopAtFace } from "../../src/core/faceLimit";
 import { buildProfile } from "../../src/core/geometry/build";
 import { bounds } from "../../src/core/geometry/primitives";
@@ -202,7 +202,7 @@ describe("stopAtFace", () => {
 
 /** The step the element with `id` starts with after an edit, in sixteenths. */
 function startStep(before: Sequence, after: Sequence, id: number): number {
-  const out = startAtFace(before, after, id);
+  const out = fitToFace(before, after, id);
   const k = out.findIndex((e) => e.id === id);
   out.forEach((e, j) => {
     if (j !== k) expect(e).toBe(after[j]);
@@ -210,23 +210,23 @@ function startStep(before: Sequence, after: Sequence, id: number): number {
   return nth(out, k).step / S;
 }
 
-describe("startAtFace", () => {
+describe("fitToFace", () => {
   const fillets = createElements([{ type: "fillet" }, { type: "fillet" }]);
 
   it("starts a bead beside a fillet at the face dropped, with its top at the face", () => {
     const { elements } = insertElement(fillets, "bead", 1, 9);
     expect(startStep(fillets, elements, 9)).toBe(-2);
-    expect(depths(startAtFace(fillets, elements, 9))[1]).toBeCloseTo(0);
+    expect(depths(fitToFace(fillets, elements, 9))[1]).toBeCloseTo(0);
   });
 
   it("leaves the step alone where there is room", () => {
     const { elements } = insertElement(fillets, "fillet", 1, 9);
-    expect(startAtFace(fillets, elements, 9)).toBe(elements);
+    expect(fitToFace(fillets, elements, 9)).toBe(elements);
     const sunk = createElements([{ type: "ovolo" }]);
     const beside = insertElement(sunk, "bead", 1, 9).elements;
-    expect(startAtFace(sunk, beside, 9)).toBe(beside);
+    expect(fitToFace(sunk, beside, 9)).toBe(beside);
     const first = insertElement([], "bead", 0, 1).elements;
-    expect(startAtFace([], first, 1)).toBe(first);
+    expect(fitToFace([], first, 1)).toBe(first);
   });
 
   it("lowers to the next sixteenth when the element doesn't stand on one", () => {
@@ -245,13 +245,13 @@ describe("startAtFace", () => {
     const bead = createElements([{ type: "bead" }]);
     const { elements } = insertElement(bead, "fillet", 0, 9);
     expect(startStep(bead, elements, 9)).toBe(-2);
-    expect(depths(startAtFace(bead, elements, 9))[1]).toBeCloseTo(0);
+    expect(depths(fitToFace(bead, elements, 9))[1]).toBeCloseTo(0);
   });
 
   it("sinks a new innermost bead only as far as the elements beside it need", () => {
     const before = createElements([{ type: "fillet", step: 0.25 }]);
     const { elements } = insertElement(before, "bead", 0, 9);
-    const out = startAtFace(before, elements, 9);
+    const out = fitToFace(before, elements, 9);
     expect(nth(out, 0).step).toBe(-0.25);
     expect(depths(out)).toEqual([2, 0]);
   });
@@ -268,7 +268,7 @@ describe("startAtFace", () => {
       { type: "ovolo", h: 0.5 },
       { type: "fillet", step: 0.25 },
     ]);
-    const out = startAtFace(before, moveElement(before, 2, 1), 3);
+    const out = fitToFace(before, moveElement(before, 2, 1), 3);
     expect(out.map((e) => [e.id, e.step])).toEqual([
       [1, 0],
       [3, 0],
@@ -289,16 +289,16 @@ describe("startAtFace", () => {
     expect(startStep(level, updateElement(level, 2, { mod: "back" }), 2)).toBe(-8);
     const above = createElements([{ type: "fillet" }, { type: "fillet", step: 0.25 }]);
     const uncited = updateElement(above, 2, { cite: false });
-    expect(startAtFace(above, uncited, 2)).toBe(uncited);
+    expect(fitToFace(above, uncited, 2)).toBe(uncited);
   });
 
   it("doesn't bring down elements that were above the face, nor take them higher", () => {
     const above = createElements([{ type: "fillet" }, { type: "fillet", step: 0.25 }]);
     const flat = insertElement(above, "fillet", 1, 9).elements;
-    expect(startAtFace(above, flat, 9)).toBe(flat);
+    expect(fitToFace(above, flat, 9)).toBe(flat);
     const falling = updateElement(insertElement(above, "bevel", 1, 9).elements, 9, { h: -0.125 });
     expect(startStep(above, falling, 9)).toBe(-2);
-    expect(gap(startAtFace(above, falling, 9))).toBeCloseTo(0.25);
+    expect(gap(fitToFace(above, falling, 9))).toBeCloseTo(0.25);
   });
 
   it("lowers past the slider's range when an element needs it", () => {
@@ -307,8 +307,242 @@ describe("startAtFace", () => {
   });
 
   it("leaves an unchanged sequence, or one without the element, alone", () => {
-    expect(startAtFace(fillets, fillets, 1)).toBe(fillets);
+    expect(fitToFace(fillets, fillets, 1)).toBe(fillets);
     const { elements } = removeElement(fillets, 1);
-    expect(startAtFace(fillets, elements, 1)).toBe(elements);
+    expect(fitToFace(fillets, elements, 1)).toBe(elements);
+  });
+});
+
+/** Each element's id and its step in sixteenths. */
+function stepsById(elements: Sequence): ReadonlyArray<readonly [number, number]> {
+  return elements.map((e) => [e.id, e.step / S]);
+}
+
+/** How far the highest element stands above where the innermost one puts the face. */
+function overFace(elements: Sequence): number {
+  const p = buildProfile(elements);
+  const tops = p.segments.map((s) => bounds(s).maxY);
+  return Math.max(0, Math.max(...tops) - Math.max(p.endY - p.faceGap, tops[0] ?? 0));
+}
+
+describe("fitToFace, taking an element away", () => {
+  const held = createElements([
+    { type: "fillet" },
+    { type: "ovolo", h: 0.5 },
+    { type: "fillet", step: 0.25 },
+  ]);
+
+  function without(elements: Sequence, id: number): Sequence {
+    return fitToFace(elements, removeElement(elements, id).elements, id);
+  }
+
+  function moved(elements: Sequence, from: number, to: number): Sequence {
+    return fitToFace(elements, moveElement(elements, from, to), nth(elements, from).id);
+  }
+
+  it("lowers a raised fillet to the face when the ovolo that held it down goes", () => {
+    const out = without(held, 2);
+    expect(stepsById(out)).toEqual([
+      [1, 0],
+      [3, 0],
+    ]);
+    expect(out[0]).toBe(held[0]);
+  });
+
+  const curved = createElements([
+    { type: "ovolo", h: 0.5 },
+    { type: "fillet" },
+    { type: "fillet", step: 0.25 },
+  ]);
+
+  it("sinks the next element below the face when it becomes the innermost", () => {
+    const out = without(curved, 1);
+    expect(stepsById(out)).toEqual([
+      [2, -4],
+      [3, 4],
+    ]);
+    expect(depths(out)).toEqual([4, 0]);
+    expect(out[1]).toBe(curved[2]);
+  });
+
+  it("sinks a new innermost bead only when what is beside it stands above its top", () => {
+    const beside = (step: number): Sequence =>
+      createElements([{ type: "ovolo", h: 0.5 }, { type: "bead" }, { type: "fillet", step }]);
+    expect(stepsById(without(beside(2 * S), 1))[0]).toEqual([2, 0]);
+    const out = without(beside(4 * S), 1);
+    expect(stepsById(out)[0]).toEqual([2, -4]);
+    expect(depths(out)).toEqual([2, 0]);
+  });
+
+  it("leaves the others alone when they still fit", () => {
+    const low = updateElement(held, 3, { step: -0.25 });
+    for (const id of [1, 2, 3]) {
+      const { elements } = removeElement(low, id);
+      expect(fitToFace(low, elements, id)).toBe(elements);
+    }
+    const ignored = removeElement(updateElement(held, 2, { step: 0.5 }), 1).elements;
+    const alone = removeElement(ignored, 3).elements;
+    expect(fitToFace(ignored, alone, 3)).toBe(alone);
+  });
+
+  it("leaves nothing behind the last element", () => {
+    const one = createElements([{ type: "bead" }]);
+    expect(without(one, 1)).toEqual([]);
+  });
+
+  it("lowers the nearest for the elements beyond it, past the slider's range if need be", () => {
+    const falling = createElements([
+      { type: "fillet" },
+      { type: "ovolo", h: 1.5 },
+      { type: "bevel", h: -1.5 },
+      { type: "fillet" },
+    ]);
+    const out = without(falling, 2);
+    expect(stepsById(out)).toEqual([
+      [1, 0],
+      [3, -24],
+      [4, 0],
+    ]);
+    expect(depths(out)[2]).toBeCloseTo(0);
+  });
+
+  it("lowers to the next sixteenth when the nearest doesn't stand on one", () => {
+    const off = createElements([
+      { type: "fillet" },
+      { type: "ovolo", h: 0.5 },
+      { type: "bead", h: 0.1, step: 0.25 },
+    ]);
+    expect(stepsById(without(off, 2))[1]).toEqual([3, -2]);
+  });
+
+  it("lets elements that stood above the face stay as high as they were, but no higher", () => {
+    const above = updateElement(held, 3, { step: 0.75 });
+    expect(stepsById(without(above, 2))[1]).toEqual([3, 4]);
+    const own = createElements([
+      { type: "fillet" },
+      { type: "fillet", step: 0.25 },
+      { type: "fillet" },
+    ]);
+    const { elements } = removeElement(own, 2);
+    expect(fitToFace(own, elements, 2)).toBe(elements);
+  });
+
+  const sunk = createElements([
+    { type: "fillet" },
+    { type: "fillet", step: -0.25 },
+    { type: "ovolo", h: 0.5, step: 0.25 },
+    { type: "fillet", step: 0.5 },
+    { type: "fillet" },
+  ]);
+
+  it("lowers both a moved element and the one it leaves behind, by one slot or more", () => {
+    expect(stepsById(moved(sunk, 2, 4))).toEqual([
+      [1, 0],
+      [2, -4],
+      [4, 4],
+      [3, 0],
+      [5, 0],
+    ]);
+    expect(stepsById(moved(sunk, 2, 5))).toEqual([
+      [1, 0],
+      [2, -4],
+      [4, 4],
+      [5, 0],
+      [3, 0],
+    ]);
+  });
+
+  it("lowers the one left behind for the elements moved past, not for those still held down", () => {
+    const beyond = createElements([
+      { type: "fillet" },
+      { type: "ovolo", h: 0.5 },
+      { type: "fillet" },
+      { type: "fillet", step: 0.5 },
+    ]);
+    const past = moveElement(beyond, 1, 3);
+    expect(fitToFace(beyond, past, 2)).toBe(past);
+    expect(stepsById(moved(beyond, 1, 4))).toEqual([
+      [1, 0],
+      [3, -8],
+      [4, 8],
+      [2, 0],
+    ]);
+  });
+
+  it("sinks the next innermost element when the innermost moves outward", () => {
+    expect(stepsById(moved(curved, 0, 3))).toEqual([
+      [2, -4],
+      [3, 4],
+      [1, 0],
+    ]);
+  });
+
+  it("lowers only the moved element when it moves inward, since it still holds the others", () => {
+    const low = createElements([
+      { type: "fillet" },
+      { type: "fillet", step: -0.25 },
+      { type: "fillet", step: 0.25 },
+      { type: "fillet" },
+    ]);
+    for (const [from, to] of [
+      [2, 1],
+      [2, 0],
+    ] as const) {
+      const out = moved(low, from, to);
+      expect(overFace(out)).toBeCloseTo(0);
+      out.forEach((e) => {
+        if (e.id !== 3) expect(low).toContain(e);
+      });
+    }
+    expect(stepsById(moved(low, 2, 1))[1]).toEqual([3, 0]);
+    const bead = createElements([
+      { type: "bead" },
+      { type: "ovolo", h: 0.5 },
+      { type: "fillet", step: 0.625 },
+    ]);
+    const out = moved(bead, 1, 0);
+    expect(stepsById(out)).toEqual([
+      [2, -2],
+      [1, 0],
+      [3, 10],
+    ]);
+    expect(depths(out)[2]).toBeCloseTo(0);
+  });
+
+  it("leaves nothing newly above the face, lowering no more than it must, for every type", () => {
+    let lowered = 0;
+    for (const type of ELEMENT_TYPES) {
+      for (const mod of [undefined, ...TYPE_INFO[type].modifiers]) {
+        for (const step of [-0.25, 0, 0.375]) {
+          for (const at of [0, 1, 2]) {
+            const inputs: Array<ProfileElementInput> = [
+              { type: "fillet", step: -0.125 },
+              { type: "ovolo", h: 0.3, step: 0.125 },
+              { type: "bead", step: 0.25 },
+            ];
+            inputs.splice(at, 0, { type, mod, step });
+            const before = createElements(inputs);
+            const edits = before.flatMap((e, from) => [
+              [e.id, removeElement(before, e.id).elements] as const,
+              ...[0, 1, 2, 3, 4].map((to) => [e.id, moveElement(before, from, to)] as const),
+            ]);
+            for (const [id, after] of edits) {
+              const out = fitToFace(before, after, id);
+              expect(overFace(out)).toBeLessThanOrEqual(overFace(before) + 1e-9);
+              const changed = out.filter((e, k) => e !== after[k]);
+              expect(changed.length).toBeLessThanOrEqual(2);
+              if (overFace(before) > 1e-9) continue;
+              for (const e of changed) {
+                expect(overFace(updateElement(out, e.id, { step: e.step + S }))).toBeGreaterThan(
+                  1e-9,
+                );
+                lowered++;
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(lowered).toBeGreaterThan(50);
   });
 });
