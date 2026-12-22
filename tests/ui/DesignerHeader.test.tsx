@@ -37,15 +37,15 @@ function title(): string | null {
 }
 
 describe("DesignerHeader in a wide window", () => {
-  it("shows the title, the name and whether it is saved, Help, About and the theme switch", async () => {
+  it("shows the title, the name and whether it is saved, and the theme switch, but no Help or About", async () => {
     await ready();
     expect(header().getByRole("heading", { level: 1 }).textContent).toBe(
       "Molding Profile Designer",
     );
     expect(header().getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
     expect(header().getByRole("status").textContent).toBe("Not saved");
-    expect(header().getByRole("button", { name: "Help" })).toBeTruthy();
-    expect(header().getByRole("button", { name: "About" })).toBeTruthy();
+    expect(header().queryByRole("button", { name: "Help" })).toBeNull();
+    expect(header().queryByRole("button", { name: "About" })).toBeNull();
     expect(header().getByRole("button", { name: "Light mode" })).toBeTruthy();
     expect(header().queryByRole("button", { name: "Undo" })).toBeNull();
     expect(header().queryByRole("button", { name: "Menu" })).toBeNull();
@@ -112,6 +112,6 @@ describe("DesignerHeader on a phone's screen", () => {
     });
     expect(document.querySelector(".dtaw-toolbar-row")).toBeNull();
     expect(screen.getByRole("region", { name: "Profile tools" })).toBeTruthy();
-    expect(header().getByRole("button", { name: "Help" })).toBeTruthy();
+    expect(header().getByRole("button", { name: "Light mode" })).toBeTruthy();
   });
 });

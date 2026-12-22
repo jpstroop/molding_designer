@@ -23,13 +23,6 @@ Object.defineProperty(HTMLDialogElement.prototype, "close", {
   configurable: true,
 });
 
-/** jsdom lays nothing out, so scrolling an element into view does nothing. */
-Object.defineProperty(Element.prototype, "scrollIntoView", {
-  value: () => undefined,
-  configurable: true,
-  writable: true,
-});
-
 /**
  * jsdom has no media queries; the system states no color scheme and has a fine pointer, so no
  * query matches, nor ever changes.

@@ -25,7 +25,6 @@ import { moveOver } from "../support/dragging";
 import { press } from "../support/dragging";
 import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
-import { required } from "../support/queries";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -341,23 +340,12 @@ describe("App", () => {
   it("deselects on a press anywhere but an element, a card or a control", async () => {
     await ready();
     const legend = screen.getByText(/^Viewed from the rear of the plane/);
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Help" }), { button: 0 });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Light mode" }), { button: 0 });
     fireEvent.pointerDown(nth(screen.getAllByRole("article"), 0), { button: 0 });
     fireEvent.pointerDown(legend, { button: 2 });
     expect(selectedCard()).not.toBeNull();
     fireEvent.pointerDown(legend, { button: 0 });
     expect(selectedCard()).toBeNull();
-  });
-
-  it("leaves the profile alone while the help is open", async () => {
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Help" }));
-    const help = screen.getByRole("heading", { name: "Editing" });
-    fireEvent.keyDown(help, { key: "Delete" });
-    fireEvent.keyDown(help, { key: "Escape" });
-    fireEvent.pointerDown(help, { button: 0 });
-    expect(name()).toBe(SAMPLE_NAME);
-    expect(selectedCard()).not.toBeNull();
   });
 
   it("titles the page after the code while printing, so a saved PDF is named for it", async () => {
@@ -446,8 +434,8 @@ describe("App on a phone", () => {
     expect(screen.queryByRole("dialog", { name: /works best on a laptop/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const menu = within(screen.getByRole("dialog", { name: "Menu" }));
-    fireEvent.click(menu.getByRole("button", { name: "Help" }));
-    expect(screen.getByRole("dialog", { name: "Help" })).toBeTruthy();
+    expect(menu.queryByRole("button", { name: "Help" })).toBeNull();
+    expect(menu.queryByRole("button", { name: "About" })).toBeNull();
   });
 });
 
@@ -755,23 +743,6 @@ describe("App with spots that can't be cut", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(noted(WOOD)).toEqual(["02 QUIRK Q"]);
     expect(rings()).toBe(1);
-  });
-
-  it("opens the About page at the cause from a note's link, and closes it", async () => {
-    await openWith([{ type: "fillet" }, { type: "quirk" }, { type: "quirk" }, { type: "fillet" }]);
-    const about = required(document.querySelector("dialog.about"), HTMLDialogElement);
-    expect(about.open).toBe(false);
-    const card = nth(screen.getAllByRole("article"), 1);
-    fireEvent.click(within(card).getByRole("link", { name: "Why?" }));
-    expect(about.open).toBe(true);
-    expect(document.activeElement).toBe(
-      within(about).getByRole("heading", { name: "A wall with no wood in it" }),
-    );
-    fireEvent.click(within(about).getByRole("button", { name: "Close" }));
-    expect(about.open).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "About" }));
-    expect(about.open).toBe(true);
-    expect(document.activeElement).toBe(about.querySelector("#about-intro"));
   });
 
   it("marks a quirk with no bottom width until its slider gives it one", async () => {

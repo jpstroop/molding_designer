@@ -17,8 +17,8 @@ const importRules = [
 ];
 
 const noDefaultImport = {
-  selector: "ImportDeclaration:not([source.value=/\\.json$|\\?raw$/]) > ImportDefaultSpecifier",
-  message: "Use named imports, not default imports (JSON and raw text have only a default).",
+  selector: "ImportDeclaration:not([source.value=/\\.json$/]) > ImportDefaultSpecifier",
+  message: "Use named imports, not default imports.",
 };
 
 const errorClassesOnly = {

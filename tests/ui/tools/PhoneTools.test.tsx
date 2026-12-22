@@ -95,7 +95,7 @@ describe("PhoneTools", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "undo" });
   });
 
-  it("holds the file actions, then Start from a code, Print template, Help, About and the theme switch in its menu", async () => {
+  it("holds the file actions, then Start from a code, Print template and the theme switch in its menu", async () => {
     await setup();
     const menu = openMenu();
     expect(
@@ -111,8 +111,6 @@ describe("PhoneTools", () => {
       "Delete",
       "Start",
       "Print template",
-      "Help",
-      "About",
       "Light mode",
     ]);
     expect(menu.getByRole("checkbox", { name: "Autosave" })).toBeTruthy();
@@ -145,22 +143,6 @@ describe("PhoneTools", () => {
     await setup(EMPTY);
     const print = openMenu().getByRole<HTMLButtonElement>("button", { name: "Print template" });
     expect(print.disabled).toBe(true);
-  });
-
-  it("opens Help from the menu, and Escape in Help leaves the menu open", async () => {
-    await setup();
-    fireEvent.click(openMenu().getByRole("button", { name: "Help" }));
-    const help = required(document.querySelector("dialog.help"), HTMLDialogElement);
-    expect(help.open).toBe(true);
-    fireEvent(help, new Event("cancel", { cancelable: true }));
-    expect(menuShown()).toBe(true);
-  });
-
-  it("opens About from the menu, closing it", async () => {
-    const { dispatch } = await setup();
-    fireEvent.click(openMenu().getByRole("button", { name: "About" }));
-    expect(dispatch).toHaveBeenCalledWith({ type: "about", section: "intro" });
-    expect(menuShown()).toBe(false);
   });
 
   it("closes the menu when the code field's footnote is followed", async () => {

@@ -1,8 +1,7 @@
 import type { JSX } from "react";
 import type { ElementPatch } from "../../core/element";
 import type { NamingNote } from "../../core/naming/notes";
-import { AboutLink } from "../about/About";
-import { CUT_SPOT_SECTION } from "../about/aboutSection";
+import { cutSpotHelp } from "../help/helpPage";
 import { plural } from "../text/plural";
 
 /** How serious a naming note is. */
@@ -37,7 +36,8 @@ export function NoteCount({
 
 /**
  * An element's naming notes, each marked by its level, with a button for any fix it offers and,
- * for a spot that can't be cut, a link to the part of the About page on its cause.
+ * for a spot that can't be cut, a link to the part of the website's Help and About page on its
+ * cause, opening in a new tab.
  */
 export function NoteList({
   notes,
@@ -60,7 +60,9 @@ export function NoteList({
               {cause !== undefined && (
                 <>
                   {" "}
-                  <AboutLink section={CUT_SPOT_SECTION[cause]}>Why?</AboutLink>
+                  <a href={cutSpotHelp(cause)} target="_blank" rel="noopener noreferrer">
+                    Why?
+                  </a>
                 </>
               )}
             </span>

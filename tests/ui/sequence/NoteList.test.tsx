@@ -10,8 +10,6 @@ import { loudNotes } from "../../../src/ui/sequence/NoteList";
 import { NOTE_MARK } from "../../../src/ui/sequence/NoteList";
 import { NoteCount } from "../../../src/ui/sequence/NoteList";
 import { NoteList } from "../../../src/ui/sequence/NoteList";
-import { renderInDesigner } from "../../support/designer";
-import { nth } from "../../support/queries";
 
 describe("NOTE_MARK", () => {
   it("marks warnings with ! and other notes with i", () => {
@@ -64,8 +62,8 @@ describe("NoteList", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
-  it("links a note on a spot that can't be cut to the About page on its cause", () => {
-    const { dispatch } = renderInDesigner(
+  it("links a note on a spot that can't be cut to its cause on the Help and About page", () => {
+    render(
       <NoteList
         notes={[
           { level: "warn", text: "No wood.", cause: "wood" },
@@ -79,8 +77,13 @@ describe("NoteList", () => {
       "!No width. Why?",
     ]);
     const links = screen.getAllByRole("link", { name: "Why?" });
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#about-wall", "#about-groove"]);
-    fireEvent.click(nth(links, 1));
-    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "about", section: "groove" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "https://jopast.io/dtaw/moldings/about/#wall",
+      "https://jopast.io/dtaw/moldings/about/#groove",
+    ]);
+    for (const l of links) {
+      expect(l.getAttribute("target")).toBe("_blank");
+      expect(l.getAttribute("rel")).toBe("noopener noreferrer");
+    }
   });
 });
