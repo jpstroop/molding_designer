@@ -1135,6 +1135,7 @@ test("starts a phone-sized window at a scale that fits the whole profile", async
   expect(scale % 16).toBe(0);
 });
 
+const BAR_ROW_PX = 40;
 const SITE_LINKS_PX = 40;
 
 /** Loads the page again in a window of `size`, under a row of links as another site adds. */
@@ -1172,6 +1173,14 @@ test("starts the profile larger in a large window, whole without scrolling", asy
     .locator(".canvas")
     .evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
   expect(scrolls).toEqual([0, 0]);
+});
+
+test("keeps the drawing bar on one row in a laptop's window", async ({ page }) => {
+  await openUnderLinks(page, { width: 1440, height: 900 });
+  expect(await scaleShown(page)).toBeGreaterThanOrEqual(192);
+  const fit = await barFit(page);
+  expect(fit.height).toBeLessThan(BAR_ROW_PX);
+  expect(fit.overflow).toBe(0);
 });
 
 test("refits the profile as the window changes size until the scale is set", async ({ page }) => {

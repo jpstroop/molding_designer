@@ -8,6 +8,7 @@
     flex-direction: column;
     gap: 10px;
     padding: 12px;
+    container-type: inline-size;
   }
   .drawing .bar {
     display: flex;
@@ -30,6 +31,17 @@
   .drawing .zoom .mono {
     color: var(--ink);
     white-space: nowrap;
+  }
+  @container (width >= 960px) {
+    .drawing .zoom {
+      flex: 1 0 190px;
+      min-width: 0;
+      max-width: max-content;
+    }
+    .drawing .zoom input {
+      flex: 0 1 160px;
+      min-width: 0;
+    }
   }
   .canvas {
     overflow: auto;
