@@ -13,8 +13,8 @@ export type ParamPatch = Partial<Readonly<Record<ParamKey, number>>>;
 
 /**
  * One labelled slider with its readout. Pressing it starts a new undo step; moving it gives
- * `onSet` the field's new stored value and the ones passed on the way to it. While the board face has
- * `stopped` it, it is marked and its readout says so.
+ * `onSet` the field's new stored value and the ones passed on the way to it. While the board face
+ * has `stopped` it, it is marked and its readout says so.
  */
 export function ParamSlider({
   spec,

@@ -50,8 +50,8 @@ export function stepDrag(spec: ParamSpec, start: DragStart, up: number): Adjustm
  * The width after dragging the width handle right by `dx` inches, or the height after dragging
  * the height handle down by `dy` inches, kept in the range of its `sliders`. With `keepRatio`, the
  * other dimension scales by the same factor, when the element has both and neither starts at
- * zero. An element with no height slider has no height to drag, and is left as it is. Each comes with the sizes
- * the drag passes through on the way.
+ * zero. An element with no height slider has no height to drag, and is left as it is. Each comes
+ * with the sizes the drag passes through on the way.
  */
 export function resizeDrag(
   sliders: SizeSliders,

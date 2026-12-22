@@ -10,7 +10,8 @@ import { SIXTEENTH } from "./units";
 
 /**
  * A change made by degrees, with a slider or a handle: the `patch` asked for, and the changes
- * passed `through` on the way to it, nearest the start first, which may begin with the start itself.
+ * passed `through` on the way to it, nearest the start first, which may begin with the start
+ * itself.
  */
 export interface Adjustment<P extends ElementPatch = ElementPatch> {
   readonly patch: P;
