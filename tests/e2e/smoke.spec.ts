@@ -127,6 +127,40 @@ test("stops the Step slider and the step handle at the board face", async ({ pag
   await expect(undo).toBeDisabled();
 });
 
+test("lowers a raised element to the face when the one that held it down goes", async ({
+  page,
+}) => {
+  const step = (k: number): Locator => cards(page).nth(k).getByRole("slider", { name: /^Step/ });
+  const undo = page.getByRole("button", { name: "Undo" });
+  await step(2).fill("0.5");
+  await expect(step(2)).toHaveValue("0.5");
+  await cards(page).nth(1).getByRole("button", { name: "Remove" }).click();
+  await expect(cardTitles(page)).toHaveCount(2);
+  await expect(step(1)).toHaveValue("0.0625");
+  await undo.click();
+  await expect(cardTitles(page)).toHaveCount(3);
+  await expect(step(2)).toHaveValue("0.5");
+
+  await drawing(page).scrollIntoViewIfNeeded();
+  const box = await page.locator("path.hit").nth(1).boundingBox();
+  const edge = await page.locator("path.seg").nth(2).boundingBox();
+  if (box === null || edge === null) throw new Error("The drawing isn't laid out.");
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + 2, y, { steps: 8 });
+  const mark = await page.locator("line.insert-mark").boundingBox();
+  if (mark === null) throw new Error("No mark shows where the element would land.");
+  expect(Math.abs(mark.x + mark.width / 2 - edge.x)).toBeLessThan(3);
+  await expect(step(2)).toHaveValue("0.5");
+  await page.mouse.up();
+  await expect(cardTitles(page).nth(2)).toHaveText(/REVERSE OGEE/);
+  await expect(step(1)).toHaveValue("0.0625");
+  await undo.click();
+  await expect(cardTitles(page).nth(1)).toHaveText(/REVERSE OGEE/);
+  await expect(step(2)).toHaveValue("0.5");
+});
+
 test("sets the slider readouts as fractions that keep their place", async ({ page }) => {
   const ogee = cards(page).nth(1);
   const width = ogee.getByLabel("Width");
