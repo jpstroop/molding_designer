@@ -47,6 +47,8 @@ export interface DesignerState {
   readonly right: RightSide;
   readonly selected: number | undefined;
   readonly ppi: number;
+  /** Whether the scale was set with the slider, so it no longer follows the window. */
+  readonly ppiSet: boolean;
   readonly message: StatusMessage | undefined;
   readonly history: History;
   /** The last change to the profile, when the board face stopped it. */
@@ -74,6 +76,7 @@ export type DesignerAction =
   | { readonly type: "select"; readonly id: number }
   | { readonly type: "deselect" }
   | { readonly type: "zoom"; readonly ppi: number }
+  | { readonly type: "fit"; readonly ppi: number }
   | { readonly type: "open"; readonly profile: ProfileSides }
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
   | { readonly type: "undo" }
@@ -86,6 +89,7 @@ export const INITIAL_STATE: DesignerState = {
   right: ONE_SIDED,
   selected: START[1]?.id,
   ppi: ZOOM.initial,
+  ppiSet: false,
   message: undefined,
   history: EMPTY_HISTORY,
   faceStop: undefined,
@@ -207,9 +211,10 @@ function updateGroup(id: number, patch: object): string {
 
 /**
  * Applies an action to the designer's state. Changes to the profile are recorded for undo; the
- * view and the selection are not. A mark that the board face stopped a change goes with the next
- * press, selection or change to the profile. Opening a profile starts its history afresh and
- * selects its first element, unless it is the profile already shown.
+ * view and the selection are not. Once zoomed, the scale no longer changes to fit. A mark that the
+ * board face stopped a change goes with the next press, selection or change to the profile. Opening
+ * a profile starts its history afresh and selects its first element, unless it is the profile
+ * already shown.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "open") {
@@ -315,7 +320,9 @@ function apply(
         : { ...state, left: s.left, right: s.right, selected: CENTER_ID };
     }
     case "zoom":
-      return { ...state, ppi: action.ppi };
+      return { ...state, ppi: action.ppi, ppiSet: true };
+    case "fit":
+      return state.ppiSet || action.ppi === state.ppi ? state : { ...state, ppi: action.ppi };
     case "message":
       return { ...state, message: action.message };
   }

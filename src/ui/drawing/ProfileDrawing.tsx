@@ -35,7 +35,7 @@ import type { Carry } from "./useCarry";
 import { useCarry } from "./useCarry";
 import type { DraftDrawing } from "./useDraftDrawing";
 import { useDraftDrawing } from "./useDraftDrawing";
-import { useStartingScale } from "./useStartingScale";
+import { useFittedScale } from "./useFittedScale";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
@@ -276,8 +276,8 @@ function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Elem
  * element's handles to resize it, and its step handle up or down to set its step. A mirrored right
  * side is drawn but not pressed. Nothing changes until an element is let go. `summary` is shown
  * above the drawing, and the profile's name labels it; given what goes `beneath` it, the drawing
- * comes first, then that, then the bar and summary. On a screen too narrow for the profile at
- * `ppi`, the drawing starts zoomed out to fit it across.
+ * comes first, then that, then the bar and summary. The scale fits the profile to the window until
+ * the scale slider is moved.
  */
 export function ProfileDrawing({
   profile,
@@ -289,7 +289,7 @@ export function ProfileDrawing({
 }: ProfileDrawingProps): JSX.Element {
   const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
-  const canvasRef = useStartingScale(describeProfile(profile).board, ppi);
+  const canvasRef = useFittedScale(describeProfile(profile).board);
   const heading = [
     <DrawingBar
       key="bar"
