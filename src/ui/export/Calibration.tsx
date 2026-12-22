@@ -14,14 +14,32 @@ const CALIBRATION = {
   tickTop: 0.13,
   inchTickEnd: 0.3,
   quarterTickEnd: 0.2,
-  /** The ticks per inch, and the inch labels' baseline. */
+  /** The ticks per inch, and their thickness. */
   ticksPerInch: 4,
+  tickWidth: 0.01,
+  /** The inch labels' baseline and size. */
   labelY: 0.42,
+  labelFont: 0.11,
 } as const;
 
 const C = CALIBRATION;
 
-/** A bar {@link CALIBRATION_IN} inches long, ticked every quarter inch, to check a print's scale. */
+/** Where the tick at `t` inches is centered: on its mark, or just inside it at the bar's ends. */
+function tickCenter(t: number): number {
+  const half = C.tickWidth / 2;
+  return C.inset + Math.min(Math.max(t, half), CALIBRATION_IN - half);
+}
+
+/** How the label at `t` inches is anchored: centered on its mark, or inside it at the bar's ends. */
+function labelAnchor(t: number): "start" | "middle" | "end" {
+  if (t === 0) return "start";
+  return t === CALIBRATION_IN ? "end" : "middle";
+}
+
+/**
+ * A bar {@link CALIBRATION_IN} inches long, ticked every quarter inch, to check a print's scale.
+ * Its end ticks and labels stay within its length, so its ends are the only edges to measure.
+ */
 export function Calibration(): JSX.Element {
   const ticks = Array.from(
     { length: CALIBRATION_IN * C.ticksPerInch + 1 },
@@ -47,15 +65,23 @@ export function Calibration(): JSX.Element {
       {ticks.map((t) => (
         <line
           key={t}
-          x1={C.inset + t}
-          x2={C.inset + t}
+          x1={tickCenter(t)}
+          x2={tickCenter(t)}
           y1={C.tickTop}
           y2={t % 1 === 0 ? C.inchTickEnd : C.quarterTickEnd}
+          strokeWidth={C.tickWidth}
           className="cal-tick"
         />
       ))}
       {inches.map((t) => (
-        <text key={t} x={C.inset + t} y={C.labelY} className="cal-label" textAnchor="middle">
+        <text
+          key={t}
+          x={C.inset + t}
+          y={C.labelY}
+          fontSize={C.labelFont}
+          className="cal-label"
+          textAnchor={labelAnchor(t)}
+        >
           {t}″
         </text>
       ))}
