@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { openFile } from "./openFile";
 
 const DOCUMENTS = {
   "astragal.json": {
@@ -54,16 +55,8 @@ async function enterName(page: Page, dialog: string, value: string, submit: stri
   await expect(shown).toBeHidden();
 }
 
-async function openFile(page: Page, file: keyof typeof DOCUMENTS): Promise<void> {
-  await open(page);
-  await openDialog(page)
-    .getByLabel("Open file…")
-    .setInputFiles({
-      name: file,
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(DOCUMENTS[file])),
-    });
-  await expect(openDialog(page)).toBeHidden();
+async function openDocument(page: Page, file: keyof typeof DOCUMENTS): Promise<void> {
+  await openFile(page, file, JSON.stringify(DOCUMENTS[file]));
   const base = file.replace(/\.json$/, "");
   await expect(header(page).getByRole("button", { name: `Rename ${base}` })).toBeVisible();
 }
@@ -134,8 +127,8 @@ test("saves changes as you work with Autosave on", async ({ page }) => {
 
 test("opens, renames and deletes saved profiles", async ({ page }) => {
   await start(page);
-  await openFile(page, "astragal.json");
-  await openFile(page, "cornice.json");
+  await openDocument(page, "astragal.json");
+  await openDocument(page, "cornice.json");
   await open(page);
   await expect(openDialog(page).getByRole("listitem")).toHaveCount(2);
   await expect(openDialog(page).getByRole("listitem").first()).toContainText("cornice");
@@ -231,8 +224,8 @@ test("saves a copy under a new name, leaving the original as last saved", async 
 
 test("asks what to open on the first load of a visit, and not on reloading", async ({ page }) => {
   await start(page);
-  await openFile(page, "astragal.json");
-  await openFile(page, "cornice.json");
+  await openDocument(page, "astragal.json");
+  await openDocument(page, "cornice.json");
 
   const visit = await page.context().newPage();
   await visit.goto("/");
@@ -269,7 +262,7 @@ test("asks what to open on the first load of a visit, and not on reloading", asy
 
 test("reopens each tab's own profile on reloading after another tab opens", async ({ page }) => {
   await start(page);
-  await openFile(page, "astragal.json");
+  await openDocument(page, "astragal.json");
   await page.reload();
   await expect(header(page).getByRole("button", { name: "Rename astragal" })).toBeVisible();
 
@@ -288,8 +281,8 @@ test("backs up every profile and restores the backup in another browser", async 
   browser,
 }) => {
   await start(page);
-  await openFile(page, "astragal.json");
-  await openFile(page, "cornice.json");
+  await openDocument(page, "astragal.json");
+  await openDocument(page, "cornice.json");
   await open(page);
   await expect(openDialog(page).getByRole("listitem")).toHaveCount(2);
   const download = page.waitForEvent("download");
@@ -304,7 +297,7 @@ test("backs up every profile and restores the backup in another browser", async 
   const context = await browser.newContext();
   const fresh = await context.newPage();
   await start(fresh);
-  await openFile(fresh, "astragal.json");
+  await openDocument(fresh, "astragal.json");
   await open(fresh);
   await openDialog(fresh).getByLabel("Restore…").setInputFiles(path);
   await expect(openDialog(fresh).getByRole("status")).toHaveText(
@@ -330,7 +323,7 @@ test("restores a backup in a browser with nothing saved and opens it", async ({
   browser,
 }) => {
   await start(page);
-  await openFile(page, "cornice.json");
+  await openDocument(page, "cornice.json");
   await open(page);
   const download = page.waitForEvent("download");
   await openDialog(page).getByRole("button", { name: "Back up" }).click();

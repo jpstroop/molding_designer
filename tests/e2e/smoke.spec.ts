@@ -8,6 +8,7 @@ import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
 import { headerHeight } from "./headerHeight";
+import { openFile } from "./openFile";
 import { paletteFit } from "./paletteFit";
 import { skipPhoneNotice } from "./phoneNotice";
 import { readoutFit } from "./readoutFit";
@@ -361,23 +362,14 @@ test("moves an element by dragging it along the profile", async ({ page }) => {
 
 test("opens a profile file and reports a file that isn't one", async ({ page }) => {
   const tools = page.getByRole("region", { name: "Profile tools" });
-  const dialog = page.getByRole("dialog", { name: "Open profile" });
-  const pick = async (file: string, text: string): Promise<void> => {
-    await tools.getByRole("button", { name: "Open", exact: true }).click();
-    await dialog.getByLabel("Open file…").setInputFiles({
-      name: file,
-      mimeType: "application/json",
-      buffer: Buffer.from(text),
-    });
-    await expect(dialog).toBeHidden();
-  };
-  await pick("bad.json", "{ not json");
+  await openFile(page, "bad.json", "{ not json");
   await expect(tools.getByRole("alert")).toHaveText(/^Could not open bad\.json: /);
-  await pick("old.json", '{"format": "molding-profile", "version": 2, "elements": []}');
+  await openFile(page, "old.json", '{"format": "molding-profile", "version": 2, "elements": []}');
   await expect(tools.getByRole("alert")).toHaveText(
     "Could not open old.json: This profile file is version 2; only version 3 can be opened.",
   );
-  await pick(
+  await openFile(
+    page,
     "QO.json",
     '{"format": "molding-profile", "version": 3, "elements": [{"type": "quirk"}, {"type": "ogee"}]}',
   );

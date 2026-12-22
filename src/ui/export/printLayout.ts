@@ -9,8 +9,11 @@ export const PRINT_LAYOUT = {
   pastFace: 0.4,
   /** The labels' size. */
   font: 0.11,
-  /** The printable width of a letter page with half-inch margins. */
-  pageWidth: 7.5,
+  /** The printable area of an upright letter page with half-inch margins. */
+  page: { width: 7.5, height: 10 },
+  /** The room a fitted drawing's caption takes below it, and its not-to-scale note above it. */
+  captionHeight: 0.2,
+  noteHeight: 0.25,
   /** Coordinates are rounded to this many parts of an inch. */
   precision: 10000,
   /** How far the grid runs past the board edge and above the highest point. */
@@ -41,8 +44,17 @@ export function boardEnd(board: BoardLayout): number {
   return board.right === undefined ? board.left.endX + PRINT_LAYOUT.pastFace : board.right.start[0];
 }
 
-/** The width of the board's figure, with room for its dimensions, before rounding. */
-export function figureWidth(board: BoardLayout): number {
-  const { pad } = PRINT_LAYOUT;
-  return pad.left + boardEnd(board) - board.left.start[0] + pad.right;
+/** A width and a height on paper, in inches. */
+export interface PaperSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The size of the board's figure at full size, with room for its dimensions. */
+export function figureSize(board: BoardLayout): PaperSize {
+  const { pad, below } = PRINT_LAYOUT;
+  return {
+    width: printRound(pad.left + boardEnd(board) - board.left.start[0] + pad.right),
+    height: printRound(pad.top + board.rise + board.depth + below + pad.bottom),
+  };
 }

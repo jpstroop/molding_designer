@@ -17,6 +17,7 @@ function figures(
   inputs: ReadonlyArray<ProfileElementInput> | undefined,
   rightInputs?: ReadonlyArray<ProfileElementInput>,
   center: ProfileElement = patchCenter(NO_CENTER, { w: 0.5 }),
+  scale = 1,
 ): void {
   const left = inputs === undefined ? START : createElements(inputs);
   const rightElements = createElements(rightInputs ?? [], left.length + 1);
@@ -24,8 +25,8 @@ function figures(
   const { board, title } = describeProfile({ left, right });
   render(
     <>
-      <ProfileFigure board={board} name={title.name} mirrored={false} />
-      <ProfileFigure board={board} name={title.name} mirrored />
+      <ProfileFigure board={board} name={title.name} mirrored={false} scale={scale} />
+      <ProfileFigure board={board} name={title.name} mirrored scale={scale} />
     </>,
   );
 }
@@ -47,6 +48,19 @@ describe("ProfileFigure", () => {
     const labels = [...svg.querySelectorAll(".t-label")];
     expect(labels.map((l) => l.textContent)).toEqual(["1 1⁄8″ on", "11⁄16″ down"]);
     expect(labels[1]?.getAttribute("text-anchor")).toBe("start");
+  });
+
+  it("shrinks the whole drawing by its scale, keeping the true dimensions", () => {
+    figures(undefined, undefined, undefined, 0.5);
+    const svg = screen.getByRole("img", { name: /^Profile, not to scale: / });
+    const mirror = screen.getByRole("img", { name: /^Mirror image, not to scale: / });
+    for (const drawn of [svg, mirror]) {
+      expect(drawn.getAttribute("width")).toBe("1.5875in");
+      expect(drawn.getAttribute("height")).toBe("0.9938in");
+      expect(drawn.getAttribute("viewBox")).toBe("0 0 3.175 1.9875");
+      const labels = [...drawn.querySelectorAll(".t-label")];
+      expect(labels.map((l) => l.textContent)).toEqual(["1 1⁄8″ on", "11⁄16″ down"]);
+    }
   });
 
   it("draws a 1⁄16″ grid from the board edge and the face, heavier every 1⁄4″ and inch", () => {
