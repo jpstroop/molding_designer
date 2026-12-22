@@ -49,7 +49,6 @@
     }
     .cal-tick {
       stroke: var(--print-ink);
-      stroke-width: 0.01;
     }
     .cal-label,
     .t-glab {
