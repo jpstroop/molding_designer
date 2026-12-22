@@ -97,12 +97,14 @@ function limitedHeight(type: ElementType, w: number, h: number): number {
 }
 
 /**
- * Applies a patch, keeping the modifier valid for the (possibly new) type, a bead or flute no
- * deeper than a half circle, and a gothic bead tall enough to come to a point.
+ * Applies a patch, keeping the modifier valid for the (possibly new) type. One that changes the
+ * type or a size also keeps a bead or flute no deeper than a half circle, and a gothic bead tall
+ * enough to come to a point; any other leaves the height alone, even one outside those limits.
  */
 export function patchElement(e: ProfileElement, patch: ElementPatch): ProfileElement {
   const next = { ...e, ...patch };
   const mod = validModifier(next.type, next.mod);
-  const h = limitedHeight(next.type, next.w, next.h);
+  const resized = next.type !== e.type || next.w !== e.w || next.h !== e.h;
+  const h = resized ? limitedHeight(next.type, next.w, next.h) : next.h;
   return mod === next.mod && h === next.h ? next : { ...next, mod, h };
 }

@@ -88,6 +88,17 @@ describe("stopAtFace", () => {
     expect(none).toEqual({ elements: high, stopped: true });
   });
 
+  it("lowers a gothic bead too low for a point by a sixteenth, keeping its height", () => {
+    const low = createElements([
+      { type: "fillet" },
+      { type: "gothicBead", w: 1, h: 0.25, step: -0.25 },
+    ]);
+    const out = slide(low, 2, "step", -5);
+    expect(out).toMatchObject({ value: -5, stopped: false });
+    expect(nth(out.elements, 1).h).toBe(0.25);
+    expect(slide(low, 2, "step", -3)).toMatchObject({ value: -4, stopped: true });
+  });
+
   it("stops an element growing up to the face", () => {
     const bead = createElements([{ type: "fillet" }, { type: "bead", w: 1, h: S, step: -4 * S }]);
     expect(slide(bead, 2, "h", 8)).toMatchObject({ value: 4, stopped: true });
@@ -262,6 +273,13 @@ describe("fitToFace", () => {
     expect(startStep(raised, elements, 9)).toBe(0);
   });
 
+  it("starts a copy of a gothic bead too low for a point at the face, as low as it was", () => {
+    const low = createElements([{ type: "gothicBead", w: 0.4375, h: 0.125, step: 0.5 }]);
+    const out = fitToFace(low, duplicateElement(low, 0, 9).elements, 9);
+    expect(nth(out, 1)).toMatchObject({ h: 0.125, step: 0 });
+    expect(depths(out)[1]).toBeCloseTo(0);
+  });
+
   it("starts a moved element no higher than the face", () => {
     const before = createElements([
       { type: "fillet" },
@@ -347,6 +365,17 @@ describe("fitToFace, taking an element away", () => {
       [3, 0],
     ]);
     expect(out[0]).toBe(held[0]);
+  });
+
+  it("lowers a gothic bead too low for a point to the face, keeping its height", () => {
+    const low = createElements([
+      { type: "fillet" },
+      { type: "ovolo", w: 0.5, h: 0.5 },
+      { type: "gothicBead", w: 1, h: 0.25 },
+    ]);
+    const out = without(low, 2);
+    expect(nth(out, 1)).toMatchObject({ h: 0.25, step: -0.3125 });
+    expect(depths(out)[1]).toBeCloseTo(0);
   });
 
   const curved = createElements([

@@ -72,6 +72,19 @@ describe("patchElement", () => {
     expect(patchElement(g, { w: 1 }).h).toBe(0.5625);
     expect(patchElement(g, { w: 0.25 }).h).toBe(0.375);
   });
+
+  it("leaves a height outside the limits alone until the type or a size changes", () => {
+    const low = createElement({ type: "gothicBead", w: 1, h: 0.25 }, 5);
+    expect(patchElement(low, { step: -0.25 })).toEqual({ ...low, step: -0.25 });
+    expect(patchElement(low, { w: 1, h: 0.25 })).toEqual(low);
+    expect(patchElement(low, { h: 0.3125 }).h).toBe(0.5625);
+    expect(patchElement(low, { w: 0.9375 }).h).toBe(0.5);
+    const tall = createElement({ type: "bead", w: 0.25, h: 0.5 }, 6);
+    expect(patchElement(tall, { step: 0.0625 }).h).toBe(0.5);
+    expect(patchElement(tall, { type: "gothicBead" }).h).toBe(0.5);
+    expect(patchElement(low, { type: "bead" }).h).toBe(0.25);
+    expect(patchElement(tall, { type: "flute" }).h).toBe(0.125);
+  });
 });
 
 describe("sameShape", () => {
