@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { createElements } from "../../../src/core/element";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { boardEnd } from "../../../src/ui/export/printLayout";
-import { figureWidth } from "../../../src/ui/export/printLayout";
+import { figureSize } from "../../../src/ui/export/printLayout";
 import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
 import { printRound } from "../../../src/ui/export/printLayout";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
@@ -30,12 +30,18 @@ describe("boardEnd", () => {
   });
 });
 
-describe("figureWidth", () => {
-  it("is the drawn board with room either side for the dimensions", () => {
+describe("figureSize", () => {
+  it("is the drawn board with room around it for the dimensions", () => {
     const { left, right } = PRINT_LAYOUT.pad;
-    expect(figureWidth(oneSided)).toBeCloseTo(
+    expect(figureSize(oneSided).width).toBeCloseTo(
       left + boardEnd(oneSided) - oneSided.left.start[0] + right,
     );
-    expect(printRound(figureWidth(oneSided))).toBe(3.175);
+    expect(figureSize(oneSided)).toEqual({ width: 3.175, height: 1.9875 });
+  });
+
+  it("comes out exactly at a limit it sums to, with no stray fractions", () => {
+    const left = createElements([{ type: "fillet", w: 7.95, step: -0.25 }]);
+    const { board } = describeProfile({ left, right: ONE_SIDED });
+    expect(figureSize(board).width).toBe(10);
   });
 });

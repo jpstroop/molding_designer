@@ -13,7 +13,6 @@ import { createElements } from "../../../src/core/element";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { START } from "../../../src/ui/state/sample";
 import { nth } from "../../support/queries";
-import { queryRequired } from "../../support/queries";
 
 function template(
   inputs: ReadonlyArray<ProfileElementInput> | undefined,
@@ -50,7 +49,7 @@ describe("PrintTemplate", () => {
     expect(within(nth(rows, 1)).getAllByRole("cell").at(-1)?.textContent).toBe(
       "Width 3⁄16″ · Below board face 1⁄16″",
     );
-    expect(t.querySelector(".warning")).toBeNull();
+    expect(t.querySelector(".fitted, .not-to-scale")).toBeNull();
   });
 
   it("draws the profile and its mirror image for the other end of the board", () => {
@@ -89,14 +88,26 @@ describe("PrintTemplate", () => {
     expect(within(t).getByText(/^Code /).textContent).toBe("Code FRrF · without step letters FRF");
   });
 
-  it("warns when the profile is wider than a letter page", () => {
-    const t = template([
-      { type: "fillet", w: 3 },
-      { type: "fillet", w: 3 },
-      { type: "fillet", w: 1 },
-    ]);
-    expect(queryRequired(t, ".warning", HTMLElement).textContent).toMatch(
-      /wider than a letter page/,
+  it("turns both drawings sideways at full size when they are wider than the sheet", () => {
+    const t = template([{ type: "fillet", w: 7 }]);
+    expect(t.querySelectorAll(".figures.fitted > .figure-box.sideways")).toHaveLength(2);
+    expect(within(t).getByRole("img", { name: /^Full-size profile: / })).toBeTruthy();
+    expect(within(t).getByRole("img", { name: /^Calibration bar/ })).toBeTruthy();
+    expect(t.querySelector(".foot")?.textContent).toMatch(/^Full size\. /);
+    expect(t.textContent).not.toMatch(/not to scale|landscape|larger paper/i);
+  });
+
+  it("says a profile that fits neither way is not to scale, and claims no size", () => {
+    const t = template([{ type: "fillet", w: 12 }]);
+    const heading = within(t).getByRole("heading", { level: 1 });
+    expect(heading.nextElementSibling?.textContent).toBe(
+      "Not to scale: this profile is too large to print at full size, so its drawings are " +
+        "shrunk to fit the page. The dimensions give the true sizes.",
     );
+    expect(within(t).getAllByText("Not to scale: shrunk to fit the page.")).toHaveLength(2);
+    expect(within(t).getAllByText("12″ on")).toHaveLength(2);
+    expect(within(t).queryByRole("img", { name: /^Calibration bar/ })).toBeNull();
+    expect(t.textContent).not.toMatch(/should measure|Full size/);
+    expect(t.querySelector(".foot")?.textContent).toBe("Innermost element first in the table.");
   });
 });

@@ -6,7 +6,7 @@ import { frac } from "../../core/units";
 import { boardPaths } from "../drawing/boardPaths";
 import { grid } from "../drawing/grid";
 import { boardEnd } from "./printLayout";
-import { figureWidth } from "./printLayout";
+import { figureSize } from "./printLayout";
 import { PRINT_LAYOUT } from "./printLayout";
 import { printRound } from "./printLayout";
 import { TEMPLATE_GRID_WEIGHTS } from "./TemplateGrid";
@@ -104,19 +104,28 @@ function FigureLabels({
   );
 }
 
+/** What a drawing is called: which end of the board it shows, and whether it is to scale. */
+function figureLabel(mirrored: boolean, scale: number): string {
+  if (scale < 1) return mirrored ? "Mirror image, not to scale" : "Profile, not to scale";
+  return mirrored ? "Mirror image" : "Full-size profile";
+}
+
 /**
- * The board at 1:1 with its edges, face and overall dimensions, and, as on screen, the corner the
- * cut removed with 0,0 marked where the board edge meets the face. Mirrored, it reads as the board
- * seen from the other end; the labels stay readable.
+ * The board, at 1:1 unless `scale` shrinks it, with its edges, face and overall dimensions, and,
+ * as on screen, the corner the cut removed with 0,0 marked where the board edge meets the face.
+ * Mirrored, it reads as the board seen from the other end; the labels stay readable. The
+ * dimensions give the true sizes at any scale.
  */
 export function ProfileFigure({
   board,
   name,
   mirrored,
+  scale,
 }: {
   readonly board: BoardLayout;
   readonly name: string;
   readonly mirrored: boolean;
+  readonly scale: number;
 }): JSX.Element {
   const { left, right } = board;
   const x0 = left.start[0];
@@ -124,8 +133,7 @@ export function ProfileFigure({
   const lowest = board.endY - board.depth;
   const highest = board.endY + board.rise;
   const base = lowest - P.below;
-  const width = printRound(figureWidth(board));
-  const height = printRound(P.pad.top + board.rise + board.endY - base + P.pad.bottom);
+  const { width, height } = figureSize(board);
   const f: Frame = { scale: 1, ox: P.pad.left - x0, oy: P.pad.top + board.rise + board.endY };
   const X = (x: number): number => printRound(f.ox + x);
   const Y = (y: number): number => printRound(f.oy - y);
@@ -149,11 +157,11 @@ export function ProfileFigure({
   return (
     <svg
       className="template-profile"
-      width={`${width}in`}
-      height={`${height}in`}
+      width={`${printRound(width * scale)}in`}
+      height={`${printRound(height * scale)}in`}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`${mirrored ? "Mirror image" : "Full-size profile"}: ${name}`}
+      aria-label={`${figureLabel(mirrored, scale)}: ${name}`}
     >
       <g transform={mirrored ? `translate(${width} 0) scale(-1 1)` : undefined}>
         <path className="t-uncut" d={paths.uncut} />

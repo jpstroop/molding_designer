@@ -6,6 +6,7 @@ import type { InkRow } from "./ink";
 import type { InkRun } from "./ink";
 import { inkRows } from "./ink";
 import { PX_PER_IN } from "./ink";
+import { openFile } from "./openFile";
 import { skipPhoneNotice } from "./phoneNotice";
 
 /** Pictures are taken at this many device pixels to a CSS pixel, to show a tick's thickness. */
@@ -23,8 +24,14 @@ const PROFILE = { width: 1.125, depth: 0.6875 } as const;
 /** How far a drawn size can be off, in inches: paths are drawn to a hundredth of an inch. */
 const PATH_ROUNDING = 0.006;
 
+/** A letter sheet within its half-inch margins, in CSS pixels. */
+const SHEET = { width: 7.5 * PX_PER_IN, height: 10 * PX_PER_IN } as const;
+
+/** A window wide enough for the full set of file actions. */
+const DESKTOP = { width: 1280, height: 900 } as const;
+
 test.use({
-  viewport: { width: 7.5 * PX_PER_IN, height: 10 * PX_PER_IN },
+  viewport: SHEET,
   deviceScaleFactor: PICTURE_SCALE,
 });
 
@@ -53,18 +60,27 @@ function bands(rows: ReadonlyArray<InkRow>): ReadonlyArray<ReadonlyArray<InkRow>
   return starts.map((start, k) => rows.slice(start, starts[k + 1]));
 }
 
-/** The size of the profile's outline as drawn on the page, in inches. */
-function drawnSize(figure: Locator): Promise<{ readonly width: number; readonly depth: number }> {
+/** The profile's outline as drawn on the page: its size in inches, and which way up it is. */
+interface Drawn {
+  readonly width: number;
+  readonly depth: number;
+  readonly sideways: boolean;
+}
+
+/** Measures the profile's outline along its own width and depth, however it is turned. */
+function drawnSize(figure: Locator): Promise<Drawn> {
   return figure.locator(".t-profile").evaluate((path, pxPerIn) => {
     if (!(path instanceof SVGPathElement)) throw new Error("The profile isn't a path.");
     const toPage = path.getScreenCTM();
     if (toPage === null) throw new Error("The profile isn't laid out.");
     const { x, y, width, height } = path.getBBox();
-    const from = new DOMPoint(x, y).matrixTransform(toPage);
-    const to = new DOMPoint(x + width, y + height).matrixTransform(toPage);
+    const corner = new DOMPoint(x, y).matrixTransform(toPage);
+    const across = new DOMPoint(x + width, y).matrixTransform(toPage);
+    const down = new DOMPoint(x, y + height).matrixTransform(toPage);
     return {
-      width: Math.abs(to.x - from.x) / pxPerIn,
-      depth: Math.abs(to.y - from.y) / pxPerIn,
+      width: Math.hypot(across.x - corner.x, across.y - corner.y) / pxPerIn,
+      depth: Math.hypot(down.x - corner.x, down.y - corner.y) / pxPerIn,
+      sideways: Math.abs(across.y - corner.y) > Math.abs(across.x - corner.x),
     };
   }, PX_PER_IN);
 }
@@ -112,3 +128,99 @@ for (const figure of ["Full-size profile", "Mirror image"]) {
     expect(Math.abs(depth - PROFILE.depth)).toBeLessThan(PATH_ROUNDING);
   });
 }
+
+/** Opens a profile of `elements` and shows it as it prints. */
+async function printProfile(
+  page: Page,
+  elements: ReadonlyArray<Readonly<Record<string, string | number>>>,
+): Promise<void> {
+  await page.emulateMedia({ media: "screen" });
+  await page.setViewportSize(DESKTOP);
+  await openFile(
+    page,
+    "limit.json",
+    JSON.stringify({ format: "molding-profile", version: 3, elements }),
+  );
+  await expect(page.getByRole("button", { name: "Rename limit" })).toBeVisible();
+  await page.setViewportSize(SHEET);
+  await page.emulateMedia({ media: "print" });
+}
+
+/** How wide the page's contents are laid out, in CSS pixels. */
+function contentWidth(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth);
+}
+
+/**
+ * Single fillets at each limit of the sheet. The drawing is 2.05″ wider than the fillet and 1.3″
+ * taller than its depth, with its labels, and a sideways one needs 0.2″ more for its caption.
+ */
+const FITS = [
+  { fits: "just upright", width: 5.45, depth: 0.25, sideways: false, scale: 1 },
+  { fits: "upright over several sheets", width: 3, depth: 12, sideways: false, scale: 1 },
+  { fits: "just too wide for upright", width: 5.46, depth: 0.25, sideways: true, scale: 1 },
+  { fits: "just sideways", width: 7.95, depth: 0.25, sideways: true, scale: 1 },
+  { fits: "just sideways, and as tall as fits", width: 7.95, depth: 6, sideways: true, scale: 1 },
+  { fits: "just too wide", width: 7.96, depth: 0.25, sideways: true, scale: 10 / 10.01 },
+  {
+    fits: "just too tall for sideways",
+    width: 7.95,
+    depth: 6.01,
+    sideways: true,
+    scale: 7.05 / 7.31,
+  },
+  { fits: "far too wide", width: 17.95, depth: 0.25, sideways: true, scale: 0.5 },
+  { fits: "too wide and tall", width: 9, depth: 12, sideways: false, scale: 7.5 / 11.05 },
+] as const;
+
+for (const { fits, width, depth, sideways, scale } of FITS) {
+  test(`prints a drawing that fits ${fits} at ${scale === 1 ? "full size" : "a smaller size, saying so"}`, async ({
+    page,
+  }) => {
+    await printProfile(page, [{ type: "fillet", width, step: -depth }]);
+
+    const template = page.getByRole("region", { name: "Printable template" });
+    const drawings = template.getByRole("img", { name: /^(Full-size profile|Profile|Mirror)/ });
+    await expect(drawings).toHaveCount(2);
+    for (const drawing of await drawings.all()) {
+      const drawn = await drawnSize(drawing);
+      expect(drawn.sideways).toBe(sideways);
+      expect(Math.abs(drawn.width - width * scale)).toBeLessThan(PATH_ROUNDING);
+      expect(Math.abs(drawn.depth - depth * scale)).toBeLessThan(PATH_ROUNDING);
+    }
+
+    const shrunk = scale < 1;
+    await expect(template.getByText(/not to scale/i)).toHaveCount(shrunk ? 3 : 0);
+    await expect(calibrationBar(page)).toHaveCount(shrunk ? 0 : 1);
+    await expect(template.getByText(/Full size/)).toHaveCount(shrunk ? 0 : 1);
+
+    const boxes = template.locator(".figure-box");
+    await expect(boxes).toHaveCount(sideways || shrunk ? 2 : 0);
+    for (const box of await boxes.all()) {
+      await expect(box).toHaveCSS("break-inside", "avoid");
+      const outer = await box.boundingBox();
+      if (outer === null) throw new Error("The drawing isn't laid out.");
+      expect(outer.height).toBeLessThanOrEqual(SHEET.height + 0.1);
+      for (const part of await box.locator("figure > *").all()) {
+        const inner = await part.boundingBox();
+        if (inner === null) throw new Error("Part of the drawing isn't laid out.");
+        expect(inner.x).toBeGreaterThanOrEqual(outer.x - 0.1);
+        expect(inner.y).toBeGreaterThanOrEqual(outer.y - 0.1);
+        expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width + 0.1);
+        expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 0.1);
+      }
+    }
+    expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+  });
+}
+
+test("wraps a code too long for one line instead of widening the page", async ({ page }) => {
+  const elements = Array.from({ length: 120 }, () => ({
+    type: "fillet",
+    width: 0.02,
+    step: -0.02,
+  }));
+  await printProfile(page, elements);
+  await expect(page.locator(".print-template .codes")).toHaveText(/[A-Za-z]{100}/);
+  expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+});
