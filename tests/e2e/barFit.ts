@@ -6,6 +6,8 @@ export interface BarFit {
   readonly height: number;
   /** The heading's bottom. */
   readonly headingBottom: number;
+  /** How much of the heading's width is cut off. */
+  readonly headingCut: number;
   /** The tops of the side switch's choices. */
   readonly sides: ReadonlyArray<number>;
   /** The bottom of the side switch's tallest choice. */
@@ -40,6 +42,7 @@ export function barFit(page: Page, family?: string): Promise<BarFit> {
     return {
       height: bar.getBoundingClientRect().height,
       headingBottom: Math.round(heading.getBoundingClientRect().bottom - origin),
+      headingCut: heading.scrollWidth - heading.clientWidth,
       sides: sides.map((box) => Math.round(box.top - origin)),
       sidesBottom: Math.round(Math.max(...sides.map((box) => box.bottom)) - origin),
       tools: tools.map((box) => Math.round(box.top - origin)),

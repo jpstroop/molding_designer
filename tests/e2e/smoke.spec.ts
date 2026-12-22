@@ -1175,12 +1175,23 @@ test("starts the profile larger in a large window, whole without scrolling", asy
   expect(scrolls).toEqual([0, 0]);
 });
 
-test("keeps the drawing bar on one row in a laptop's window", async ({ page }) => {
+test("keeps the drawing bar on one row in a laptop's window in any font", async ({ page }) => {
   await openUnderLinks(page, { width: 1440, height: 900 });
   expect(await scaleShown(page)).toBeGreaterThanOrEqual(192);
-  const fit = await barFit(page);
-  expect(fit.height).toBeLessThan(BAR_ROW_PX);
-  expect(fit.overflow).toBe(0);
+  for (const family of FONTS) {
+    const fit = await barFit(page, family);
+    expect(fit.height, family).toBeLessThan(BAR_ROW_PX);
+    expect(fit.overflow, family).toBe(0);
+  }
+});
+
+test("shows the drawing's heading whole where the bar has room", async ({ page }) => {
+  await openUnderLinks(page, { width: 1770, height: 1037 });
+  for (const family of FONTS) {
+    const fit = await barFit(page, family);
+    expect(fit.height, family).toBeLessThan(BAR_ROW_PX);
+    expect(fit.headingCut, family).toBe(0);
+  }
 });
 
 test("refits the profile as the window changes size until the scale is set", async ({ page }) => {

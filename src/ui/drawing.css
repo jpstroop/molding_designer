@@ -33,6 +33,14 @@
     white-space: nowrap;
   }
   @container (width >= 960px) {
+    .drawing .bar .dtaw-heading {
+      flex: 999 1 80px;
+      min-width: 0;
+      max-width: max-content;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
     .drawing .zoom {
       flex: 1 0 190px;
       min-width: 0;
