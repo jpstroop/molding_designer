@@ -270,11 +270,11 @@ describe("ProfileDrawing", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: "zoom", ppi: 128 });
   });
 
-  it("starts zoomed out to fit the profile across a narrow canvas", () => {
+  it("fits the scale to a narrow canvas", () => {
     const room = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1);
     const { dispatch } = setup({ ppi: ZOOM.initial });
     room.mockRestore();
-    expect(dispatch.mock.calls).toEqual([[{ type: "zoom", ppi: ZOOM.min }]]);
+    expect(dispatch.mock.calls).toEqual([[{ type: "fit", ppi: ZOOM.min }]]);
   });
 
   it("puts the bar and summary above the drawing", () => {

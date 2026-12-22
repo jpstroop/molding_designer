@@ -220,6 +220,27 @@ describe("settings", () => {
     expect(run({ type: "zoom", ppi: 64 }).ppi).toBe(64);
   });
 
+  it("fits the scale until it is zoomed, even to the scale it already has", () => {
+    const fitted = run({ type: "fit", ppi: 304 });
+    expect(fitted.ppi).toBe(304);
+    expect(designerReducer(fitted, { type: "fit", ppi: 304 })).toBe(fitted);
+    expect(designerReducer(fitted, { type: "fit", ppi: 256 }).ppi).toBe(256);
+    const zoomed = designerReducer(fitted, { type: "zoom", ppi: 304 });
+    expect(designerReducer(zoomed, { type: "fit", ppi: 256 })).toBe(zoomed);
+    expect(designerReducer(zoomed, { type: "zoom", ppi: 64 }).ppi).toBe(64);
+  });
+
+  it("keeps the scale set with the slider through edits, undo and opening a profile", () => {
+    const s = run(
+      { type: "zoom", ppi: 96 },
+      { type: "insert", side: "left", elementType: "bead", index: 0 },
+      { type: "undo" },
+      { type: "open", profile: { left: [], right: ONE_SIDED } },
+      { type: "fit", ppi: 256 },
+    );
+    expect(s.ppi).toBe(96);
+  });
+
   it("sets and clears the status message", () => {
     const m = { text: "Hi", error: false };
     expect(run({ type: "message", message: m }).message).toBe(m);

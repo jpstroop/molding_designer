@@ -154,7 +154,10 @@ export const SCREEN_LAYOUT = {
   touchResizeStepPx: 12,
 } as const;
 
-/** The scale slider's range and step, and the scale a session starts at, in pixels per inch. */
+/**
+ * The scale slider's range and step, and the scale a session starts at where the drawing's width
+ * allows, or above it where there is more room, in pixels per inch.
+ */
 export const ZOOM = { min: 64, max: 384, step: 16, initial: 192 } as const;
 
 const L = SCREEN_LAYOUT;
@@ -162,14 +165,6 @@ const L = SCREEN_LAYOUT;
 function reach(size: number, room: number, least: number): number {
   const n = L.extentDivisions;
   return Math.max(Math.ceil((size + room) * n) / n, least);
-}
-
-function rightExtent(width: number): number {
-  return reach(width, L.rightRoom, L.minRight);
-}
-
-function widthPx(span: number, ppi: number): number {
-  return Math.round(L.gutter + span * ppi + L.right);
 }
 
 /**
@@ -230,7 +225,7 @@ export function viewport(
 ): Viewport {
   const top = coarse ? L.top + L.boxPad + L.touchKnobGap + L.touchKnobSize : L.top;
   const xl = -L.leftOfEdge;
-  const xr = rightExtent(profile.width);
+  const xr = reach(profile.width, L.rightRoom, L.minRight);
   const yb = -reach(profile.depth, L.belowRoom, L.minBelow);
   const yt = reach(profile.rise, L.aboveRoom, L.minAbove);
   return {
@@ -242,25 +237,37 @@ export function viewport(
     faceY: profile.endY,
     frame: { scale: ppi, ox: L.gutter - xl * ppi, oy: (yt + profile.endY) * ppi + top },
     above: 0,
-    width: widthPx(xr - xl, ppi),
+    width: Math.round(L.gutter + (xr - xl) * ppi + L.right),
     height: Math.round((yt - yb) * ppi + top + L.gutter),
   };
 }
 
+/** The room for the drawing on the page, in pixels. */
+export interface DrawingRoom {
+  readonly width: number;
+  readonly height: number;
+}
+
 /**
- * The scale to start a drawing at in `room` pixels across: `ppi`, or the largest scale below it
- * on the slider's steps at which the profile and the room around it fit across, but never below
- * the slider's least. A canvas not laid out yet, with no room, keeps `ppi`.
+ * The scale that fits a profile, with the room around it, to `room`: the largest on the slider's
+ * steps at which all of it shows. Where the height would call for less than the scale a session
+ * starts at, or than the largest below that which fits across, it is that scale instead, and never
+ * less than the slider's least. For a `coarse` pointer the drawing is taller, as in
+ * {@link viewport}.
  */
 export function fittingScale(
-  profile: Pick<BoardLayout, "width">,
-  room: number,
-  ppi: number,
+  profile: Pick<BoardLayout, "width" | "depth" | "endY" | "rise">,
+  room: DrawingRoom,
+  coarse: boolean,
 ): number {
-  if (room <= 0) return ppi;
-  const span = rightExtent(profile.width) + L.leftOfEdge;
-  let fit = ppi;
-  while (fit > ZOOM.min && widthPx(span, fit) > room) fit = Math.max(fit - ZOOM.step, ZOOM.min);
+  const fits = (ppi: number, height: number): boolean => {
+    const v = viewport(profile, ppi, coarse);
+    return v.width <= room.width && v.height <= height;
+  };
+  let least: number = ZOOM.initial;
+  while (least > ZOOM.min && !fits(least, Infinity)) least -= ZOOM.step;
+  let fit: number = ZOOM.max;
+  while (fit > least && !fits(fit, room.height)) fit -= ZOOM.step;
   return fit;
 }
 

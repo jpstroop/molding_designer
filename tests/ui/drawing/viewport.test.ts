@@ -84,29 +84,42 @@ describe("screenGrid", () => {
 });
 
 describe("fittingScale", () => {
-  const ONE_INCH = { width: 1 };
-  const at = (ppi: number): number =>
-    viewport({ ...ONE_INCH, depth: 0, endY: 0, rise: 0 }, ppi, false).width;
+  const ONE_INCH = { width: 1, depth: 0.5, endY: 0.5, rise: 0 };
+  const at = (ppi: number, coarse = false): { readonly width: number; readonly height: number } =>
+    viewport(ONE_INCH, ppi, coarse);
 
-  it("keeps the scale where the drawing already fits across", () => {
-    expect(fittingScale(ONE_INCH, at(192), 192)).toBe(192);
-    expect(fittingScale(ONE_INCH, 2000, 192)).toBe(192);
+  it("is the largest step at which the drawing fits both ways", () => {
+    expect(fittingScale(ONE_INCH, { width: 3000, height: at(304).height }, false)).toBe(304);
+    expect(fittingScale(ONE_INCH, { width: 3000, height: at(304).height - 1 }, false)).toBe(288);
+    expect(fittingScale(ONE_INCH, { width: at(256).width, height: 3000 }, false)).toBe(256);
+    expect(fittingScale(ONE_INCH, { width: at(256).width - 1, height: 3000 }, false)).toBe(240);
   });
 
-  it("starts at the largest step on the slider at which the whole drawing fits", () => {
-    expect(fittingScale(ONE_INCH, at(192) - 1, 192)).toBe(176);
-    expect(fittingScale(ONE_INCH, at(128), 192)).toBe(128);
-    expect(fittingScale(ONE_INCH, at(128) - 1, 192)).toBe(112);
-    expect(fittingScale({ width: 2 }, at(128), 192)).toBe(112);
+  it("goes no higher than the slider", () => {
+    expect(fittingScale(ONE_INCH, { width: 9000, height: 9000 }, false)).toBe(ZOOM.max);
   });
 
-  it("never starts below the slider's least scale", () => {
-    expect(fittingScale(ONE_INCH, 100, 192)).toBe(ZOOM.min);
-    expect(fittingScale(ONE_INCH, 100, 100)).toBe(ZOOM.min);
+  it("doesn't go below the scale a session starts at for want of height", () => {
+    expect(fittingScale(ONE_INCH, { width: 3000, height: at(192).height - 1 }, false)).toBe(192);
+    expect(fittingScale(ONE_INCH, { width: at(192).width, height: -50 }, false)).toBe(192);
   });
 
-  it("keeps the scale of a canvas that isn't laid out yet", () => {
-    expect(fittingScale(ONE_INCH, 0, 192)).toBe(192);
+  it("goes below it to fit across, whatever the height", () => {
+    for (const height of [0, 3000]) {
+      expect(fittingScale(ONE_INCH, { width: at(192).width - 1, height }, false)).toBe(176);
+      expect(fittingScale(ONE_INCH, { width: at(128).width, height }, false)).toBe(128);
+      expect(fittingScale({ ...ONE_INCH, width: 2 }, at(128), false)).toBe(112);
+    }
+  });
+
+  it("never goes below the slider's least scale", () => {
+    expect(fittingScale(ONE_INCH, { width: 100, height: 3000 }, false)).toBe(ZOOM.min);
+  });
+
+  it("counts the room for touch knobs for a coarse pointer", () => {
+    const room = { width: 3000, height: at(304).height };
+    expect(fittingScale(ONE_INCH, room, true)).toBeLessThan(304);
+    expect(fittingScale(ONE_INCH, { ...room, height: at(304, true).height }, true)).toBe(304);
   });
 });
 
