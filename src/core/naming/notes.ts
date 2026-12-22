@@ -3,6 +3,7 @@ import type { ProfileElement } from "../element";
 import type { ElementPatch } from "../element";
 import { gothicMinHeight } from "../elementType";
 import { isLyingOgee } from "../element";
+import type { CutSpotGap } from "../geometry/cutSpots";
 
 /** A one-click fix offered with a note. */
 export interface Fix {
@@ -15,6 +16,8 @@ export interface NamingNote {
   readonly level: "info" | "warn";
   readonly text: string;
   readonly fix?: Fix;
+  /** For a spot that can't be cut, what lies between its two walls, whose reason can be read. */
+  readonly cause?: CutSpotGap;
 }
 
 const RAISED_INNER: NamingNote = {

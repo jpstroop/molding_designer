@@ -340,23 +340,12 @@ describe("App", () => {
   it("deselects on a press anywhere but an element, a card or a control", async () => {
     await ready();
     const legend = screen.getByText(/^Viewed from the rear of the plane/);
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Help" }), { button: 0 });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Light mode" }), { button: 0 });
     fireEvent.pointerDown(nth(screen.getAllByRole("article"), 0), { button: 0 });
     fireEvent.pointerDown(legend, { button: 2 });
     expect(selectedCard()).not.toBeNull();
     fireEvent.pointerDown(legend, { button: 0 });
     expect(selectedCard()).toBeNull();
-  });
-
-  it("leaves the profile alone while the help is open", async () => {
-    await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Help" }));
-    const help = screen.getByRole("heading", { name: "Editing" });
-    fireEvent.keyDown(help, { key: "Delete" });
-    fireEvent.keyDown(help, { key: "Escape" });
-    fireEvent.pointerDown(help, { button: 0 });
-    expect(name()).toBe(SAMPLE_NAME);
-    expect(selectedCard()).not.toBeNull();
   });
 
   it("titles the page after the code while printing, so a saved PDF is named for it", async () => {
@@ -445,8 +434,8 @@ describe("App on a phone", () => {
     expect(screen.queryByRole("dialog", { name: /works best on a laptop/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const menu = within(screen.getByRole("dialog", { name: "Menu" }));
-    fireEvent.click(menu.getByRole("button", { name: "Help" }));
-    expect(screen.getByRole("dialog", { name: "Help" })).toBeTruthy();
+    expect(menu.queryByRole("button", { name: "Help" })).toBeNull();
+    expect(menu.queryByRole("button", { name: "About" })).toBeNull();
   });
 });
 

@@ -1,21 +1,4 @@
 .molding-designer {
-  .help h3 {
-    margin: 16px 0 6px;
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-  }
-  .help-text h3:first-child {
-    margin-top: 6px;
-  }
-  .help ul {
-    margin: 0;
-    padding-left: 18px;
-  }
-  .help li + li {
-    margin-top: 4px;
-  }
   .open-on-load .dtaw-saved-item {
     grid-template-columns: minmax(0, 1fr) auto;
   }

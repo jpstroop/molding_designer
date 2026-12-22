@@ -38,11 +38,14 @@ function texts(spots: ReadonlyArray<CutSpot>, side: Side): ReadonlyArray<Readonl
 }
 
 describe("withCutSpotNotes", () => {
-  it("warns of wood with no thickness and of a groove with no width", () => {
+  it("warns of wood with no thickness and of a groove with no width, naming each cause", () => {
     expect(withCutSpotNotes(TWO_FILLETS, [spot({})], "left").naming.notes[0]).toEqual([
-      { level: "warn", text: WOOD },
+      { level: "warn", text: WOOD, cause: "wood" },
     ]);
     expect(texts([spot({ gap: "groove" })], "left")).toEqual([[GROOVE], []]);
+    expect(
+      withCutSpotNotes(TWO_FILLETS, [spot({ gap: "groove" })], "left").naming.notes[0],
+    ).toEqual([{ level: "warn", text: GROOVE, cause: "groove" }]);
   });
 
   it("gives no note for a feather edge", () => {

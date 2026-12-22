@@ -568,7 +568,10 @@ test("keeps the header and the profile tools in a wide window", async ({ page })
   await resize(page, { width: 601, height: 900 });
   await expect(page.locator(".dtaw-toolbar-row")).toHaveCount(0);
   const header = page.locator(".dtaw-header");
-  await expect(header.getByRole("button", { name: "Help" })).toBeVisible();
+  await expect(header.getByRole("button", { name: /^(Light|Dark) mode$/ })).toBeVisible();
+  for (const label of ["Help", "About"]) {
+    await expect(header.getByRole("button", { name: label })).toHaveCount(0);
+  }
   await expect(header.getByRole("status")).toHaveText("Not saved");
   const tools = page.getByRole("region", { name: "Profile tools" });
   await expect(tools.getByRole("button", { name: "Undo" })).toBeVisible();

@@ -61,4 +61,29 @@ describe("NoteList", () => {
     expect(onFix).toHaveBeenCalledWith({ h: 0.25 });
     expect(outer).not.toHaveBeenCalled();
   });
+
+  it("links a note on a spot that can't be cut to its cause on the Help and About page", () => {
+    render(
+      <NoteList
+        notes={[
+          { level: "warn", text: "No wood.", cause: "wood" },
+          { level: "warn", text: "No width.", cause: "groove" },
+        ]}
+        onFix={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole("listitem").map((i) => i.textContent)).toEqual([
+      "!No wood. Why?",
+      "!No width. Why?",
+    ]);
+    const links = screen.getAllByRole("link", { name: "Why?" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "https://jopast.io/dtaw/moldings/about/#wall",
+      "https://jopast.io/dtaw/moldings/about/#groove",
+    ]);
+    for (const l of links) {
+      expect(l.getAttribute("target")).toBe("_blank");
+      expect(l.getAttribute("rel")).toBe("noopener noreferrer");
+    }
+  });
 });

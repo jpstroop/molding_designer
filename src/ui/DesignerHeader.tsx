@@ -3,7 +3,6 @@ import { DesignStatus } from "dtaw-common";
 import { ThemeSwitch } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
-import { Help } from "./help/Help";
 import { ProfileName } from "./profiles/ProfileName";
 import type { History } from "./state/history";
 import type { ProfileSides } from "./state/profileDescription";
@@ -11,9 +10,9 @@ import { PhoneTools } from "./tools/PhoneTools";
 
 /**
  * The page's header: the title, then the open profile's name, which renames it through
- * `onRename`, and whether it is saved, with Help and the theme switch. On a phone's screen the
- * name and the file actions share one row instead, with Undo and Redo for the `history`, and Start
- * from a code, which goes to `onSeed`, Print template, Help and the theme switch wait in its menu.
+ * `onRename`, and whether it is saved, with the theme switch. On a phone's screen the name and the
+ * file actions share one row instead, with Undo and Redo for the `history`, and Start from a code,
+ * which goes to `onSeed`, Print template and the theme switch wait in its menu.
  */
 export function DesignerHeader({
   storage,
@@ -48,10 +47,7 @@ export function DesignerHeader({
             />
           )
         ) : (
-          <>
-            <Help />
-            <ThemeSwitch />
-          </>
+          <ThemeSwitch />
         )}
       </div>
     </header>

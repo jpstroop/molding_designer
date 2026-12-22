@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import type { ElementPatch } from "../../core/element";
 import type { NamingNote } from "../../core/naming/notes";
+import { cutSpotHelp } from "../help/helpPage";
 import { plural } from "../text/plural";
 
 /** How serious a naming note is. */
@@ -33,7 +34,11 @@ export function NoteCount({
   );
 }
 
-/** An element's naming notes, each marked by its level, with a button for any fix it offers. */
+/**
+ * An element's naming notes, each marked by its level, with a button for any fix it offers and,
+ * for a spot that can't be cut, a link to the part of the website's Help and About page on its
+ * cause, opening in a new tab.
+ */
 export function NoteList({
   notes,
   onFix,
@@ -44,13 +49,23 @@ export function NoteList({
   return (
     <ul className="notes">
       {notes.map((n) => {
-        const fix = n.fix;
+        const { fix, cause } = n;
         return (
           <li key={n.text} className={`note level-${n.level}`}>
             <span className="mark" aria-hidden="true">
               {NOTE_MARK[n.level]}
             </span>
-            <span className="text">{n.text}</span>
+            <span className="text">
+              {n.text}
+              {cause !== undefined && (
+                <>
+                  {" "}
+                  <a href={cutSpotHelp(cause)} target="_blank" rel="noopener noreferrer">
+                    Why?
+                  </a>
+                </>
+              )}
+            </span>
             {fix !== undefined && (
               <button
                 type="button"
