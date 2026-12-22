@@ -128,4 +128,8 @@ describe("updateElement", () => {
   it("gives the same sequence back when no element has the id", () => {
     expect(updateElement(ABC, 99, { w: 1 })).toBe(ABC);
   });
+
+  it("gives the same sequence back when the patch changes nothing", () => {
+    expect(updateElement(ABC, 1, { w: nth(ABC, 0).w })).toBe(ABC);
+  });
 });
