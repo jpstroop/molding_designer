@@ -159,11 +159,18 @@ describe("useFittedScale", () => {
 
   it("stops following the window once it is gone", () => {
     leave(2000, 2000);
-    const { dispatch, result } = renderInDesigner(<Canvas />);
-    fireEvent(window, new Event("resize"));
+    const { result } = renderInDesigner(<Canvas />);
     result.unmount();
-    vi.advanceTimersToNextFrame();
-    resizeWindow();
-    expect(dispatch).toHaveBeenCalledTimes(1);
+    fireEvent(window, new Event("resize"));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("drops a refit still waiting for its frame once it is gone", () => {
+    leave(2000, 2000);
+    const { result } = renderInDesigner(<Canvas />);
+    fireEvent(window, new Event("resize"));
+    expect(vi.getTimerCount()).toBe(1);
+    result.unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
