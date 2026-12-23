@@ -9,12 +9,15 @@ import { CENTER_ID } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import type { CenterSource } from "../../../src/core/sides";
+import type { NamingNote } from "../../../src/core/naming/notes";
 import type { DragSource } from "../../../src/ui/drag/dragSource";
 import type { DesignerHarness } from "../../support/designer";
 import { renderInDesigner } from "../../support/designer";
+import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { CenterCard } from "../../../src/ui/sequence/CenterCard";
+import { centerNotes } from "../../../src/ui/sequence/CenterCard";
 import { centerAccepts } from "../../../src/ui/sequence/CenterCard";
 
 function card(
@@ -22,10 +25,11 @@ function card(
   selected = false,
   dragging?: DragSource,
   folded = false,
+  notes: ReadonlyArray<NamingNote> = [],
 ): DesignerHarness {
   const accepts = (s: CenterSource): boolean => s.kind === "side" || s.type !== "ogee";
   const harness = renderInDesigner(
-    <CenterCard c={c} selected={selected} folded={folded} accepts={accepts} />,
+    <CenterCard c={c} notes={notes} selected={selected} folded={folded} accepts={accepts} />,
   );
   if (dragging !== undefined) harness.drag.begin(dragging);
   return harness;
@@ -149,6 +153,43 @@ describe("CenterCard", () => {
       type: "center",
       source: { kind: "side", side: "left", index: 0 },
     });
+  });
+});
+
+describe("CenterCard's notes", () => {
+  const NOTE: NamingNote = {
+    level: "warn",
+    text: "Too deep.",
+    fix: { label: "Raise it", patch: { h: 0.125 } },
+  };
+  const FLUTE = patchCenter(NO_CENTER, { type: "flute" });
+
+  it("lists them, and applies a fix to the center element", () => {
+    const { dispatch } = card(FLUTE, false, undefined, false, [NOTE]);
+    expect(screen.getByRole("listitem").textContent).toBe("!Too deep.Raise it");
+    fireEvent.click(screen.getByRole("button", { name: "Raise it" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "updateCenter", patch: { h: 0.125 } });
+  });
+
+  it("counts them when folded, and shows no list without any", () => {
+    const { rerender } = card(FLUTE, false, undefined, true, [NOTE]);
+    expect(screen.getByRole("article").querySelector(".brief-notes")?.textContent).toBe(
+      " · ! 1 note",
+    );
+    rerender(
+      <CenterCard c={FLUTE} notes={[]} selected={false} folded={false} accepts={() => true} />,
+    );
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
+describe("centerNotes", () => {
+  it("gives a center element's own notes, and none without a center element", () => {
+    const left = createElements([{ type: "bead" }]);
+    const center = createElement({ type: "flute", w: 0.25, h: 0.25 }, CENTER_ID);
+    const noted = centerNotes({ left, right: { ...ONE_SIDED, mirror: true, center } });
+    expect(noted.map((n) => n.fix?.patch)).toEqual([{ h: 0.125 }]);
+    expect(centerNotes({ left, right: { ...ONE_SIDED, mirror: true } })).toEqual([]);
   });
 });
 

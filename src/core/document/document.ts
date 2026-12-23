@@ -206,14 +206,13 @@ function readCenter(value: JSONValue | undefined): ProfileElement {
   if (!isCenterType(type)) {
     throw new DocumentError(`Not an element for the center line: ${JSON.stringify(type ?? null)}`);
   }
-  const { mod, w, h } = readShape(raw, type, "Center", PARAM_FIELDS[type], []);
+  const shape = readShape(raw, type, "Center", PARAM_FIELDS[type], []);
   if (readBoolean(raw, "innerFillet", "Center") === false) {
     throw new DocumentError(
       'Center: an astragal on the center line has both fillets, so "innerFillet" should be true.',
     );
   }
-  const fresh = patchCenter(NO_CENTER, { type });
-  return patchCenter(fresh, { mod, w: w ?? fresh.w, h: h ?? fresh.h });
+  return { ...patchCenter(NO_CENTER, { type }), ...shape };
 }
 
 function readWhelan(value: JSONValue | undefined): void {

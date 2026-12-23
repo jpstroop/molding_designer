@@ -9,6 +9,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Mock } from "vitest";
 import { vi } from "vitest";
+import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import type { RightSide } from "../../../src/core/sides";
 import { CENTER_ID } from "../../../src/core/sides";
@@ -94,6 +95,13 @@ describe("ElementEditor", () => {
     expect(screen.getByRole("article", { name: "Center Fillet" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Element" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "℄ F" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows the center element's notes on its card", () => {
+    const center = createElement({ type: "flute", w: 0.25, h: 0.25 }, CENTER_ID);
+    const { dispatch } = setup({ ...OWN, center }, CENTER_ID);
+    fireEvent.click(screen.getByRole("button", { name: "Make it a half circle" }));
+    expect(dispatch).toHaveBeenLastCalledWith({ type: "updateCenter", patch: { h: 0.125 } });
   });
 
   it("moves to another element's card", () => {

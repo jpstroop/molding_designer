@@ -772,6 +772,46 @@ describe("App with spots that can't be cut", () => {
   });
 });
 
+describe("App with a flute past a half circle in a file", () => {
+  const FIX = { name: "Make it a half circle" };
+  const FLUTE = { type: "flute", width: 0.25, depth: 0.25 };
+  const BEAD = { type: "bead" };
+
+  function depth(label: string): string {
+    const card = within(screen.getByRole("article", { name: label }));
+    return card.getByRole<HTMLInputElement>("slider", { name: "Depth" }).value;
+  }
+
+  it.each([
+    ["on one side", { elements: [BEAD, FLUTE] }, "02 FLUTE H"],
+    [
+      "on the left of two sides",
+      { elements: [BEAD, FLUTE], right: { mirror: false, elements: [BEAD] } },
+      "02 FLUTE H",
+    ],
+    [
+      "on the right side",
+      { elements: [BEAD], right: { mirror: false, elements: [BEAD, FLUTE] } },
+      "02 FLUTE H",
+    ],
+    [
+      "in the center",
+      { elements: [BEAD], right: { mirror: true, elements: [], center: FLUTE } },
+      "Center Flute",
+    ],
+  ])("opens it as it is %s, and makes it a half circle in one step", async (_, sides, label) => {
+    await keep("Deep", JSON.stringify({ format: "molding-profile", version: 3, ...sides }));
+    await ready();
+    expect(depth(label)).toBe("0.25");
+    fireEvent.click(screen.getByRole("button", FIX));
+    expect(depth(label)).toBe("0.125");
+    expect(screen.queryByRole("button", FIX)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(depth(label)).toBe("0.25");
+    expect(undoable()).toBe(false);
+  });
+});
+
 describe("App with storage blocked", () => {
   function blockStorage(): () => void {
     const kept = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

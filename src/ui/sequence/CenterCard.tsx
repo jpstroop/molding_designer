@@ -10,6 +10,7 @@ import { CENTER_TYPES } from "../../core/elementType";
 import type { CenterPatch } from "../../core/sides";
 import { isCenterType } from "../../core/elementType";
 import type { CenterSource } from "../../core/sides";
+import type { NamingNote } from "../../core/naming/notes";
 import { toCenter } from "../../core/sides";
 import { centerSource } from "../drag/dragSource";
 import type { DragSource } from "../drag/dragSource";
@@ -17,9 +18,12 @@ import { useDropZone } from "../drag/dropZone";
 import { useDesigner } from "../state/designerContext";
 import { useSelect } from "../state/designerContext";
 import type { ProfileSides } from "../state/profileDescription";
+import { describeProfile } from "../state/profileDescription";
 import { MODIFIER_INFO } from "../../core/modifier";
 import { ParamSlider } from "../params/ParamSlider";
 import { classNames } from "../style/classNames";
+import { NoteCount } from "./NoteList";
+import { NoteList } from "./NoteList";
 
 function CenterHead({
   type,
@@ -55,8 +59,19 @@ export function centerAccepts({ left, right }: ProfileSides): (source: CenterSou
   return (source) => toCenter(left, right, source) !== undefined;
 }
 
-/** A folded center card's name and one line of its sizes. */
-function CenterBrief({ c }: { readonly c: ProfileElement }): JSX.Element {
+/** The naming notes on `profile`'s center element, none when it has no center element. */
+export function centerNotes(profile: ProfileSides): ReadonlyArray<NamingNote> {
+  return describeProfile(profile).centerNaming?.notes.flat() ?? [];
+}
+
+/** A folded center card's name and one line of its sizes and how many notes it has. */
+function CenterBrief({
+  c,
+  notes,
+}: {
+  readonly c: ProfileElement;
+  readonly notes: ReadonlyArray<NamingNote>;
+}): JSX.Element {
   const { label, code } = TYPE_INFO[c.type];
   return (
     <>
@@ -69,17 +84,20 @@ function CenterBrief({ c }: { readonly c: ProfileElement }): JSX.Element {
       </div>
       <p className="brief">
         <span className="brief-sizes">{specsBrief(c, centerSpecs(c))}</span>
+        <NoteCount loud={notes} />
       </p>
     </>
   );
 }
 
-/** The center card's settings: its type, one of the symmetric elements, and its sliders. */
+/** The center card's settings: its type, one of the symmetric elements, its notes and sliders. */
 function CenterSettings({
   c,
+  notes,
   onSet,
 }: {
   readonly c: ProfileElement;
+  readonly notes: ReadonlyArray<NamingNote>;
   readonly onSet: (patch: CenterPatch) => void;
 }): JSX.Element {
   const soft = TYPE_INFO[c.type].modifiers.includes("soft");
@@ -87,6 +105,7 @@ function CenterSettings({
     <>
       <CenterHead type={c.type} onSet={onSet} />
       <div className="body">
+        {notes.length > 0 && <NoteList notes={notes} onFix={onSet} />}
         {centerSpecs(c).map((s) => (
           <ParamSlider
             key={s.key}
@@ -116,18 +135,20 @@ function CenterSettings({
 }
 
 /**
- * The element on the center line of a two-sided profile: its type, one of the
- * symmetric elements, and its sliders, or when `folded`, its name and sizes. A fillet of no width
- * puts the sides back to back. A card or palette element that `accepts` allows can be dropped on
- * it to become the center element.
+ * The element on the center line of a two-sided profile: its type, one of the symmetric elements,
+ * its notes and its sliders, or when `folded`, its name, sizes and how many notes it has. A fillet
+ * of no width puts the sides back to back. A card or palette element that `accepts` allows can be
+ * dropped on it to become the center element.
  */
 export function CenterCard({
   c,
+  notes,
   selected,
   folded,
   accepts,
 }: {
   readonly c: ProfileElement;
+  readonly notes: ReadonlyArray<NamingNote>;
   readonly selected: boolean;
   readonly folded: boolean;
   readonly accepts: (source: CenterSource) => boolean;
@@ -170,7 +191,11 @@ export function CenterCard({
       data-drop="center"
       ref={dropRef}
     >
-      {folded ? <CenterBrief c={c} /> : <CenterSettings c={c} onSet={update} />}
+      {folded ? (
+        <CenterBrief c={c} notes={notes} />
+      ) : (
+        <CenterSettings c={c} notes={notes} onSet={update} />
+      )}
     </article>
   );
 }

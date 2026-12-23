@@ -5,10 +5,10 @@ import { gothicMinHeight } from "../elementType";
 import { isLyingOgee } from "../element";
 import type { CutSpotGap } from "../geometry/cutSpots";
 
-/** A one-click fix offered with a note. */
+/** A one-click fix offered with a note: a height that suits an element anywhere on the profile. */
 export interface Fix {
   readonly label: string;
-  readonly patch: ElementPatch;
+  readonly patch: Pick<ElementPatch, "h">;
 }
 
 /** A naming note shown on an element or the whole profile. */
@@ -26,6 +26,11 @@ const QUIRK_AT_EDGE: NamingNote = {
   text: "A quirk needs an element on its board-edge side.",
 };
 
+function pastHalfCircle(e: ProfileElement, text: string): ReadonlyArray<NamingNote> {
+  if (e.h <= e.w / 2 + CONFIG.tol) return [];
+  return [{ level: "warn", text, fix: { label: "Make it a half circle", patch: { h: e.w / 2 } } }];
+}
+
 /** The notes on an element's own shape: those that change how it is drawn, with a fix. */
 function elementNotes(e: ProfileElement): ReadonlyArray<NamingNote> {
   const out: Array<NamingNote> = [];
@@ -37,12 +42,16 @@ function elementNotes(e: ProfileElement): ReadonlyArray<NamingNote> {
     });
   }
   // Whelan p. 403: a bead is at most a half circle.
-  if (e.type === "bead" && e.h > e.w / 2 + CONFIG.tol) {
-    out.push({
-      level: "warn",
-      text: "More than a half circle, so not a BEAD.",
-      fix: { label: "Make it a half circle", patch: { h: e.w / 2 } },
-    });
+  if (e.type === "bead") out.push(...pastHalfCircle(e, "More than a half circle, so not a BEAD."));
+  // INTERPRETATION: Whelan limits only the bead; a flute is the same arc mirrored, and past a half
+  // circle it curls back under itself.
+  if (e.type === "flute") {
+    out.push(
+      ...pastHalfCircle(
+        e,
+        "More than a half circle: it curls back under itself, so no plane can cut it.",
+      ),
+    );
   }
   // INTERPRETATION: a gothic bead's arcs meet in a point only when it is taller than half its
   // width; lower, they meet in a dip, and at exactly half they make a plain bead.

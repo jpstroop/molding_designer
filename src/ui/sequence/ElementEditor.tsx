@@ -12,6 +12,7 @@ import type { SelectedElement } from "../state/selectedElement";
 import { selectedElement } from "../state/selectedElement";
 import { CenterCard } from "./CenterCard";
 import { centerAccepts } from "./CenterCard";
+import { centerNotes } from "./CenterCard";
 import { cardNaming } from "./ElementCard";
 import { ElementCard } from "./ElementCard";
 import { ElementPicker } from "./ElementPicker";
@@ -92,7 +93,15 @@ function SelectedCard({
   readonly shown: SelectedElement;
 }): JSX.Element {
   if (shown.kind === "center") {
-    return <CenterCard c={shown.e} selected folded={false} accepts={centerAccepts(profile)} />;
+    return (
+      <CenterCard
+        c={shown.e}
+        notes={centerNotes(profile)}
+        selected
+        folded={false}
+        accepts={centerAccepts(profile)}
+      />
+    );
   }
   return <SideCard key={shown.e.id} profile={profile} side={shown.side} k={shown.k} e={shown.e} />;
 }

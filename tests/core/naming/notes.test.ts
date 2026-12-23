@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { CONFIG } from "../../../src/core/config";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import type { NamingNote } from "../../../src/core/naming/notes";
@@ -25,6 +26,27 @@ describe("profileNotes", () => {
     const [notes] = notesOf([{ type: "bead", w: 0.25, h: 0.25 }]);
     expect(notes?.map((n) => n.level)).toEqual(["warn"]);
     expect(notes?.[0]?.fix?.patch).toEqual({ h: 0.125 });
+  });
+
+  it("flags a flute deeper than a half circle, which no plane can cut", () => {
+    const [notes] = notesOf([{ type: "flute", w: 0.25, h: 0.25 }]);
+    expect(notes).toEqual([
+      {
+        level: "warn",
+        text: "More than a half circle: it curls back under itself, so no plane can cut it.",
+        fix: { label: "Make it a half circle", patch: { h: 0.125 } },
+      },
+    ]);
+  });
+
+  it("allows a flute as deep as a half circle, within the tolerance", () => {
+    expect(
+      notesOf([
+        { type: "flute", w: 0.25, h: 0.125 },
+        { type: "flute", w: 0.25, h: 0.125 + CONFIG.tol },
+        { type: "scotia", w: 0.25, h: 0.25, r: 0 },
+      ]),
+    ).toEqual([[], [], []]);
   });
 
   it("notes a lying ogee deeper than half its width", () => {

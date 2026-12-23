@@ -6,6 +6,7 @@ import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { CenterCard } from "./CenterCard";
 import { centerAccepts } from "./CenterCard";
+import { centerNotes } from "./CenterCard";
 import { RightSidePanel } from "./RightSidePanel";
 import type { CardFolds } from "./SideList";
 import { SideList } from "./SideList";
@@ -28,6 +29,7 @@ function CenterSection({
       </h2>
       <CenterCard
         c={profile.right.center}
+        notes={centerNotes(profile)}
         selected={selected === CENTER_ID}
         folded={folded}
         accepts={centerAccepts(profile)}
