@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import type { ElementPatch } from "../../core/element";
+import type { Fix } from "../../core/naming/notes";
 import type { NamingNote } from "../../core/naming/notes";
 import { cutSpotHelp } from "../help/helpPage";
 import { plural } from "../text/plural";
@@ -44,7 +44,7 @@ export function NoteList({
   onFix,
 }: {
   readonly notes: ReadonlyArray<NamingNote>;
-  readonly onFix: (patch: ElementPatch) => void;
+  readonly onFix: (patch: Fix["patch"]) => void;
 }): JSX.Element {
   return (
     <ul className="notes">
