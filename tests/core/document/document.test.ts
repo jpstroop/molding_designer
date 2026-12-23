@@ -3,10 +3,12 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
+import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import type { ProfileElementInput } from "../../../src/core/element";
 import type { ElementType } from "../../../src/core/elementType";
 import { ELEMENT_TYPES } from "../../../src/core/elementType";
+import { CENTER_ID } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import type { ProfileDocument } from "../../../src/core/document/document";
 import { DocumentError } from "../../../src/core/document/documentError";
@@ -291,6 +293,22 @@ describe("parseDocument", () => {
     );
     expect(flat.right?.center).toEqual({ type: "fillet", width: 0.5 });
   });
+
+  it.each([
+    ["flute", "depth", 0.25],
+    ["bead", "height", 0.25],
+    ["gothicBead", "height", 0.0625],
+  ] as const)(
+    "keeps a center %s's %s as written, even one an edit would stop short of",
+    (type, key, h) => {
+      const center = `{"type": "${type}", "width": 0.25, "${key}": ${h}}`;
+      const opened = read(`"elements": [], "right": {"mirror": true, "center": ${center}}`).right;
+      const right = { ...ONE_SIDED, mirror: true, center: opened.center };
+      expect(right.center).toEqual(createElement({ type, w: 0.25, h }, CENTER_ID));
+      const written = exportDocument([], right, "", { withSteps: "", withoutSteps: "" });
+      expect(written.right?.center).toEqual({ type, width: 0.25, [key]: h });
+    },
+  );
 
   it("defaults a right side's missing fields and rejects a bad one", () => {
     expect(read('"elements": [], "right": {}').right).toEqual(ONE_SIDED);
