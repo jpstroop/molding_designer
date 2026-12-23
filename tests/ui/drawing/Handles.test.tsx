@@ -10,7 +10,7 @@ import { Handles } from "../../../src/ui/drawing/Handles";
 import { handleKnobs } from "../../../src/ui/drawing/Handles";
 import { gripResize } from "../../../src/ui/drawing/Handles";
 import type { PixelBox } from "../../../src/ui/drawing/spans";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { queryEvery } from "../../support/queries";
 import { queryRequired } from "../../support/queries";
 

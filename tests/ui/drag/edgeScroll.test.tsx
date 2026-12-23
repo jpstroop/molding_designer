@@ -4,7 +4,7 @@ import { it } from "vitest";
 import type { Scroller } from "../../../src/ui/drag/edgeScroll";
 import { edgeScroll } from "../../../src/ui/drag/edgeScroll";
 import { edgeStep } from "../../../src/ui/drag/edgeScroll";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { queryRequired } from "../../support/queries";
 
 const { edgeScrollReach: REACH, edgeScrollStep: STEP } = SCREEN_LAYOUT;

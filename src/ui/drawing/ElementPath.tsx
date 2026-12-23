@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { ElementMark } from "./drawnElements";
 import type { LabelPlace } from "./labelLayout";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 import { classNames } from "../style/classNames";
 
 /** An element's label as drawn: its text, and where it goes. */

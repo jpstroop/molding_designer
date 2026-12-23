@@ -10,7 +10,7 @@ import { boardPaths } from "./boardPaths";
 import type { GridLabel } from "./viewport";
 import type { GridLine } from "./viewport";
 import type { Viewport } from "./viewport";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /** The bottom of the drawing in the core's coordinates, where the wood ends. */
 function boardBase(view: Viewport): number {
@@ -59,6 +59,7 @@ function GridMarks({
           className="glab"
           x={l.x}
           y={l.y}
+          fontSize={SCREEN_LAYOUT.gridLabelSize}
           textAnchor={l.anchor}
         >
           {l.text}

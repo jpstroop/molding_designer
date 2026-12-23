@@ -1,4 +1,4 @@
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 const L = SCREEN_LAYOUT;
 

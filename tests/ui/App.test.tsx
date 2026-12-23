@@ -18,7 +18,7 @@ import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
 import { markVisit } from "../../src/ui/profiles/visit";
 import { visitStart } from "../../src/ui/profiles/visit";
-import { SCREEN_LAYOUT } from "../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../src/ui/drawing/screenLayout";
 import { dragOnto } from "../support/dragging";
 import { letGo } from "../support/dragging";
 import { moveOver } from "../support/dragging";

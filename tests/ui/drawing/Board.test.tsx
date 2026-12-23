@@ -10,7 +10,7 @@ import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
 import { chordMark } from "../../../src/ui/drawing/boardMarks";
 import { boardPaths } from "../../../src/ui/drawing/boardPaths";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/sample";
@@ -35,6 +35,11 @@ describe("Board", () => {
     for (const c of ["g16", "glab", "wood", "edge", "face", "wall", "chord", "chord-label"]) {
       expect(svg.querySelector(`.${c}`)).not.toBeNull();
     }
+  });
+
+  it("sets the grid's labels in the size the layout leaves room for", () => {
+    const label = queryRequired(board(false), "text.glab", SVGElement);
+    expect(label.getAttribute("font-size")).toBe(String(SCREEN_LAYOUT.gridLabelSize));
   });
 
   it("draws the chord it is given, with its label where it is placed", () => {

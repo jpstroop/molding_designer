@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { TYPE_INFO } from "../../../src/core/elementType";
 import { drawnOutline } from "../../../src/ui/drawing/outline";
 import { newOutline } from "../../../src/ui/drawing/outline";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 
 const SPAN = { lo: 1, hi: 2, mid: 1.5, top: 0, bottom: -0.5 };
 const FRAME = { scale: 100, ox: 10, oy: 20 };

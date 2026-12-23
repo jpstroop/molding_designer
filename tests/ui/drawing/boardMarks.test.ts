@@ -12,7 +12,7 @@ import { originLabelBox } from "../../../src/ui/drawing/boardMarks";
 import { originMark } from "../../../src/ui/drawing/boardMarks";
 import { textBox } from "../../../src/ui/drawing/labelLayout";
 import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/sample";
 

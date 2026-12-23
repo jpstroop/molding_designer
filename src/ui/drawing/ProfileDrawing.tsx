@@ -40,7 +40,7 @@ import { useFittedScale } from "./useFittedScale";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /** What a {@link ProfileDrawing} draws, at what scale, and what it shows above the drawing. */
 export interface ProfileDrawingProps {

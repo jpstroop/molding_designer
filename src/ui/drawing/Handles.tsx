@@ -6,7 +6,7 @@ import { TYPE_INFO } from "../../core/elementType";
 import type { Point } from "../../core/geometry/primitives";
 import { classNames } from "../style/classNames";
 import type { PixelBox } from "./spans";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /**
  * Which handle is being dragged, as the direction that is outward from the box: `sx` 1 for the

@@ -8,7 +8,7 @@ import type { LabelProbe } from "../../../src/ui/drawing/labelMetric";
 import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
 import { labelMeasure } from "../../../src/ui/drawing/labelMetric";
 import { probeLabels } from "../../../src/ui/drawing/labelMetric";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 
 const L = SCREEN_LAYOUT;
 const WIDE_EM = 0.9;

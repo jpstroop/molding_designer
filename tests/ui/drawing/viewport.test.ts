@@ -6,14 +6,15 @@ import { fittingScale } from "../../../src/ui/drawing/viewport";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
 
 describe("viewport", () => {
   it("has a minimum size and room around a small profile, with no room above y = 0", () => {
     const v = viewport({ width: 1, depth: 0.25, endY: 0.25, rise: 0 }, 64, false);
     expect([v.xl, v.xr, v.yb, v.yt, v.above]).toEqual([-0.5, 2.5, -1, 0.5, 0]);
-    expect(v.width).toBe(Math.round(30 + 3 * 64 + 8));
+    expect(v.width).toBe(Math.round(30 + 3 * 64 + 16));
     expect(v.height).toBe(Math.round(1.5 * 64 + 6 + 30));
   });
 
@@ -52,6 +53,11 @@ describe("viewport", () => {
     expect(coarse.width).toBe(fine.width);
   });
 
+  it("puts the board edge right of the y labels and the drawing's reach past the edge", () => {
+    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min, false);
+    expect(v.frame.ox).toBe(SCREEN_LAYOUT.gutter + SCREEN_LAYOUT.leftOfEdge * ZOOM.min);
+  });
+
   it("maps pixels back to inches", () => {
     const v = viewport({ width: 1, depth: 0.5, endY: 0.5, rise: 0 }, 100, false);
     expect(inchesAt(v, v.frame.ox + 150)).toBeCloseTo(1.5);
@@ -80,6 +86,50 @@ describe("screenGrid", () => {
     expect(x).toEqual(["−1⁄2″", "0″", "1⁄2″", "1″", "1 1⁄2″", "2″", "2 1⁄2″"]);
     const y = g.labels.filter((l) => l.anchor === "end").map((l) => l.text);
     expect(y).toEqual(["1″", "1⁄2″", "0″"]);
+  });
+});
+
+describe("the room for the grid's labels", () => {
+  const board = (width: number, depth: number, rise = 0): Parameters<typeof viewport>[0] => ({
+    width,
+    depth,
+    endY: depth - rise,
+    rise,
+  });
+
+  it("shows every label whole at every scale, however wide or deep the profile", () => {
+    for (let ppi: number = ZOOM.min; ppi <= ZOOM.max; ppi += ZOOM.step) {
+      for (let size = 0; size <= 24; size += 0.25) {
+        for (const profile of [board(size, 0.5), board(1, size), board(size, size, size / 4)]) {
+          const v = viewport(profile, ppi, false);
+          const cut = screenGrid(v).labels.filter((l) => {
+            const { width } = estimateLabel(l.text, SCREEN_LAYOUT.gridLabelSize);
+            const start = l.x - (l.anchor === "end" ? width : width / 2);
+            return start < 0 || start + width > v.width;
+          });
+          expect(cut).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("adds none on the right where the drawing reaches far enough past its last label", () => {
+    const v = viewport(board(2, 0.5), ZOOM.min, false);
+    expect(v.xr).toBe(2.75);
+    expect(v.width).toBe(SCREEN_LAYOUT.gutter + 3.25 * ZOOM.min + SCREEN_LAYOUT.right);
+  });
+
+  it("widens the gutter only for labels too wide for it, keeping them by their lines", () => {
+    const left = (depth: number): number => {
+      const v = viewport(board(1, depth), ZOOM.min, false);
+      return v.frame.ox + v.xl * v.ppi;
+    };
+    expect(left(0.75)).toBe(SCREEN_LAYOUT.gutter);
+    expect(left(1)).toBeGreaterThan(SCREEN_LAYOUT.gutter);
+    expect(left(10)).toBeGreaterThan(left(1));
+    const v = viewport(board(1, 10), ZOOM.min, false);
+    const down = screenGrid(v).labels.filter((l) => l.anchor === "end");
+    expect(new Set(down.map((l) => l.x))).toEqual(new Set([left(10) - SCREEN_LAYOUT.yLabelInset]));
   });
 });
 
@@ -130,14 +180,5 @@ describe("ZOOM", () => {
     expect(ZOOM.initial).toBeLessThanOrEqual(ZOOM.max);
     expect((ZOOM.initial - ZOOM.min) % ZOOM.step).toBe(0);
     expect((ZOOM.max - ZOOM.min) % ZOOM.step).toBe(0);
-  });
-});
-
-describe("SCREEN_LAYOUT", () => {
-  it("leaves the gutter room for the board edge and its labels", () => {
-    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min, false);
-    expect(v.frame.ox).toBe(SCREEN_LAYOUT.gutter + SCREEN_LAYOUT.leftOfEdge * ZOOM.min);
-    expect(SCREEN_LAYOUT.yLabelInset).toBeLessThan(SCREEN_LAYOUT.gutter);
-    expect(SCREEN_LAYOUT.xLabelDrop).toBeLessThan(SCREEN_LAYOUT.gutter);
   });
 });

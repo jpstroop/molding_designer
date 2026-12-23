@@ -13,7 +13,7 @@ import type { PixelBox } from "./spans";
 import { screenBox } from "./spans";
 import type { DraftDrawing } from "./useDraftDrawing";
 import type { PointerDragControls } from "./usePointerDrag";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /** The selected element as drawn, with the box around it. */
 export interface Held {

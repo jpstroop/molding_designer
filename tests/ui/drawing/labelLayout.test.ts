@@ -9,7 +9,7 @@ import { clearPlace } from "../../../src/ui/drawing/labelLayout";
 import { spreadLabels } from "../../../src/ui/drawing/labelLayout";
 import { textBox } from "../../../src/ui/drawing/labelLayout";
 import type { PixelBox } from "../../../src/ui/drawing/spans";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 
 const L = SCREEN_LAYOUT;
 

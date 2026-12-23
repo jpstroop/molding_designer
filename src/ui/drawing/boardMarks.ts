@@ -7,7 +7,7 @@ import { frac } from "../../core/units";
 import type { LabelMeasure } from "./labelMetric";
 import type { PixelBox } from "./spans";
 import { textBox } from "./labelLayout";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /** The chord on screen, from the profile's start to its end, and its label's text and place. */
 export interface ChordMark {
