@@ -72,6 +72,8 @@
 
   @media screen and (max-width: 600px) {
     .drawing {
+      --row-gap: 10px;
+      gap: var(--row-gap);
       margin-inline: calc(-1 * var(--page-gutter));
       padding: 10px var(--page-gutter);
       border-width: 1px 0;
@@ -81,6 +83,10 @@
       margin-inline: calc(-1 * var(--page-gutter));
       border-width: 1px 0;
       border-radius: 0;
+    }
+    .drawing .marks {
+      align-self: flex-start;
+      margin-block: calc(var(--space-2) - var(--row-gap));
     }
     .drawing .bar {
       display: grid;
@@ -157,6 +163,7 @@
   }
   @media screen and (max-width: 600px) and (orientation: portrait) {
     .drawing {
+      --row-gap: 14px;
       display: contents;
     }
     .canvas {
@@ -169,6 +176,12 @@
     }
     .canvas svg {
       min-height: 100%;
+    }
+  }
+  @media screen and (max-width: 600px) and (pointer: coarse) {
+    .drawing .marks {
+      min-height: var(--touch-target);
+      margin-block: calc(-1 * var(--row-gap));
     }
   }
 

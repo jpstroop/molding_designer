@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
 import { drawingFit } from "./drawingFit";
+import { marksFit } from "./marksFit";
 import { paletteFit } from "./paletteFit";
 import { skipPhoneNotice } from "./phoneNotice";
 import { resize } from "./resize";
@@ -383,6 +384,9 @@ test("scrolls past the palette when a finger moves at once", async ({ page, brow
 /** The least height, in CSS pixels, of a control pressed with a finger. */
 const FINGER_PX = 44;
 
+/** The most a phone's shorter side measures, in CSS pixels. */
+const PHONE_SIDE_PX = 600;
+
 async function heights(controls: Locator): Promise<ReadonlyArray<number>> {
   const all = await controls.all();
   return Promise.all(all.map(async (c) => (await c.boundingBox())?.height ?? 0));
@@ -405,6 +409,35 @@ test("makes the palette and card controls tall enough for a finger", async ({ pa
   for (const h of await heights(page.locator(".palette-item"))) {
     expect(h).toBeGreaterThanOrEqual(FINGER_PX);
   }
+});
+
+/** The most the row of the drawing's checkbox pushes down what is under it, in CSS pixels. */
+const MARKS_ROW_PX = 32;
+
+test("hides the ends, chord and numbers with a tap under the drawing on a phone", async ({
+  page,
+}) => {
+  const width = page.viewportSize()?.width ?? Infinity;
+  test.skip(width > PHONE_SIDE_PX, "The checkbox is in the drawing's bar on a tablet.");
+  const label = page.locator("svg text.elabel");
+  const box = page.getByLabel("Show ends, chord and numbers");
+  const row = page.locator(".drawing .marks");
+  await expect(label).toHaveCount(3);
+  for (const next of [".element-editor .choices button", ".element-editor .palette"]) {
+    if (next.endsWith(".palette")) await deselect(page);
+    const fit = await marksFit(page, next);
+    expect({ next, ...fit }).toMatchObject({ next, uncovered: true, pageOverflow: 0 });
+    expect(fit.height).toBeGreaterThanOrEqual(FINGER_PX);
+    expect(fit.added).toBeLessThanOrEqual(MARKS_ROW_PX);
+    expect(fit.belowDrawing).toBeGreaterThanOrEqual(0);
+    expect(fit.aboveNext).toBeGreaterThanOrEqual(0);
+  }
+  await row.tap({ position: { x: 100, y: 2 } });
+  await expect(box).not.toBeChecked();
+  await expect(label).toHaveCount(0);
+  await row.tap({ position: { x: 100, y: FINGER_PX - 2 } });
+  await expect(box).toBeChecked();
+  await expect(label).toHaveCount(3);
 });
 
 test("takes a press near a card's notes button as a press on it", async ({ page }) => {
@@ -460,9 +493,6 @@ for (const turned of [false, true]) {
     expect(fit).toMatchObject({ clipped: [], overflow: 0, wrapped: [] });
   });
 }
-
-/** The most a phone's shorter side measures, in CSS pixels. */
-const PHONE_SIDE_PX = 600;
 
 test("puts the drawing first, unpinned, on a phone turned sideways", async ({ page }) => {
   const size = page.viewportSize();
