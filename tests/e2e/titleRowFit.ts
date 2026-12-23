@@ -12,8 +12,9 @@ export interface TitleRowFit {
   /** The smallest width and height of the row's buttons. */
   readonly narrowest: number;
   readonly lowest: number;
-  /** The width of the rename field while it is open, or zero when it isn't. */
-  readonly fieldWidth: number;
+  /** The width and height of the button that renames the profile, or of the field while it is open. */
+  readonly renameWidth: number;
+  readonly renameHeight: number;
   /** How far the row's parts reach past its sides. */
   readonly overflow: number;
   /** How far the page reaches past the window's sides. */
@@ -31,9 +32,17 @@ export function titleRowFit(page: Page, family?: string): Promise<TitleRowFit> {
     const designer = document.querySelector<HTMLElement>(".molding-designer");
     const row = document.querySelector(".dtaw-toolbar-row");
     const name = row?.querySelector(".dtaw-open-design") ?? null;
+    const rename = name?.querySelector("button.dtaw-open-name, .dtaw-input") ?? null;
     const header = document.querySelector(".dtaw-header");
     const drawing = document.querySelector(".drawing .bar");
-    if (designer === null || row === null || name === null || header === null || drawing === null) {
+    if (
+      designer === null ||
+      row === null ||
+      name === null ||
+      rename === null ||
+      header === null ||
+      drawing === null
+    ) {
       throw new Error("The title row isn't laid out.");
     }
     if (font === undefined) designer.style.removeProperty("--sans");
@@ -44,14 +53,15 @@ export function titleRowFit(page: Page, family?: string): Promise<TitleRowFit> {
     );
     const named = name.getBoundingClientRect();
     const middle = (box: DOMRect): number => Math.round(box.top + box.height / 2 - origin);
-    const field = row.querySelector(".dtaw-input");
+    const target = rename.getBoundingClientRect();
     return {
       middles: [named, ...buttons].map(middle),
       nameBottom: Math.round(named.bottom - origin),
       buttonsTop: Math.round(Math.min(...buttons.map((box) => box.top)) - origin),
       narrowest: Math.min(...buttons.map((box) => box.width)),
       lowest: Math.min(...buttons.map((box) => box.height)),
-      fieldWidth: field === null ? 0 : field.getBoundingClientRect().width,
+      renameWidth: target.width,
+      renameHeight: target.height,
       overflow: Math.max(row.scrollWidth - row.clientWidth, name.scrollWidth - name.clientWidth),
       pageOverflow: document.documentElement.scrollWidth - innerWidth,
       overlap: Math.max(
