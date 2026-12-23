@@ -8,8 +8,15 @@ export interface ReadoutFit {
   readonly family: string;
   /** The font family of the readout's slider label. */
   readonly labelFamily: string;
-  /** The width of the readout's text. */
-  readonly width: number;
+  /** The readout's `font-variant-numeric`. */
+  readonly figures: string;
+  /** The box of the slider beside the readout, from the window's top left. */
+  readonly slider: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
   /** The right edge of the readout's text, from the window's left. */
   readonly right: number;
   /** Whether the text runs onto more than one line. */
@@ -23,6 +30,8 @@ export function readoutFit(output: Locator): Promise<ReadoutFit> {
   return output.evaluate((el) => {
     const label = el.parentElement?.querySelector("label") ?? null;
     if (label === null) throw new Error("The readout has no label.");
+    const slider = el.parentElement?.querySelector("input")?.getBoundingClientRect();
+    if (slider === undefined) throw new Error("The readout has no slider.");
     const range = document.createRange();
     range.selectNodeContents(el);
     const text = range.getBoundingClientRect();
@@ -31,7 +40,8 @@ export function readoutFit(output: Locator): Promise<ReadoutFit> {
       text: el.textContent,
       family: getComputedStyle(el).fontFamily,
       labelFamily: getComputedStyle(label).fontFamily,
-      width: text.width,
+      figures: getComputedStyle(el).fontVariantNumeric,
+      slider: { x: slider.x, y: slider.y, width: slider.width, height: slider.height },
       right: text.right,
       wrapped: new Set(Array.from(range.getClientRects(), (r) => Math.round(r.top))).size > 1,
       overflow: Math.max(box.left - text.left, text.right - box.right, 0),
