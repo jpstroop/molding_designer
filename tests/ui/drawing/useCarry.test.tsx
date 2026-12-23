@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import type { JSX } from "react";
+import { useState } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -26,7 +27,8 @@ const DRAWN = drawnElements(PROFILE, FRAME);
 const CENTER: Drawn = { ...nth(DRAWN, 0), side: "center", e: ONE_SIDED.center };
 
 function Canvas({ x, above }: { readonly x: Drawn; readonly above: number }): JSX.Element {
-  const { carry, pressElement } = useCarry();
+  const { carry, pressElement, giveUp } = useCarry();
+  const [gaveUp, setGaveUp] = useState<boolean | undefined>(undefined);
   const view = { frame: FRAME, above };
   const label =
     carry === undefined ? "nothing held" : `${carry.id} ${carry.moving ? "carried" : "lifted"}`;
@@ -34,6 +36,10 @@ function Canvas({ x, above }: { readonly x: Drawn; readonly above: number }): JS
     <svg
       role="img"
       aria-label={label}
+      data-gave-up={gaveUp}
+      onClick={() => {
+        setGaveUp(giveUp());
+      }}
       onPointerDown={(ev) => {
         pressElement(x, ev, view);
       }}
@@ -126,6 +132,29 @@ describe("useCarry", () => {
     const [x0 = 0, y0 = 0] = box ?? [];
     expect(ghost.style.transform).toBe(`translate(${x0 + 40}px, ${y0 + 20}px)`);
     letGo();
+  });
+
+  it("gives up a press before it carries the element, and not once it does", () => {
+    const t = canvas(nth(DRAWN, 2));
+    const giveUp = (): void => {
+      fireEvent.click(t.svg);
+    };
+    giveUp();
+    expect(t.svg.getAttribute("data-gave-up")).toBe("true");
+    press(t.element);
+    giveUp();
+    expect(t.svg.getAttribute("data-gave-up")).toBe("true");
+    expect(held(t.svg)).toBe("nothing held");
+    moveOver(screen.getByText("List"));
+    expect(document.querySelector(".drag-ghost")).toBeNull();
+    press(t.element);
+    moveOver(screen.getByText("List"));
+    giveUp();
+    expect(t.svg.getAttribute("data-gave-up")).toBe("false");
+    expect(held(t.svg)).toBe("3 carried");
+    letGo();
+    giveUp();
+    expect(t.svg.getAttribute("data-gave-up")).toBe("true");
   });
 
   it("only selects the center element, which can't be carried", () => {

@@ -110,9 +110,10 @@ function dragging(press: DragPress, ghost: DragGhost): Dragging {
  * what it shows, or of an outline, follows the pointer, the drag moves over what is under it, and
  * the page and its scrolling parts scroll when it nears their edges; letting go drops it, and
  * Escape or the browser taking the pointer cancels it. While it is a drag, or for a press that
- * needn't be held, a finger doesn't scroll the page, and no press opens a context menu.
+ * needn't be held, a finger doesn't scroll the page, and no press opens a context menu. Returns a
+ * way to give the press up, which cancels any drag.
  */
-export function startPress(press: DragPress, down: PressDown): void {
+export function startPress(press: DragPress, down: PressDown): () => void {
   const { rule } = press;
   const stop = new AbortController();
   const { signal } = stop;
@@ -186,4 +187,7 @@ export function startPress(press: DragPress, down: PressDown): void {
     },
     { signal },
   );
+  return () => {
+    finish(false);
+  };
 }

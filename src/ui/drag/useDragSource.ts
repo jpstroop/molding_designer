@@ -34,7 +34,8 @@ export interface SourcePress extends DragSourceEvents {
 /**
  * Follows `ev`, a press on a drag source, when it is with the main button, a pen or the first
  * finger: what `press` names captures the pointer, so letting go anywhere ends the press, and the
- * press becomes a drag on `channel` by the rule for its handle. True when it is followed.
+ * press becomes a drag on `channel` by the rule for its handle. Returns a way to give the press up
+ * when it is followed, and undefined when it isn't.
  */
 export function pressSource(
   channel: DragChannel,
@@ -43,10 +44,10 @@ export function pressSource(
     PointerEvent,
     "button" | "isPrimary" | "pointerId" | "pointerType" | "clientX" | "clientY"
   >,
-): boolean {
-  if (ev.button !== 0 || !ev.isPrimary) return false;
+): (() => void) | undefined {
+  if (ev.button !== 0 || !ev.isPrimary) return undefined;
   press.captures.setPointerCapture(ev.pointerId);
-  startPress(
+  return startPress(
     {
       channel,
       source: press.source,
@@ -62,7 +63,6 @@ export function pressSource(
     },
     ev,
   );
-  return true;
 }
 
 /** A drag source's handlers: the press that may become a drag, and a check for its click. */
@@ -102,7 +102,7 @@ export function useDragSource(
           events.onEnd?.();
         },
       };
-      if (!pressSource(drag, press, ev)) return;
+      if (pressSource(drag, press, ev) === undefined) return;
       pressDragged.current = false;
       if (!pressRule(handle, ev.pointerType).hold) events.onPickUp?.();
     },

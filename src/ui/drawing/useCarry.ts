@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import { useRef } from "react";
 import { useState } from "react";
 import type { SourcePress } from "../drag/useDragSource";
 import { pressSource } from "../drag/useDragSource";
@@ -13,7 +14,7 @@ export interface Carry {
   readonly moving: boolean;
 }
 
-/** The element held on the drawing, and a press that takes hold of one. */
+/** The element held on the drawing, a press that takes hold of one, and a way to give it up. */
 export interface CarryControls {
   readonly carry: Carry | undefined;
   readonly pressElement: (
@@ -21,6 +22,8 @@ export interface CarryControls {
     ev: PointerEvent<SVGElement>,
     view: Pick<Viewport, "frame" | "above">,
   ) => void;
+  /** Gives up a press that hasn't started to carry its element. False while one is carried. */
+  readonly giveUp: () => boolean;
 }
 
 /**
@@ -33,8 +36,15 @@ export interface CarryControls {
 export function useCarry(): CarryControls {
   const { dispatch, drag } = useDesigner();
   const [carry, setCarry] = useState<Carry | undefined>(undefined);
+  const carrying = useRef(false);
+  const letGo = useRef<(() => void) | undefined>(undefined);
   return {
     carry,
+    giveUp: (): boolean => {
+      if (carrying.current) return false;
+      letGo.current?.();
+      return true;
+    },
     pressElement: (x, ev, view): void => {
       const svg = ev.currentTarget.ownerSVGElement;
       if (ev.button !== 0 || svg === null) return;
@@ -50,13 +60,18 @@ export function useCarry(): CarryControls {
             ev.clientY - r.top - view.above,
           ]),
           onStart: (): void => {
+            carrying.current = true;
             setCarry({ id: x.e.id, moving: true });
           },
           onEnd: (): void => {
+            carrying.current = false;
+            letGo.current = undefined;
             setCarry(undefined);
           },
         };
-        if (!pressSource(drag, press, ev)) return;
+        const followed = pressSource(drag, press, ev);
+        if (followed === undefined) return;
+        letGo.current = followed;
         setCarry({ id: x.e.id, moving: false });
       }
       ev.stopPropagation();
