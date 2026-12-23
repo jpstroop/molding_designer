@@ -3,11 +3,14 @@
  * presses become drags on it and across the page.
  */
 export const SCREEN_LAYOUT = {
-  /** Room in pixels for the y labels on the left, and below the drawing for the x labels. */
+  /**
+   * Room in pixels on the left for the y labels, or more where one is wider, and below the drawing
+   * for the x labels.
+   */
   gutter: 30,
   /** Room in pixels above the drawing, before any room for touch knobs. */
   top: 6,
-  /** Room in pixels right of the drawing. */
+  /** Room in pixels right of the drawing, or more where its last x label reaches farther. */
   right: 8,
   /** How far the drawing reaches left of the board edge, in inches. */
   leftOfEdge: 0.5,
@@ -43,12 +46,13 @@ export const SCREEN_LAYOUT = {
   elementLabelLift: 10,
   /**
    * The font sizes in pixels of an element's label, of a selected or held element's label, of the
-   * chord label and of the 0,0 label.
+   * chord label, of the 0,0 label and of the grid's labels.
    */
   elementLabelSize: 12,
   markedLabelSize: 13,
   chordLabelSize: 11,
   originLabelSize: 11,
+  gridLabelSize: 11,
   /**
    * The widths in ems of the characters the drawing's labels use, the widest each is drawn in the
    * fonts the style sheet names at their boldest label weight, and the width of any other character,

@@ -4,6 +4,7 @@ import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
 import type { GridWeights } from "./grid";
 import { grid } from "./grid";
+import { estimateLabel } from "./labelMetric";
 import { SCREEN_LAYOUT } from "./screenLayout";
 
 /**
@@ -17,6 +18,24 @@ const L = SCREEN_LAYOUT;
 function reach(size: number, room: number, least: number): number {
   const n = L.extentDivisions;
   return Math.max(Math.ceil((size + room) * n) / n, least);
+}
+
+/** The width in pixels of the grid label `halves` half inches from its origin. */
+function gridLabelWidth(halves: number): number {
+  return estimateLabel(frac(halves / 2), L.gridLabelSize).width;
+}
+
+/** The room left of a drawing reaching down to `yb`, so the widest of its y labels shows whole. */
+function yLabelRoom(yb: number): number {
+  let widest = 0;
+  for (let n = Math.floor(-yb * 2); n >= 0; n--) widest = Math.max(widest, gridLabelWidth(n));
+  return Math.max(L.gutter, Math.ceil(widest) + L.yLabelInset);
+}
+
+/** The room right of a drawing reaching across to `xr`, so its last x label shows whole. */
+function xLabelRoom(xr: number, ppi: number): number {
+  const last = Math.floor(xr * 2);
+  return Math.max(L.right, Math.ceil(gridLabelWidth(last) / 2 - (xr - last / 2) * ppi));
 }
 
 /**
@@ -68,7 +87,8 @@ export interface GridLabel {
  * The extents that fit a profile with room around it, at `ppi` pixels per inch, with the board
  * face a fixed distance from the top: a deeper profile makes the drawing taller below the face.
  * For a `coarse` pointer the drawing leaves room above for the knobs of an element that grows
- * upward, so a finger can always see and press them.
+ * upward, so a finger can always see and press them. The room on the left and right is enough for
+ * every grid label to show whole.
  */
 export function viewport(
   profile: Pick<BoardLayout, "width" | "depth" | "endY" | "rise">,
@@ -80,6 +100,7 @@ export function viewport(
   const xr = reach(profile.width, L.rightRoom, L.minRight);
   const yb = -reach(profile.depth, L.belowRoom, L.minBelow);
   const yt = reach(profile.rise, L.aboveRoom, L.minAbove);
+  const left = yLabelRoom(yb);
   return {
     ppi,
     xl,
@@ -87,9 +108,9 @@ export function viewport(
     yb,
     yt,
     faceY: profile.endY,
-    frame: { scale: ppi, ox: L.gutter - xl * ppi, oy: (yt + profile.endY) * ppi + top },
+    frame: { scale: ppi, ox: left - xl * ppi, oy: (yt + profile.endY) * ppi + top },
     above: 0,
-    width: Math.round(L.gutter + (xr - xl) * ppi + L.right),
+    width: Math.round(left + (xr - xl) * ppi + xLabelRoom(xr, ppi)),
     height: Math.round((yt - yb) * ppi + top + L.gutter),
   };
 }
@@ -171,9 +192,9 @@ export function screenGrid(v: Viewport): {
         return { x, y: y + L.xLabelDrop, text: frac(m.at / 16), anchor: "middle" };
       }),
       ...down.map((m): GridLabel => {
-        const y = toScreen(f, m.from)[1];
+        const [x, y] = toScreen(f, m.from);
         return {
-          x: L.gutter - L.yLabelInset,
+          x: x - L.yLabelInset,
           y: y + L.yLabelDrop,
           text: frac(-m.at / 16),
           anchor: "end",

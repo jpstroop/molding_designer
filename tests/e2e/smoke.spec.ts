@@ -7,6 +7,7 @@ import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
+import { gridLabelFit } from "./gridLabelFit";
 import { headerHeight } from "./headerHeight";
 import { marksFit } from "./marksFit";
 import { openFile } from "./openFile";
@@ -1222,6 +1223,82 @@ test("starts a phone-sized window at a scale that fits the whole profile", async
   expect(scale % 16).toBe(0);
 });
 
+/** Waits until the page has drawn twice, so it has followed a change of the window's size. */
+async function twoFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+}
+
+const LABEL_FONTS = [undefined, "system-ui", '"Segoe UI"', "sans-serif", "Roboto"] as const;
+const LABEL_WINDOWS = [
+  { width: NARROWEST_PHONE_PX, height: 568 },
+  { width: SMALL_PHONE_PX, height: 667 },
+  { width: 390, height: 844 },
+  { width: LARGE_PHONE_PX, height: 915 },
+  { width: 430, height: 932 },
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+  { width: 1770, height: 1037 },
+] as const;
+const FILLETS = [{ type: "fillet", step: -0.0625 }];
+const LABELLED_PROFILES = [
+  { shape: "one-sided", file: { elements: FILLETS }, last: "2 1⁄2″", down: "1″" },
+  {
+    shape: "two-sided",
+    file: {
+      elements: FILLETS,
+      right: { center: { type: "bead", width: 2.5, height: 1.125 }, elements: FILLETS },
+    },
+    last: "3 1⁄2″",
+    down: "1 1⁄2″",
+  },
+  {
+    shape: "wide and deep",
+    file: { elements: [{ type: "bevel", width: 9.75, rise: 10 }] },
+    last: "10 1⁄2″",
+    down: "10 1⁄2″",
+  },
+] as const;
+
+for (const { shape, file, last, down } of LABELLED_PROFILES) {
+  test(`shows every number along a ${shape} drawing whole at any scale and width`, async ({
+    page,
+  }) => {
+    test.slow();
+    await openFile(
+      page,
+      "labels.json",
+      JSON.stringify({ format: "molding-profile", version: 3, ...file }),
+    );
+    const { labels } = await gridLabelFit(page);
+    expect(labels).toEqual(expect.arrayContaining([last, down]));
+    const scale = panel(page).getByRole("slider", { name: /^Scale/, includeHidden: true });
+    const expectWhole = async (at: string): Promise<void> => {
+      for (const family of LABEL_FONTS) {
+        const fit = await gridLabelFit(page, family);
+        expect({ at, family, cut: fit.cut }).toEqual({ at, family, cut: [] });
+      }
+    };
+    for (const size of LABEL_WINDOWS) {
+      await resize(page, size);
+      await twoFrames(page);
+      await expectWhole(`${size.width} px`);
+      if (Number(await scale.inputValue()) > 64) {
+        expect((await gridLabelFit(page)).drawingOverflow).toBeLessThanOrEqual(0);
+      }
+    }
+    for (const ppi of ["64", "80", "192", "384"]) {
+      await scale.fill(ppi);
+      await expect(scale).toHaveValue(ppi);
+      await expectWhole(`${ppi} px/in`);
+    }
+  });
+}
+
 const BAR_ROW_PX = 40;
 const SITE_LINKS_PX = 40;
 
@@ -1294,12 +1371,7 @@ test("refits the profile as the window changes size until the scale is set", asy
     .getByRole("slider", { name: /^Scale/ })
     .fill("128");
   await resize(page, { width: 1770, height: 1037 });
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }),
-  );
+  await twoFrames(page);
   expect(await scaleShown(page)).toBe(128);
 });
 

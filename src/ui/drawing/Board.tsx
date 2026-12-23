@@ -59,6 +59,7 @@ function GridMarks({
           className="glab"
           x={l.x}
           y={l.y}
+          fontSize={SCREEN_LAYOUT.gridLabelSize}
           textAnchor={l.anchor}
         >
           {l.text}

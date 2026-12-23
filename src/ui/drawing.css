@@ -206,7 +206,8 @@
     stroke-width: 1.5;
   }
   .glab {
-    font: 500 11px var(--sans);
+    font-family: var(--sans);
+    font-weight: 500;
     fill: var(--info);
   }
   .wood {

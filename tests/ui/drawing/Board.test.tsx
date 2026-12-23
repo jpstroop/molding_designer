@@ -37,6 +37,11 @@ describe("Board", () => {
     }
   });
 
+  it("sets the grid's labels in the size the layout leaves room for", () => {
+    const label = queryRequired(board(false), "text.glab", SVGElement);
+    expect(label.getAttribute("font-size")).toBe(String(SCREEN_LAYOUT.gridLabelSize));
+  });
+
   it("draws the chord it is given, with its label where it is placed", () => {
     const b = buildBoard(START, undefined, NO_CENTER);
     const v = viewport(b, 100, false);
