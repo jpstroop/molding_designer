@@ -99,7 +99,6 @@
     margin: 0;
     padding-left: 50px;
     font: 500 12px var(--sans);
-    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
   .card.folded {
@@ -220,7 +219,6 @@
   }
   .param output {
     font: 500 12px var(--sans);
-    font-variant-numeric: tabular-nums;
     text-align: right;
   }
   .param.stopped input {

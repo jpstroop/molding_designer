@@ -226,8 +226,8 @@ test("sets the slider readouts as fractions that keep their place", async ({ pag
     await expect(readout).toHaveText(text);
     fits.push(await readoutFit(readout));
   }
-  const [sixteenth, three, widest] = fits;
-  if (sixteenth === undefined || three === undefined || widest === undefined) {
+  const [sixteenth, , widest] = fits;
+  if (sixteenth === undefined || widest === undefined) {
     throw new Error("A readout wasn't measured.");
   }
   for (const fit of fits) {
@@ -235,8 +235,9 @@ test("sets the slider readouts as fractions that keep their place", async ({ pag
     expect(fit.wrapped).toBe(false);
     expect(fit.overflow).toBeLessThan(SUBPIXEL_PX);
     expect(fit.right).toBeCloseTo(sixteenth.right, 1);
+    expect(fit.figures).toBe("normal");
+    expect(fit.slider).toEqual(sixteenth.slider);
   }
-  expect(three.width).toBeCloseTo(sixteenth.width, 1);
   await resize(page, { width: NARROWEST_PHONE_PX, height: 900 });
   const phone = editor(page).locator("output").first();
   await expect(phone).toHaveText(widest.text);
@@ -1099,7 +1100,7 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
             return { family: style.fontFamily, figures: style.fontVariantNumeric };
           }),
           font,
-        ).toEqual({ family: labelFamily, figures: "tabular-nums" });
+        ).toEqual({ family: labelFamily, figures: "normal" });
       }
     }
   });
