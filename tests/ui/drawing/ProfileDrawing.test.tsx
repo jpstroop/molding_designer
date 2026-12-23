@@ -149,7 +149,7 @@ describe("ProfileDrawing", () => {
 
   it("hides the element ends, chord and numbers, and shows them again", () => {
     const { svg } = setup();
-    const box = screen.getByRole("checkbox", { name: "Ends, chord and numbers" });
+    const box = screen.getByRole("checkbox", { name: "Show ends, chord and numbers" });
     fireEvent.click(box);
     expect(labels(svg)).toEqual([]);
     expect(svg.querySelector("circle.element-end")).toBeNull();
@@ -172,7 +172,7 @@ describe("ProfileDrawing", () => {
       [String(cx), String(cy)],
     ]);
     expect(nth(rings(), 0).getAttribute("r")).toBe(String(SCREEN_LAYOUT.cutSpotRadius));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show ends, chord and numbers" }));
     expect(rings()).toHaveLength(1);
     const beads = createElements(profileFromCode("BB"));
     rerender(props({ left: beads, selected: undefined }));
@@ -228,7 +228,7 @@ describe("ProfileDrawing", () => {
   it("shows the drawing as it is, with no room around it, when the labels are hidden", () => {
     const { svg } = setup({ left: createElements(profileFromCode("FQVQF")), ppi: ZOOM.min });
     expect(svg.getAttribute("viewBox")?.split(" ")[1]).not.toBe("0");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show ends, chord and numbers" }));
     expect(svg.getAttribute("viewBox")?.split(" ")[1]).toBe("0");
   });
 
@@ -277,16 +277,18 @@ describe("ProfileDrawing", () => {
     expect(dispatch.mock.calls).toEqual([[{ type: "fit", ppi: ZOOM.min }]]);
   });
 
-  it("puts the bar and summary above the drawing", () => {
+  it("puts the bar, holding the marks checkbox, and summary above the drawing", () => {
     setup({ summary: <p>Summary</p> });
     expect(panelOrder()).toEqual(["bar", "summary", "canvas", "legend"]);
+    expect(screen.getByRole("checkbox").closest(".bar")).not.toBeNull();
   });
 
-  it("puts the drawing first, with what goes beneath it next, and keeps it as that changes", () => {
+  it("puts the drawing first, then the marks checkbox and what goes beneath, and keeps it as that changes", () => {
     const { rerender, svg, ...p } = setup({ summary: <p>Summary</p> });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show ends, chord and numbers" }));
     rerender({ ...p, beneath: <p>Beneath</p> });
-    expect(panelOrder()).toEqual(["canvas", "beneath", "bar", "summary", "legend"]);
+    expect(panelOrder()).toEqual(["canvas", "marks", "beneath", "bar", "summary", "legend"]);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     expect(screen.getByRole("img", { name: /^Molding profile: / })).toBe(svg);
     expect(labels(svg)).toEqual([]);
     rerender({ ...p, beneath: undefined });

@@ -8,6 +8,7 @@ import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
 import { headerHeight } from "./headerHeight";
+import { marksFit } from "./marksFit";
 import { openFile } from "./openFile";
 import { paletteFit } from "./paletteFit";
 import { skipPhoneNotice } from "./phoneNotice";
@@ -683,7 +684,7 @@ test("keeps the drawing bar whole in a wide window", async ({ page }) => {
   await resize(page, { width: 601, height: 900 });
   await expect(panel(page).getByRole("button", { name: "Drawing settings" })).toHaveCount(0);
   await expect(panel(page).getByRole("slider", { name: /^Scale/ })).toBeVisible();
-  await expect(panel(page).getByLabel("Ends, chord and numbers")).toBeVisible();
+  await expect(panel(page).getByLabel("Show ends, chord and numbers")).toBeVisible();
   const sides = await panel(page)
     .getByRole("radio")
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
@@ -768,6 +769,7 @@ const SLIDERS = '.element-editor article input[type="range"]';
 const TRIMMED_BAR_PX = 125;
 const NAMED_ROW_PX = 360;
 const TOUCH_TARGET_PX = 44;
+const MARKS_ROW_PX = 24;
 const RENAME_FIELD_PX = 80;
 const SIDES = ["One-sided", "Two-sided"] as const;
 
@@ -813,16 +815,13 @@ for (const phone of PHONES) {
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     expect(sides).toEqual([44, 44, 44]);
     const scale = panel(page).getByRole("slider", { name: /^Scale/ });
-    const marks = panel(page).getByLabel("Ends, chord and numbers");
     await expect(scale).toBeHidden();
-    await expect(marks).toBeHidden();
     const settings = panel(page).getByRole("button", { name: "Drawing settings" });
     for (const open of [false, true]) {
       if (open) {
         await settings.click();
         await expect(settings).toHaveAttribute("aria-expanded", "true");
         await expect(scale).toBeVisible();
-        await expect(marks).toBeVisible();
       }
       for (const family of FONTS) {
         const fit = await barFit(page, family);
@@ -854,6 +853,37 @@ for (const phone of PHONES) {
       lengths.push((await scale.boundingBox())?.width);
     }
     expect(lengths[1]).toBeCloseTo(lengths[0] ?? 0, 0);
+  });
+
+  test(`hides the ends, chord and numbers from under the drawing on a ${phone.width} px phone`, async ({
+    page,
+  }) => {
+    await resize(page, phone);
+    const box = panel(page).getByLabel("Show ends, chord and numbers");
+    const label = drawing(page).locator("text.elabel");
+    await expect(box).toBeChecked();
+    const expectClear = async (above: string): Promise<void> => {
+      for (const family of FONTS) {
+        const fit = await marksFit(page, above, family);
+        expect({ above, family, ...fit }).toMatchObject({
+          above,
+          family,
+          uncovered: true,
+          pageOverflow: 0,
+        });
+        expect(fit.added).toBeLessThanOrEqual(MARKS_ROW_PX);
+        expect(fit.belowDrawing).toBeGreaterThanOrEqual(0);
+        expect(fit.aboveNext).toBeGreaterThanOrEqual(0);
+      }
+    };
+    await expectClear(".element-editor .choices button");
+    await box.click();
+    await expect(label).toHaveCount(0);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expectClear(".element-editor .palette");
+    await expect(box).not.toBeChecked();
+    await panel(page).getByText("Show ends, chord and numbers").click();
+    await expect(label).toHaveCount(3);
   });
 
   test(`fits the title row on a ${phone.width} px phone in any font`, async ({ page }) => {

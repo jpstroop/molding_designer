@@ -55,11 +55,17 @@ describe("Workspace in a wide window", () => {
 });
 
 describe("Workspace in a phone's window", () => {
-  it("comes in the order shown: the drawing, its editor, its bar and the sequence", async () => {
+  it("comes in the order shown: the drawing, its marks checkbox, its editor, its bar and the sequence", async () => {
     mediaQuery(PHONE_SCREEN, true);
     await ready();
     expect(
-      inOrder(drawing(), editor(), screen.getByRole("radiogroup", { name: "Sides" }), sequence()),
+      inOrder(
+        drawing(),
+        screen.getByRole("checkbox", { name: "Show ends, chord and numbers" }),
+        editor(),
+        screen.getByRole("radiogroup", { name: "Sides" }),
+        sequence(),
+      ),
     ).toBe(true);
     expect(screen.queryByRole("region", { name: "Profile tools" })).toBeNull();
   });
@@ -105,7 +111,7 @@ describe("Workspace in a phone's window", () => {
     const media = mediaQuery(PHONE_SCREEN, false);
     await ready();
     const svg = drawing();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Ends, chord and numbers" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show ends, chord and numbers" }));
     const first = (): HTMLElement => nth(screen.getAllByRole("button", { name: /^FILLET F/ }), 0);
     fireEvent.click(first());
     act(() => {
@@ -114,8 +120,9 @@ describe("Workspace in a phone's window", () => {
     expect(editor()).toBeTruthy();
     expect(drawing()).toBe(svg);
     expect(svg.querySelectorAll("text.elabel")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Drawing settings" }));
-    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Ends, chord and numbers" });
+    const box = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Show ends, chord and numbers",
+    });
     expect(box.checked).toBe(false);
     act(() => {
       media.change(false);

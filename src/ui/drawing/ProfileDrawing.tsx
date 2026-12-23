@@ -27,6 +27,7 @@ import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
 import type { Knob } from "./Handles";
+import { MarksCheckbox } from "./MarksCheckbox";
 import type { Held } from "./SelectionBox";
 import { SelectionBox } from "./SelectionBox";
 import { useSelection } from "./SelectionBox";
@@ -48,7 +49,10 @@ export interface ProfileDrawingProps {
   readonly ppi: number;
   readonly actions: ReactNode;
   readonly summary: ReactNode;
-  /** What a phone shows right under the drawing, which then comes before the bar and summary. */
+  /**
+   * What a phone shows under the drawing and its marks checkbox, which then come before the bar
+   * and summary.
+   */
   readonly beneath?: ReactNode;
 }
 
@@ -275,9 +279,10 @@ function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Elem
  * to place it in the list; let go anywhere else to leave it where it was. Drag the selected
  * element's handles to resize it, and its step handle up or down to set its step. A mirrored right
  * side is drawn but not pressed. Nothing changes until an element is let go. `summary` is shown
- * above the drawing, and the profile's name labels it; given what goes `beneath` it, the drawing
- * comes first, then that, then the bar and summary. The scale fits the profile to the window until
- * the scale slider is moved.
+ * above the drawing, and the profile's name labels it. The bar holds the checkbox that shows or
+ * hides the element ends, chord and numbers; given what goes `beneath` the drawing, the drawing
+ * comes first, then the checkbox, then that, then the bar and summary. The scale fits the profile
+ * to the window until the scale slider is moved.
  */
 export function ProfileDrawing({
   profile,
@@ -290,16 +295,21 @@ export function ProfileDrawing({
   const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
   const canvasRef = useFittedScale(describeProfile(profile).board);
+  const phone = beneath !== undefined;
+  const checkbox = <MarksCheckbox key="marks" marks={marks} onMarks={setMarks} />;
   const heading = [
     <DrawingBar
       key="bar"
-      actions={actions}
+      actions={
+        <>
+          {actions}
+          {!phone && checkbox}
+        </>
+      }
       ppi={ppi}
       onZoom={(next) => {
         dispatch({ type: "zoom", ppi: next });
       }}
-      marks={marks}
-      onMarks={setMarks}
       printable={isPrintable(profile)}
     />,
     <Fragment key="summary">{summary}</Fragment>,
@@ -311,9 +321,9 @@ export function ProfileDrawing({
   );
   return (
     <section className="dtaw-panel drawing" aria-label="Profile">
-      {beneath === undefined
-        ? [...heading, canvas]
-        : [canvas, <Fragment key="beneath">{beneath}</Fragment>, ...heading]}
+      {phone
+        ? [canvas, checkbox, <Fragment key="beneath">{beneath}</Fragment>, ...heading]
+        : [...heading, canvas]}
       <p className="legend">Viewed from the rear of the plane, board edge on the left.</p>
     </section>
   );

@@ -18,8 +18,6 @@ describe("DrawingBar", () => {
       <DrawingBar
         ppi={192}
         onZoom={onZoom}
-        marks
-        onMarks={vi.fn()}
         actions={<button type="button">Act</button>}
         printable
       />,
@@ -31,32 +29,11 @@ describe("DrawingBar", () => {
     expect(onZoom).toHaveBeenCalledWith(256);
   });
 
-  it("shows or hides the ends, chord and numbers", () => {
-    const onMarks = vi.fn();
-    render(
-      <DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={onMarks} actions={null} printable />,
-    );
-    const box = required(
-      screen.getByRole("checkbox", { name: "Ends, chord and numbers" }),
-      HTMLInputElement,
-    );
-    expect(box.checked).toBe(true);
-    fireEvent.click(box);
-    expect(onMarks).toHaveBeenCalledWith(false);
-  });
-
   it("prints the template, unless there is nothing to print", () => {
     const print = vi.fn();
     Object.defineProperty(window, "print", { value: print, configurable: true });
     const bar = (printable: boolean): JSX.Element => (
-      <DrawingBar
-        ppi={192}
-        onZoom={vi.fn()}
-        marks
-        onMarks={vi.fn()}
-        actions={null}
-        printable={printable}
-      />
+      <DrawingBar ppi={192} onZoom={vi.fn()} actions={null} printable={printable} />
     );
     const { rerender } = render(bar(true));
     const button = screen.getByRole<HTMLButtonElement>("button", { name: "Print template" });
@@ -66,32 +43,25 @@ describe("DrawingBar", () => {
     expect(button.disabled).toBe(true);
   });
 
-  it("shows the ends checkbox and the scale without a settings button in a wide window", () => {
-    render(
-      <DrawingBar ppi={192} onZoom={vi.fn()} marks onMarks={vi.fn()} actions={null} printable />,
-    );
+  it("shows the scale without a settings button in a wide window", () => {
+    render(<DrawingBar ppi={192} onZoom={vi.fn()} actions={null} printable />);
     expect(screen.queryByRole("button", { name: "Drawing settings" })).toBeNull();
-    expect(screen.getByRole("checkbox", { name: "Ends, chord and numbers" })).toBeTruthy();
     expect(screen.getByRole("slider")).toBeTruthy();
   });
 
-  it("keeps the ends checkbox and the scale behind a settings button, with no Print template, in a phone's window", () => {
+  it("keeps the scale behind a settings button, with no Print template, in a phone's window", () => {
     mediaQuery(PHONE_SCREEN, true);
     const onZoom = vi.fn();
-    const onMarks = vi.fn();
     render(
       <DrawingBar
         ppi={192}
         onZoom={onZoom}
-        marks={false}
-        onMarks={onMarks}
         actions={<button type="button">Act</button>}
         printable
       />,
     );
     expect(screen.getByRole("button", { name: "Act" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Print template" })).toBeNull();
-    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("slider")).toBeNull();
     const toggle = screen.getByRole("button", { name: "Drawing settings" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
@@ -103,13 +73,6 @@ describe("DrawingBar", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(settings.hidden).toBe(false);
-    const box = required(
-      screen.getByRole("checkbox", { name: "Ends, chord and numbers" }),
-      HTMLInputElement,
-    );
-    expect(box.checked).toBe(false);
-    fireEvent.click(box);
-    expect(onMarks).toHaveBeenCalledWith(true);
     expect(screen.getByText("192 px/in")).toBeTruthy();
     fireEvent.change(screen.getByRole("slider", { name: /^Scale/ }), { target: { value: "128" } });
     expect(onZoom).toHaveBeenCalledWith(128);
