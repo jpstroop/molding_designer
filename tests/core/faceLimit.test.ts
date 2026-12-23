@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { analyze } from "../../src/core/analysis";
 import type { ElementPatch } from "../../src/core/element";
 import type { ProfileElement } from "../../src/core/element";
 import type { ProfileElementInput } from "../../src/core/element";
@@ -344,6 +345,48 @@ function overFace(elements: Sequence): number {
   return Math.max(0, Math.max(...tops) - Math.max(p.endY - p.faceGap, tops[0] ?? 0));
 }
 
+/** The sequence as it is drawn on a one-sided profile, a raised innermost step counting as 0. */
+function asDrawn(elements: Sequence): Sequence {
+  return elements.map((e, k) => (k === 0 && e.step > 0 ? { ...e, step: 0 } : e));
+}
+
+/** The elements of `out` with another step than `after` is drawn with. */
+function lowerings(out: Sequence, after: Sequence): Sequence {
+  const drawn = asDrawn(after);
+  return out.filter((e, k) => e.step !== nth(drawn, k).step);
+}
+
+describe("fitToFace, leaving a raised element innermost", () => {
+  const quirk = createElements([
+    { type: "fillet", step: -S },
+    { type: "quirk", step: S },
+    { type: "ovolo", h: 0.5, step: -0.5 },
+  ]);
+  const opened = updateElement(quirk, 1, { step: 0.25 });
+
+  it.each<readonly [string, Sequence, Sequence, number, ReadonlyArray<number>]>([
+    ["moving it inward", quirk, moveElement(quirk, 1, 0), 2, [0, -1, -8]],
+    ["moving the innermost outward", quirk, moveElement(quirk, 0, 3), 1, [0, -8, -1]],
+    ["removing the innermost", quirk, removeElement(quirk, 1).elements, 1, [0, -8]],
+    ["removing another", opened, removeElement(opened, 3).elements, 3, [0, 1]],
+    ["moving another", opened, moveElement(opened, 1, 3), 2, [0, -8, 1]],
+    ["adding another", opened, insertElement(opened, "fillet", 3, 9).elements, 9, [0, 1, -8, 0]],
+    ["duplicating another", opened, duplicateElement(opened, 2, 9).elements, 9, [0, 1, -8, -8]],
+  ])("sets its step to 0 on %s, changing nothing drawn or named", (_, before, after, id, steps) => {
+    const out = fitToFace(before, after, id);
+    expect(out.map((e) => e.step / S)).toEqual(steps);
+    expect(analyze(out)).toEqual(analyze(after));
+  });
+
+  it("leaves a step it was opened with alone when an element changes in its place", () => {
+    for (const id of [1, 3]) {
+      const wider = updateElement(opened, id, { w: 0.75 });
+      expect(fitToFace(opened, wider, id)).toBe(wider);
+    }
+    expect(fitToFace(opened, moveElement(opened, 1, 1), 2)).toBe(opened);
+  });
+});
+
 describe("fitToFace, taking an element away", () => {
   const held = createElements([
     { type: "fillet" },
@@ -410,9 +453,6 @@ describe("fitToFace, taking an element away", () => {
       const { elements } = removeElement(low, id);
       expect(fitToFace(low, elements, id)).toBe(elements);
     }
-    const ignored = removeElement(updateElement(held, 2, { step: 0.5 }), 1).elements;
-    const alone = removeElement(ignored, 3).elements;
-    expect(fitToFace(ignored, alone, 3)).toBe(alone);
   });
 
   it("leaves nothing behind the last element", () => {
@@ -557,9 +597,10 @@ describe("fitToFace, taking an element away", () => {
               ...[0, 1, 2, 3, 4].map((to) => [e.id, moveElement(before, from, to)] as const),
             ]);
             for (const [id, after] of edits) {
+              if (after === before) continue;
               const out = fitToFace(before, after, id);
               expect(overFace(out)).toBeLessThanOrEqual(overFace(before) + 1e-9);
-              const changed = out.filter((e, k) => e !== after[k]);
+              const changed = lowerings(out, after);
               expect(changed.length).toBeLessThanOrEqual(2);
               if (overFace(before) > 1e-9) continue;
               for (const e of changed) {
@@ -605,10 +646,17 @@ describe("fitSideToFace", () => {
     ["with room", fillets(0, -4, 2)],
     ["exactly at the face", fillets(0, -4, 4)],
     ["level with an innermost bead's top", [bead, ...fillets(4)]],
-    ["whose innermost element has a raised step, which is ignored", fillets(4, 0)],
   ])("gives back the same side %s", (_, inputs) => {
     const side = createElements(inputs);
     expect(fitSideToFace(side)).toBe(side);
+  });
+
+  it("sets a raised innermost step to 0, whether or not another has to be lowered", () => {
+    const steps = (...sixteenths: ReadonlyArray<number>): ReadonlyArray<number> =>
+      fitSideToFace(createElements(fillets(...sixteenths))).map((e) => e.step / S);
+    expect(steps(4, 0)).toEqual([0, 0]);
+    expect(steps(4, 2)).toEqual([0, 0]);
+    expect(steps(4, -2, 5)).toEqual([0, -2, 2]);
   });
 
   it("leaves nothing above the face, lowering no more than it must, for every type", () => {
@@ -626,7 +674,7 @@ describe("fitSideToFace", () => {
             const side = createElements(inputs);
             const out = fitSideToFace(side);
             expect(overFace(out)).toBeLessThanOrEqual(1e-9);
-            const changed = out.filter((e, k) => e !== side[k]);
+            const changed = lowerings(out, side);
             expect(changed).toHaveLength(overFace(side) > 1e-9 ? 1 : 0);
             for (const e of changed) {
               const higher = updateElement(out, e.id, { step: e.step + S });
