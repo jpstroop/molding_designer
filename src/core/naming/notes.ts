@@ -20,11 +20,6 @@ export interface NamingNote {
   readonly cause?: CutSpotGap;
 }
 
-const RAISED_INNER: NamingNote = {
-  level: "warn",
-  text: "The innermost element can’t be raised above the board face; that step is ignored.",
-};
-
 // Whelan pp. 395–96: a quirk is at the inner end of a molding or between two other elements.
 const QUIRK_AT_EDGE: NamingNote = {
   level: "warn",
@@ -65,17 +60,14 @@ function elementNotes(e: ProfileElement): ReadonlyArray<NamingNote> {
 }
 
 /**
- * Each element's notes, indexed like the elements. When the profile was built with its innermost
- * element raised above the board face (`raisedInner`), that element also notes the step ignored.
- * A quirk at the board edge, the last element, notes that it needs an element on its edge side.
+ * Each element's notes, indexed like the elements. A quirk at the board edge, the last element,
+ * notes that it needs an element on its edge side.
  */
 export function profileNotes(
   elements: ReadonlyArray<ProfileElement>,
-  raisedInner: boolean,
 ): ReadonlyArray<ReadonlyArray<NamingNote>> {
   return elements.map((e, k) => [
     ...elementNotes(e),
-    ...(k === 0 && raisedInner ? [RAISED_INNER] : []),
     ...(e.type === "quirk" && k === elements.length - 1 ? [QUIRK_AT_EDGE] : []),
   ]);
 }

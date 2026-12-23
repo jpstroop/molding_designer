@@ -8,9 +8,8 @@ import { profileNotes } from "../../../src/core/naming/notes";
 
 function notesOf(
   inputs: ReadonlyArray<ProfileElementInput>,
-  raisedInner = false,
 ): ReadonlyArray<ReadonlyArray<NamingNote>> {
-  return profileNotes(createElements(inputs), raisedInner);
+  return profileNotes(createElements(inputs));
 }
 
 describe("profileNotes", () => {
@@ -39,21 +38,6 @@ describe("profileNotes", () => {
     expect(notes?.[0]?.fix?.patch).toEqual({ h: 0.25 });
   });
 
-  it("warns on the innermost element, after its own notes, that it can't be raised", () => {
-    const notes = notesOf(
-      [
-        { type: "bead", w: 0.25, h: 0.25 },
-        { type: "bead", w: 0.25, h: 0.25 },
-      ],
-      true,
-    );
-    expect(notes[0]?.map((n) => n.text)).toEqual([
-      "More than a half circle, so not a BEAD.",
-      "The innermost element can’t be raised above the board face; that step is ignored.",
-    ]);
-    expect(notes[1]).toHaveLength(1);
-  });
-
   it("warns on a quirk at the board edge, and on no other", () => {
     const warning = { level: "warn", text: "A quirk needs an element on its board-edge side." };
     expect(notesOf([{ type: "quirk" }])).toEqual([[warning]]);
@@ -63,12 +47,5 @@ describe("profileNotes", () => {
       [warning],
     ]);
     expect(notesOf([{ type: "quirk" }, { type: "fillet", cite: false }])).toEqual([[], []]);
-  });
-
-  it("gives a lone quirk raised above the board face both warnings", () => {
-    expect(notesOf([{ type: "quirk" }], true)[0]?.map((n) => n.text)).toEqual([
-      "The innermost element can’t be raised above the board face; that step is ignored.",
-      "A quirk needs an element on its board-edge side.",
-    ]);
   });
 });

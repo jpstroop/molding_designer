@@ -54,8 +54,6 @@ export interface Profile {
   readonly chordAngleDeg: number;
   /** How far the profile's highest point lifts the face above where the innermost step puts it. */
   readonly faceGap: number;
-  /** The innermost element has a positive step, which is ignored. */
-  readonly raisedInner: boolean;
 }
 
 /** A wall moved to stand at `x`, raised by `dy`. */
@@ -72,7 +70,8 @@ export interface BuildOptions {
  * Builds a profile walking from the board edge inward: after element k (k ≥ 1),
  * the next starts at y_end − step_k. Then shifts it so its lowest point is y = 0. An `open`
  * profile is one side of a two-sided board: it ends where its innermost step puts
- * the center, raised or dropped, with no face wall up to its highest point.
+ * the center, raised or dropped, with no face wall up to its highest point. Otherwise a raised
+ * innermost step is ignored, since nothing stands above the board face.
  */
 export function buildProfile(
   elements: ReadonlyArray<ProfileElement>,
@@ -128,6 +127,5 @@ export function buildProfile(
     chord: Math.hypot(x, face),
     chordAngleDeg: toDegrees(Math.atan2(face, x)),
     faceGap: face - faceBase,
-    raisedInner: !open && step0 > CONFIG.eps,
   };
 }

@@ -90,7 +90,7 @@ export function nameProfile(
     ...joinItems(items),
     cited: items.length > 0,
     listing: items.map((it) => it.keys.join(" › ")).join(" › "),
-    notes: profileNotes(elements, profile.raisedInner),
+    notes: profileNotes(elements),
     labels: readings.map(readingLabel),
     codes: readings.map(readingCode),
     implied: readings.map((r) => r.implied),
