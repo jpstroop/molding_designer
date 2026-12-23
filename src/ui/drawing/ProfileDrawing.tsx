@@ -2,15 +2,14 @@ import type { JSX } from "react";
 import type { PointerEvent } from "react";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
-import { useCallback } from "react";
 import { useMemo } from "react";
 import { useState } from "react";
 import type { Point } from "../../core/geometry/primitives";
 import { toScreen } from "../../core/geometry/svgPath";
-import type { DropZone } from "../drag/dropZone";
 import { useDropZone } from "../drag/dropZone";
 import { useCoarsePointer } from "../events/useCoarsePointer";
 import { isPrintable } from "../export/PrintButton";
+import type { History } from "../state/history";
 import { useDesigner } from "../state/designerContext";
 import { stoppedFields } from "../state/faceStop";
 import type { ProfileSides } from "../state/profileDescription";
@@ -23,6 +22,7 @@ import { labelledView } from "./drawingLabels";
 import { labelMeasure } from "./labelMetric";
 import type { Drawn } from "./drawnElements";
 import type { Marked } from "./drawnElements";
+import { DrawingCanvas } from "./DrawingCanvas";
 import { DrawingBar } from "./DrawingBar";
 import { boardEnds } from "./elementEnds";
 import { ElementLayer } from "./ElementLayer";
@@ -31,12 +31,10 @@ import { MarksCheckbox } from "./MarksCheckbox";
 import type { Held } from "./SelectionBox";
 import { SelectionBox } from "./SelectionBox";
 import { useSelection } from "./SelectionBox";
-import { holdTouches } from "./touchHold";
 import type { Carry } from "./useCarry";
 import { useCarry } from "./useCarry";
 import type { DraftDrawing } from "./useDraftDrawing";
 import { useDraftDrawing } from "./useDraftDrawing";
-import { useFittedScale } from "./useFittedScale";
 import { usePointerDrag } from "./usePointerDrag";
 import type { Viewport } from "./viewport";
 import { screenGrid } from "./viewport";
@@ -47,6 +45,7 @@ export interface ProfileDrawingProps {
   readonly profile: ProfileSides;
   readonly selected: number | undefined;
   readonly ppi: number;
+  readonly history: History;
   readonly actions: ReactNode;
   readonly summary: ReactNode;
   /**
@@ -118,22 +117,6 @@ function carriedId(
   return drawn.find((x) => x.editable && x.side === draft.side && x.k === draft.from)?.e.id;
 }
 
-/** A ref that makes the drawing `zone`, keeping touches on its elements and handles for drags. */
-function useCanvasRef(zone: DropZone): (svg: SVGSVGElement) => () => void {
-  const dropRef = useDropZone(zone);
-  return useCallback(
-    (svg: SVGSVGElement) => {
-      const release = holdTouches(svg);
-      const unzone = dropRef(svg);
-      return (): void => {
-        release();
-        unzone();
-      };
-    },
-    [dropRef],
-  );
-}
-
 /**
  * The spots of `profile` that can't be cut, in pixels, and, when `marks` are shown, where the
  * drawing's labels go, clear of one another, of those spots and of the selected element's handles,
@@ -188,21 +171,22 @@ function useCanvasLabels(
   return { cuts, labels, view: labelled, probe: setProbe };
 }
 
-interface CanvasProps {
-  readonly profile: ProfileSides;
-  readonly selected: number | undefined;
-  readonly ppi: number;
+interface CanvasProps extends Pick<
+  ProfileDrawingProps,
+  "profile" | "selected" | "ppi" | "history"
+> {
   readonly marks: boolean;
 }
 
 /** The drawing itself: the board, its elements and marks, pressed, dragged and dropped on. */
-function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Element {
+function ProfileCanvas(props: CanvasProps): JSX.Element {
+  const { profile, selected, ppi, marks } = props;
   const { dispatch, faceStop } = useDesigner();
   const coarse = useCoarsePointer();
   const shown = useDraftDrawing(profile, ppi, coarse);
   const gridMarks = useMemo(() => screenGrid(shown.view), [shown.view]);
   const pointer = usePointerDrag({ profile, twoSided: shown.board.right !== undefined, ppi });
-  const { carry, pressElement } = useCarry();
+  const { carry, pressElement, giveUp } = useCarry();
   const carried = carriedId(carry, shown.draft, shown.drawn);
   const { held, handles, knobs } = useSelection(
     profile,
@@ -219,56 +203,58 @@ function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Elem
   const press = (x: Drawn, ev: PointerEvent<SVGElement>): void => {
     pressElement(x, ev, view);
   };
-  const svgRef = useCanvasRef(shown.zone);
+  const svgRef = useDropZone(shown.zone);
   return (
-    <svg
-      width={view.width}
-      height={view.height}
-      viewBox={`0 ${-view.above} ${view.width} ${view.height}`}
-      preserveAspectRatio="xMinYMin meet"
-      data-drop="drawing"
-      ref={svgRef}
-      role="img"
-      aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
-      onPointerDown={(ev) => {
-        if (pointer.pressing || carry !== undefined) {
-          ev.currentTarget.setPointerCapture(ev.pointerId);
-        } else if (ev.button === 0) dispatch({ type: "deselect" });
-      }}
-      onPointerMove={pointer.onPointerMove}
-      onPointerUp={pointer.release}
-      onPointerCancel={pointer.release}
-    >
-      <text className="label-probe" ref={probe} />
-      <Board
-        view={view}
-        lines={gridMarks.lines}
-        labels={gridMarks.labels}
-        board={shown.board}
-        empty={profile.left.length === 0}
-        chord={labels?.chord}
-      />
-      <ElementLayer
-        drawn={shown.drawn}
-        frame={view.frame}
-        labels={labels?.elements}
-        marked={marked}
-        coarse={coarse}
-        onPress={press}
-      />
-      <CanvasMarks marks={marks} shown={shown} view={view} cuts={cuts} />
-      {held !== undefined && (
-        <SelectionBox
-          box={held.box}
-          handles={handles}
-          stopped={stoppedFields(faceStop, held.selection.e.id)}
-          coarse={coarse}
-          onPress={(ev) => {
-            press(held.selection, ev);
-          }}
+    <DrawingCanvas shown={props} view={view} giveUp={() => giveUp() && pointer.giveUp()}>
+      <svg
+        width={view.width}
+        height={view.height}
+        viewBox={`0 ${-view.above} ${view.width} ${view.height}`}
+        preserveAspectRatio="xMinYMin meet"
+        data-drop="drawing"
+        ref={svgRef}
+        role="img"
+        aria-label={`Molding profile: ${describeProfile(profile).title.name}`}
+        onPointerDown={(ev) => {
+          if (pointer.pressing || carry !== undefined) {
+            ev.currentTarget.setPointerCapture(ev.pointerId);
+          } else if (ev.button === 0) dispatch({ type: "deselect" });
+        }}
+        onPointerMove={pointer.onPointerMove}
+        onPointerUp={pointer.release}
+        onPointerCancel={pointer.release}
+      >
+        <text className="label-probe" ref={probe} />
+        <Board
+          view={view}
+          lines={gridMarks.lines}
+          labels={gridMarks.labels}
+          board={shown.board}
+          empty={profile.left.length === 0}
+          chord={labels?.chord}
         />
-      )}
-    </svg>
+        <ElementLayer
+          drawn={shown.drawn}
+          frame={view.frame}
+          labels={labels?.elements}
+          marked={marked}
+          coarse={coarse}
+          onPress={press}
+        />
+        <CanvasMarks marks={marks} shown={shown} view={view} cuts={cuts} />
+        {held !== undefined && (
+          <SelectionBox
+            box={held.box}
+            handles={handles}
+            stopped={stoppedFields(faceStop, held.selection.e.id)}
+            coarse={coarse}
+            onPress={(ev) => {
+              press(held.selection, ev);
+            }}
+          />
+        )}
+      </svg>
+    </DrawingCanvas>
   );
 }
 
@@ -282,19 +268,19 @@ function ProfileCanvas({ profile, selected, ppi, marks }: CanvasProps): JSX.Elem
  * above the drawing, and the profile's name labels it. The bar holds the checkbox that shows or
  * hides the element ends, chord and numbers; given what goes `beneath` the drawing, the drawing
  * comes first, then the checkbox, then that, then the bar and summary. The scale fits the profile
- * to the window until the scale slider is moved.
+ * to the window until the scale slider is moved, or two fingers pinch the drawing.
  */
 export function ProfileDrawing({
   profile,
   selected,
   ppi,
+  history,
   actions,
   summary,
   beneath,
 }: ProfileDrawingProps): JSX.Element {
   const { dispatch } = useDesigner();
   const [marks, setMarks] = useState(true);
-  const canvasRef = useFittedScale(describeProfile(profile).board);
   const phone = beneath !== undefined;
   const checkbox = <MarksCheckbox key="marks" marks={marks} onMarks={setMarks} />;
   const heading = [
@@ -315,9 +301,14 @@ export function ProfileDrawing({
     <Fragment key="summary">{summary}</Fragment>,
   ];
   const canvas = (
-    <div key="canvas" className="canvas" ref={canvasRef}>
-      <ProfileCanvas profile={profile} selected={selected} ppi={ppi} marks={marks} />
-    </div>
+    <ProfileCanvas
+      key="canvas"
+      profile={profile}
+      selected={selected}
+      ppi={ppi}
+      history={history}
+      marks={marks}
+    />
   );
   return (
     <section className="dtaw-panel drawing" aria-label="Profile">

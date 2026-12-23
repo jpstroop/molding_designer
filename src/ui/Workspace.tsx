@@ -62,6 +62,7 @@ export function Workspace({
           profile={profile}
           selected={selected}
           ppi={state.ppi}
+          history={state.history}
           actions={<SidesSwitch right={profile.right} />}
           summary={<ProfileSummary title={title} measures={measures} />}
           beneath={

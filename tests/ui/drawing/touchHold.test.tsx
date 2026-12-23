@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { holdTouches } from "../../../src/ui/drawing/touchHold";
 import { queryRequired } from "../../support/queries";
+import { visualViewport } from "../../support/touches";
 
 function drawing(): SVGSVGElement {
   document.body.innerHTML = `
@@ -32,6 +33,15 @@ describe("holdTouches", () => {
     }
     expect(touched(queryRequired(svg, "#board", Element))).toBe(false);
     expect(touched(svg)).toBe(false);
+  });
+
+  it("leaves touches to the browser while the page is zoomed in, so it can zoom out", () => {
+    const page = visualViewport(2);
+    const svg = drawing();
+    holdTouches(svg);
+    expect(touched(queryRequired(svg, ".hit", Element))).toBe(false);
+    page.zoom(1);
+    expect(touched(queryRequired(svg, ".hit", Element))).toBe(true);
   });
 
   it("stops holding touches once cleaned up", () => {

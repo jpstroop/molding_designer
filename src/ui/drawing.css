@@ -57,6 +57,10 @@
     border-radius: 6px;
     background: var(--panel);
     max-height: 720px;
+    touch-action: pan-x pan-y;
+  }
+  .canvas.page-zoomed {
+    touch-action: auto;
   }
   .canvas svg {
     display: block;
@@ -350,6 +354,9 @@
     stroke: var(--blue);
     stroke-width: 2;
     touch-action: none;
+  }
+  .page-zoomed :is(.hit, .hit-box, .touch-box, .handle) {
+    touch-action: pinch-zoom;
   }
   .handle-right {
     cursor: ew-resize;
