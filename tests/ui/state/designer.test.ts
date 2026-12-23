@@ -443,6 +443,51 @@ describe("the board face", () => {
     expect(designerReducer(back, { type: "redo" }).left).toBe(taken.left);
   });
 
+  const QUIRKED: ReadonlyArray<ProfileElementInput> = [
+    { type: "fillet", step: -S },
+    { type: "quirk", step: S },
+    { type: "ovolo", h: 0.5, step: -8 * S },
+  ];
+  const RAISED = QUIRKED.map((e, k) => (k === 0 ? { ...e, step: 4 * S } : e));
+
+  it.each<
+    readonly [string, ReadonlyArray<ProfileElementInput>, DesignerAction, ReadonlyArray<number>]
+  >([
+    ["moving", QUIRKED, { type: "move", side: "left", from: 1, to: 0 }, [0, -1, -8]],
+    ["placing", QUIRKED, { type: "place", side: "left", from: 1, slot: 0 }, [0, -1, -8]],
+    ["removing", QUIRKED, { type: "remove", id: 1 }, [0, -8]],
+    [
+      "adding",
+      RAISED,
+      { type: "insert", side: "left", elementType: "fillet", index: 3 },
+      [0, 1, -8, 0],
+    ],
+    ["duplicating", RAISED, { type: "duplicate", side: "left", index: 2 }, [0, 1, -8, -8]],
+  ])("levels a raised element left innermost by %s, in one step", (_, inputs, action, leveled) => {
+    const s = open(inputs);
+    const edited = designerReducer(s, action);
+    expect(steps(edited)).toEqual(leveled);
+    expect(edited.history.past).toHaveLength(1);
+    const back = designerReducer(edited, { type: "undo" });
+    expect(back.left).toBe(s.left);
+    expect(designerReducer(back, { type: "redo" }).left).toBe(edited.left);
+  });
+
+  it("keeps a raised innermost step a profile is opened with", () => {
+    const left = createElements(RAISED);
+    const s = designerReducer(S0, { type: "open", profile: { left, right: ONE_SIDED } });
+    expect(s.left).toBe(left);
+    expect(designerReducer(s, { type: "select", id: 2 }).left).toBe(left);
+  });
+
+  it("keeps a raised element innermost on either side of a two-sided profile", () => {
+    const elements = createElements(QUIRKED).map((e) => ({ ...e, id: e.id + 3 }));
+    const s = open(QUIRKED, { ...ONE_SIDED, elements }, { type: "remove", id: 1 });
+    expect(steps(s)).toEqual([1, -8]);
+    const right = designerReducer(s, { type: "remove", id: 4 }).right.elements;
+    expect(right.map((e) => e.step / S)).toEqual([1, -8]);
+  });
+
   it("leaves the steps of a two-sided or mirrored profile alone as an element goes", () => {
     const two = {
       ...ONE_SIDED,
@@ -491,7 +536,7 @@ describe("the board face", () => {
     const s = open(FREE, right);
     const one = designerReducer(s, action);
     expect(sidesMode(one.right)).toBe("one");
-    expect(steps(one)).toEqual([2, -1, -2, 3]);
+    expect(steps(one)).toEqual([0, -1, -2, 3]);
     expect(one.history.past).toHaveLength(1);
     const back = designerReducer(one, { type: "undo" });
     expect(back.left).toBe(s.left);

@@ -168,6 +168,34 @@ test("lowers a raised element to the face when the one that held it down goes", 
   await expect(step(2)).toHaveValue("0.5");
 });
 
+test("levels a raised quirk moved to the inner side, with no warning about its step", async ({
+  page,
+}) => {
+  const elements = [
+    { type: "fillet", step: -0.0625 },
+    { type: "quirk", step: 0.0625 },
+    { type: "fillet", step: -0.0625 },
+  ];
+  await openFile(
+    page,
+    "quirk.json",
+    JSON.stringify({ format: "molding-profile", version: 3, elements }),
+  );
+  const quirk = cards(page).filter({ hasText: "QUIRK" });
+  const step = quirk.getByRole("slider", { name: /^(Step|Below)/ });
+  await expect(step).toHaveValue("0.0625");
+  await quirk.getByRole("button", { name: "Move toward the inner side" }).click();
+  await expect(cardTitles(page).first()).toHaveText(/QUIRK/);
+  await expect(step).toHaveValue("0");
+  await expect(quirk.locator(".note").filter({ hasNotText: "Can’t be cut" })).toHaveCount(0);
+  await quirk.getByRole("button", { name: "Move toward the board edge" }).click();
+  await expect(cardTitles(page).nth(1)).toHaveText(/QUIRK/);
+  await expect(step).toHaveValue("0");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(step).toHaveValue("0.0625");
+});
+
 for (const from of ["Mirrored", "Two-sided"]) {
   test(`lowers a step to the face when a ${from} profile becomes one-sided`, async ({ page }) => {
     const step = cards(page).nth(2).getByRole("slider", { name: /^Step/ });

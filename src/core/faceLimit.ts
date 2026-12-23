@@ -103,6 +103,12 @@ function lowerToFit(
   return updateElement(elements, e.id, { step });
 }
 
+/** `elements` with the innermost one's step set to 0 where it is raised, as it is drawn. */
+function levelInnermost(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<ProfileElement> {
+  const e = elements[0];
+  return e !== undefined && e.step > 0 ? updateElement(elements, e.id, { step: 0 }) : elements;
+}
+
 /**
  * The one-sided profile `after` an edit that adds, copies, moves, changes or removes the element
  * with `id`, with steps lowered just enough, to the next sixteenth, that nothing newly stands above
@@ -112,7 +118,8 @@ function lowerToFit(
  * others up to the element's new place; one moved inward still holds down those it leaves behind.
  * Where there is room the steps stay as they are. Elements that stood above the face `before` the
  * edit may stay as high as they were, and so may the element itself when it keeps its place and
- * type.
+ * type. A raised element left innermost has its step set to 0, except by a change to an element in
+ * its place.
  */
 export function fitToFace(
   before: ReadonlyArray<ProfileElement>,
@@ -131,9 +138,10 @@ export function fitToFace(
       .map(([e, top]) => [e.id, top - oldFace]),
   );
   const n = after.length;
-  if (to < 0) return lowerToFit(after, from, n, above);
+  if (to < 0) return levelInnermost(lowerToFit(after, from, n, above));
   const left = from >= 0 && to > from ? lowerToFit(after, from, to, above) : after;
-  return lowerToFit(left, to, n, above);
+  const fitted = lowerToFit(left, to, n, above);
+  return from === to ? fitted : levelInnermost(fitted);
 }
 
 const NONE_ABOVE: ReadonlyMap<number, number> = new Map();
@@ -141,7 +149,8 @@ const NONE_ABOVE: ReadonlyMap<number, number> = new Map();
 /**
  * A side of a two-sided profile as it stands alone, one-sided: when elements stand above the board
  * face, the innermost of them has its step lowered just enough, to the next sixteenth, that neither
- * it nor any on its edge side does. The same sequence back when none stands above the face.
+ * it nor any on its edge side does. A raised innermost element has its step set to 0. The same
+ * sequence back when neither is needed.
  */
 export function fitSideToFace(
   elements: ReadonlyArray<ProfileElement>,
@@ -149,5 +158,5 @@ export function fitSideToFace(
   const now = heightsOf(buildProfile(elements));
   const face = faceOver(now, 1);
   const k = now.tops.findIndex((top) => top > face + CONFIG.eps);
-  return lowerToFit(elements, k, elements.length, NONE_ABOVE);
+  return levelInnermost(lowerToFit(elements, k, elements.length, NONE_ABOVE));
 }
