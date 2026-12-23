@@ -1,7 +1,7 @@
 import type { Point } from "../../core/geometry/primitives";
 import type { LabelMeasure } from "./labelMetric";
 import type { PixelBox } from "./spans";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 const L = SCREEN_LAYOUT;
 

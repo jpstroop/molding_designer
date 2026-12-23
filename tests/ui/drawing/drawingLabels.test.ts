@@ -25,7 +25,7 @@ import type { PixelBox } from "../../../src/ui/drawing/spans";
 import { boxAround } from "../../../src/ui/drawing/spans";
 import { screenBox } from "../../../src/ui/drawing/spans";
 import type { Viewport } from "../../../src/ui/drawing/viewport";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { describeProfile } from "../../../src/ui/state/profileDescription";

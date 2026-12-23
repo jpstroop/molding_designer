@@ -7,7 +7,7 @@ import { markOf } from "./drawnElements";
 import { ElementPath } from "./ElementPath";
 import type { LabelPlace } from "./labelLayout";
 import { screenBox } from "./spans";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /**
  * The drawn elements: a box to press over each one that can be pressed, then each outline, with

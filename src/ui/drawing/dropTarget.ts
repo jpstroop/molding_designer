@@ -12,7 +12,7 @@ import type { Span } from "./spans";
 import { elementSpans } from "./spans";
 import { slotAt } from "./spans";
 import { spanOf } from "./spans";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /** Where an element dropped at a place across the drawing would go. */
 export interface DropTarget {

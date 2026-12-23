@@ -1,4 +1,4 @@
-import { SCREEN_LAYOUT } from "../drawing/viewport";
+import { SCREEN_LAYOUT } from "../drawing/screenLayout";
 import type { DragChannel } from "./dragChannel";
 import type { DragGhost } from "./dragGhost";
 import type { Outline } from "./dragGhost";

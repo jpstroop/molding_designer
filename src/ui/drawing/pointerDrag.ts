@@ -4,7 +4,7 @@ import { SIXTEENTH } from "../../core/units";
 import type { ProfileSides } from "../state/profileDescription";
 import type { HandleHold } from "./Handles";
 import type { DragStart } from "./resize";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 /**
  * Where a press on a handle started: the element it is on, the pointer, whether it is a finger,

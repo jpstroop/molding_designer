@@ -14,7 +14,7 @@ import { pressRule } from "../../../src/ui/drag/dragPress";
 import { startPress } from "../../../src/ui/drag/dragPress";
 import type { DragSource } from "../../../src/ui/drag/dragSource";
 import type { DropPoint } from "../../../src/ui/drag/dropZone";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { pointAt } from "../../support/dragging";
 import { PRESS_AT } from "../../support/dragging";
 import { queryRequired } from "../../support/queries";

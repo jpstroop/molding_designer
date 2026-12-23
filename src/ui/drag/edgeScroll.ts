@@ -1,4 +1,4 @@
-import { SCREEN_LAYOUT } from "../drawing/viewport";
+import { SCREEN_LAYOUT } from "../drawing/screenLayout";
 
 /** What scrolls: how far it has scrolled, how far it can, and the box it shows on screen. */
 export interface Scroller {

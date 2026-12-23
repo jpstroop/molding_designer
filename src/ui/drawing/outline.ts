@@ -9,7 +9,7 @@ import type { Drawn } from "./drawnElements";
 import type { Span } from "./spans";
 import { screenBox } from "./spans";
 import { spanOf } from "./spans";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 function outlineOf(d: string, frame: Frame, span: Span, hold: Point | undefined): Outline {
   const box = screenBox(frame, span, SCREEN_LAYOUT.boxPad);

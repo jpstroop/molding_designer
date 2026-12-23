@@ -10,7 +10,7 @@ import { toScreen } from "../../../src/core/geometry/svgPath";
 import { Board } from "../../../src/ui/drawing/Board";
 import { chordMark } from "../../../src/ui/drawing/boardMarks";
 import { boardPaths } from "../../../src/ui/drawing/boardPaths";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { START } from "../../../src/ui/state/sample";

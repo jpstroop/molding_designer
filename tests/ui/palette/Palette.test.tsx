@@ -7,7 +7,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { afterEach } from "vitest";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { Palette } from "../../../src/ui/palette/Palette";
 import { renderInDesigner } from "../../support/designer";
 import { dragOnto } from "../../support/dragging";

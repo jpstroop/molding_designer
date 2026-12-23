@@ -25,7 +25,7 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { mediaQuery } from "../../support/mediaQuery";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { nth } from "../../support/queries";

@@ -19,7 +19,7 @@ import { viewport } from "../../../src/ui/drawing/viewport";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { queryRequired } from "../../support/queries";
 
 const BOX = { x0: 10, y0: 20, x1: 110, y1: 70 };

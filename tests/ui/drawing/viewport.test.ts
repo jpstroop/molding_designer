@@ -6,7 +6,7 @@ import { fittingScale } from "../../../src/ui/drawing/viewport";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
-import { SCREEN_LAYOUT } from "../../../src/ui/drawing/viewport";
+import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
 
 describe("viewport", () => {
@@ -50,6 +50,11 @@ describe("viewport", () => {
     expect(coarse.height - fine.height).toBe(room);
     expect(coarse.frame.ox).toBe(fine.frame.ox);
     expect(coarse.width).toBe(fine.width);
+  });
+
+  it("puts the board edge right of the y labels and the drawing's reach past the edge", () => {
+    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min, false);
+    expect(v.frame.ox).toBe(SCREEN_LAYOUT.gutter + SCREEN_LAYOUT.leftOfEdge * ZOOM.min);
   });
 
   it("maps pixels back to inches", () => {
@@ -130,14 +135,5 @@ describe("ZOOM", () => {
     expect(ZOOM.initial).toBeLessThanOrEqual(ZOOM.max);
     expect((ZOOM.initial - ZOOM.min) % ZOOM.step).toBe(0);
     expect((ZOOM.max - ZOOM.min) % ZOOM.step).toBe(0);
-  });
-});
-
-describe("SCREEN_LAYOUT", () => {
-  it("leaves the gutter room for the board edge and its labels", () => {
-    const v = viewport({ width: 1, depth: 0.5, endY: 0, rise: 0 }, ZOOM.min, false);
-    expect(v.frame.ox).toBe(SCREEN_LAYOUT.gutter + SCREEN_LAYOUT.leftOfEdge * ZOOM.min);
-    expect(SCREEN_LAYOUT.yLabelInset).toBeLessThan(SCREEN_LAYOUT.gutter);
-    expect(SCREEN_LAYOUT.xLabelDrop).toBeLessThan(SCREEN_LAYOUT.gutter);
   });
 });

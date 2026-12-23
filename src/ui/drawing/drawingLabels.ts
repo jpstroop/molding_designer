@@ -19,7 +19,7 @@ import { spreadLabels } from "./labelLayout";
 import type { PixelBox } from "./spans";
 import { boxAround } from "./spans";
 import type { Viewport } from "./viewport";
-import { SCREEN_LAYOUT } from "./viewport";
+import { SCREEN_LAYOUT } from "./screenLayout";
 
 const L = SCREEN_LAYOUT;
 
