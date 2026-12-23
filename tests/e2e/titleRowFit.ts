@@ -12,7 +12,9 @@ export interface TitleRowFit {
   /** The smallest width and height of the row's buttons. */
   readonly narrowest: number;
   readonly lowest: number;
-  /** The width and height of the button that renames the profile, or of the field while it is open. */
+  /**
+   * The width and height of the button that renames the profile, or of the field while it is open.
+   */
   readonly renameWidth: number;
   readonly renameHeight: number;
   /** How far the row's parts reach past its sides. */
