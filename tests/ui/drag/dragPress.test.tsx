@@ -63,6 +63,7 @@ interface Setup {
   readonly drop: Mock<(d: DragSource, at: DropPoint) => void>;
   readonly onStart: Mock<() => void>;
   readonly onEnd: Mock<() => void>;
+  readonly giveUp: () => void;
 }
 
 const BEAD: DragSource = { kind: "palette", elementType: "bead" };
@@ -75,7 +76,7 @@ function setup(pointerType: string, handle: "grip" | "tile" = "tile"): Setup {
   const zone = { over: vi.fn(), leave: vi.fn(), drop: vi.fn() };
   channel.accept(target, zone);
   const events = { onStart: vi.fn(), onEnd: vi.fn() };
-  startPress(
+  const giveUp = startPress(
     {
       channel,
       source: BEAD,
@@ -86,7 +87,7 @@ function setup(pointerType: string, handle: "grip" | "tile" = "tile"): Setup {
     },
     { pointerId: 1, clientX: PRESS_AT.x, clientY: PRESS_AT.y },
   );
-  return { source, target, ...zone, ...events };
+  return { source, target, ...zone, ...events, giveUp };
 }
 
 function move(dx: number, dy = 0, pointerId = 1): void {
@@ -125,6 +126,25 @@ afterEach(() => {
 });
 
 describe("startPress", () => {
+  it("ends a press given up, dropping nothing and dragging no more", () => {
+    const s = setup("touch", "grip");
+    pointAt(s.target);
+    s.giveUp();
+    expect(s.onEnd).toHaveBeenCalledTimes(1);
+    move(40);
+    expect(s.onStart).not.toHaveBeenCalled();
+    expect(prevented("touchmove")).toBe(false);
+    const dragged = setup("touch", "grip");
+    pointAt(dragged.target);
+    move(40);
+    dragged.giveUp();
+    up();
+    expect(ghost()).toBeNull();
+    expect(dragged.leave).toHaveBeenCalledTimes(1);
+    expect(dragged.drop).not.toHaveBeenCalled();
+    expect(dragged.onEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("drags once a mouse moves past the threshold, with a ghost, over what is under it", () => {
     const s = setup("mouse");
     pointAt(s.target);

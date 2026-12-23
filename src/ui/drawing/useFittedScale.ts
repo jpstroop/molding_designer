@@ -29,7 +29,7 @@ function roomIn(canvas: HTMLElement): DrawingRoom {
  * A ref for the drawing's scrolling canvas that fits the scale to the room for `board`, at its
  * {@link fittingScale}, when the canvas is first laid out and again whenever the window changes
  * size, once any press or drag is over. The scale doesn't change by itself as the profile grows
- * or shrinks, nor once the scale slider has set it. On a phone's screen only the width counts.
+ * or shrinks, nor once the scale slider or a pinch has set it. On a phone's screen only the width counts.
  */
 export function useFittedScale(
   board: Pick<BoardLayout, "width" | "depth" | "endY" | "rise">,

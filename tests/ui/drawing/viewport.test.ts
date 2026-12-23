@@ -5,6 +5,9 @@ import { toScreen } from "../../../src/core/geometry/svgPath";
 import { fittingScale } from "../../../src/ui/drawing/viewport";
 import { screenGrid } from "../../../src/ui/drawing/viewport";
 import { inchesAt } from "../../../src/ui/drawing/viewport";
+import { pixelAt } from "../../../src/ui/drawing/viewport";
+import { pointAt } from "../../../src/ui/drawing/viewport";
+import { steppedScale } from "../../../src/ui/drawing/viewport";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { estimateLabel } from "../../../src/ui/drawing/labelMetric";
 import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
@@ -170,6 +173,26 @@ describe("fittingScale", () => {
     const room = { width: 3000, height: at(304).height };
     expect(fittingScale(ONE_INCH, room, true)).toBeLessThan(304);
     expect(fittingScale(ONE_INCH, { ...room, height: at(304, true).height }, true)).toBe(304);
+  });
+});
+
+describe("steppedScale", () => {
+  it("takes the nearest step in the slider's range", () => {
+    expect([64, 71, 73, 200, 201, 384].map(steppedScale)).toEqual([64, 64, 80, 208, 208, 384]);
+    expect([steppedScale(0), steppedScale(5000)]).toEqual([ZOOM.min, ZOOM.max]);
+  });
+});
+
+describe("pointAt and pixelAt", () => {
+  it("find the same point of the profile at any scale, room left and above it included", () => {
+    const board = { width: 1, depth: 0.5, endY: 0.5, rise: 0 };
+    for (const ppi of [ZOOM.min, ZOOM.max]) {
+      const v = { ...viewport(board, ppi, true), above: 15 };
+      const pixel = pixelAt(v, [0.75, 0.25]);
+      expect(pixel).toEqual([v.frame.ox + 0.75 * ppi, v.frame.oy - 0.25 * ppi + 15]);
+      expect(pointAt(v, pixel)[0]).toBeCloseTo(0.75);
+      expect(pointAt(v, pixel)[1]).toBeCloseTo(0.25);
+    }
   });
 });
 

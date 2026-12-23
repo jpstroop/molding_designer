@@ -129,6 +129,12 @@ export const SCREEN_LAYOUT = {
   /** How far in pixels a mouse or pen, and a finger, moves before a press becomes a drag. */
   dragThreshold: 4,
   touchDragThreshold: 10,
+  /**
+   * How far in pixels two fingers move apart or together before they change the scale, so moving
+   * them together only pans, and the least distance between them that counts.
+   */
+  pinchSlop: 12,
+  pinchLeastSpan: 24,
   /** How long in milliseconds a finger holds a palette element still before it is dragged. */
   touchHoldMs: 250,
   /**

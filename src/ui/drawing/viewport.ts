@@ -1,4 +1,5 @@
 import type { BoardLayout } from "../../core/geometry/board";
+import type { Point } from "../../core/geometry/primitives";
 import { frac } from "../../core/units";
 import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
@@ -144,9 +145,26 @@ export function fittingScale(
   return fit;
 }
 
+/** The scale on the slider's steps nearest `ppi`, in its range. */
+export function steppedScale(ppi: number): number {
+  const stepped = ZOOM.min + Math.round((ppi - ZOOM.min) / ZOOM.step) * ZOOM.step;
+  return Math.min(ZOOM.max, Math.max(ZOOM.min, stepped));
+}
+
 /** The x in inches under a pixel column. */
-export function inchesAt(v: Viewport, px: number): number {
-  return (px - v.frame.ox) / v.ppi;
+export function inchesAt(v: Pick<Viewport, "frame">, px: number): number {
+  return (px - v.frame.ox) / v.frame.scale;
+}
+
+/** The point of the profile under a pixel of the drawing, measured from the drawing's top left. */
+export function pointAt(v: Pick<Viewport, "frame" | "above">, [px, py]: Point): Point {
+  return [inchesAt(v, px), (v.frame.oy + v.above - py) / v.frame.scale];
+}
+
+/** The pixel of the drawing, measured from its top left, that shows `p`: {@link pointAt} undone. */
+export function pixelAt(v: Pick<Viewport, "frame" | "above">, p: Point): Point {
+  const [x, y] = toScreen(v.frame, p);
+  return [x, y + v.above];
 }
 
 function weight(sixteenths: number): GridWeight {

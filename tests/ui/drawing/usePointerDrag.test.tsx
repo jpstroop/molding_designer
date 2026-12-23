@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import type { JSX } from "react";
+import { useState } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -24,10 +25,12 @@ const CENTER: Drawn = { ...nth(DRAWN, 0), side: "center", e: ONE_SIDED.center };
 
 function Canvas({ x, twoSided }: { readonly x: Drawn; readonly twoSided: boolean }): JSX.Element {
   const p = usePointerDrag({ profile: PROFILE, twoSided, ppi: PPI });
+  const [gaveUp, setGaveUp] = useState<boolean | undefined>(undefined);
   return (
     <svg
       role="img"
       aria-label={p.pressing ? "pressing" : "idle"}
+      data-gave-up={gaveUp}
       onPointerMove={p.onPointerMove}
       onPointerUp={p.release}
       onPointerCancel={p.release}
@@ -44,6 +47,13 @@ function Canvas({ x, twoSided }: { readonly x: Drawn; readonly twoSided: boolean
         aria-label="step"
         onPointerDown={(ev) => {
           p.pressHandle(x, { kind: "step" }, ev);
+        }}
+      />
+      <rect
+        role="button"
+        aria-label="give up"
+        onClick={() => {
+          setGaveUp(p.giveUp());
         }}
       />
     </svg>
@@ -155,6 +165,46 @@ describe("usePointerDrag", () => {
     fireEvent.pointerCancel(svg);
     fireEvent.pointerMove(svg, { clientX: 200, clientY: 40 });
     expect(dispatch.mock.calls).toEqual([[{ type: "checkpoint" }], [{ type: "checkpoint" }]]);
+  });
+
+  it("ignores any pointer but the one that pressed", () => {
+    const { dispatch, svg } = canvas(nth(DRAWN, 1));
+    press("handle", { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(svg, { pointerId: 2, clientX: 25, clientY: 0 });
+    fireEvent.pointerUp(svg, { pointerId: 2 });
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "checkpoint" });
+    expect(svg.getAttribute("aria-label")).toBe("pressing");
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 25, clientY: 0 });
+    expect(dispatch).toHaveBeenLastCalledWith(adjusting(2, { w: 1 }));
+  });
+
+  it("gives up a press that has changed nothing yet, and no other", () => {
+    const { dispatch, svg } = canvas(nth(DRAWN, 1));
+    const giveUp = (): void => {
+      fireEvent.click(screen.getByRole("button", { name: "give up" }));
+    };
+    giveUp();
+    expect(svg.getAttribute("data-gave-up")).toBe("true");
+    for (const [handle, x, y] of [
+      ["handle", 25, 0],
+      ["step", 0, 25],
+    ] as const) {
+      press(handle, { button: 0, clientX: 0, clientY: 0 });
+      fireEvent.pointerMove(svg, { clientX: 1, clientY: 1 });
+      giveUp();
+      expect(svg.getAttribute("data-gave-up")).toBe("true");
+      expect(svg.getAttribute("aria-label")).toBe("idle");
+      dispatch.mockClear();
+      fireEvent.pointerMove(svg, { clientX: x, clientY: y });
+      expect(dispatch).not.toHaveBeenCalled();
+      press(handle, { button: 0, clientX: 0, clientY: 0 });
+      fireEvent.pointerMove(svg, { clientX: x, clientY: y });
+      fireEvent.pointerMove(svg, { clientX: 0, clientY: 0 });
+      giveUp();
+      expect(svg.getAttribute("data-gave-up")).toBe("false");
+      expect(svg.getAttribute("aria-label")).toBe("pressing");
+      fireEvent.pointerUp(svg);
+    }
   });
 
   it("resizes the center element, which has no step to set", () => {

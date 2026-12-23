@@ -48,13 +48,19 @@ export interface DesignerState {
   readonly right: RightSide;
   readonly selected: number | undefined;
   readonly ppi: number;
-  /** Whether the scale was set with the slider, so it no longer follows the window. */
+  /** Whether the scale was set with the slider or a pinch, so it no longer follows the window. */
   readonly ppiSet: boolean;
   readonly message: StatusMessage | undefined;
   readonly history: History;
   /** The last change to the profile, when the board face stopped it. */
   readonly faceStop: FaceStop | undefined;
 }
+
+/** What a press on the drawing may change before it drags anything, as it was before the press. */
+export type BeforePress = Pick<
+  DesignerState,
+  "left" | "right" | "selected" | "history" | "faceStop"
+>;
 
 /** A change to the designer's state. */
 export type DesignerAction =
@@ -82,7 +88,8 @@ export type DesignerAction =
   | { readonly type: "message"; readonly message: StatusMessage | undefined }
   | { readonly type: "undo" }
   | { readonly type: "redo" }
-  | { readonly type: "checkpoint" };
+  | { readonly type: "checkpoint" }
+  | { readonly type: "unpress"; readonly before: BeforePress };
 
 /** The starting state: the sample, with its middle element selected. */
 export const INITIAL_STATE: DesignerState = {
@@ -222,7 +229,7 @@ function updateGroup(id: number, patch: object): string {
  * board face, as one undo step. Once zoomed, the scale no longer changes to fit. A mark that the
  * board face stopped a change goes with the next press, selection or change to the profile. Opening
  * a profile starts its history afresh and selects its first element, unless it is the profile
- * already shown.
+ * already shown. A press given up is as if it had never been, unless the profile has changed since.
  */
 export function designerReducer(state: DesignerState, action: DesignerAction): DesignerState {
   if (action.type === "open") {
@@ -241,6 +248,11 @@ export function designerReducer(state: DesignerState, action: DesignerAction): D
   if (action.type === "redo") return restore(state, redo(state.history, snapshotOf(state)));
   if (action.type === "checkpoint") {
     return { ...state, history: checkpoint(state.history), faceStop: undefined };
+  }
+  if (action.type === "unpress") {
+    const { before } = action;
+    const same = before.left === state.left && before.right === state.right;
+    return same ? { ...state, ...before } : state;
   }
   if (action.type === "deselect") {
     return state.selected === undefined
@@ -269,7 +281,7 @@ function apply(
   state: DesignerState,
   action: Exclude<
     DesignerAction,
-    { readonly type: "open" | "undo" | "redo" | "checkpoint" | "select" | "deselect" }
+    { readonly type: "open" | "undo" | "redo" | "checkpoint" | "unpress" | "select" | "deselect" }
   >,
 ): DesignerState {
   switch (action.type) {

@@ -251,6 +251,37 @@ describe("settings", () => {
   });
 });
 
+describe("unpress", () => {
+  const edited = run({ type: "update", id: 2, patch: { w: 1 } });
+
+  it("puts back the selection, the undo group and the mark at the face as before a press", () => {
+    const before = { ...edited, faceStop: { id: 2, fields: ["w"] } };
+    for (const press of [
+      { type: "select", id: 3 },
+      { type: "deselect" },
+      { type: "checkpoint" },
+    ] as const) {
+      const pressed = designerReducer(before, press);
+      expect(pressed).not.toEqual(before);
+      expect(designerReducer(pressed, { type: "unpress", before })).toEqual(before);
+    }
+  });
+
+  it("keeps the scale and message as they are now", () => {
+    const { left, right, selected, history, faceStop } = edited;
+    const before = { left, right, selected, history, faceStop };
+    const zoomed = designerReducer(edited, { type: "zoom", ppi: 96 });
+    expect(designerReducer(zoomed, { type: "unpress", before })).toEqual(zoomed);
+  });
+
+  it("does nothing once the profile has changed", () => {
+    const undone = designerReducer(edited, { type: "undo" });
+    expect(designerReducer(undone, { type: "unpress", before: edited })).toBe(undone);
+    const sided = designerReducer(edited, { type: "sides", mode: "mirror" });
+    expect(designerReducer(sided, { type: "unpress", before: edited })).toBe(sided);
+  });
+});
+
 describe("undo and redo", () => {
   it("takes back and restores a change", () => {
     const s = run({ type: "insert", side: "left", elementType: "bead", index: 0 });

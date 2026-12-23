@@ -22,6 +22,7 @@ import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
+import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import { START } from "../../../src/ui/state/sample";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { ZOOM } from "../../../src/ui/drawing/viewport";
@@ -37,6 +38,7 @@ import { renderInDesigner } from "../../support/designer";
 import { letGo } from "../../support/dragging";
 import { moveOver } from "../../support/dragging";
 import { press } from "../../support/dragging";
+import { touch } from "../../support/touches";
 
 const PPI = 100;
 const FRAME = viewport({ width: 0, depth: 0, endY: 0, rise: 0 }, PPI, false).frame;
@@ -60,6 +62,7 @@ function props(o: Options = {}): Props {
     profile: { left: o.left ?? START, right: o.right ?? ONE_SIDED },
     selected: "selected" in o ? o.selected : START[1]?.id,
     ppi: o.ppi ?? PPI,
+    history: EMPTY_HISTORY,
     actions: null,
     summary: o.summary ?? null,
   };
@@ -408,6 +411,35 @@ describe("ProfileDrawing moving along the profile", () => {
     expect(capture).toHaveBeenLastCalledWith(4);
     expect(dispatch).not.toHaveBeenCalledWith({ type: "deselect" });
     capture.mockRestore();
+  });
+
+  it("gives up a press on an element or handle when a second finger lands, but not a drag", () => {
+    mediaQuery(COARSE_POINTER, true);
+    const { dispatch, svg, hit } = setup();
+    const board = queryRequired(svg, "path.wood", SVGElement);
+    const knob = (): SVGElement => queryRequired(svg, "circle.handle-right", SVGElement);
+    const second = { id: 2, on: board, x: 400, y: 100 };
+    const unpressed: unknown = expect.objectContaining({ type: "unpress" });
+    for (const pressed of [(): SVGElement => hit(2), knob]) {
+      const first = { id: 1, on: pressed(), x: 100, y: 100 };
+      const dragged = { ...first, x: 130 };
+      touch("touchstart", first, [first]);
+      touch("touchstart", second, [first, second]);
+      expect(dispatch).toHaveBeenLastCalledWith(unpressed);
+      dispatch.mockClear();
+      touch("touchmove", dragged, [dragged, second]);
+      expect(dispatch.mock.calls.map(([a]) => a.type)).not.toContain("adjust");
+      expect(document.querySelector(".drag-ghost")).toBeNull();
+      touch("touchend", second, [dragged]);
+      touch("touchend", dragged, []);
+      dispatch.mockClear();
+      touch("touchstart", first, [first]);
+      touch("touchmove", dragged, [dragged]);
+      touch("touchstart", second, [dragged, second]);
+      expect(dispatch).not.toHaveBeenCalledWith(unpressed);
+      touch("touchend", second, [dragged]);
+      touch("touchend", dragged, []);
+    }
   });
 
   it("keeps a touch on an element or handle from scrolling, and lets one on the board pan", () => {
