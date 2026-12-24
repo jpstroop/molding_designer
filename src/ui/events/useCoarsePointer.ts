@@ -1,4 +1,4 @@
-import { useMediaQuery } from "./useMediaQuery";
+import { useMediaQuery } from "dtaw-common";
 
 /** The media query for a coarse main pointer, such as a finger. */
 export const COARSE_POINTER = "(pointer: coarse)";

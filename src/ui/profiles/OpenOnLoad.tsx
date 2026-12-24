@@ -1,10 +1,10 @@
 import type { JSX } from "react";
 import { useEffect } from "react";
 import { useState } from "react";
+import { Modal } from "dtaw-common";
 import type { DesignRecord } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
 import type { ProfileSides } from "../state/profileDescription";
-import { PromptDialog } from "../PromptDialog";
 
 /**
  * On the first load of a visit, once `storage` is ready, asks whether to open one of the saved
@@ -48,7 +48,12 @@ function SavedDialog({
   readonly onClose: () => void;
 }): JSX.Element {
   return (
-    <PromptDialog className="open-on-load" labelledBy="open-on-load-title" onClose={onClose}>
+    <Modal
+      className="dtaw-dialog-narrow open-on-load"
+      labelledBy="open-on-load-title"
+      pressOutsideCloses
+      onClose={onClose}
+    >
       <h2 id="open-on-load-title" className="dtaw-dialog-title">
         Open a saved profile?
       </h2>
@@ -74,6 +79,6 @@ function SavedDialog({
           Start with the sample
         </button>
       </div>
-    </PromptDialog>
+    </Modal>
   );
 }

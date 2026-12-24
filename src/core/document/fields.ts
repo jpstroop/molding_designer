@@ -1,3 +1,4 @@
+import { DocumentError } from "dtaw-common/core";
 import { attempt } from "dtaw-common/core";
 import type { JSONArray } from "dtaw-common/core";
 import type { JSONObject } from "dtaw-common/core";
@@ -5,7 +6,6 @@ import type { JSONValue } from "dtaw-common/core";
 import { isJSONArray } from "dtaw-common/core";
 import { isJSONObject } from "dtaw-common/core";
 import { asJSONValue } from "dtaw-common/core";
-import { DocumentError } from "./documentError";
 
 /**
  * Parses JSON text, throwing a {@link DocumentError} with a message for the user when it isn't

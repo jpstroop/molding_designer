@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 /** The icons drawn on buttons and drag handles. */
 export type IconName =
-  "grip" | "pencil" | "settings" | "expand" | "collapse" | "up" | "down" | "duplicate" | "remove";
+  "grip" | "settings" | "expand" | "collapse" | "up" | "down" | "duplicate" | "remove";
 
 interface IconShape {
   readonly className: string | undefined;
@@ -21,10 +21,6 @@ const STROKE = {
 } as const;
 
 const CARD_STROKE = { ...STROKE, strokeWidth: 1.75 } as const;
-
-function buttonIcon(width: number, body: JSX.Element): IconShape {
-  return { className: "dtaw-icon", width, height: width, view: "0 0 16 16", body };
-}
 
 function cardIcon(size: number, body: JSX.Element): IconShape {
   return { className: undefined, width: size, height: size, view: `0 0 ${size} ${size}`, body };
@@ -45,11 +41,13 @@ const SHAPES: Readonly<Record<IconName, IconShape>> = {
       />
     ),
   },
-  pencil: buttonIcon(
-    14,
-    <path d="M11.5 1.5l3 3L5 14H2v-3z M9.5 3.5l3 3" {...STROKE} strokeLinecap={undefined} />,
-  ),
-  settings: buttonIcon(16, <path d="M2 4.5h12M2 11.5h12M5.5 2.5v4M10.5 9.5v4" {...STROKE} />),
+  settings: {
+    className: "dtaw-icon",
+    width: 16,
+    height: 16,
+    view: "0 0 16 16",
+    body: <path d="M2 4.5h12M2 11.5h12M5.5 2.5v4M10.5 9.5v4" {...STROKE} />,
+  },
   expand: cardIcon(12, <path d="M4 2l4 4-4 4" {...CARD_STROKE} />),
   collapse: cardIcon(12, <path d="M2 4l4 4 4-4" {...CARD_STROKE} />),
   up: cardIcon(14, <path d="M3 9l4-4 4 4" {...CARD_STROKE} />),

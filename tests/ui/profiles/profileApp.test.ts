@@ -2,10 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { ONE_SIDED } from "../../../src/core/sides";
-import { DocumentError as ShownDocumentError } from "dtaw-common";
-import { DocumentError } from "../../../src/core/document/documentError";
+import { DocumentError } from "dtaw-common";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
-import { shown } from "../../../src/ui/profiles/profileApp";
 import { SAMPLE } from "../../../src/ui/state/sample";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { COVE } from "../../support/profiles";
@@ -41,50 +39,9 @@ describe("PROFILE_APP", () => {
     expect(PROFILE_APP.backup.parse(text)).toEqual(entries);
     expect(() => PROFILE_APP.backup.parse("[]")).toThrow(/A backup should be a JSON object/);
   });
-});
 
-function thrown(run: () => unknown): unknown {
-  try {
-    run();
-  } catch (err) {
-    return err;
-  }
-  throw new Error("Nothing was thrown.");
-}
-
-describe("shown", () => {
-  it("passes a reading through", () => {
-    expect(shown((text) => text.length)("abc")).toBe(3);
-  });
-
-  it("rethrows a document error as saving's, with the same message and the original as cause", () => {
-    const original = new DocumentError("Not a profile.");
-    const err = thrown(() =>
-      shown(() => {
-        throw original;
-      })(""),
-    );
-    expect(err).toBeInstanceOf(ShownDocumentError);
-    expect(err).toMatchObject({ message: "Not a profile.", cause: original });
-  });
-
-  it("lets any other error through as it is", () => {
-    const bug = new TypeError("a bug");
-    expect(
-      thrown(() =>
-        shown(() => {
-          throw bug;
-        })(""),
-      ),
-    ).toBe(bug);
-  });
-
-  it("shows the profile and backup readers' errors to the user", () => {
-    for (const err of [
-      thrown(() => PROFILE_APP.codec.parse("{")),
-      thrown(() => PROFILE_APP.backup.parse("[]")),
-    ]) {
-      expect(err instanceof ShownDocumentError && err.cause instanceof DocumentError).toBe(true);
-    }
+  it("refuses an unreadable profile or backup with an error saving shows to the user", () => {
+    expect(() => PROFILE_APP.codec.parse("{")).toThrow(DocumentError);
+    expect(() => PROFILE_APP.backup.parse("[]")).toThrow(DocumentError);
   });
 });

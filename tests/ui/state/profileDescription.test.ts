@@ -7,7 +7,7 @@ import { createElements } from "../../../src/core/element";
 import { serializeDocument } from "../../../src/core/document/document";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
 import type { NamingNote } from "../../../src/core/naming/notes";
-import { DocumentError } from "../../../src/core/document/documentError";
+import { DocumentError } from "dtaw-common/core";
 import { parseDocument } from "../../../src/core/document/document";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";

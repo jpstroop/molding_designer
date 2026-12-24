@@ -1,9 +1,9 @@
 import type { JSX } from "react";
 import { DesignStatus } from "dtaw-common";
+import { RenameField } from "dtaw-common";
 import { ThemeSwitch } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import type { DesignStorage } from "dtaw-common";
-import { ProfileName } from "./profiles/ProfileName";
 import type { History } from "./state/history";
 import type { ProfileSides } from "./state/profileDescription";
 import { PhoneTools } from "./tools/PhoneTools";
@@ -28,7 +28,9 @@ export function DesignerHeader({
   readonly onRename: (name: string) => void;
 }): JSX.Element {
   const phone = usePhoneScreen();
-  const name = <ProfileName key={storage.id} name={storage.name} onRename={onRename} />;
+  const name = (
+    <RenameField key={storage.id} name={storage.name} words={storage.words} onRename={onRename} />
+  );
   return (
     <header className="dtaw-header">
       <div className="dtaw-header-title">

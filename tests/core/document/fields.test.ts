@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { DocumentError } from "../../../src/core/document/documentError";
+import { DocumentError } from "dtaw-common/core";
 import { checkFields } from "../../../src/core/document/fields";
 import { parseJSON } from "../../../src/core/document/fields";
 import { readBoolean } from "../../../src/core/document/fields";

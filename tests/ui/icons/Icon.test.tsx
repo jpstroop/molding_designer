@@ -22,14 +22,11 @@ describe("Icon", () => {
     expect(svg.querySelector("path")?.getAttribute("stroke-width")).toBe("3");
   });
 
-  it.each<[IconName, string]>([
-    ["pencil", "14"],
-    ["settings", "16"],
-  ])("draws the %s as a button icon %s pixels square", (name, size) => {
-    const svg = svgOf(name);
+  it("draws the settings as a button icon 16 pixels square", () => {
+    const svg = svgOf("settings");
     expect(svg.getAttribute("class")).toBe("dtaw-icon");
     expect(svg.getAttribute("viewBox")).toBe("0 0 16 16");
-    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual([size, size]);
+    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["16", "16"]);
   });
 
   it.each<[IconName, string]>([
@@ -48,7 +45,6 @@ describe("Icon", () => {
 
   it.each<[IconName, ReadonlyArray<string>]>([
     ["grip", ["path none currentColor 3 round -"]],
-    ["pencil", ["path none currentColor 1.5 - round"]],
     ["settings", ["path none currentColor 1.5 round round"]],
     ["expand", ["path none currentColor 1.75 round round"]],
     ["collapse", ["path none currentColor 1.75 round round"]],

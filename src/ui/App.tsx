@@ -5,6 +5,7 @@ import { useReducer } from "react";
 import { useState } from "react";
 import { MessageBar } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
+import { usePrintTitle } from "dtaw-common";
 import type { StatusMessage } from "dtaw-common";
 import { attempt } from "dtaw-common/core";
 import { createElements } from "../core/element";
@@ -25,7 +26,7 @@ import { keepsSelection } from "./events/keepsSelection";
 import type { DesignerControls } from "./state/designerContext";
 import { DesignerContext } from "./state/designerContext";
 import { useDesignerKeys } from "./events/useDesignerKeys";
-import { usePrintTitle } from "./export/usePrintTitle";
+import { printTitle } from "./export/printTitle";
 import { PhoneNotice } from "./help/PhoneNotice";
 import { reportRejection } from "./status/reportRejection";
 import { Workspace } from "./Workspace";
@@ -72,7 +73,7 @@ export function App(): JSX.Element {
     );
   };
   useEffect(markVisit, []);
-  usePrintTitle(describeProfile(profile).title.codes.withSteps);
+  usePrintTitle(printTitle(describeProfile(profile).title.codes.withSteps));
   useDesignerKeys(dispatch);
 
   return (

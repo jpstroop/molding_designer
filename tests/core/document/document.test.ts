@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { DocumentError } from "dtaw-common/core";
 import { analyze } from "../../../src/core/analysis";
 import { codeVariants } from "../../../src/core/naming/codes";
 import { createElement } from "../../../src/core/element";
@@ -11,7 +12,6 @@ import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { CENTER_ID } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import type { ProfileDocument } from "../../../src/core/document/document";
-import { DocumentError } from "../../../src/core/document/documentError";
 import { exportDocument } from "../../../src/core/document/document";
 import { PROFILE_FORMAT } from "../../../src/core/document/document";
 import { PROFILE_SCHEMA_ID } from "../../../src/core/document/document";

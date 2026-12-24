@@ -42,7 +42,9 @@ describe("DesignerHeader in a wide window", () => {
     expect(header().getByRole("heading", { level: 1 }).textContent).toBe(
       "Molding Profile Designer",
     );
-    expect(header().getByRole("button", { name: "Rename Untitled" })).toBeTruthy();
+    expect(header().getByRole("button", { name: "Rename Untitled" }).title).toBe(
+      "Rename this profile",
+    );
     expect(header().getByRole("status").textContent).toBe("Not saved");
     expect(header().queryByRole("button", { name: "Help" })).toBeNull();
     expect(header().queryByRole("button", { name: "About" })).toBeNull();

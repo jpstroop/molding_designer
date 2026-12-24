@@ -168,9 +168,6 @@
     border-radius: 6px;
     font: 500 13px var(--mono);
   }
-  .dtaw-toolbar-row .dtaw-button {
-    min-width: var(--touch-target);
-  }
   .dtaw-sheet .seed input {
     flex: 1 1 auto;
     width: 0;
