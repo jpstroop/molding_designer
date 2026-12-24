@@ -95,6 +95,12 @@ describe("OpenOnLoad", () => {
     expect(opened()).toBe("Untitled: FRF");
   });
 
+  it("asks in the narrow dialog", async () => {
+    await saveTwo();
+    render(<Loaded />);
+    expect((await asked()).className).toBe("dtaw-dialog dtaw-dialog-narrow open-on-load");
+  });
+
   it("opens the profile chosen and stops asking", async () => {
     await saveTwo();
     render(<Loaded />);

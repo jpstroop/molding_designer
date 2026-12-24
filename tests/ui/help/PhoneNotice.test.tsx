@@ -54,6 +54,12 @@ describe("PhoneNotice", () => {
     expect(shown()).toBe(false);
   });
 
+  it("shows in the narrow dialog", () => {
+    mediaQuery(PHONE_SCREEN, true);
+    render(<PhoneNotice />);
+    expect(notice().className).toBe("dtaw-dialog dtaw-dialog-narrow phone-notice");
+  });
+
   it("closes with Escape and remembers it", () => {
     mediaQuery(PHONE_SCREEN, true);
     render(<PhoneNotice />);
