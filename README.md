@@ -37,7 +37,7 @@ npm run dev
 
 Other commands:
 
-- `npm test`: the unit and component tests, which mirror `src/`, and the tests in `tests/schema/` of the JSON Schemas in `schema/`. Shared test helpers are in `tests/support/`.
+- `npm test`: the unit and component tests, which mirror `src/`, and the tests in `tests/schema/` of the JSON Schemas in `schema/`. Test helpers are in `tests/support/`, and those shared between design tools come from [`dtaw-common/testing`](https://github.com/jpstroop/dtaw-common#testing).
 - `npm run gates`: formatting, lint, type check, and the tests with coverage.
 - `npm run build`: the static site, in `dist/`.
 - `npm run build:lib`: the React component, in `lib/`.
@@ -48,7 +48,7 @@ Other commands:
 The package also builds a React component, `MoldingDesigner`, into `lib/` (`npm run build:lib`, which runs on install). Install it from GitHub at a release tag, with React 19 and [`dtaw-common`](https://github.com/jpstroop/dtaw-common) alongside; `dtaw-common` saves the profiles, and the page supplies one version of it for all the tools it hosts:
 
 ```bash
-npm install github:jpstroop/molding_designer#<tag> github:jpstroop/dtaw-common#v0.8.1
+npm install github:jpstroop/molding_designer#<tag> github:jpstroop/dtaw-common#v0.9.0
 ```
 
 ```tsx
