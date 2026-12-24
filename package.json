@@ -23,7 +23,8 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
-    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && npm run check:lib-css",
+    "check:lib-css": "! grep -q lightningcss lib/molding-designer.css || (echo 'lib/molding-designer.css rewrites light-dark(); build it for browsers with light-dark()' >&2 && exit 1)",
     "preview": "vite preview",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
