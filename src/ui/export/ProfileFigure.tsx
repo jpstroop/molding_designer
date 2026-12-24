@@ -3,6 +3,7 @@ import type { BoardLayout } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
 import { frac } from "../../core/units";
+import { ORIGIN_TEXT } from "../drawing/boardMarks";
 import { boardPaths } from "../drawing/boardPaths";
 import { grid } from "../drawing/grid";
 import { boardEnd } from "./printLayout";
@@ -80,7 +81,7 @@ function FigureLabels({
         fontSize={P.font}
         textAnchor={mirrored ? "start" : "end"}
       >
-        0,0
+        {ORIGIN_TEXT}
       </text>
       <text
         className="t-label"
