@@ -20,20 +20,14 @@ export interface BarFit {
   readonly pageOverflow: number;
 }
 
-/**
- * Measures how the drawing's bar is laid out on the page as it is now, in the page's own font or,
- * given a font family, with the page set in that font.
- */
-export function barFit(page: Page, family?: string): Promise<BarFit> {
-  return page.evaluate((font) => {
-    const designer = document.querySelector<HTMLElement>(".molding-designer");
+/** Measures how the drawing's bar is laid out on the page as it is now. */
+export function barFit(page: Page): Promise<BarFit> {
+  return page.evaluate(() => {
     const bar = document.querySelector(".drawing .bar");
     const heading = bar?.querySelector("h2") ?? null;
-    if (designer === null || bar === null || heading === null) {
+    if (bar === null || heading === null) {
       throw new Error("The drawing's bar isn't laid out.");
     }
-    if (font === undefined) designer.style.removeProperty("--sans");
-    else designer.style.setProperty("--sans", font);
     const origin = bar.getBoundingClientRect().top;
     const boxes = (selector: string): ReadonlyArray<DOMRect> =>
       Array.from(bar.querySelectorAll(selector), (el) => el.getBoundingClientRect());
@@ -49,5 +43,5 @@ export function barFit(page: Page, family?: string): Promise<BarFit> {
       overflow: bar.scrollWidth - bar.clientWidth,
       pageOverflow: document.documentElement.scrollWidth - innerWidth,
     };
-  }, family);
+  });
 }

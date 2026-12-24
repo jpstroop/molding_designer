@@ -8,10 +8,11 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { PHONE_SCREEN } from "dtaw-common";
+import { mediaQuery } from "dtaw-common/testing";
+import { pageStorage } from "dtaw-common/testing";
 import { PHONE_NOTICE_KEY } from "../../../src/ui/help/PhoneNotice";
 import { PHONE_NOTICE_SEEN } from "../../../src/ui/help/PhoneNotice";
 import { PhoneNotice } from "../../../src/ui/help/PhoneNotice";
-import { mediaQuery } from "../../support/mediaQuery";
 import { required } from "../../support/queries";
 
 const TEXT =
@@ -101,13 +102,7 @@ describe("PhoneNotice", () => {
   });
 
   it("shows and closes for this visit when storage is blocked", () => {
-    const refused = new DOMException("The operation is insecure.", "SecurityError");
-    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
-      throw refused;
-    });
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
-      throw refused;
-    });
+    pageStorage.refuse("SecurityError");
     mediaQuery(PHONE_SCREEN, true);
     render(<PhoneNotice />);
     expect(shown()).toBe(true);

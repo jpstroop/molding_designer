@@ -5,14 +5,13 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { within } from "@testing-library/react";
-import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { vi } from "vitest";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
+import { pageStorage } from "dtaw-common/testing";
 import { OpenOnLoad } from "../../../src/ui/profiles/OpenOnLoad";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
 import { visitStart } from "../../../src/ui/profiles/visit";
@@ -21,10 +20,6 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { SAMPLE } from "../../../src/ui/state/sample";
 import { COVE } from "../../support/profiles";
 import { QOB } from "../../support/profiles";
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const store = browserStore(localStorageArea, PROFILE_APP);
 
@@ -141,9 +136,7 @@ describe("OpenOnLoad", () => {
 
   it("asks nothing when the saved profiles can't be listed", async () => {
     await saveTwo();
-    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
-      throw new DOMException("The operation is insecure.", "SecurityError");
-    });
+    pageStorage.refuse("SecurityError");
     render(<Loaded />);
     await settled();
     expect(asking()).toBe(false);

@@ -8,11 +8,11 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { mediaQuery } from "dtaw-common/testing";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { useFittedScale } from "../../../src/ui/drawing/useFittedScale";
 import { viewport } from "../../../src/ui/drawing/viewport";
 import { renderInDesigner } from "../../support/designer";
-import { mediaQuery } from "../../support/mediaQuery";
 
 const BOARD = { width: 1, depth: 0.5, endY: 0.5, rise: 0 };
 const WIDER = { ...BOARD, width: 4 };

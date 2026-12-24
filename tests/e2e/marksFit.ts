@@ -18,48 +18,36 @@ export interface MarksFit {
 
 /**
  * Measures the checkbox's row between the drawing and the first match of `next`, with the page
- * scrolled to the top, in the page's own font or, given a font family, set in that font.
+ * scrolled to the top.
  */
-export function marksFit(page: Page, next: string, family?: string): Promise<MarksFit> {
-  return page.evaluate(
-    ({ selector, font }) => {
-      const designer = document.querySelector<HTMLElement>(".molding-designer");
-      const canvas = document.querySelector(".canvas");
-      const row = document.querySelector<HTMLElement>(".drawing .marks");
-      const editor = document.querySelector(".element-editor");
-      const below = document.querySelector(selector);
-      if (
-        designer === null ||
-        canvas === null ||
-        row === null ||
-        editor === null ||
-        below === null
-      ) {
-        throw new Error("The drawing's checkbox isn't laid out.");
-      }
-      if (font === undefined) designer.style.removeProperty("--sans");
-      else designer.style.setProperty("--sans", font);
-      scrollTo(0, 0);
-      const box = row.getBoundingClientRect();
-      const x = box.x + box.width / 2;
-      const uncovered = [box.top + 1, box.top + box.height / 2, box.bottom - 1].every((y) =>
-        row.contains(document.elementFromPoint(x, y)),
-      );
-      const start = editor.getBoundingClientRect().top;
-      const belowDrawing = box.top - canvas.getBoundingClientRect().bottom;
-      const aboveNext = below.getBoundingClientRect().top - box.bottom;
-      row.style.display = "none";
-      const added = start - editor.getBoundingClientRect().top;
-      row.style.removeProperty("display");
-      return {
-        height: box.height,
-        added,
-        belowDrawing,
-        aboveNext,
-        uncovered,
-        pageOverflow: document.documentElement.scrollWidth - innerWidth,
-      };
-    },
-    { selector: next, font: family },
-  );
+export function marksFit(page: Page, next: string): Promise<MarksFit> {
+  return page.evaluate((selector) => {
+    const canvas = document.querySelector(".canvas");
+    const row = document.querySelector<HTMLElement>(".drawing .marks");
+    const editor = document.querySelector(".element-editor");
+    const below = document.querySelector(selector);
+    if (canvas === null || row === null || editor === null || below === null) {
+      throw new Error("The drawing's checkbox isn't laid out.");
+    }
+    scrollTo(0, 0);
+    const box = row.getBoundingClientRect();
+    const x = box.x + box.width / 2;
+    const uncovered = [box.top + 1, box.top + box.height / 2, box.bottom - 1].every((y) =>
+      row.contains(document.elementFromPoint(x, y)),
+    );
+    const start = editor.getBoundingClientRect().top;
+    const belowDrawing = box.top - canvas.getBoundingClientRect().bottom;
+    const aboveNext = below.getBoundingClientRect().top - box.bottom;
+    row.style.display = "none";
+    const added = start - editor.getBoundingClientRect().top;
+    row.style.removeProperty("display");
+    return {
+      height: box.height,
+      added,
+      belowDrawing,
+      aboveNext,
+      uncovered,
+      pageOverflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  }, next);
 }

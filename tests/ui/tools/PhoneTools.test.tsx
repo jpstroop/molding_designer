@@ -11,6 +11,7 @@ import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { PHONE_SCREEN } from "dtaw-common";
 import { useDesignStorage } from "dtaw-common";
+import { mediaQuery } from "dtaw-common/testing";
 import { createElements } from "../../../src/core/element";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { PROFILE_APP } from "../../../src/ui/profiles/profileApp";
@@ -19,7 +20,6 @@ import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import type { ProfileSides } from "../../../src/ui/state/profileDescription";
 import { PhoneTools } from "../../../src/ui/tools/PhoneTools";
 import { renderInDesigner } from "../../support/designer";
-import { mediaQuery } from "../../support/mediaQuery";
 import { required } from "../../support/queries";
 
 const BEAD: ProfileSides = { left: createElements([{ type: "bead" }]), right: ONE_SIDED };

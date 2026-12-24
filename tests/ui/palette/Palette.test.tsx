@@ -7,6 +7,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { afterEach } from "vitest";
+import { mediaQuery } from "dtaw-common/testing";
 import { SCREEN_LAYOUT } from "../../../src/ui/drawing/screenLayout";
 import { Palette } from "../../../src/ui/palette/Palette";
 import { renderInDesigner } from "../../support/designer";
@@ -14,7 +15,6 @@ import { dragOnto } from "../../support/dragging";
 import { letGo } from "../../support/dragging";
 import { moveOver } from "../../support/dragging";
 import { press } from "../../support/dragging";
-import { mediaQuery } from "../../support/mediaQuery";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 
 function setup(): {

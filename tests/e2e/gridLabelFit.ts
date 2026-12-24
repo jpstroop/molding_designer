@@ -10,20 +10,14 @@ export interface GridLabelFit {
   readonly drawingOverflow: number;
 }
 
-/**
- * Measures the numbers along the drawing's bottom and left as they are drawn, in the page's own
- * font or, given a font family, with the page set in that font.
- */
-export function gridLabelFit(page: Page, family?: string): Promise<GridLabelFit> {
-  return page.evaluate((font) => {
-    const designer = document.querySelector<HTMLElement>(".molding-designer");
+/** Measures the numbers along the drawing's bottom and left as they are drawn. */
+export function gridLabelFit(page: Page): Promise<GridLabelFit> {
+  return page.evaluate(() => {
     const canvas = document.querySelector(".canvas");
     const svg = canvas?.querySelector("svg") ?? null;
-    if (designer === null || canvas === null || svg === null) {
+    if (canvas === null || svg === null) {
       throw new Error("The drawing isn't laid out.");
     }
-    if (font === undefined) designer.style.removeProperty("--sans");
-    else designer.style.setProperty("--sans", font);
     const width = svg.viewBox.baseVal.width;
     const texts = [...svg.querySelectorAll<SVGTextElement>("text.glab")];
     const cut = texts.filter((el) => {
@@ -37,5 +31,5 @@ export function gridLabelFit(page: Page, family?: string): Promise<GridLabelFit>
       cut: cut.map((el) => el.textContent),
       drawingOverflow: svg.getBoundingClientRect().width - canvas.clientWidth,
     };
-  }, family);
+  });
 }

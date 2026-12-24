@@ -9,8 +9,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { PHONE_SCREEN } from "dtaw-common";
+import { mediaQuery } from "dtaw-common/testing";
 import { App } from "../../src/ui/App";
-import { mediaQuery } from "../support/mediaQuery";
 import { required } from "../support/queries";
 
 async function ready(): Promise<void> {

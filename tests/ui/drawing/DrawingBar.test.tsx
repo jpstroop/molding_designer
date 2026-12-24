@@ -8,7 +8,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { DrawingBar } from "../../../src/ui/drawing/DrawingBar";
 import { PHONE_SCREEN } from "dtaw-common";
-import { mediaQuery } from "../../support/mediaQuery";
+import { mediaQuery } from "dtaw-common/testing";
 import { required } from "../../support/queries";
 
 describe("DrawingBar", () => {
