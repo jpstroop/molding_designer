@@ -50,7 +50,6 @@ describe("nameProfile", () => {
     expect(r.name).toBe("(empty profile)");
     expect(r.code).toBe("none");
     expect(r.cited).toBe(false);
-    expect(r.listing).toBe("");
   });
 
   it("reports when nothing is cited", () => {
@@ -92,7 +91,6 @@ describe("nameProfile", () => {
     const r = nameOf([{ type: "quirk" }, { type: "ovolo", w: 0.625, h: 0.3125 }]);
     expect(r.name).toBe("QUIRK OVOLO");
     expect(r.code).toBe("QV");
-    expect(r.listing).toBe("QUIRK › OVOLO");
   });
 
   it("puts the quirk's modifiers first and the partner's after", () => {
@@ -182,7 +180,6 @@ describe("nameProfile", () => {
       { type: "scotia", mod: "back" },
     ]);
     expect(r.name).toBe("OVOLO and back SCOTIA");
-    expect(r.implied).toEqual([false, true, false]);
     expect(r.codes).toEqual(["V", "(F)", "bS"]);
     expect(r.labels).toEqual(["OVOLO", "FILLET", "back SCOTIA"]);
   });

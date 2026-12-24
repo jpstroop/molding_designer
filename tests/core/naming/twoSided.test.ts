@@ -80,8 +80,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       ],
       { mirror: true },
     );
-    expect(n).toMatchObject({ form: "symmetrical", name: "SYMMETRICAL BEVEL and BEAD" });
-    expect(n.code).toBe("DLB");
+    expect(n).toMatchObject({ name: "SYMMETRICAL BEVEL and BEAD", code: "DLB" });
   });
 
   it("SYMMETRICAL OVOLO and COVE (DVC): half a center bead is an ovolo", () => {
@@ -97,7 +96,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       rightElements: [{ type: "reverseOgee", w: 0.75, h: 0.5, step: -0.0625 }],
       center: center({ type: "bead", w: 0.5 }),
     });
-    expect(n).toMatchObject({ form: "symmetrical", code: "DVR" });
+    expect(n).toMatchObject({ name: "SYMMETRICAL OVOLO and REVERSE OGEE", code: "DVR" });
   });
 
   it("halves an astragal into an ovolo and fillet, a flute into a back cove", () => {
@@ -120,8 +119,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       center: center({ w: 0.25 }),
       rightElements: [{ type: "cove", w: 0.5, h: 0.5, step: -0.125 }],
     });
-    expect(n).toMatchObject({ form: "opposite", name: "FILLET and COVE OPPOSITE COVE" });
-    expect(n.code).toBe("FC+C");
+    expect(n).toMatchObject({ name: "FILLET and COVE OPPOSITE COVE", code: "FC+C" });
   });
 
   it("BEAD and COVE OPPOSITE COVE (BC+C): the more complex side carries the center", () => {
@@ -162,7 +160,6 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
   it("names an empty side OPPOSITE nothing, coded with a bare +", () => {
     const n = named([], { center: BEAD, rightElements: FRF });
     expect(n).toMatchObject({
-      form: "opposite",
       name: "BEAD with FILLET and REVERSE OGEE with FILLET OPPOSITE nothing",
       code: "BFRF+",
     });
@@ -184,30 +181,24 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
     const lowBevel: ReadonlyArray<ProfileElementInput> = [
       { type: "bevel", cite: false, h: -0.0625 },
     ];
-    const cases: ReadonlyArray<readonly [TwoSidedNaming, string, string, string]> = [
-      [named(high, { mirror: true, center: FLUTE }), "joining", "FLUTE", "H"],
-      [named(high, { rightElements: highBevel, center: FLUTE }), "facing", "FLUTE", "H"],
-      [named(low, { mirror: true, center: BEAD }), "symmetrical", "SYMMETRICAL OVOLO", "DV"],
-      [named(low, { mirror: true, center: FLUTE }), "symmetrical", "SYMMETRICAL back COVE", "DbC"],
-      [
-        named(low, { rightElements: lowBevel, center: BEAD }),
-        "opposite",
-        "BEAD OPPOSITE nothing",
-        "B+",
-      ],
+    const cases: ReadonlyArray<readonly [TwoSidedNaming, string, string]> = [
+      [named(high, { mirror: true, center: FLUTE }), "FLUTE", "H"],
+      [named(high, { rightElements: highBevel, center: FLUTE }), "FLUTE", "H"],
+      [named(low, { mirror: true, center: BEAD }), "SYMMETRICAL OVOLO", "DV"],
+      [named(low, { mirror: true, center: FLUTE }), "SYMMETRICAL back COVE", "DbC"],
+      [named(low, { rightElements: lowBevel, center: BEAD }), "BEAD OPPOSITE nothing", "B+"],
     ];
-    for (const [n, form, name, code] of cases) expect(n).toMatchObject({ form, name, code });
+    for (const [n, name, code] of cases) expect(n).toMatchObject({ name, code });
   });
 
   it("says nothing is cited when neither side, back to back, has anything cited", () => {
     const uncited: ReadonlyArray<ProfileElementInput> = [{ type: "bevel", cite: false }];
     expect(named(uncited, { mirror: true })).toMatchObject({
-      form: "symmetrical",
       name: "(nothing cited)",
       code: "none",
     });
     expect(named(uncited, { rightElements: [{ type: "fillet", cite: false }] })).toMatchObject({
-      form: "opposite",
+      name: "(nothing cited)",
       code: "none",
     });
   });
@@ -217,7 +208,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       mirror: true,
       center: center({ type: "bead", w: 0.5, h: 0.25 }),
     });
-    expect(n).toMatchObject({ form: "joining", name: "BEAD JOINING COVES", code: "BJC" });
+    expect(n).toMatchObject({ name: "BEAD JOINING COVES", code: "BJC" });
   });
 
   it("BEAD JOINING FILLETS (BJF): sides raised above a sunk center", () => {
@@ -225,7 +216,7 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       mirror: true,
       center: center({ type: "bead", w: 1, h: 0.25 }),
     });
-    expect(n).toMatchObject({ form: "joining", name: "BEAD JOINING FILLETS", code: "BJF" });
+    expect(n).toMatchObject({ name: "BEAD JOINING FILLETS", code: "BJF" });
   });
 
   it("ASTRAGAL JOINING OVOLOS (AJV)", () => {
@@ -320,7 +311,6 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
       center: FLUTE,
     });
     expect(n).toMatchObject({
-      form: "facing",
       name: "FLUTE-JOINING FILLET and BEAD FACING BEAD",
       code: "H-JFB+B",
     });
@@ -331,14 +321,23 @@ describe("nameTwoSided: Whelan's examples (pp. 275–85), at sizes of our own", 
 describe("nameTwoSided: choosing the form", () => {
   it("calls a mirrored right side, or one the same as the left, symmetrical", () => {
     expect(named(FRF, { mirror: true }).code).toBe("DFRF");
-    expect(named(FRF, { rightElements: FRF, center: BEAD }).form).toBe("symmetrical");
+    expect(named(FRF, { rightElements: FRF, center: BEAD })).toMatchObject({
+      name: "SYMMETRICAL OVOLO and FILLET and REVERSE OGEE with FILLET",
+      code: "DVFRF",
+    });
     expect(named([], { mirror: true, center: BEAD }).name).toBe("SYMMETRICAL OVOLO");
   });
 
   it("calls sides that differ in one size, or in how many elements, opposite", () => {
     const wider = FRF.map((e, k) => (k === 1 ? { ...e, w: 1 } : e));
-    expect(named(FRF, { rightElements: wider, center: BEAD }).form).toBe("opposite");
-    expect(named(FRF, { rightElements: FRF.slice(1), center: BEAD }).form).toBe("opposite");
+    expect(named(FRF, { rightElements: wider, center: BEAD })).toMatchObject({
+      name: "BEAD with FILLET and REVERSE OGEE with FILLET OPPOSITE FILLET and REVERSE OGEE with FILLET",
+      code: "BFRF+FRF",
+    });
+    expect(named(FRF, { rightElements: FRF.slice(1), center: BEAD })).toMatchObject({
+      name: "BEAD with FILLET and REVERSE OGEE with FILLET OPPOSITE REVERSE OGEE with FILLET",
+      code: "BFRF+RF",
+    });
   });
 
   it("puts the side with more elements first, then the longer name, then the left", () => {
@@ -354,7 +353,10 @@ describe("nameTwoSided: choosing the form", () => {
   });
 
   it("calls sides that meet back to back a strip, with no center element to name", () => {
-    expect(named(BEAD_FILLET, { mirror: true }).form).toBe("symmetrical");
+    expect(named(BEAD_FILLET, { mirror: true })).toMatchObject({
+      name: "SYMMETRICAL BEAD with FILLET",
+      code: "DBF",
+    });
   });
 });
 

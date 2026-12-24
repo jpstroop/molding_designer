@@ -12,8 +12,6 @@ import { modifierWords } from "./readings";
 export interface NameItem {
   readonly label: string;
   readonly code: string;
-  /** Where the item falls in Whelan's chapter 11 list. */
-  readonly keys: ReadonlyArray<string>;
   readonly first: ElementReading;
   readonly last: ElementReading;
   /** The diagonal of its bounding box, its size for "with" and "and". */
@@ -45,7 +43,6 @@ function itemFrom(a: ElementReading, b: ElementReading | undefined, profile: Pro
     return {
       label: modifierWords(last.mods) + "QUIRK " + partner.name,
       code: modifierLetters(last.mods) + "Q" + partner.code,
-      keys: ["QUIRK", partner.name],
       first: a,
       last,
       size: last.joint.size,
@@ -61,7 +58,6 @@ function itemFrom(a: ElementReading, b: ElementReading | undefined, profile: Pro
     return {
       label: modifierWords(a.mods) + t.name,
       code: modifierLetters(a.mods) + t.code,
-      keys: [t.name],
       first: a,
       last: b,
       size: boundsDiagonal(profile.segments.slice(a.k, b.k + 1).flat()),
@@ -75,7 +71,6 @@ function itemFrom(a: ElementReading, b: ElementReading | undefined, profile: Pro
     return {
       label: modifierWords(a.mods) + "QUIRK " + modifierWords(b.mods) + partner.name,
       code: modifierLetters(a.mods) + "Q" + modifierLetters(b.mods) + partner.code,
-      keys: ["QUIRK", partner.name],
       first: a,
       last: b,
       size: b.joint.size,
@@ -85,7 +80,6 @@ function itemFrom(a: ElementReading, b: ElementReading | undefined, profile: Pro
   return {
     label: modifierWords(a.mods) + t.name,
     code: modifierLetters(a.mods) + t.code,
-    keys: [t.name],
     first: a,
     last: a,
     size: a.joint.size,

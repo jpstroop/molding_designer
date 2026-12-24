@@ -23,7 +23,7 @@ describe("nameItems", () => {
   it("makes each cited element an item, skipping the uncited", () => {
     const r = items([{ type: "fillet" }, { type: "bead", cite: false }, { type: "cove" }]);
     expect(spans(r)).toEqual(["0-0 F", "2-2 C"]);
-    expect(r.map((x) => x.keys)).toEqual([["FILLET"], ["COVE"]]);
+    expect(r.map((x) => x.label)).toEqual(["FILLET", "COVE"]);
   });
 
   it("makes a smooth ovolo and cove one OGEE, sized by both", () => {
@@ -40,7 +40,6 @@ describe("nameItems", () => {
     ];
     expect(spans(items(ell))).toEqual(["0-1 QV"]);
     expect(items(ell)[0]?.label).toBe("QUIRK OVOLO");
-    expect(items(ell)[0]?.keys).toEqual(["QUIRK", "OVOLO"]);
     expect(items([{ type: "quirk" }, { type: "ovolo" }])[0]?.label).toBe("QUIRK OVOLO");
   });
 

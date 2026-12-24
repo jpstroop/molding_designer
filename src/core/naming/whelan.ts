@@ -17,32 +17,26 @@ export const NO_CODE = "none";
 /** The name of a profile whose elements are all left out of the name. */
 export const NOTHING_CITED = "(nothing cited)";
 
-/** The name, code and listing key of a profile, with per-element labels and notes. */
+/** The name and code of a profile, with per-element labels, codes and notes. */
 export interface NamingResult {
   readonly name: string;
   readonly code: string;
   /** Whether anything is named: false for an empty profile or one with nothing cited. */
   readonly cited: boolean;
-  /** Where the profile falls in Whelan's chapter 11 list. */
-  readonly listing: string;
   readonly notes: ReadonlyArray<ReadonlyArray<NamingNote>>;
   /** Each element's name with its derived modifiers. */
   readonly labels: ReadonlyArray<string>;
   /** Each element's code; "(F)" for an implied fillet. */
   readonly codes: ReadonlyArray<string>;
-  /** Fillets left out of the name because they are understood. */
-  readonly implied: ReadonlyArray<boolean>;
 }
 
 const EMPTY: NamingResult = {
   name: "(empty profile)",
   code: NO_CODE,
   cited: false,
-  listing: "",
   notes: [],
   labels: [],
   codes: [],
-  implied: [],
 };
 
 /** The name and code of a profile's items, joined as Whelan joins them. */
@@ -89,10 +83,8 @@ export function nameProfile(
   return {
     ...joinItems(items),
     cited: items.length > 0,
-    listing: items.map((it) => it.keys.join(" › ")).join(" › "),
     notes: profileNotes(elements),
     labels: readings.map(readingLabel),
     codes: readings.map(readingCode),
-    implied: readings.map((r) => r.implied),
   };
 }
