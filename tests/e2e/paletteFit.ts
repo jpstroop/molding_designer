@@ -14,17 +14,9 @@ export interface PaletteFit {
   readonly rowWidth: number;
 }
 
-/**
- * Measures how the palette's tiles fit the page as it is now laid out, in the page's own font or,
- * given a font family, with the page set in that font.
- */
-export function paletteFit(page: Page, family?: string): Promise<PaletteFit> {
-  return page.evaluate((font) => {
-    if (font !== undefined) {
-      const designer = document.querySelector<HTMLElement>(".molding-designer");
-      if (designer === null) throw new Error("The designer isn't laid out.");
-      designer.style.setProperty("--sans", font);
-    }
+/** Measures how the palette's tiles fit the page as it is now laid out. */
+export function paletteFit(page: Page): Promise<PaletteFit> {
+  return page.evaluate(() => {
     const grid = document.querySelector(".palette-grid");
     if (grid === null) throw new Error("The palette isn't laid out.");
     const tiles = Array.from(grid.querySelectorAll(".palette-item"));
@@ -63,5 +55,5 @@ export function paletteFit(page: Page, family?: string): Promise<PaletteFit> {
       wrapped,
       rowWidth,
     };
-  }, family);
+  });
 }

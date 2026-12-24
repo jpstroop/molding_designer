@@ -1,22 +1,20 @@
 import type { JSX } from "react";
+import { Segmented } from "dtaw-common";
+import type { Segment } from "dtaw-common";
 import type { RightSide } from "../../core/sides";
 import type { SidesMode } from "../../core/sides";
 import { sidesMode } from "../../core/sides";
 import { useDesigner } from "../state/designerContext";
 
-const MODES: ReadonlyArray<{
-  readonly mode: SidesMode;
-  readonly label: string;
-  readonly title: string;
-}> = [
-  { mode: "one", label: "One-sided", title: "A profile on the left edge of the board" },
+const MODES: ReadonlyArray<Segment<SidesMode>> = [
+  { value: "one", label: "One-sided", title: "A profile on the left edge of the board" },
   {
-    mode: "mirror",
+    value: "mirror",
     label: "Mirrored",
     title: "The right side is the left side's mirror image, edited through the left",
   },
   {
-    mode: "two",
+    value: "two",
     label: "Two-sided",
     title: "The right side has elements of its own, starting from a copy of the left",
   },
@@ -28,24 +26,14 @@ const MODES: ReadonlyArray<{
  */
 export function SidesSwitch({ right }: { readonly right: RightSide }): JSX.Element {
   const { dispatch } = useDesigner();
-  const current = sidesMode(right);
   return (
-    <div className="dtaw-segmented" role="radiogroup" aria-label="Sides">
-      {MODES.map((m) => (
-        <button
-          key={m.mode}
-          type="button"
-          role="radio"
-          aria-checked={m.mode === current}
-          className="dtaw-segment"
-          title={m.title}
-          onClick={() => {
-            dispatch({ type: "sides", mode: m.mode });
-          }}
-        >
-          {m.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Sides"
+      choices={MODES}
+      value={sidesMode(right)}
+      onChange={({ value }) => {
+        dispatch({ type: "sides", mode: value });
+      }}
+    />
   );
 }

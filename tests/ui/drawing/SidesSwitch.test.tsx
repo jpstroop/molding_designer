@@ -41,4 +41,28 @@ describe("SidesSwitch", () => {
       [{ type: "sides", mode: "one" }],
     ]);
   });
+
+  it("moves to and asks for the next or previous mode with the arrow keys, wrapping around", () => {
+    const { dispatch } = renderInDesigner(<SidesSwitch right={ONE_SIDED} />);
+    const oneSided = screen.getByRole("radio", { name: "One-sided" });
+    oneSided.focus();
+    fireEvent.keyDown(oneSided, { key: "ArrowRight" });
+    expect(document.activeElement?.textContent).toBe("Mirrored");
+    oneSided.focus();
+    fireEvent.keyDown(oneSided, { key: "ArrowLeft" });
+    expect(document.activeElement?.textContent).toBe("Two-sided");
+    expect(dispatch.mock.calls).toEqual([
+      [{ type: "sides", mode: "mirror" }],
+      [{ type: "sides", mode: "two" }],
+    ]);
+  });
+
+  it("explains each mode on hover", () => {
+    renderInDesigner(<SidesSwitch right={ONE_SIDED} />);
+    expect(screen.getAllByRole("radio").map((radio) => radio.title)).toEqual([
+      "A profile on the left edge of the board",
+      "The right side is the left side's mirror image, edited through the left",
+      "The right side has elements of its own, starting from a copy of the left",
+    ]);
+  });
 });

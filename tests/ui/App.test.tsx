@@ -13,6 +13,12 @@ import { vi } from "vitest";
 import { browserStore } from "dtaw-common";
 import { localStorageArea } from "dtaw-common";
 import { PHONE_SCREEN } from "dtaw-common";
+import { choose } from "dtaw-common/testing";
+import { mediaQuery } from "dtaw-common/testing";
+import { messageLine } from "dtaw-common/testing";
+import { named } from "dtaw-common/testing";
+import { pageStorage } from "dtaw-common/testing";
+import { savedNames } from "dtaw-common/testing";
 import type { Side } from "../../src/core/sides";
 import { App } from "../../src/ui/App";
 import { PROFILE_APP } from "../../src/ui/profiles/profileApp";
@@ -23,7 +29,6 @@ import { dragOnto } from "../support/dragging";
 import { letGo } from "../support/dragging";
 import { moveOver } from "../support/dragging";
 import { press } from "../support/dragging";
-import { mediaQuery } from "../support/mediaQuery";
 import { nth } from "../support/queries";
 import { queryRequired } from "../support/queries";
 
@@ -80,30 +85,9 @@ function undoable(): boolean {
   return !screen.getByRole<HTMLButtonElement>("button", { name: "Undo" }).disabled;
 }
 
-async function named(dialog: string, value: string, submit: string): Promise<void> {
-  const shown = within(await screen.findByRole("dialog", { name: dialog }));
-  fireEvent.change(shown.getByRole("textbox", { name: "Name" }), { target: { value } });
-  fireEvent.click(shown.getByRole("button", { name: submit }));
-}
-
-async function choose(dialog: string, choice: string): Promise<void> {
-  const shown = within(await screen.findByRole("dialog", { name: dialog }));
-  fireEvent.click(shown.getByRole("button", { name: choice }));
-}
-
-function messageLine(): HTMLElement {
-  const found = document.querySelector(".dtaw-message-bar .dtaw-message");
-  if (!(found instanceof HTMLElement)) throw new Error("No message line.");
-  return found;
-}
-
 async function ready(): Promise<void> {
   render(<App />);
   await screen.findByRole("region", { name: "Profile tools" });
-}
-
-async function savedNames(): Promise<ReadonlyArray<string>> {
-  return (await store.list()).map(({ name: saved }) => saved);
 }
 
 describe("App", () => {
@@ -121,7 +105,7 @@ describe("App", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     expect(await within(header()).findByRole("button", { name: "Rename FRBF" })).toBeTruthy();
     expect(status()).toBe("Saved");
-    expect(await savedNames()).toEqual(["FRBF"]);
+    expect(await savedNames(store)).toEqual(["FRBF"]);
     expect(undoable()).toBe(true);
   });
 
@@ -133,7 +117,7 @@ describe("App", () => {
     fireEvent.change(field, { target: { value: "Cornice" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(await within(header()).findByRole("button", { name: "Rename Cornice" })).toBeTruthy();
-    expect(await savedNames()).toEqual(["Cornice"]);
+    expect(await savedNames(store)).toEqual(["Cornice"]);
   });
 
   it("renames with the Rename button too", async () => {
@@ -212,7 +196,7 @@ describe("App", () => {
     expect(name()).toBe("QUIRK OGEE with BEAD (QOB)");
     expect(status()).toBe("Saved");
     expect(undoable()).toBe(false);
-    expect([...(await savedNames())].sort()).toEqual(["Cove", "QOB"]);
+    expect([...(await savedNames(store))].sort()).toEqual(["Cove", "QOB"]);
     const cove = (await store.list()).find((record) => record.name === "Cove");
     expect(cove === undefined ? undefined : (await store.load(cove.id)).text).toBe(
       profileText(["cove"]),
@@ -238,7 +222,7 @@ describe("App", () => {
     await named("New profile", "Blank", "Create");
     expect(await within(header()).findByRole("button", { name: "Rename Blank" })).toBeTruthy();
     expect(name()).toBe("(empty profile) (none)");
-    expect(await savedNames()).toEqual(["Blank"]);
+    expect(await savedNames(store)).toEqual(["Blank"]);
   });
 
   it("saves a copy under a new name, leaving the original as last saved", async () => {
@@ -269,7 +253,7 @@ describe("App", () => {
     expect(await within(header()).findByRole("button", { name: "Rename Untitled" })).toBeTruthy();
     expect(name()).toBe(SAMPLE_NAME);
     expect(undoable()).toBe(false);
-    expect(await savedNames()).toEqual([]);
+    expect(await savedNames(store)).toEqual([]);
   });
 
   it("opens a saved profile from Open, starting its history afresh", async () => {
@@ -287,9 +271,7 @@ describe("App", () => {
 
   it("shows storage that is full as an error", async () => {
     await ready();
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
-      throw new DOMException("full", "QuotaExceededError");
-    });
+    pageStorage.refuse("QuotaExceededError", "writes");
     fireEvent.click(tools().getByRole("button", { name: "Save as" }));
     await named("Save profile as", "Cornice", "Save");
     await waitFor(() => {
@@ -309,7 +291,7 @@ describe("App", () => {
       expect(messageLine().textContent).toBe("Disk broke.");
     });
     expect(messageLine().className).toBe("dtaw-message dtaw-level-err");
-    expect(await savedNames()).toEqual([]);
+    expect(await savedNames(store)).toEqual([]);
   });
 
   it("shows a storage failure while renaming from the header as an error", async () => {
@@ -326,7 +308,7 @@ describe("App", () => {
       expect(messageLine().textContent).toBe("Disk broke.");
     });
     expect(messageLine().className).toBe("dtaw-message dtaw-level-err");
-    expect(await savedNames()).toEqual(["Cove"]);
+    expect(await savedNames(store)).toEqual(["Cove"]);
   });
 
   it("deselects with Escape, except while typing", async () => {
@@ -763,7 +745,7 @@ describe("App with spots that can't be cut", () => {
     fireEvent.click(tools().getByRole("button", { name: "Save as" }));
     await named("Save profile as", "Kept", "Save");
     await waitFor(async () => {
-      expect(await savedNames()).toContain("Kept");
+      expect(await savedNames(store)).toContain("Kept");
     });
     const kept = (await store.list()).find((r) => r.name === "Kept");
     const text = kept === undefined ? undefined : (await store.load(kept.id)).text;

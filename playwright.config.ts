@@ -2,13 +2,16 @@ import { defineConfig } from "@playwright/test";
 import { devices } from "@playwright/test";
 
 const TOUCH = /touch\.spec\.ts$/;
+const HOST = "127.0.0.1";
+const PORT = 5174;
+const ORIGIN = `http://${HOST}:${PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:5174",
+    baseURL: ORIGIN,
   },
   projects: [
     { name: "chrome", testIgnore: TOUCH, use: { ...devices["Desktop Chrome"], channel: "chrome" } },
@@ -19,8 +22,8 @@ export default defineConfig({
     { name: "pixel", testMatch: TOUCH, use: { ...devices["Pixel 7"], channel: "chrome" } },
   ],
   webServer: {
-    command: "npx vite build && npx vite preview --port 5174 --strictPort",
-    url: "http://localhost:5174",
+    command: `npx vite build && npx vite preview --host ${HOST} --port ${PORT} --strictPort`,
+    url: ORIGIN,
     reuseExistingServer: false,
   },
 });

@@ -4,6 +4,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { Mock } from "vitest";
+import { mediaQuery } from "dtaw-common/testing";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import type { History } from "../../../src/ui/state/history";
@@ -11,7 +12,6 @@ import type { Snapshot } from "../../../src/ui/state/history";
 import { EMPTY_HISTORY } from "../../../src/ui/state/history";
 import { UndoButtons } from "../../../src/ui/tools/UndoButtons";
 import { renderInDesigner } from "../../support/designer";
-import { mediaQuery } from "../../support/mediaQuery";
 
 const SNAPSHOT: Snapshot = { left: [], right: ONE_SIDED, selected: undefined };
 

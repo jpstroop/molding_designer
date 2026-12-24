@@ -1,10 +1,10 @@
 import type { JSX } from "react";
 import { useState } from "react";
 import { localStorageArea } from "dtaw-common";
+import { Modal } from "dtaw-common";
 import { usePhoneScreen } from "dtaw-common";
 import { attempt } from "dtaw-common/core";
 import { PROFILE_APP } from "../profiles/profileApp";
-import { PromptDialog } from "../PromptDialog";
 
 /** The local storage key that remembers the phone notice was closed. */
 export const PHONE_NOTICE_KEY = `${PROFILE_APP.namespace}-phone-notice`;
@@ -42,7 +42,12 @@ export function PhoneNotice(): JSX.Element | undefined {
 
 function NoticeDialog({ onClose }: { readonly onClose: () => void }): JSX.Element {
   return (
-    <PromptDialog className="phone-notice" labelledBy="phone-notice-text" onClose={onClose}>
+    <Modal
+      className="dtaw-dialog-narrow phone-notice"
+      labelledBy="phone-notice-text"
+      pressOutsideCloses
+      onClose={onClose}
+    >
       <p id="phone-notice-text" className="dtaw-dialog-text">
         Most features work on a phone, but the molding designer works best on a laptop, desktop
         computer or tablet.
@@ -52,6 +57,6 @@ function NoticeDialog({ onClose }: { readonly onClose: () => void }): JSX.Elemen
           OK
         </button>
       </div>
-    </PromptDialog>
+    </Modal>
   );
 }

@@ -1,13 +1,13 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { DocumentError } from "dtaw-common/core";
 import { COLLECTION_FORMAT } from "../../../src/core/document/collection";
 import { COLLECTION_SCHEMA_ID } from "../../../src/core/document/collection";
 import { COLLECTION_VERSION } from "../../../src/core/document/collection";
 import { parseCollection } from "../../../src/core/document/collection";
 import { serializeCollection } from "../../../src/core/document/collection";
 import type { ProfileDocument } from "../../../src/core/document/document";
-import { DocumentError } from "../../../src/core/document/documentError";
 import { ONE_SIDED } from "../../../src/core/sides";
 
 const cove: ProfileDocument = {

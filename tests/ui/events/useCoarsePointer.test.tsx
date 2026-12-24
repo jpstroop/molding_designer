@@ -4,9 +4,9 @@ import type { JSX } from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { mediaQuery } from "dtaw-common/testing";
 import { COARSE_POINTER } from "../../../src/ui/events/useCoarsePointer";
 import { useCoarsePointer } from "../../../src/ui/events/useCoarsePointer";
-import { mediaQuery } from "../../support/mediaQuery";
 
 function Pointer(): JSX.Element {
   return <p>{useCoarsePointer() ? "coarse" : "fine"}</p>;

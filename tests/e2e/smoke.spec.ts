@@ -2,21 +2,22 @@ import type { Locator } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { test } from "@playwright/test";
+import { setFont } from "dtaw-common/testing";
+import { titleRowFit } from "dtaw-common/testing";
 import { barFit } from "./barFit";
 import { cardFit } from "./cardFit";
 import { drawingFit } from "./drawingFit";
 import { uncovered } from "./drawingFit";
 import { editorFit } from "./editorFit";
 import { gridLabelFit } from "./gridLabelFit";
-import { headerHeight } from "./headerHeight";
 import { marksFit } from "./marksFit";
 import { openFile } from "./openFile";
 import { paletteFit } from "./paletteFit";
 import { skipPhoneNotice } from "./phoneNotice";
 import { readoutFit } from "./readoutFit";
 import { resize } from "./resize";
-import { titleRowFit } from "./titleRowFit";
 
+const DESIGNER = ".molding-designer";
 const WIDE_FONT = "monospace";
 
 /** A letter page within its half-inch margins, in CSS pixels. */
@@ -453,6 +454,24 @@ test("mirrors the profile and copies it to the right side", async ({ page }) => 
   await expect(page.getByRole("combobox", { name: "Element" })).toHaveValue("bead");
 });
 
+test("moves between the sides buttons with the arrow keys", async ({ page }) => {
+  const sides = page.getByRole("radiogroup", { name: "Sides" });
+  const side = (label: string): Locator => sides.getByRole("radio", { name: label });
+  await side("One-sided").focus();
+  for (const [key, label] of [
+    ["ArrowRight", "Mirrored"],
+    ["ArrowDown", "Two-sided"],
+    ["ArrowRight", "One-sided"],
+    ["ArrowLeft", "Two-sided"],
+    ["ArrowUp", "Mirrored"],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(side(label)).toBeFocused();
+    await expect(side(label)).toBeChecked();
+  }
+  await expect(page.locator(".profile-summary .code")).toHaveText("(DFRF)");
+});
+
 test("drops a card on the Center card to make it the center element", async ({ page }) => {
   await resize(page, { width: 1280, height: 2000 });
   await page
@@ -720,7 +739,10 @@ async function headerHeights(
   for (const width of widths) {
     await resize(page, { width, height: 900 });
     for (const family of FONTS) {
-      heights[`${String(width)} px, ${family ?? "page"} font`] = await headerHeight(page, family);
+      await setFont(page, DESIGNER, family);
+      heights[`${String(width)} px, ${family ?? "page"} font`] = await page
+        .locator(".dtaw-header")
+        .evaluate((header) => header.getBoundingClientRect().height);
     }
   }
   return heights;
@@ -837,7 +859,8 @@ for (const phone of PHONES) {
         await expect(scale).toBeVisible();
       }
       for (const family of FONTS) {
-        const fit = await barFit(page, family);
+        await setFont(page, DESIGNER, family);
+        const fit = await barFit(page);
         const [side, tool] = [fit.sides[0] ?? Infinity, fit.tools[0] ?? Infinity];
         expect({ family, open, ...fit }).toMatchObject({
           family,
@@ -877,7 +900,8 @@ for (const phone of PHONES) {
     await expect(box).toBeChecked();
     const expectClear = async (above: string): Promise<void> => {
       for (const family of FONTS) {
-        const fit = await marksFit(page, above, family);
+        await setFont(page, DESIGNER, family);
+        const fit = await marksFit(page, above);
         expect({ above, family, ...fit }).toMatchObject({
           above,
           family,
@@ -910,7 +934,8 @@ for (const phone of PHONES) {
         await expect(row.getByRole("textbox", { name: "Profile name" })).toBeFocused();
       }
       for (const family of FONTS) {
-        const fit = await titleRowFit(page, family);
+        await setFont(page, DESIGNER, family);
+        const fit = await titleRowFit(page, ".drawing .bar");
         const buttons = fit.middles.slice(1);
         const middle = buttons[0] ?? Infinity;
         expect({ family, open, buttons }).toEqual({
@@ -1071,12 +1096,9 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
     const label = editor(page).locator(".param label").first();
     for (const family of FONTS) {
       const font = family ?? "the page's font";
-      const rows = await page.evaluate((sans) => {
-        const designer = document.querySelector<HTMLElement>(".molding-designer");
-        if (designer === null) throw new Error("The designer isn't laid out.");
-        if (sans === undefined) designer.style.removeProperty("--sans");
-        else designer.style.setProperty("--sans", sans);
-        return Array.from(document.querySelectorAll(".sequence article.card")).map((el) => {
+      await setFont(page, DESIGNER, family);
+      const rows = await page.locator(".sequence article.card").evaluateAll((cardsShown) =>
+        cardsShown.map((el) => {
           const head = el.querySelector(".head")?.getBoundingClientRect();
           const brief = el.querySelector(".brief")?.getBoundingClientRect();
           const notes = el.querySelector(".brief-notes")?.getBoundingClientRect();
@@ -1092,8 +1114,8 @@ for (const width of [NARROWEST_PHONE_PX, SMALL_PHONE_PX]) {
                   ? Infinity
                   : Math.max(brief.left - notes.left, notes.right - brief.right, 0),
           };
-        });
-      }, family);
+        }),
+      );
       for (const row of rows) {
         const where = `${row.name ?? "A card"} in ${font}`;
         expect(row.oneRow, where).toBe(true);
@@ -1137,7 +1159,8 @@ for (const phone of PHONES) {
       const element = await choice.textContent();
       await expect(editor(page).getByRole("article")).toBeVisible();
       for (const family of FONTS) {
-        expect({ element, family, ...(await editorFit(page, family)) }).toEqual({
+        await setFont(page, DESIGNER, family);
+        expect({ element, family, ...(await editorFit(page)) }).toEqual({
           element,
           family,
           overflow: 0,
@@ -1168,9 +1191,10 @@ for (const family of FONTS) {
   const font = family ?? "the page's";
   test(`shows every palette name in full in narrow windows in ${font} font`, async ({ page }) => {
     await page.keyboard.press("Escape");
+    await setFont(page, DESIGNER, family);
     for (const width of [320, 390, 768, 1024]) {
       await resize(page, { width, height: 900 });
-      const fit = await paletteFit(page, family);
+      const fit = await paletteFit(page);
       expect({ width, clipped: fit.clipped, overflow: fit.overflow }).toEqual({
         width,
         clipped: [],
@@ -1181,9 +1205,10 @@ for (const family of FONTS) {
   });
 
   test(`keeps every palette name on one line on desktops in ${font} font`, async ({ page }) => {
+    await setFont(page, DESIGNER, family);
     for (const width of [768, 1024, 1440, 1920]) {
       await resize(page, { width, height: 900 });
-      expect({ width, wrapped: (await paletteFit(page, family)).wrapped }).toEqual({
+      expect({ width, wrapped: (await paletteFit(page)).wrapped }).toEqual({
         width,
         wrapped: [],
       });
@@ -1191,8 +1216,9 @@ for (const family of FONTS) {
   });
 
   test(`fits the whole palette in one row on a wide screen in ${font} font`, async ({ page }) => {
+    await setFont(page, DESIGNER, family);
     await resize(page, { width: WIDE_SCREEN, height: 1440 });
-    const { rowWidth } = await paletteFit(page, family);
+    const { rowWidth } = await paletteFit(page);
     expect(rowWidth).toBeLessThanOrEqual(WIDE_SCREEN);
     await resize(page, { width: rowWidth, height: 1440 });
     expect(await paletteFit(page)).toMatchObject({
@@ -1292,7 +1318,8 @@ for (const { shape, file, last, down } of LABELLED_PROFILES) {
     const scale = panel(page).getByRole("slider", { name: /^Scale/, includeHidden: true });
     const expectWhole = async (at: string): Promise<void> => {
       for (const family of LABEL_FONTS) {
-        const fit = await gridLabelFit(page, family);
+        await setFont(page, DESIGNER, family);
+        const fit = await gridLabelFit(page);
         expect({ at, family, cut: fit.cut }).toEqual({ at, family, cut: [] });
       }
     };
@@ -1301,6 +1328,7 @@ for (const { shape, file, last, down } of LABELLED_PROFILES) {
       await twoFrames(page);
       await expectWhole(`${size.width} px`);
       if (Number(await scale.inputValue()) > 64) {
+        await setFont(page, DESIGNER, undefined);
         expect((await gridLabelFit(page)).drawingOverflow).toBeLessThanOrEqual(0);
       }
     }
@@ -1356,7 +1384,8 @@ test("keeps the drawing bar on one row in a laptop's window in any font", async 
   await openUnderLinks(page, { width: 1440, height: 900 });
   expect(await scaleShown(page)).toBeGreaterThanOrEqual(192);
   for (const family of FONTS) {
-    const fit = await barFit(page, family);
+    await setFont(page, DESIGNER, family);
+    const fit = await barFit(page);
     expect(fit.height, family).toBeLessThan(BAR_ROW_PX);
     expect(fit.overflow, family).toBe(0);
   }
@@ -1365,7 +1394,8 @@ test("keeps the drawing bar on one row in a laptop's window in any font", async 
 test("shows the drawing's heading whole where the bar has room", async ({ page }) => {
   await openUnderLinks(page, { width: 1770, height: 1037 });
   for (const family of FONTS) {
-    const fit = await barFit(page, family);
+    await setFont(page, DESIGNER, family);
+    const fit = await barFit(page);
     expect(fit.height, family).toBeLessThan(BAR_ROW_PX);
     expect(fit.headingCut, family).toBe(0);
   }

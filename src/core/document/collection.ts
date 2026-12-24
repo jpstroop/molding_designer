@@ -1,10 +1,10 @@
+import { DocumentError } from "dtaw-common/core";
 import { attempt } from "dtaw-common/core";
 import type { JSONValue } from "dtaw-common/core";
 import { isJSONArray } from "dtaw-common/core";
 import { isJSONObject } from "dtaw-common/core";
 import type { ImportedProfile } from "./document";
 import type { ProfileDocument } from "./document";
-import { DocumentError } from "./documentError";
 import { checkFields } from "./fields";
 import { parseJSON } from "./fields";
 import { readHeader } from "./fields";

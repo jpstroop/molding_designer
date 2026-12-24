@@ -8,7 +8,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { App } from "../../src/ui/App";
 import { PHONE_SCREEN } from "dtaw-common";
-import { mediaQuery } from "../support/mediaQuery";
+import { mediaQuery } from "dtaw-common/testing";
 import { nth } from "../support/queries";
 import { required } from "../support/queries";
 
