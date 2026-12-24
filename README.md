@@ -24,7 +24,7 @@ Measurements are in inches.
 
 **Files.** Download in Open saves one profile as a file named after it, such as `crown-cornice.json`, to keep or share. Back up saves every profile in `molding-designer-backup.json`.
 
-**File formats.** Both kinds of file are JSON, described by JSON Schemas that list each field, what it means and its default: [`molding-profile.schema.json`](https://jopast.io/dtaw/schemas/molding-profile.schema.json) for one profile and [`molding-profiles.schema.json`](https://jopast.io/dtaw/schemas/molding-profiles.schema.json) for a backup. Files the designer saves name their schema in a `$schema` key, so editors such as VS Code check them and suggest fields as you type. The schemas are in `schema/`, and in the package as `molding-designer/schema/molding-profile.schema.json` and `molding-designer/schema/molding-profiles.schema.json`.
+**File formats.** Both kinds of file are JSON, described by JSON Schemas that list each field, what it means and its default: [`molding-profile.schema.json`](https://jopast.io/dtaw/schemas/molding-profile.schema.json) for one profile and [`molding-profiles.schema.json`](https://jopast.io/dtaw/schemas/molding-profiles.schema.json) for a backup. Files the designer saves name their schema in a `$schema` key, so editors that support JSON Schema check them and suggest fields as you type. The schemas are in `schema/`, and in the package as `molding-designer/schema/molding-profile.schema.json` and `molding-designer/schema/molding-profiles.schema.json`.
 
 ## Running Locally
 
