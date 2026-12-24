@@ -5,6 +5,9 @@ import type { Frame } from "../../core/geometry/svgPath";
 import { toScreen } from "../../core/geometry/svgPath";
 import type { GridWeights } from "./grid";
 import { grid } from "./grid";
+import { LINES_PER_INCH } from "./grid";
+import { gridLabels } from "./gridLabels";
+import { LABELS_PER_INCH } from "./gridLabels";
 import { estimateLabel } from "./labelMetric";
 import { SCREEN_LAYOUT } from "./screenLayout";
 
@@ -21,22 +24,25 @@ function reach(size: number, room: number, least: number): number {
   return Math.max(Math.ceil((size + room) * n) / n, least);
 }
 
-/** The width in pixels of the grid label `halves` half inches from its origin. */
-function gridLabelWidth(halves: number): number {
-  return estimateLabel(frac(halves / 2), L.gridLabelSize).width;
+/** The width in pixels of the `n`th grid label from the origin. */
+function gridLabelWidth(n: number): number {
+  return estimateLabel(frac(n / LABELS_PER_INCH), L.gridLabelSize).width;
 }
 
 /** The room left of a drawing reaching down to `yb`, so the widest of its y labels shows whole. */
 function yLabelRoom(yb: number): number {
   let widest = 0;
-  for (let n = Math.floor(-yb * 2); n >= 0; n--) widest = Math.max(widest, gridLabelWidth(n));
+  for (let n = Math.floor(-yb * LABELS_PER_INCH); n >= 0; n--) {
+    widest = Math.max(widest, gridLabelWidth(n));
+  }
   return Math.max(L.gutter, Math.ceil(widest) + L.yLabelInset);
 }
 
 /** The room right of a drawing reaching across to `xr`, so its last x label shows whole. */
 function xLabelRoom(xr: number, ppi: number): number {
-  const last = Math.floor(xr * 2);
-  return Math.max(L.right, Math.ceil(gridLabelWidth(last) / 2 - (xr - last / 2) * ppi));
+  const last = Math.floor(xr * LABELS_PER_INCH);
+  const past = (xr - last / LABELS_PER_INCH) * ppi;
+  return Math.max(L.right, Math.ceil(gridLabelWidth(last) / 2 - past));
 }
 
 /**
@@ -76,8 +82,8 @@ export interface GridLine {
   readonly y2: number;
 }
 
-/** One grid label in pixels. */
-export interface GridLabel {
+/** One grid label placed on the drawing, in pixels. */
+export interface PlacedGridLabel {
   readonly x: number;
   readonly y: number;
   readonly text: string;
@@ -168,7 +174,7 @@ export function pixelAt(v: Pick<Viewport, "frame" | "above">, p: Point): Point {
 }
 
 function weight(sixteenths: number): GridWeight {
-  const m = ((sixteenths % 16) + 16) % 16;
+  const m = Math.abs(sixteenths % LINES_PER_INCH);
   if (m === 0) return "gIn";
   if (m % 8 === 0) return "g2";
   if (m % 4 === 0) return "g4";
@@ -187,7 +193,7 @@ const WEIGHTS: GridWeights<GridWeight> = {
  */
 export function screenGrid(v: Viewport): {
   readonly lines: ReadonlyArray<GridLine>;
-  readonly labels: ReadonlyArray<GridLabel>;
+  readonly labels: ReadonlyArray<PlacedGridLabel>;
 } {
   const f = v.frame;
   const extent = { x0: v.xl, x1: v.xr, y0: v.faceY + v.yb, y1: v.faceY + v.yt };
@@ -197,27 +203,11 @@ export function screenGrid(v: Viewport): {
     const [x2, y2] = toScreen(f, m.to);
     return { weight: m.weight, x1, y1, x2, y2 };
   });
-  const labelled = marks
-    .filter((m) => m.weight === "gIn" || m.weight === "g2")
-    .sort((a, b) => a.at - b.at);
-  const across = labelled.filter((m) => m.axis === "x");
-  const down = labelled.filter((m) => m.axis === "y" && m.at <= 0);
-  return {
-    lines,
-    labels: [
-      ...across.map((m): GridLabel => {
-        const [x, y] = toScreen(f, m.from);
-        return { x, y: y + L.xLabelDrop, text: frac(m.at / 16), anchor: "middle" };
-      }),
-      ...down.map((m): GridLabel => {
-        const [x, y] = toScreen(f, m.from);
-        return {
-          x: x - L.yLabelInset,
-          y: y + L.yLabelDrop,
-          text: frac(-m.at / 16),
-          anchor: "end",
-        };
-      }),
-    ],
-  };
+  const labels = gridLabels(marks).map(({ axis, from, text }): PlacedGridLabel => {
+    const [x, y] = toScreen(f, from);
+    return axis === "x"
+      ? { x, y: y + L.xLabelDrop, text, anchor: "middle" }
+      : { x: x - L.yLabelInset, y: y + L.yLabelDrop, text, anchor: "end" };
+  });
+  return { lines, labels };
 }
