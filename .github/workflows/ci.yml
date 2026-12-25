@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run gates
       - uses: codecov/codecov-action@v7
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage/lcov.info
