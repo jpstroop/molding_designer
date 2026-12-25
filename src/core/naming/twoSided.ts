@@ -20,16 +20,8 @@ import { NO_CODE } from "./whelan";
 import { NOTHING_CITED } from "./whelan";
 import { nameProfile } from "./whelan";
 
-/**
- * Whelan's forms for a molding with a profile on both sides (p. 402): a symmetrical strip, a strip
- * with OPPOSITE sides, and a facing plane's profile, cut down from the center, with matching sides
- * (JOINING) or different ones (JOINING and FACING).
- */
-export type TwoSidedForm = "symmetrical" | "opposite" | "joining" | "facing";
-
-/** The name and code of a two-sided profile, and which of Whelan's forms gave them. */
+/** The name and code of a two-sided profile. */
 export interface TwoSidedName {
-  readonly form: TwoSidedForm;
   readonly name: string;
   readonly code: string;
 }
@@ -215,29 +207,21 @@ function nameTwoSided(
       (sideB.count === sideA.count && sideB.name.length > sideA.name.length));
   const [a, b] = rightFirst ? [other, left] : [left, other];
   const [first, second] = rightFirst ? [sideB, sideA] : [sideA, sideB];
-  const form: TwoSidedForm = strip
-    ? symmetrical
-      ? "symmetrical"
-      : "opposite"
-    : symmetrical
-      ? "joining"
-      : "facing";
-  if (first === NOTHING && !centered) return { form, name: NOTHING_CITED, code: NO_CODE };
+  if (first === NOTHING && !centered) return { name: NOTHING_CITED, code: NO_CODE };
   if (first === NOTHING && !strip) {
     // INTERPRETATION: a name lists only what is there, so a facing profile with nothing on either
     // side (Whelan p. 277) is named by its center element alone.
     const only = named([c], stepMods);
-    return { form, name: only.name, code: only.code };
+    return { name: only.name, code: only.code };
   }
   if (strip && symmetrical) {
     const half = named([...createElements(centered ? halfCenter(c) : []), ...a], stepMods);
-    return { form, name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
+    return { name: `SYMMETRICAL ${half.name}`, code: `D${half.code}` };
   }
   if (strip) {
     const inner = centered ? named([c, ...a], stepMods) : first;
     const join = (centered ? smoothFrom(c, b) : smoothBackToBack(a, b)) ? "-" : "";
     return {
-      form,
       name: `${inner.name} OPPOSITE${join === "" ? " " : join}${second.name}`,
       code: `${inner.code}+${join}${second.code}`,
     };
@@ -247,13 +231,11 @@ function nameTwoSided(
   const joining = `${center.name}${join === "" ? " " : join}JOINING`;
   if (symmetrical) {
     return {
-      form,
       name: `${joining} ${pluralLast(first.name)}`,
       code: `${center.code}${join}J${first.code}`,
     };
   }
   return {
-    form,
     name: `${joining} ${first.name} FACING ${second.name}`,
     code: `${center.code}${join}J${first.code}+${second.code}`,
   };

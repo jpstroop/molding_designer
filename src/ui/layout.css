@@ -83,10 +83,6 @@
     font-size: 17px;
     font-weight: 700;
   }
-  .profile-summary .note {
-    font-size: 11px;
-    color: var(--info);
-  }
   .fn-mark {
     font-size: 13px;
     line-height: 0;
@@ -253,14 +249,8 @@
     color: var(--faint);
   }
 
-  .level-ok {
-    color: var(--ok);
-  }
   .level-warn {
     color: var(--warn);
-  }
-  .level-err {
-    color: var(--err);
   }
   .level-info {
     color: var(--info);
