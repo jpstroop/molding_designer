@@ -24,7 +24,7 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && npm run check:lib-css",
-    "check:lib-css": "! grep -q lightningcss lib/molding-designer.css || (echo 'lib/molding-designer.css rewrites light-dark(); build it for browsers with light-dark()' >&2 && exit 1)",
+    "check:lib-css": "grep -q lightningcss lib/molding-designer.css; case $? in 0) echo 'lib/molding-designer.css rewrites light-dark(); build it for browsers with light-dark()' >&2; exit 1;; 1) ;; *) echo 'lib/molding-designer.css is missing or unreadable, so its colors were not checked; check that the library build writes it' >&2; exit 1;; esac",
     "preview": "vite preview",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
