@@ -88,7 +88,25 @@ describe("screenGrid", () => {
     const x = g.labels.filter((l) => l.anchor === "middle").map((l) => l.text);
     expect(x).toEqual(["−1⁄2″", "0″", "1⁄2″", "1″", "1 1⁄2″", "2″", "2 1⁄2″"]);
     const y = g.labels.filter((l) => l.anchor === "end").map((l) => l.text);
-    expect(y).toEqual(["1″", "1⁄2″", "0″"]);
+    expect(y).toEqual(["0″", "1⁄2″", "1″"]);
+  });
+
+  it("sets each label off the start of its line", () => {
+    const { frame, faceY } = v;
+    const [x, bottom] = toScreen(frame, [1, faceY + v.yb]);
+    expect(g.labels.find((l) => l.text === "1″" && l.anchor === "middle")).toEqual({
+      x,
+      y: bottom + SCREEN_LAYOUT.xLabelDrop,
+      text: "1″",
+      anchor: "middle",
+    });
+    const [left, y] = toScreen(frame, [v.xl, faceY - 1]);
+    expect(g.labels.find((l) => l.text === "1″" && l.anchor === "end")).toEqual({
+      x: left - SCREEN_LAYOUT.yLabelInset,
+      y: y + SCREEN_LAYOUT.yLabelDrop,
+      text: "1″",
+      anchor: "end",
+    });
   });
 });
 

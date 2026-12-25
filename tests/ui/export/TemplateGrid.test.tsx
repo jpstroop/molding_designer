@@ -4,12 +4,14 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { Frame } from "../../../src/core/geometry/svgPath";
 import { grid } from "../../../src/ui/drawing/grid";
+import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
+import { printRound } from "../../../src/ui/export/printLayout";
 import { TEMPLATE_GRID_WEIGHTS } from "../../../src/ui/export/TemplateGrid";
 import { TemplateGrid } from "../../../src/ui/export/TemplateGrid";
 import { TemplateGridLabels } from "../../../src/ui/export/TemplateGrid";
 
 const FRAME: Frame = { scale: 1, ox: 0, oy: 1 };
-const MARKS = grid([0, 0], { x0: -0.25, x1: 1, y0: -0.5, y1: 0.25 }, TEMPLATE_GRID_WEIGHTS);
+const MARKS = grid([0, 0], { x0: -0.5, x1: 1, y0: -0.5, y1: 0.25 }, TEMPLATE_GRID_WEIGHTS);
 
 describe("TEMPLATE_GRID_WEIGHTS", () => {
   it("weighs lines every inch, every 1⁄4″ and every 1⁄16″", () => {
@@ -41,7 +43,7 @@ describe("TemplateGridLabels", () => {
   const X = (x: number): number => x;
   const Y = (y: number): number => 1 - y;
 
-  it("labels every 1⁄2″ across from the board edge and down from the face", () => {
+  it("labels every 1⁄2″ across from the board edge, none left of it, and down from the face", () => {
     const { container } = render(
       <svg>
         <TemplateGridLabels marks={MARKS} X={X} Y={Y} M={X} mirrored={false} />
@@ -56,6 +58,19 @@ describe("TemplateGridLabels", () => {
       "end",
       "end",
     ]);
+  });
+
+  it("sets the labels under the grid and beside it", () => {
+    const { container } = render(
+      <svg>
+        <TemplateGridLabels marks={MARKS} X={X} Y={Y} M={X} mirrored={false} />
+      </svg>,
+    );
+    const { gridFont, gridGap } = PRINT_LAYOUT;
+    const labels = [...container.querySelectorAll(".t-glab")];
+    const at = labels.map((l) => [Number(l.getAttribute("x")), Number(l.getAttribute("y"))]);
+    expect(at[2]).toEqual([1, printRound(1.5 + gridGap + gridFont)]);
+    expect(at[4]).toEqual([printRound(-0.5 - gridGap), printRound(1.5 + gridFont / 3)]);
   });
 
   it("moves the labels across and anchors the side ones at their start when mirrored", () => {

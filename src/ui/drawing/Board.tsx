@@ -7,8 +7,8 @@ import type { ChordMark } from "./boardMarks";
 import { ORIGIN_TEXT } from "./boardMarks";
 import { originMark } from "./boardMarks";
 import { boardPaths } from "./boardPaths";
-import type { GridLabel } from "./viewport";
 import type { GridLine } from "./viewport";
+import type { PlacedGridLabel } from "./viewport";
 import type { Viewport } from "./viewport";
 import { SCREEN_LAYOUT } from "./screenLayout";
 
@@ -39,7 +39,7 @@ function GridMarks({
   labels,
 }: {
   readonly lines: ReadonlyArray<GridLine>;
-  readonly labels: ReadonlyArray<GridLabel>;
+  readonly labels: ReadonlyArray<PlacedGridLabel>;
 }): JSX.Element {
   return (
     <>
@@ -105,7 +105,7 @@ export function Board({
 }: {
   readonly view: Viewport;
   readonly lines: ReadonlyArray<GridLine>;
-  readonly labels: ReadonlyArray<GridLabel>;
+  readonly labels: ReadonlyArray<PlacedGridLabel>;
   readonly board: BoardLayout;
   readonly empty: boolean;
   readonly chord: ChordMark | undefined;

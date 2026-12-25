@@ -27,14 +27,15 @@ export interface GridMark<W extends string> {
   readonly to: Point;
 }
 
-const PER_INCH = 16;
+/** A grid's lines in an inch: one every 1⁄16″. */
+export const LINES_PER_INCH = 16;
 
 function first(offset: number): number {
-  return Math.ceil(offset * PER_INCH - CONFIG.eps);
+  return Math.ceil(offset * LINES_PER_INCH - CONFIG.eps);
 }
 
 function last(offset: number): number {
-  return Math.floor(offset * PER_INCH + CONFIG.eps);
+  return Math.floor(offset * LINES_PER_INCH + CONFIG.eps);
 }
 
 /**
@@ -49,7 +50,7 @@ export function grid<W extends string>(
   const [ox, oy] = origin;
   const marks: Array<GridMark<W>> = [];
   for (let i = first(extent.x0 - ox); i <= last(extent.x1 - ox); i++) {
-    const x = ox + i / PER_INCH;
+    const x = ox + i / LINES_PER_INCH;
     marks.push({
       axis: "x",
       at: i,
@@ -59,7 +60,7 @@ export function grid<W extends string>(
     });
   }
   for (let j = first(extent.y0 - oy); j <= last(extent.y1 - oy); j++) {
-    const y = oy + j / PER_INCH;
+    const y = oy + j / LINES_PER_INCH;
     marks.push({
       axis: "y",
       at: j,
