@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { devices } from "@playwright/test";
 
-const TOUCH = /touch\.spec\.ts$/;
+const TOUCH = /touch\.\w+\.spec\.ts$/;
 const HOST = "127.0.0.1";
 const PORT = 5174;
 const ORIGIN = `http://${HOST}:${PORT}`;
