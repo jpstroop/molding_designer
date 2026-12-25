@@ -9,15 +9,15 @@
   .sequence {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px;
+    gap: var(--space-4);
+    padding: var(--space-6);
   }
   .empty {
     margin: 0;
-    padding: 16px;
+    padding: var(--space-8);
     border: 1px dashed var(--line-strong);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--text-md);
     color: var(--muted);
     text-align: center;
   }
@@ -25,11 +25,11 @@
   .card {
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: var(--space-4) var(--space-5);
     background: var(--panel);
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 6px;
+    gap: var(--space-2) var(--space-3);
   }
   .card.selected {
     border: 2px solid var(--blue);
@@ -49,13 +49,13 @@
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
   }
   .card .actions {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
   }
   .card .grip {
     cursor: grab;
@@ -69,12 +69,12 @@
     justify-content: center;
     width: 24px;
     height: var(--card-row);
-    margin-left: -6px;
+    margin-left: calc(-1 * var(--space-3));
   }
   .card .toggle {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
     width: 100%;
     min-height: var(--card-row);
     padding: 0;
@@ -92,13 +92,13 @@
     flex: 1 1 100%;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-2);
   }
   .card .brief {
     flex: 1 1 100%;
     margin: 0;
     padding-left: 50px;
-    font: 500 12px var(--sans);
+    font: 500 var(--text-sm) var(--sans);
     color: var(--muted);
   }
   .card.folded {
@@ -130,24 +130,24 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-4);
   }
   .card .num {
-    font: 600 11px var(--mono);
+    font: 600 var(--text-xs) var(--mono);
     color: var(--faint);
     flex: none;
   }
   .card .title {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--text-md);
     font-weight: 700;
     flex: 1 1 auto;
     min-width: 0;
   }
   .card select {
-    font-size: 12px;
+    font-size: var(--text-sm);
     font-weight: 500;
-    padding: 4px 6px;
+    padding: var(--space-2) var(--space-3);
     min-height: 32px;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -162,7 +162,7 @@
     background: var(--panel);
     color: var(--info);
     font:
-      italic 700 11px/1 Georgia,
+      italic 700 var(--text-xs)/1 Georgia,
       serif;
     cursor: help;
   }
@@ -175,16 +175,16 @@
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 6px 8px;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
     background: var(--note-bg);
     border-radius: 6px;
   }
   .note {
     display: flex;
     align-items: flex-start;
-    gap: 6px;
-    font-size: 12px;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
     line-height: 1.4;
   }
   .note .mark {
@@ -200,17 +200,17 @@
   .note .dtaw-button {
     flex: none;
     min-height: 28px;
-    padding: 0 8px;
-    font-size: 11px;
+    padding: 0 var(--space-4);
+    font-size: var(--text-xs);
   }
   .param {
     display: grid;
     grid-template-columns: 112px minmax(0, 1fr) 72px;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-4);
   }
   .param label {
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   .param input {
@@ -218,7 +218,7 @@
     min-height: 28px;
   }
   .param output {
-    font: 500 12px var(--sans);
+    font: 500 var(--text-sm) var(--sans);
     text-align: right;
   }
   .param.stopped input {
@@ -229,26 +229,26 @@
   }
   .param .stop {
     display: block;
-    font-size: 11px;
+    font-size: var(--text-xs);
   }
   .card .extras {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-6);
   }
   .card .extras label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   .drop-end {
-    padding: 10px;
+    padding: var(--space-5);
     border: 2px dashed var(--line-strong);
     border-radius: 8px;
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
     text-align: center;
   }
@@ -263,30 +263,30 @@
   .element-editor {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-5);
   }
   .element-picker,
   .element-picker .strip,
   .element-picker .choices {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-3);
   }
   .element-picker .strip {
     flex: 1 1 auto;
     min-width: 0;
-    gap: 12px;
+    gap: var(--space-6);
     overflow-x: auto;
   }
   .element-picker .choices {
     flex: none;
   }
   .element-picker .pick-side {
-    font-size: 12px;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
   .element-picker .choices .dtaw-button {
-    padding: 0 8px;
+    padding: 0 var(--space-4);
     font-family: var(--mono);
   }
   .element-picker .choices .dtaw-button[aria-pressed="true"] {
@@ -302,9 +302,9 @@
   .center-side {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 10px;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
     border-top: 1px solid var(--line);
   }
 
