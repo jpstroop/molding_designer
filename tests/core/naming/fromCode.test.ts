@@ -8,6 +8,7 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
+import { hasSweep } from "../../../src/core/sweep";
 import { NAMING_CASES } from "../../support/namingFixtures";
 import { ROUND_TRIP_EXCEPTIONS } from "../../support/namingFixtures";
 import { MODIFIER_INFO } from "../../../src/core/modifier";
@@ -35,13 +36,15 @@ const CODES: ReadonlyArray<string> = [
 
 /**
  * The choices a seed can make for an element: a bead, flute or lying ogee as a half circle or low,
- * an astragal with or without its inner fillet.
+ * an ovolo, cove, scotia or reverse ogee with a full sweep or a shorter one, an astragal with or
+ * without its inner fillet.
  */
 function seedChoices(e: ProfileElementInput): ReadonlyArray<ProfileElementInput> {
   if (e.type === "astragal") return [e, { ...e, innerFillet: false }];
   if (e.type === "bead" || e.type === "flute" || e.mod === "lying") {
     return [e, { ...e, w: 0.3125, h: 0.0625 }];
   }
+  if (hasSweep(e)) return [90, 55].map((sweep) => ({ ...e, sweep }));
   return [e];
 }
 
@@ -68,7 +71,7 @@ describe("profileFromCode", () => {
   it("reads modifiers, raised and dropped steps and spaces, skipping the plane's left and e", () => {
     expect(profileFromCode("  left e F rbV dlO sA ")).toEqual([
       { type: "fillet", step: 0 },
-      { type: "ovolo", mod: "back", step: 0.0625 },
+      { type: "ovolo", mod: "back", step: 0.0625, sweep: 55 },
       { type: "ogee", mod: "lying", step: -0.0625 },
       { type: "astragal", mod: "soft", step: 0 },
     ]);
@@ -99,9 +102,60 @@ describe("profileFromCode", () => {
     expect(profileFromCode("CbV")[1]?.step).toBe(0);
   });
 
-  it("seeds VdC with no fillet, its drop understood where it runs on from the vertical ends", () => {
-    expect(profileFromCode("VdC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
-    expect(codeOf("VdC")).toBe("VC");
+  it("seeds an arc with a shorter sweep where its vertical end would hide a step", () => {
+    expect(profileFromCode("VdC")).toEqual([
+      { type: "ovolo", step: 0, sweep: 55 },
+      { type: "cove", step: -0.0625, sweep: 55 },
+    ]);
+    expect(profileFromCode("FrbR")[1]).toEqual({
+      type: "reverseOgee",
+      mod: "back",
+      step: 0.0625,
+      sweep: 55,
+    });
+    for (const code of ["VdC", "FdS", "SrF", "RdV", "FrbR"]) expect(codeOf(code)).toBe(code);
+  });
+
+  it("seeds an arc with a shorter sweep beside a bead, flute or lying ogee seeded low", () => {
+    const low = { w: 0.3125, h: 0.0625 };
+    expect(profileFromCode("BdC")).toEqual([
+      { type: "bead", step: 0, ...low },
+      { type: "cove", step: -0.0625, sweep: 55 },
+    ]);
+    for (const code of ["VdB", "RdB", "BdC", "VdH", "lOdC"]) expect(codeOf(code)).toBe(code);
+  });
+
+  it("gives a shorter sweep only where a full one wouldn't name back", () => {
+    const short = CODES.filter((c) => profileFromCode(c).some((e) => e.sweep !== undefined));
+    expect(short).toContain("VdC");
+    const needless = short.filter((c) => {
+      const full = profileFromCode(c).map((e) => ({ ...e, sweep: 90 }));
+      return analyze(createElements(full)).naming.code === c;
+    });
+    expect(needless).toEqual([]);
+  });
+
+  it("shortens only the arcs beside a hidden step, and shows it over a hyphen", () => {
+    expect(profileFromCode("VFVdF").map((e) => e.sweep)).toEqual([
+      undefined,
+      undefined,
+      55,
+      undefined,
+    ]);
+    expect(codeOf("VFVdF")).toBe("VFVdF");
+    expect(codeOf("B-SrF")).toBe("BSrF");
+  });
+
+  it("leaves a full sweep where something else at the step runs on from it too", () => {
+    for (const [code, named] of [
+      ["QrV", "QV"],
+      ["VrG", "VG"],
+      ["KdC", "KC"],
+      ["QBdC", "QBC"],
+    ] as const) {
+      expect(profileFromCode(code).map((e) => e.sweep)).not.toContain(55);
+      expect(codeOf(code)).toBe(named);
+    }
   });
 
   it("seeds a dropped bead low enough to stay a dropped bead (Whelan's CdB, p. 231)", () => {
