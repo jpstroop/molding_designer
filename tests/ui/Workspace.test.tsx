@@ -50,7 +50,7 @@ describe("Workspace in a wide window", () => {
         sequence(),
       ),
     ).toBe(true);
-    expect(within(sequence()).getAllByRole("slider")).toHaveLength(7);
+    expect(within(sequence()).getAllByRole("slider")).toHaveLength(8);
   });
 });
 
@@ -75,7 +75,7 @@ describe("Workspace in a phone's window", () => {
     await ready();
     const shown = within(editor());
     expect(shown.getByRole("article", { name: "02 REVERSE OGEE R" })).toBeTruthy();
-    expect(shown.getAllByRole("slider")).toHaveLength(3);
+    expect(shown.getAllByRole("slider")).toHaveLength(4);
     expect(screen.getAllByRole("slider", { name: "Width" })).toHaveLength(1);
     expect(screen.queryByRole("region", { name: "Elements" })).toBeNull();
     expect(within(sequence()).queryAllByRole("slider")).toHaveLength(0);

@@ -8,7 +8,7 @@ import { sliderValue } from "../../../src/ui/params/sliderValue";
 import { valuesBetween } from "../../../src/ui/params/sliderValue";
 import { storedValue } from "../../../src/ui/params/sliderValue";
 
-function specOf(type: "fillet" | "quirk", innermost: boolean, key: string): ParamSpec {
+function specOf(type: "fillet" | "quirk" | "cove", innermost: boolean, key: string): ParamSpec {
   const s = paramSpecs({ type, mod: undefined }, { innermost }).find((x) => x.key === key);
   if (s === undefined) throw new Error(`no ${key}`);
   return s;
@@ -49,6 +49,12 @@ describe("slider values", () => {
     expect(sliderText(step, 0.0625)).toBe("↑ 1⁄16″");
     expect(sliderText(step, -0.125)).toBe("↓ 1⁄8″");
     expect(sliderText(step, 0)).toBe("level");
+  });
+
+  it("reads a sweep in degrees, snapped to 5", () => {
+    const sweep = specOf("cove", false, "sweep");
+    expect(sliderText(sweep, 60)).toBe("60°");
+    expect(storedValue(sweep, 62)).toBe(60);
   });
 
   it("reads a quirk's bottom in thirty-seconds and other sizes in sixteenths", () => {

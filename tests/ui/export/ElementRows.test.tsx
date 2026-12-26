@@ -38,6 +38,12 @@ describe("ElementRows", () => {
     expect(rows[0]?.[3]).toBe("Width 3⁄16″ · Below board face 1⁄16″");
   });
 
+  it("gives a sweep below 90°", () => {
+    const swept = START.map((e) => (e.type === "reverseOgee" ? { ...e, sweep: 60 } : e));
+    const rows = table(<ElementRows elements={swept} naming={naming} twoSided={false} />);
+    expect(rows[1]?.[3]).toMatch(/ · Sweep 60° · /);
+  });
+
   it("gives the innermost element of a two-sided profile its step, not a depth", () => {
     const rows = table(<ElementRows elements={START} naming={naming} twoSided />);
     expect(rows[0]?.[3]).not.toMatch(/Below board face/);
