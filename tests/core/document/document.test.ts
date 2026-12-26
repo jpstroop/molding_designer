@@ -81,6 +81,25 @@ describe("exportDocument", () => {
     }
   });
 
+  it("writes a sweep after the sizes, only below 90", () => {
+    const swept = { sweep: 60 };
+    const doc = exported([
+      { type: "ovolo", ...swept },
+      { type: "scotia", ...swept },
+      { type: "ogee", ...swept },
+      { type: "reverseOgee", mod: "lying", ...swept },
+      { type: "cove", sweep: 90 },
+    ]);
+    expect(doc.elements.map((e) => Object.keys(e))).toEqual([
+      ["type", "width", "rise", "sweep", "step"],
+      ["type", "width", "depth", "innerRise", "sweep", "step"],
+      ["type", "width", "rise", "step"],
+      ["type", "modifier", "width", "rise", "step"],
+      ["type", "width", "rise", "step"],
+    ]);
+    expect(doc.elements[0]?.sweep).toBe(60);
+  });
+
   it("writes the astragal's inner fillet and an uncited fillet", () => {
     const doc = exported([
       { type: "astragal", innerFillet: false },
@@ -140,6 +159,30 @@ describe("parseDocument", () => {
     expect(() => readDocument({ $schema: PROFILE_SCHEMA_ID, ...bead })).toThrow(
       /^Unknown field "\$schema"\.$/,
     );
+  });
+
+  it("reads a sweep, and takes a file without one as a full 90°", () => {
+    const { left } = read(
+      '"elements": [{"type": "cove", "width": 0.5, "sweep": 62.5}, {"type": "cove"}, {"type": "cove", "sweep": 90}]',
+    );
+    expect(left[0]).toMatchObject({ w: 0.5, sweep: 62.5 });
+    expect(createElements(left).map((e) => e.sweep)).toEqual([62.5, 90, 90]);
+  });
+
+  it("rejects a sweep that can't be drawn or that the element doesn't have", () => {
+    const range = /^Element 1: "sweep" should be more than 0 and no more than 90 degrees\.$/;
+    for (const sweep of ["0", "-30", "90.5"]) {
+      expect(() => read(`"elements": [{"type": "ovolo", "sweep": ${sweep}}]`)).toThrow(range);
+    }
+    expect(() => read('"elements": [{"type": "ovolo", "sweep": "60"}]')).toThrow(
+      /^Element 1: "sweep" should be a number\.$/,
+    );
+    expect(() => read('"elements": [{"type": "ogee", "sweep": 60}]')).toThrow(
+      /^Element 1: unknown field "sweep"\.$/,
+    );
+    expect(() =>
+      read('"elements": [{"type": "reverseOgee", "modifier": "lying", "sweep": 60}]'),
+    ).toThrow(/^Element 1: a lying reverse ogee has no "sweep"\.$/);
   });
 
   it("rejects what it can't read, naming the field at fault", () => {

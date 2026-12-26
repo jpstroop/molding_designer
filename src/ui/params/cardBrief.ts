@@ -1,4 +1,5 @@
 import type { ProfileElement } from "../../core/element";
+import { isFullSweep } from "../../core/sweep";
 import type { ParamSpec } from "./sliders";
 import { paramSpecs } from "./sliders";
 import type { StepPlace } from "./sliders";
@@ -13,9 +14,10 @@ export function cardBrief(e: ProfileElement, place: StepPlace): string {
   return specsBrief(e, paramSpecs(e, place));
 }
 
-/** The settings of `e` that the sliders `specs` show, one after another. */
+/** The settings of `e` that the sliders `specs` show, one after another, without a full sweep. */
 export function specsBrief(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): string {
   return specs
+    .filter((s) => !isFullSweep(e, s.key))
     .map((s) => {
       const text = sliderText(s, sliderValue(s, e[s.key]));
       return s.signed ? text : `${s.label} ${text}`;

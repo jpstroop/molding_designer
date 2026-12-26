@@ -19,6 +19,7 @@ describe("createElement", () => {
       w: 0.5,
       h: 0.1875,
       r: 0.25,
+      sweep: 90,
       innerFillet: true,
     });
     expect(createElement({ type: "fillet" }, 1).h).toBe(0);
@@ -29,6 +30,13 @@ describe("createElement", () => {
     expect(createElement({ type: "cove", mod: "back" }, 1).mod).toBe("back");
     expect(createElement({ type: "astragal", mod: "soft" }, 1).mod).toBe("soft");
     expect(createElement({ type: "astragal", mod: "back" }, 1).mod).toBeUndefined();
+  });
+
+  it("takes a sweep only where the type and modifier have one", () => {
+    expect(createElement({ type: "cove", sweep: 60 }, 1).sweep).toBe(60);
+    expect(createElement({ type: "ogee", sweep: 60 }, 1).sweep).toBe(90);
+    expect(createElement({ type: "reverseOgee", mod: "back", sweep: 60 }, 1).sweep).toBe(60);
+    expect(createElement({ type: "reverseOgee", mod: "lying", sweep: 60 }, 1).sweep).toBe(90);
   });
 
   it("numbers a profile's elements from 1", () => {
@@ -87,6 +95,38 @@ describe("patchElement", () => {
   });
 });
 
+describe("patchElement with a sweep", () => {
+  const cove = createElement({ type: "cove", w: 0.5, h: 0.25, sweep: 60 }, 1);
+
+  it("keeps the curve when the sweep changes, and gives the sizes back at a full one", () => {
+    const full = createElement({ type: "cove", w: 0.5, h: 0.25 }, 1);
+    const short = patchElement(full, { sweep: 60 });
+    expect(short.w).toBeCloseTo(0.5 * Math.sin(Math.PI / 3), 12);
+    expect(short.h).toBeCloseTo(0.125, 12);
+    expect(patchElement(short, { sweep: 90 })).toEqual(full);
+  });
+
+  it("changes nothing for the sweep it has", () => {
+    expect(patchElement(cove, { sweep: 60 })).toEqual(cove);
+  });
+
+  it("keeps the sweep when a size, step or back changes, and changes only that", () => {
+    for (const patch of [{ w: 1 }, { h: 1 }, { step: 0.125 }, { mod: "back" }] as const) {
+      expect(patchElement(cove, patch)).toEqual({ ...cove, ...patch });
+    }
+  });
+
+  it("goes back to a full sweep with a type or modifier that has none, for good", () => {
+    const ogee = patchElement(cove, { type: "ogee" });
+    expect(ogee).toEqual({ ...cove, type: "ogee", sweep: 90 });
+    expect(patchElement(ogee, { type: "cove" }).sweep).toBe(90);
+    const reverse = createElement({ type: "reverseOgee", w: 0.5, h: 0.25, sweep: 60 }, 1);
+    const lying = patchElement(reverse, { mod: "lying" });
+    expect(lying).toEqual({ ...reverse, mod: "lying", sweep: 90 });
+    expect(patchElement(lying, { mod: undefined }).sweep).toBe(90);
+  });
+});
+
 describe("sameShape", () => {
   const e = createElement({ type: "astragal", mod: "soft", w: 0.5, h: 0.125, step: 0.0625 }, 1);
 
@@ -103,6 +143,7 @@ describe("sameShape", () => {
       { w: 0.25 },
       { h: 0.25 },
       { r: 1 },
+      { sweep: 60 },
       { innerFillet: false },
     ] as const) {
       expect(sameShape(e, { ...e, ...change })).toBe(false);

@@ -1,6 +1,7 @@
 import { CONFIG } from "../../core/config";
 import type { ParamSpec } from "./sliders";
 import { SIXTEENTH } from "../../core/units";
+import { degreesText } from "../../core/units";
 import { frac } from "../../core/units";
 import { frac32 } from "../../core/units";
 import { snapTo } from "../../core/units";
@@ -24,8 +25,12 @@ export function valuesBetween(step: number, from: number, to: number): ReadonlyA
   return Array.from({ length: count }, (_, i) => way * (first + i) * step);
 }
 
-/** The readout beside a slider: ↑ raised, ↓ dropped or level for steps, else a fraction. */
+/**
+ * The readout beside a slider: ↑ raised, ↓ dropped or level for steps, degrees for a sweep, else a
+ * fraction.
+ */
 export function sliderText(spec: ParamSpec, slider: number): string {
+  if (spec.key === "sweep") return degreesText(slider);
   if (spec.signed) {
     if (slider > CONFIG.eps) return `↑ ${frac(slider)}`;
     if (slider < -CONFIG.eps) return `↓ ${frac(-slider)}`;
