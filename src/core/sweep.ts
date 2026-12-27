@@ -1,6 +1,7 @@
 import { CONFIG } from "./config";
 import type { ParamKey } from "./document/paramFields";
 import type { ProfileElement } from "./element";
+import type { ProfileElementInput } from "./element";
 import { TYPE_INFO } from "./elementType";
 import { toRadians } from "./geometry/angles";
 
@@ -18,7 +19,7 @@ export interface ArcSpan {
  * True for an element whose arcs can stop short of the vertical: an ovolo, cove or scotia, or a
  * reverse ogee that isn't lying.
  */
-export function hasSweep(e: Pick<ProfileElement, "type" | "mod">): boolean {
+export function hasSweep(e: Pick<ProfileElementInput, "type" | "mod">): boolean {
   return TYPE_INFO[e.type].swept && e.mod !== "lying";
 }
 

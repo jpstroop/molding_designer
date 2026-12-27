@@ -23,6 +23,11 @@ export const CONFIG = {
   fullSweepDeg: 90,
   /** The smallest sweep drawn; a smaller one looks the same at the same size. */
   minSweepDeg: 1,
+  /**
+   * The sweep a seed gives an arc whose vertical end would hide a step beside it: the longest 5°
+   * step whose end clears {@link CONFIG.continuationDeg} for every swept type at its default curve.
+   */
+  seedSweepDeg: 70,
   /** Significant digits a size is taken to have, when all beyond them is floating-point error. */
   driftDigits: 10,
   /** The largest floating-point error in a size, as a fraction of it. */

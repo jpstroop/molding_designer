@@ -79,7 +79,10 @@ export function createElements(
   return inputs.map((input, i) => createElement(input, firstId + i));
 }
 
-/** True when two elements have the same type, modifier, step, citation and sizes, whatever their ids. */
+/**
+ * True when two elements have the same type, modifier, step, citation, sizes, sweep and inner
+ * fillet, whatever their ids.
+ */
 export function sameShape(a: ProfileElement, b: ProfileElement): boolean {
   return (
     a.type === b.type &&
@@ -116,13 +119,16 @@ function limitedHeight(type: ElementType, w: number, h: number): number {
  * Applies a patch, keeping the modifier valid for the (possibly new) type. One that changes the
  * type or a size also keeps a bead or flute no deeper than a half circle, and a gothic bead tall
  * enough to come to a point; any other leaves the height alone, even one outside those limits. A
- * change of sweep keeps the curve and changes the sizes, unless the patch gives them too; a type or
- * modifier with no sweep goes back to a full one.
+ * change of sweep keeps the curve and changes the sizes, unless the patch gives them too, and only
+ * where the element has a sweep before and after; a type or modifier with no sweep goes back to a
+ * full one.
  */
 export function patchElement(e: ProfileElement, patch: ElementPatch): ProfileElement {
   const { sweep: to } = patch;
-  const next = { ...e, ...(to === undefined ? {} : sizesAtSweep(e, to)), ...patch };
-  const mod = validModifier(next.type, next.mod);
+  const patched = { ...e, ...patch };
+  const mod = validModifier(patched.type, patched.mod);
+  const curveKept = to !== undefined && hasSweep(e) && hasSweep({ type: patched.type, mod });
+  const next = curveKept ? { ...e, ...sizesAtSweep(e, to), ...patch } : patched;
   const resized = next.type !== e.type || next.w !== e.w || next.h !== e.h;
   const h = resized ? limitedHeight(next.type, next.w, next.h) : next.h;
   const sweep = validSweep(next.type, mod, next.sweep);

@@ -5,15 +5,33 @@ import { analyze } from "../../../src/core/analysis";
 import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { TYPE_INFO } from "../../../src/core/elementType";
 import type { ProfileElementInput } from "../../../src/core/element";
+import { createElement } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
+import { patchElement } from "../../../src/core/element";
+import type { Primitive } from "../../../src/core/geometry/primitives";
+import { findCutSpots } from "../../../src/core/geometry/cutSpots";
+import { buildBoard } from "../../../src/core/geometry/board";
+import { NO_CENTER } from "../../../src/core/sides";
 import { CodeError } from "../../../src/core/naming/fromCode";
 import { profileFromCode } from "../../../src/core/naming/fromCode";
+import { hasSweep } from "../../../src/core/sweep";
 import { NAMING_CASES } from "../../support/namingFixtures";
 import { ROUND_TRIP_EXCEPTIONS } from "../../support/namingFixtures";
 import { MODIFIER_INFO } from "../../../src/core/modifier";
 
 function codeOf(code: string): string {
   return analyze(createElements(profileFromCode(code))).naming.code;
+}
+
+/** An element with its curve run to `sweep` degrees, as moving its Sweep there gives. */
+function atSweep(e: ProfileElementInput, sweep: number): ProfileElementInput {
+  const { w, h, r } = patchElement(createElement(e, 1), { sweep });
+  return { ...e, w, h, r, sweep };
+}
+
+function halfAxes(p: Primitive): readonly [number, number] {
+  if (p.kind !== "arc") throw new Error("Expected an arc.");
+  return [p.rx, p.ry];
 }
 
 /** Every element letter with each of its shape modifiers: `V`, `bV`. */
@@ -35,13 +53,15 @@ const CODES: ReadonlyArray<string> = [
 
 /**
  * The choices a seed can make for an element: a bead, flute or lying ogee as a half circle or low,
- * an astragal with or without its inner fillet.
+ * an ovolo, cove, scotia or reverse ogee with a full sweep or a shorter one, an astragal with or
+ * without its inner fillet.
  */
 function seedChoices(e: ProfileElementInput): ReadonlyArray<ProfileElementInput> {
   if (e.type === "astragal") return [e, { ...e, innerFillet: false }];
   if (e.type === "bead" || e.type === "flute" || e.mod === "lying") {
     return [e, { ...e, w: 0.3125, h: 0.0625 }];
   }
+  if (hasSweep(e)) return [90, 70].map((sweep) => atSweep(e, sweep));
   return [e];
 }
 
@@ -68,7 +88,7 @@ describe("profileFromCode", () => {
   it("reads modifiers, raised and dropped steps and spaces, skipping the plane's left and e", () => {
     expect(profileFromCode("  left e F rbV dlO sA ")).toEqual([
       { type: "fillet", step: 0 },
-      { type: "ovolo", mod: "back", step: 0.0625 },
+      atSweep({ type: "ovolo", mod: "back", step: 0.0625 }, 70),
       { type: "ogee", mod: "lying", step: -0.0625 },
       { type: "astragal", mod: "soft", step: 0 },
     ]);
@@ -99,9 +119,106 @@ describe("profileFromCode", () => {
     expect(profileFromCode("CbV")[1]?.step).toBe(0);
   });
 
-  it("seeds VdC with no fillet, its drop understood where it runs on from the vertical ends", () => {
-    expect(profileFromCode("VdC").map((e) => e.type)).toEqual(["ovolo", "cove"]);
-    expect(codeOf("VdC")).toBe("VC");
+  it("seeds an arc with a shorter sweep where its vertical end would hide a step", () => {
+    expect(profileFromCode("VdC")).toEqual([
+      atSweep({ type: "ovolo", step: 0 }, 70),
+      atSweep({ type: "cove", step: -0.0625 }, 70),
+    ]);
+    expect(profileFromCode("FrbR")[1]).toEqual(
+      atSweep({ type: "reverseOgee", mod: "back", step: 0.0625 }, 70),
+    );
+    for (const code of ["VdC", "FdS", "SrF", "RdV", "FrbR"]) expect(codeOf(code)).toBe(code);
+  });
+
+  it("seeds an arc with a shorter sweep beside a bead, flute or lying ogee seeded low", () => {
+    const low = { w: 0.3125, h: 0.0625 };
+    expect(profileFromCode("BdC")).toEqual([
+      { type: "bead", step: 0, ...low },
+      atSweep({ type: "cove", step: -0.0625 }, 70),
+    ]);
+    for (const code of ["VdB", "RdB", "BdC", "VdH", "lOdC"]) expect(codeOf(code)).toBe(code);
+  });
+
+  it("seeds a shorter ovolo and cove as true arcs of their default circle", () => {
+    const { segments } = analyze(createElements(profileFromCode("VdC"))).profile;
+    const arcs = segments.flat();
+    expect(arcs).toHaveLength(2);
+    for (const [rx, ry] of arcs.map(halfAxes)) {
+      expect(rx).toBeCloseTo(0.375, 12);
+      expect(ry).toBeCloseTo(0.375, 12);
+    }
+  });
+
+  it("seeds a shorter arc on its type's default curve, whose sizes a full sweep gives back", () => {
+    for (const code of ["VdC", "FrbV", "FdC", "FdS", "FdbS", "FdR", "FrbR"]) {
+      const seed = createElements(profileFromCode(code));
+      const short = seed.filter((e) => e.sweep < 90);
+      expect(short.length, code).toBeGreaterThan(0);
+      for (const e of short) {
+        const full = createElement({ type: e.type, mod: e.mod, step: e.step }, e.id);
+        expect(patchElement(e, { sweep: 90 }), code).toEqual(full);
+        const axes = (el: typeof e): ReadonlyArray<number> =>
+          analyze([el]).profile.segments.flat().flatMap(halfAxes);
+        const wanted = axes(full);
+        axes(e).forEach((v, i) => {
+          expect(v, code).toBeCloseTo(wanted[i] ?? NaN, 12);
+        });
+      }
+    }
+  });
+
+  it("stops at the longest 5° step that shows the step for every type", () => {
+    const steps: ReadonlyArray<ProfileElementInput> = [
+      { type: "fillet" },
+      { type: "scotia", step: -0.0625 },
+    ];
+    const at = (sweep: number): string =>
+      analyze(createElements(steps.map((e) => atSweep(e, sweep)))).naming.code;
+    expect(at(70)).toBe("FdS");
+    expect(at(75)).toBe("FS");
+  });
+
+  it("leaves no new place a plane can't cut where it shortens an arc", () => {
+    const spots = (els: ReadonlyArray<ProfileElementInput>): number =>
+      findCutSpots(buildBoard(createElements(els), undefined, NO_CENTER)).length;
+    const worse = CODES.filter((c) => {
+      const seed = profileFromCode(c);
+      return spots(seed) > spots(seed.map((e) => atSweep(e, 90)));
+    });
+    expect(worse).toEqual([]);
+  });
+
+  it("gives a shorter sweep only where a full one wouldn't name back", () => {
+    const short = CODES.filter((c) => profileFromCode(c).some((e) => e.sweep !== undefined));
+    expect(short).toContain("VdC");
+    const needless = short.filter((c) => {
+      const full = profileFromCode(c).map((e) => atSweep(e, 90));
+      return analyze(createElements(full)).naming.code === c;
+    });
+    expect(needless).toEqual([]);
+  });
+
+  it("shortens only the arcs beside a hidden step, and shows it over a hyphen", () => {
+    expect(profileFromCode("VFVdF").map((e) => e.sweep)).toEqual([
+      undefined,
+      undefined,
+      70,
+      undefined,
+    ]);
+    expect(codeOf("VFVdF")).toBe("VFVdF");
+    expect(codeOf("B-SrF")).toBe("BSrF");
+  });
+
+  it("leaves a full sweep where something else at the step runs on from it too", () => {
+    for (const [code, named] of [
+      ["QrV", "QV"],
+      ["VrG", "VG"],
+      ["KdC", "KC"],
+      ["QBdC", "QBC"],
+    ] as const) {
+      expect(profileFromCode(code).map((e) => e.sweep)).not.toContain(70);
+      expect(codeOf(code)).toBe(named);
+    }
   });
 
   it("seeds a dropped bead low enough to stay a dropped bead (Whelan's CdB, p. 231)", () => {

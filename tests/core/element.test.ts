@@ -125,6 +125,21 @@ describe("patchElement with a sweep", () => {
     expect(lying).toEqual({ ...reverse, mod: "lying", sweep: 90 });
     expect(patchElement(lying, { mod: undefined }).sweep).toBe(90);
   });
+
+  it("leaves the sizes alone for a sweep where the element has none, before or after", () => {
+    const ogee = createElement({ type: "ogee", w: 0.5, h: 0.25 }, 1);
+    expect(patchElement(ogee, { sweep: 60 })).toEqual(ogee);
+    expect(patchElement(ogee, { type: "cove", sweep: 60 })).toEqual({
+      ...ogee,
+      type: "cove",
+      sweep: 60,
+    });
+    expect(patchElement(cove, { type: "ogee", sweep: 30 })).toEqual({
+      ...cove,
+      type: "ogee",
+      sweep: 90,
+    });
+  });
 });
 
 describe("sameShape", () => {
