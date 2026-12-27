@@ -3,12 +3,15 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { PARAM_FIELDS } from "../../../src/core/document/paramFields";
 import { sideFields } from "../../../src/core/document/paramFields";
+import { createElements } from "../../../src/core/element";
 import { ELEMENT_TYPES } from "../../../src/core/elementType";
 import { centerSpecs } from "../../../src/ui/params/sliders";
 import { paramSpecs } from "../../../src/ui/params/sliders";
 import { sizeSliders } from "../../../src/ui/params/sliders";
 import { stepSpec } from "../../../src/ui/params/sliders";
+import { shapeSpecs } from "../../../src/ui/params/sliders";
 import { TYPE_INFO } from "../../../src/core/elementType";
+import { profileFromCode } from "../../../src/core/naming/fromCode";
 
 describe("paramSpecs", () => {
   it("ends every type with a step slider", () => {
@@ -53,6 +56,19 @@ describe("paramSpecs", () => {
     });
     const lying = paramSpecs({ type: "reverseOgee", mod: "lying" }, place);
     expect(lying.map((s) => s.key)).toEqual(["w", "h", "step"]);
+  });
+
+  it("covers every size a code starts a shortened arc at", () => {
+    for (const code of ["VdC", "FrbV", "FdC", "FdS", "FdbS", "FdR", "FrbR"]) {
+      const short = createElements(profileFromCode(code)).filter((e) => e.sweep < 90);
+      expect(short.length, code).toBeGreaterThan(0);
+      for (const e of short) {
+        for (const { key, min, max } of shapeSpecs(e)) {
+          expect(e[key], `${code} ${key}`).toBeGreaterThanOrEqual(min);
+          expect(e[key], `${code} ${key}`).toBeLessThanOrEqual(max);
+        }
+      }
+    }
   });
 
   it("labels a lying ogee's height crest to trough", () => {

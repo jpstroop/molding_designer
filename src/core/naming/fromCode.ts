@@ -2,6 +2,7 @@ import { CONFIG } from "../config";
 import { toRadians } from "../geometry/angles";
 import type { ProfileElement } from "../element";
 import type { ProfileElementInput } from "../element";
+import { createElement } from "../element";
 import { createElements } from "../element";
 import type { ElementType } from "../elementType";
 import type { NameModifier } from "../modifier";
@@ -13,6 +14,7 @@ import { TYPE_INFO } from "../elementType";
 import { isLyingOgee } from "../element";
 import { buildProfile } from "../geometry/build";
 import { hasSweep } from "../sweep";
+import { sizesAtSweep } from "../sweep";
 import { SIXTEENTH } from "../units";
 import { joints } from "./joints";
 import { endsLevel } from "./joins";
@@ -67,11 +69,15 @@ function low(e: ProfileElementInput): ProfileElementInput {
   return { ...e, w: LOW_ARC_W, h: SIXTEENTH };
 }
 
-/** An element {@link canShowStep} allows, seeded so its end no longer runs on from a step. */
+/**
+ * An element {@link canShowStep} allows, seeded so its end no longer runs on from a step: with the
+ * curve its default sizes have at a full sweep, stopped short, or low.
+ */
 function showingStep(e: ProfileElementInput): ProfileElementInput {
   // INTERPRETATION: a raised or dropped letter cites a step the shape has (Whelan p. 395), so an arc
   // that would hide it is seeded short of the vertical.
-  return hasSweep(e) ? { ...e, sweep: CONFIG.seedSweepDeg } : low(e);
+  const sweep = CONFIG.seedSweepDeg;
+  return hasSweep(e) ? { ...e, ...sizesAtSweep(createElement(e, 0), sweep), sweep } : low(e);
 }
 
 interface Pending {
@@ -114,13 +120,13 @@ function element(type: ElementType, pending: Pending, index: number): ProfileEle
 /**
  * The elements with each one whose vertical end would run straight on from a step beside it seeded
  * to show the step: a bead, flute or lying ogee low, an ovolo, cove, scotia or reverse ogee with a
- * shorter sweep. Where something at the step would still run on from it, such as a quirk's wall,
- * both stay as they are. The raised and dropped modifiers are optional (Whelan p. 395), and our
- * reading leaves such a step unnamed, so this is what lets the step show. Where showing a step and
- * keeping a hyphen conflict, as in `LrB-C`, whose bead, lowered to show its raised step, no longer
- * runs smoothly into the cove, the step wins: it is a modifier of the element itself (p. 405),
- * while a hyphen only says how two named elements meet, so every element and modifier the code
- * gives is still named.
+ * shorter sweep of its default curve. Where something at the step would still run on from it, such
+ * as a quirk's wall, both stay as they are. The raised and dropped modifiers are optional (Whelan
+ * p. 395), and our reading leaves such a step unnamed, so this is what lets the step show. Where
+ * showing a step and keeping a hyphen conflict, as in `LrB-C`, whose bead, lowered to show its
+ * raised step, no longer runs smoothly into the cove, the step wins: it is a modifier of the
+ * element itself (p. 405), while a hyphen only says how two named elements meet, so every element
+ * and modifier the code gives is still named.
  */
 function stepsShown(
   inputs: ReadonlyArray<ProfileElementInput>,
@@ -182,14 +188,15 @@ function joinedAsWritten(
  * a raised or dropped step of 1⁄16″. A dropped bead is seeded low enough to stay a bead rather than
  * a quirk bead, and a bead, flute or lying ogee whose half circle would run straight on from a step
  * beside it is seeded as low, so the step shows; an ovolo, cove, scotia or reverse ogee in the same
- * place is seeded with a sweep that stops short of the vertical. Two curves written side by side,
- * with no hyphen, are kept from joining smoothly, as into an ogee or reverse ogee: where nothing
- * else keeps them apart, they get an understood fillet between them where they would meet steeply,
- * as in OVOLO and COVE, and an understood step where they would meet level, as in COVE and OVOLO. A
- * hyphen joins two elements smoothly, so it stands alone between two elements, never before a
- * raised or dropped step or between modifiers and their element. A leading `left` or `e` describes
- * the plane, not the molding, so it is skipped. Spaces are ignored. Throws a {@link CodeError} for
- * anything it can't read.
+ * place is seeded with the curve its default sizes give, stopped short of the vertical, so it is
+ * smaller than the default and a full sweep gives the default sizes back. Two curves written side
+ * by side, with no hyphen, are kept from joining smoothly, as into an ogee or reverse ogee: where
+ * nothing else keeps them apart, they get an understood fillet between them where they would meet
+ * steeply, as in OVOLO and COVE, and an understood step where they would meet level, as in COVE and
+ * OVOLO. A hyphen joins two elements smoothly, so it stands alone between two elements, never
+ * before a raised or dropped step or between modifiers and their element. A leading `left` or `e`
+ * describes the plane, not the molding, so it is skipped. Spaces are ignored. Throws a
+ * {@link CodeError} for anything it can't read.
  */
 export function profileFromCode(code: string): ReadonlyArray<ProfileElementInput> {
   let text = code.trim();
