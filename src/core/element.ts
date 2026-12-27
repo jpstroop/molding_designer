@@ -1,6 +1,9 @@
+import { CONFIG } from "./config";
 import type { ElementType } from "./elementType";
 import { TYPE_INFO } from "./elementType";
 import type { ShapeModifier } from "./modifier";
+import { hasSweep } from "./sweep";
+import { sizesAtSweep } from "./sweep";
 
 /** One element of a profile, with every parameter filled in. */
 export interface ProfileElement {
@@ -15,6 +18,11 @@ export interface ProfileElement {
   readonly w: number;
   readonly h: number;
   readonly r: number;
+  /**
+   * How far its arcs run from their level ends, in degrees: 90 for a full quarter, and always 90
+   * where the type or modifier has no sweep. The sizes are the element's own at any sweep.
+   */
+  readonly sweep: number;
   /** Astragal only: whether it has an inner fillet. */
   readonly innerFillet: boolean;
 }
@@ -28,6 +36,7 @@ export interface ProfileElementInput {
   readonly w?: number;
   readonly h?: number;
   readonly r?: number;
+  readonly sweep?: number;
   readonly innerFillet?: boolean;
 }
 
@@ -47,15 +56,17 @@ export function isLyingOgee(e: ProfileElement): boolean {
 /** Builds an element from its input, filling omitted parameters from the type defaults. */
 export function createElement(input: ProfileElementInput, id: number): ProfileElement {
   const defaults = TYPE_INFO[input.type].defaults;
+  const mod = validModifier(input.type, input.mod);
   return {
     id,
     type: input.type,
-    mod: validModifier(input.type, input.mod),
+    mod,
     step: input.step ?? 0,
     cite: input.cite ?? true,
     w: input.w ?? defaults.w,
     h: input.h ?? defaults.h ?? 0,
     r: input.r ?? defaults.r ?? 0,
+    sweep: validSweep(input.type, mod, input.sweep ?? CONFIG.fullSweepDeg),
     innerFillet: input.innerFillet ?? true,
   };
 }
@@ -78,6 +89,7 @@ export function sameShape(a: ProfileElement, b: ProfileElement): boolean {
     a.w === b.w &&
     a.h === b.h &&
     a.r === b.r &&
+    a.sweep === b.sweep &&
     a.innerFillet === b.innerFillet
   );
 }
@@ -90,6 +102,10 @@ function validModifier(type: ElementType, m: ShapeModifier | undefined): ShapeMo
   return m !== undefined && allowed(type, m) ? m : undefined;
 }
 
+function validSweep(type: ElementType, mod: ShapeModifier | undefined, sweep: number): number {
+  return hasSweep({ type, mod }) ? sweep : CONFIG.fullSweepDeg;
+}
+
 function limitedHeight(type: ElementType, w: number, h: number): number {
   const { maxHeight, minHeight } = TYPE_INFO[type];
   const below = maxHeight === undefined ? h : Math.min(h, maxHeight(w));
@@ -99,12 +115,18 @@ function limitedHeight(type: ElementType, w: number, h: number): number {
 /**
  * Applies a patch, keeping the modifier valid for the (possibly new) type. One that changes the
  * type or a size also keeps a bead or flute no deeper than a half circle, and a gothic bead tall
- * enough to come to a point; any other leaves the height alone, even one outside those limits.
+ * enough to come to a point; any other leaves the height alone, even one outside those limits. A
+ * change of sweep keeps the curve and changes the sizes, unless the patch gives them too; a type or
+ * modifier with no sweep goes back to a full one.
  */
 export function patchElement(e: ProfileElement, patch: ElementPatch): ProfileElement {
-  const next = { ...e, ...patch };
+  const { sweep: to } = patch;
+  const next = { ...e, ...(to === undefined ? {} : sizesAtSweep(e, to)), ...patch };
   const mod = validModifier(next.type, next.mod);
   const resized = next.type !== e.type || next.w !== e.w || next.h !== e.h;
   const h = resized ? limitedHeight(next.type, next.w, next.h) : next.h;
-  return mod === next.mod && h === next.h ? next : { ...next, mod, h };
+  const sweep = validSweep(next.type, mod, next.sweep);
+  return mod === next.mod && h === next.h && sweep === next.sweep
+    ? next
+    : { ...next, mod, h, sweep };
 }

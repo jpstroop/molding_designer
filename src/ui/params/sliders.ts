@@ -1,6 +1,8 @@
+import { CONFIG } from "../../core/config";
 import type { ParamKey } from "../../core/document/paramFields";
 import type { ProfileElement } from "../../core/element";
 import type { ElementType } from "../../core/elementType";
+import { hasSweep } from "../../core/sweep";
 import { SIXTEENTH } from "../../core/units";
 import { THIRTY_SECOND } from "../../core/units";
 
@@ -28,6 +30,7 @@ function spec(
 }
 
 const WIDTH = spec("w", "Width", SIXTEENTH, 3);
+const SWEEP = spec("sweep", "Sweep", 30, CONFIG.fullSweepDeg, 5);
 const CENTER_FLAT = spec("w", "Width", 0, 4);
 const INNER_STEP: ParamSpec = { ...spec("step", "Below board face", 0, 1), invert: true };
 const STEP: ParamSpec = { ...spec("step", "Step ↑ raised ↓ dropped", -1, 1), signed: true };
@@ -46,7 +49,7 @@ function sized(w: ParamSpec, h?: ParamSpec, r?: ParamSpec): ShapeSliders {
   return { w, h, list: [w, ...(h === undefined ? [] : [h]), ...(r === undefined ? [] : [r])] };
 }
 
-function shapeSliders(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
+function sizeSpecs(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
   const type: ElementType = e.type;
   switch (type) {
     case "fillet":
@@ -79,6 +82,12 @@ function shapeSliders(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
   }
 }
 
+/** The sliders for an element's shape: its sizes, then its sweep where it has one. */
+export function shapeSpecs(e: Pick<ProfileElement, "type" | "mod">): ReadonlyArray<ParamSpec> {
+  const { list } = sizeSpecs(e);
+  return hasSweep(e) ? [...list, SWEEP] : list;
+}
+
 /**
  * Where an element sits on its side: `innermost` for the one whose step slider reads as a depth
  * below the board face.
@@ -101,7 +110,7 @@ export function sizeSliders(
   { center }: { readonly center: boolean },
 ): SizeSliders {
   if (center && e.type === "fillet") return { w: CENTER_FLAT, h: undefined };
-  const { w, h } = shapeSliders(e);
+  const { w, h } = sizeSpecs(e);
   return { w, h };
 }
 
@@ -113,7 +122,7 @@ export function paramSpecs(
   e: Pick<ProfileElement, "type" | "mod">,
   { innermost }: StepPlace,
 ): ReadonlyArray<ParamSpec> {
-  return [...shapeSliders(e).list, stepSpec({ innermost })];
+  return [...shapeSpecs(e), stepSpec({ innermost })];
 }
 
 /**
@@ -121,5 +130,5 @@ export function paramSpecs(
  * it has no step. A fillet there may have no width, which puts the two sides back to back.
  */
 export function centerSpecs(e: Pick<ProfileElement, "type" | "mod">): ReadonlyArray<ParamSpec> {
-  return e.type === "fillet" ? [CENTER_FLAT] : shapeSliders(e).list;
+  return e.type === "fillet" ? [CENTER_FLAT] : sizeSpecs(e).list;
 }

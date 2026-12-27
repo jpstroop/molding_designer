@@ -256,7 +256,8 @@
       "properties": {
         "modifier": { "enum": ["back"] },
         "width": { "$ref": "#/$defs/width", "default": 0.375 },
-        "rise": { "$ref": "#/$defs/rise", "default": 0.375 }
+        "rise": { "$ref": "#/$defs/rise", "default": 0.375 },
+        "sweep": { "$ref": "#/$defs/sweep", "default": 90 }
       }
     },
     "cove": {
@@ -265,7 +266,8 @@
       "properties": {
         "modifier": { "enum": ["back"] },
         "width": { "$ref": "#/$defs/width", "default": 0.375 },
-        "rise": { "$ref": "#/$defs/rise", "default": 0.375 }
+        "rise": { "$ref": "#/$defs/rise", "default": 0.375 },
+        "sweep": { "$ref": "#/$defs/sweep", "default": 90 }
       }
     },
     "ogee": {
@@ -284,6 +286,16 @@
         "modifier": { "enum": ["back", "lying"] },
         "width": { "$ref": "#/$defs/width", "default": 0.5 },
         "rise": { "$ref": "#/$defs/ogeeRise", "default": 0.5 }
+      },
+      "if": {
+        "type": "object",
+        "required": ["modifier"],
+        "properties": { "modifier": { "const": "lying" } }
+      },
+      "then": { "type": "object", "properties": { "sweep": false } },
+      "else": {
+        "type": "object",
+        "properties": { "sweep": { "$ref": "#/$defs/sweep", "default": 90 } }
       }
     },
     "bead": {
@@ -333,7 +345,8 @@
           "description": "How much higher the inner end is than the edge-side end.",
           "type": "number",
           "default": 0.25
-        }
+        },
+        "sweep": { "$ref": "#/$defs/sweep", "default": 90 }
       }
     },
     "astragal": {
@@ -366,6 +379,12 @@
     "ogeeRise": {
       "description": "How far the inner end rises above the edge-side end; for a lying ogee, from crest to trough.",
       "type": "number"
+    },
+    "sweep": {
+      "description": "How far each arc runs from its level end, in degrees: 90 reaches the vertical, less stops short of it. An elliptical arc is measured by the ellipse's parametric angle. The sizes are the element's own at any sweep. Left out of a saved file at 90.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 90
     },
     "height": { "description": "The element's height.", "type": "number" },
     "depth": { "description": "The element's depth.", "type": "number" }

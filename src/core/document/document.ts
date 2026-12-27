@@ -4,6 +4,9 @@ import type { ElementType } from "../elementType";
 import type { ShapeModifier } from "../modifier";
 import { isElementType } from "../elementType";
 import { TYPE_INFO } from "../elementType";
+import { CONFIG } from "../config";
+import { hasSweep } from "../sweep";
+import { isFullSweep } from "../sweep";
 import { DocumentError } from "dtaw-common/core";
 import type { JSONObject } from "dtaw-common/core";
 import type { JSONValue } from "dtaw-common/core";
@@ -88,7 +91,7 @@ function exportSide(elements: ReadonlyArray<ProfileElement>): ReadonlyArray<Expo
 
 function exportElement(e: ProfileElement, fields: ReadonlyArray<ParamField>): ExportedElement {
   const settings: Partial<Readonly<Record<ParamJsonKey, number>>> = Object.fromEntries(
-    fields.map((f) => [f.json, e[f.key]]),
+    fields.filter((f) => !isFullSweep(e, f.key)).map((f) => [f.json, e[f.key]]),
   );
   return {
     type: e.type,
@@ -145,6 +148,19 @@ function readModifier(
 
 type Shape = ProfileElementInput & { readonly mod: ShapeModifier | undefined };
 
+/** Checks that an element has a sweep only where it can, and one that can be drawn. */
+function checkSweep({ type, mod, sweep }: Shape, where: string): void {
+  if (sweep === undefined) return;
+  if (!hasSweep({ type, mod })) {
+    throw new DocumentError(`${where}: a lying reverse ogee has no "sweep".`);
+  }
+  if (sweep <= 0 || sweep > CONFIG.fullSweepDeg) {
+    throw new DocumentError(
+      `${where}: "sweep" should be more than 0 and no more than ${CONFIG.fullSweepDeg} degrees.`,
+    );
+  }
+}
+
 function readShape(
   item: JSONObject,
   type: ElementType,
@@ -165,7 +181,9 @@ function readShape(
       return v === undefined ? [] : [[f.key, v]];
     }),
   );
-  return { type, mod, ...values };
+  const shape = { type, mod, ...values };
+  checkSweep(shape, where);
+  return shape;
 }
 
 function readElement(item: JSONValue, i: number, side: Side): ProfileElementInput {

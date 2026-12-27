@@ -247,3 +247,95 @@ describe("shape sizes", () => {
     expect(blend.kind === "arc" ? blend.rx : 0).toBeCloseTo(0.0375);
   });
 });
+
+describe("sweep", () => {
+  const SWEPT = ["ovolo", "cove", "scotia", "reverseOgee"] as const;
+  const size = { w: 0.5, h: 0.1875, r: 0.25 };
+
+  it("draws exact quarters at 90°", () => {
+    const { w, h, r } = size;
+    const a = (w * h) / (2 * h + r);
+    expect(shape("ovolo", size)).toEqual([arc(w, 0, w, h, PI, PI / 2)]);
+    expect(shape("cove", size)).toEqual([arc(0, h, w, h, -PI / 2, 0)]);
+    expect(shape("scotia", size)).toEqual([
+      arc(a, 0, a, h, PI, 1.5 * PI),
+      arc(a, r, w - a, r + h, -PI / 2, 0),
+    ]);
+    expect(shape("reverseOgee", size)).toEqual([
+      arc(w / 2, 0, w / 2, h / 2, PI, PI / 2),
+      arc(w / 2, h, w / 2, h / 2, -PI / 2, 0),
+    ]);
+  });
+
+  it("keeps the element's real width and rise at any sweep, with no gaps", () => {
+    for (const type of SWEPT) {
+      for (const sweep of [1e-9, 5, 30, 62.5, 89.9, 90]) {
+        const run = shape(type, { ...size, sweep });
+        const [x, y] = endPoint(last(run));
+        const box = bounds(run);
+        expect(Math.hypot(...startPoint(first(run)))).toBeLessThan(1e-9);
+        expect(x).toBeCloseTo(size.w, 9);
+        expect(y).toBeCloseTo(type === "scotia" ? size.r : size.h, 9);
+        expect(box.maxX - box.minX).toBeCloseTo(size.w, 9);
+        expect(box.minY).toBeCloseTo(type === "scotia" ? -size.h : 0, 9);
+        const [before, after] = [first(run), last(run)].map((p, i) =>
+          i === 0 ? endPoint(p) : startPoint(p),
+        );
+        if (run.length === 2) {
+          expect(before?.[0]).toBeCloseTo(after?.[0] ?? NaN, 9);
+          expect(before?.[1]).toBeCloseTo(after?.[1] ?? NaN, 9);
+        }
+      }
+    }
+  });
+
+  it("stops a circular arc short of the vertical at the sweep's own angle", () => {
+    const radius = 0.5;
+    const s = PI / 3;
+    const circular = { w: radius * Math.sin(s), h: radius * (1 - Math.cos(s)), sweep: 60 };
+    const cove = first(shape("cove", circular));
+    expect(cove.kind === "arc" ? [cove.rx, cove.ry] : []).toEqual([
+      expect.closeTo(radius, 9),
+      expect.closeTo(radius, 9),
+    ]);
+    expect(startInfo(cove).phi).toBeCloseTo(0, 9);
+    expect(endInfo(cove).phi).toBeCloseTo(s, 9);
+    const ovolo = first(shape("ovolo", circular));
+    expect(startInfo(ovolo).phi).toBeCloseTo(s, 9);
+    expect(endInfo(ovolo).phi).toBeCloseTo(0, 9);
+  });
+
+  it("keeps a scotia and a reverse ogee level where their arcs meet, and short at both ends", () => {
+    for (const type of ["scotia", "reverseOgee"] as const) {
+      const run = shape(type, { ...size, sweep: 60 });
+      expect(Math.sin(endInfo(first(run)).phi)).toBeCloseTo(0, 9);
+      expect(Math.sin(startInfo(last(run)).phi)).toBeCloseTo(0, 9);
+      expect(Math.abs(Math.cos(startInfo(first(run)).phi))).toBeGreaterThan(0.1);
+      expect(Math.abs(Math.cos(endInfo(last(run)).phi))).toBeGreaterThan(0.1);
+    }
+  });
+
+  it("keeps a scotia's low point where it is at 90°", () => {
+    const low = endPoint(first(shape("scotia", { ...size, sweep: 45 })));
+    expect(low[0]).toBeCloseTo((size.w * size.h) / (2 * size.h + size.r), 9);
+    expect(low[1]).toBeCloseTo(-size.h, 9);
+  });
+
+  it("puts a back element's short end on the other side", () => {
+    const back = shape("cove", { ...size, mod: "back", sweep: 60 });
+    const plain = shape("cove", { ...size, sweep: 60 });
+    expect(startInfo(first(back)).phi).toBeCloseTo(-endInfo(last(plain)).phi, 9);
+    expect(endInfo(last(back)).phi).toBeCloseTo(0, 9);
+    expect(endPoint(last(back))[1]).toBeCloseTo(-size.h, 9);
+  });
+
+  it("carries a quirk on along the same ellipse", () => {
+    const ovolo = first(shape("ovolo", { ...size, sweep: 60 }));
+    const [x, y] = endPoint(ovolo);
+    const quirk = createElement({ type: "quirk", h: 0.0625, w: 0 }, 1);
+    const carried = first(elementShape(quirk, translate(ovolo, -x, -y)));
+    expect(carried.kind === "arc" && ovolo.kind === "arc" ? [carried.rx, carried.ry] : []).toEqual(
+      ovolo.kind === "arc" ? [ovolo.rx, ovolo.ry] : undefined,
+    );
+  });
+});

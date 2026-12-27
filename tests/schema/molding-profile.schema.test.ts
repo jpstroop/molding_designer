@@ -30,6 +30,7 @@ import { objectAt } from "../support/schemas";
 import { profileErrors } from "../support/schemas";
 import { withDefaults } from "../support/schemas";
 import { TYPE_INFO } from "../../src/core/elementType";
+import { hasSweep } from "../../src/core/sweep";
 
 function written(profile: ProfileSides): JSONValue {
   return parseJSON(describeProfile(profile).json);
@@ -51,6 +52,7 @@ function variants(type: ElementType): ReadonlyArray<ProfileElementInput> {
   const mods: ReadonlyArray<ShapeModifier | undefined> = [undefined, ...TYPE_INFO[type].modifiers];
   return mods.flatMap((mod) => [
     { type, mod, step: -0.0625 },
+    ...(hasSweep({ type, mod }) ? [{ type, mod, step: 0, sweep: 62.5 }] : []),
     { type, mod, step: 0.125, cite: false, ...(type === "astragal" ? { innerFillet: false } : {}) },
   ]);
 }
@@ -120,7 +122,10 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
     for (const type of ELEMENT_TYPES) {
       const filled = objectAt(withDefaults(doc({ elements: [{ type }] })), "elements", 0);
       const made = objectAt(oneSided([{ type }]), "elements", 0);
-      expect(filled).toEqual({ ...made, cite: true });
+      const sweep = hasSweep({ type, mod: undefined })
+        ? { sweep: createElement({ type }, 1).sweep }
+        : {};
+      expect(filled).toEqual({ ...made, ...sweep, cite: true });
     }
   });
 
@@ -214,6 +219,18 @@ describe("schema/molding-profile.schema.json, the profile schema", () => {
     ["a whelan code that isn't text", doc({ whelan: { codes: { withSteps: 1 } }, elements: [] })],
     ["an unknown element field", doc({ elements: [{ type: "bead", widht: 0.25 }] })],
     ["a field from another type", doc({ elements: [{ type: "fillet", rise: 0.25 }] })],
+    ["a sweep of 0", doc({ elements: [{ type: "cove", sweep: 0 }] })],
+    ["a sweep over 90", doc({ elements: [{ type: "scotia", sweep: 91 }] })],
+    ["a sweep that isn't a number", doc({ elements: [{ type: "ovolo", sweep: "60" }] })],
+    ["a sweep on an ogee", doc({ elements: [{ type: "ogee", sweep: 60 }] })],
+    [
+      "a sweep on a lying reverse ogee",
+      doc({ elements: [{ type: "reverseOgee", modifier: "lying", sweep: 60 }] }),
+    ],
+    [
+      "a sweep on the center element",
+      doc({ elements: [], right: { center: { type: "bead", sweep: 60 } } }),
+    ],
     ["an inner fillet on a bead", doc({ elements: [{ type: "bead", innerFillet: true }] })],
     ["a modifier the type can't take", doc({ elements: [{ type: "bead", modifier: "back" }] })],
     ["a modifier on a fillet", doc({ elements: [{ type: "fillet", modifier: "soft" }] })],

@@ -30,14 +30,29 @@ describe("paramSpecs", () => {
       for (const mod of [undefined, ...TYPE_INFO[type].modifiers]) {
         for (const innermost of [true, false]) {
           expect(paramSpecs({ type, mod }, { innermost }).map((s) => s.key)).toEqual(
-            sideFields(type).map((f) => f.key),
+            sideFields(type)
+              .map((f) => f.key)
+              .filter((key) => key !== "sweep" || mod !== "lying"),
           );
         }
         expect(centerSpecs({ type, mod }).map((s) => s.key)).toEqual(
-          PARAM_FIELDS[type].map((f) => f.key),
+          PARAM_FIELDS[type].map((f) => f.key).filter((key) => key !== "sweep"),
         );
       }
     }
+  });
+
+  it("sweeps from 30° to 90° in steps of 5°, with none for a lying reverse ogee", () => {
+    const place = { innermost: false };
+    const specs = paramSpecs({ type: "reverseOgee", mod: undefined }, place);
+    expect(specs.find((s) => s.key === "sweep")).toMatchObject({
+      label: "Sweep",
+      min: 30,
+      max: 90,
+      step: 5,
+    });
+    const lying = paramSpecs({ type: "reverseOgee", mod: "lying" }, place);
+    expect(lying.map((s) => s.key)).toEqual(["w", "h", "step"]);
   });
 
   it("labels a lying ogee's height crest to trough", () => {

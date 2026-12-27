@@ -47,6 +47,11 @@ export interface ElementTypeInfo {
   readonly hasHeight: boolean;
   /** Whether a quirk inward of it pairs with it as one item, as in QUIRK OVOLO (Whelan p. 397). */
   readonly quirkPartner: boolean;
+  /**
+   * Whether it is drawn with quarter arcs that can stop short of the vertical. A lying reverse ogee
+   * has none, though the type does.
+   */
+  readonly swept: boolean;
   /** The tallest it can be at width w. */
   readonly maxHeight?: (w: number) => number;
   /** The lowest it can be at width w. */
@@ -74,6 +79,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: false,
+    swept: false,
   },
   fillet: {
     name: "FILLET",
@@ -85,6 +91,7 @@ const INFO = {
     center: true,
     hasHeight: false,
     quirkPartner: false,
+    swept: false,
   },
   quirk: {
     name: "QUIRK",
@@ -96,6 +103,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: false,
+    swept: false,
   },
   ovolo: {
     name: "OVOLO",
@@ -107,6 +115,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: true,
+    swept: true,
   },
   bead: {
     name: "BEAD",
@@ -118,6 +127,7 @@ const INFO = {
     center: true,
     hasHeight: true,
     quirkPartner: true,
+    swept: false,
     // Whelan p. 403: a bead taller than a half circle isn't a bead.
     maxHeight: halfCircle,
   },
@@ -131,6 +141,7 @@ const INFO = {
     center: true,
     hasHeight: false,
     quirkPartner: false,
+    swept: false,
   },
   cove: {
     name: "COVE",
@@ -142,6 +153,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: false,
+    swept: true,
   },
   flute: {
     name: "FLUTE",
@@ -153,6 +165,7 @@ const INFO = {
     center: true,
     hasHeight: true,
     quirkPartner: false,
+    swept: false,
     // INTERPRETATION: a flute is a bead's arc mirrored, and past a half circle either one curls
     // back under itself, which no plane can cut, so both stop there.
     maxHeight: halfCircle,
@@ -167,6 +180,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: false,
+    swept: true,
   },
   ogee: {
     name: "OGEE",
@@ -178,6 +192,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: true,
+    swept: false,
   },
   reverseOgee: {
     name: "REVERSE OGEE",
@@ -189,6 +204,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: false,
+    swept: true,
   },
   beak: {
     name: "BEAK",
@@ -200,6 +216,7 @@ const INFO = {
     center: false,
     hasHeight: true,
     quirkPartner: false,
+    swept: false,
   },
   gothicBead: {
     name: "GOTHIC BEAD",
@@ -211,6 +228,7 @@ const INFO = {
     center: true,
     hasHeight: true,
     quirkPartner: false,
+    swept: false,
     minHeight: gothicMinHeight,
   },
 } as const satisfies Readonly<Record<ElementType, ElementTypeInfo>>;

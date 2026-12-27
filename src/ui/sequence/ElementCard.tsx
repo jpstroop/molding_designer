@@ -12,6 +12,7 @@ import { stoppedFields } from "../state/faceStop";
 import { useSelect } from "../state/designerContext";
 import { cardBrief } from "../params/cardBrief";
 import { ParamSlider } from "../params/ParamSlider";
+import { withSizesInRange } from "../params/sweepRange";
 import type { DragSource } from "../drag/dragSource";
 import type { DropZone } from "../drag/dropZone";
 import { useDropZone } from "../drag/dropZone";
@@ -119,7 +120,7 @@ function CardBody({
           stored={e[s.key]}
           stopped={stopped.includes(s.key)}
           onSet={(patch, through) => {
-            onAdjust({ patch, through });
+            onAdjust(withSizesInRange(e, { patch, through }));
           }}
         />
       ))}

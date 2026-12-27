@@ -19,6 +19,14 @@ export const CONFIG = {
   continuationDeg: 15,
   /** Where a beak's convex arc meets its concave arc, as a fraction of its width. */
   beakSplit: 0.45,
+  /** The sweep of an arc that reaches the vertical: a full quarter. */
+  fullSweepDeg: 90,
+  /** The smallest sweep drawn; a smaller one looks the same at the same size. */
+  minSweepDeg: 1,
+  /** Significant digits a size is taken to have, when all beyond them is floating-point error. */
+  driftDigits: 10,
+  /** The largest floating-point error in a size, as a fraction of it. */
+  driftRatio: 1e-13,
   /** Smallest width, rise or radius the geometry accepts. */
   minDimension: 0.001,
   /** Smallest height of a chord arc (bead, flute, scotia, beak, gothic bead). */

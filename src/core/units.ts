@@ -35,6 +35,12 @@ export function frac32(v: number): string {
   return (whole !== 0 ? `${whole} ` : "") + `${n % 32}⁄32″`;
 }
 
+/** Formats an angle in degrees to the nearest tenth, with ≈ when it isn't exact. */
+export function degreesText(v: number): string {
+  const tenth = Math.round(v * 10) / 10;
+  return `${Math.abs(v - tenth) < CONFIG.eps ? "" : "≈"}${tenth}°`;
+}
+
 /** Rounds to the nearest multiple of `step`. */
 export function snapTo(v: number, step: number): number {
   return Math.round(v / step) * step;

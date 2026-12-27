@@ -103,6 +103,13 @@ describe("findCutSpots", () => {
     }
   });
 
+  it("finds none where the concave element stops short of the vertical", () => {
+    for (const type of ["cove", "scotia", "reverseOgee"] as const) {
+      expect(quirkBetween({ type }, 1 / 32), type).toHaveLength(1);
+      expect(quirkBetween({ type, sweep: 85 }, 1 / 32), type).toEqual([]);
+    }
+  });
+
   it("finds a feather edge where an element starts straight down after a wall up", () => {
     for (const code of ["SQF", "bCQF", "SdF"]) {
       expect(levels(code), code).toEqual([{ level: "featherEdge", owners: [LEFT_0] }]);

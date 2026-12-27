@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
+import { toRadians } from "../../../src/core/geometry/angles";
 import { buildProfile } from "../../../src/core/geometry/build";
 import type { NamingResult } from "../../../src/core/naming/whelan";
 import { nameProfile } from "../../../src/core/naming/whelan";
@@ -195,5 +196,47 @@ describe("hyphens in codes", () => {
     ]);
     expect(r.name).toBe("COVE with FILLET and REVERSE OGEE-COVE");
     expect(r.code).toBe("CFR-C");
+  });
+});
+
+describe("names of arcs short of the vertical", () => {
+  const sizes = { w: 0.5 * Math.sin(Math.PI / 3), h: 0.25 };
+  const cove = { type: "cove", ...sizes } as const;
+  const ovolo = { type: "ovolo", ...sizes } as const;
+  const codeOf = (...inputs: ReadonlyArray<ProfileElementInput>): string => nameOf(inputs).code;
+
+  it("names a drop beside a 60° cove, understood beside a full one", () => {
+    const fillet = { type: "fillet" } as const;
+    expect(codeOf(fillet, { ...cove, step: -0.0625 })).toBe("FC");
+    expect(codeOf(fillet, { ...cove, step: -0.0625, sweep: 60 })).toBe("FdC");
+    expect(nameOf([fillet, { ...cove, step: -0.0625, sweep: 60 }]).name).toBe(
+      "FILLET and dropped COVE",
+    );
+  });
+
+  it("names a drop between an ovolo and a cove once both stop short", () => {
+    expect(codeOf(ovolo, { ...cove, step: -0.0625 })).toBe("VC");
+    expect(codeOf({ ...ovolo, sweep: 60 }, { ...cove, step: -0.0625, sweep: 60 })).toBe("VdC");
+  });
+
+  it("still understands a step that an 80° end nearly runs on to", () => {
+    const steep = { w: 0.5 * Math.sin(toRadians(80)), h: 0.5 * (1 - Math.cos(toRadians(80))) };
+    const c = { type: "cove", ...steep, sweep: 80, step: -0.0625 } as const;
+    expect(codeOf({ type: "fillet" }, c)).toBe("FC");
+  });
+
+  it("names an ovolo and cove of equal sweeps as at 90°, joined smoothly or by a fillet", () => {
+    for (const sweep of [90, 60, 45]) {
+      const [v, c] = [
+        { ...ovolo, sweep },
+        { ...cove, sweep },
+      ];
+      expect(codeOf(v, c)).toBe("O");
+      expect(codeOf(v, { type: "fillet" }, c)).toBe("VC");
+    }
+  });
+
+  it("names the fillet between ends that no longer line up", () => {
+    expect(codeOf({ ...ovolo, sweep: 30 }, { type: "fillet" }, cove)).toBe("VFC");
   });
 });

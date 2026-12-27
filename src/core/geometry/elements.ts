@@ -1,6 +1,7 @@
 import { CONFIG } from "../config";
 import type { ProfileElement } from "../element";
 import { hasModifier } from "../element";
+import { arcSpan } from "../sweep";
 import { SIXTEENTH } from "../units";
 import type { Primitive } from "./primitives";
 import { arc } from "./primitives";
@@ -13,6 +14,7 @@ import { runEndingWith } from "./primitives";
 import { translate } from "./primitives";
 
 const PI = Math.PI;
+const HALF_PI = PI / 2;
 
 /** Sagitta of each hump of a lying ogee of width w and crest-to-trough h. */
 function lyingSagitta(w: number, h: number): number {
@@ -38,6 +40,40 @@ function gothicRadius(w: number, h: number): number {
 /** The fallback width of an element: its own, or 1/16″ if zero, never below the minimum. */
 function elementWidth(e: ProfileElement): number {
   return Math.max(e.w !== 0 ? e.w : SIXTEENTH, CONFIG.minDimension);
+}
+
+/** The ellipse an arc of `sweep` degrees lies on, and how far its center is beyond the steep end. */
+function sweptEllipse(
+  w: number,
+  rise: number,
+  sweep: number,
+): {
+  readonly angle: number;
+  readonly rx: number;
+  readonly ry: number;
+  readonly beyond: number;
+} {
+  const { angle, across, up } = arcSpan(sweep);
+  const ry = rise / up;
+  return { angle, rx: w / across, ry, beyond: ry - rise };
+}
+
+/** A convex arc up from its steep end at (0, 0) to its level end at (w, rise). */
+function risingConvex(w: number, rise: number, sweep: number): Primitive {
+  const { angle, rx, ry, beyond } = sweptEllipse(w, rise, sweep);
+  return arc(w, 0 - beyond, rx, ry, HALF_PI + angle, HALF_PI);
+}
+
+/** A concave arc down from its steep end at (0, 0) to its level end at (w, −drop). */
+function fallingConcave(w: number, drop: number, sweep: number): Primitive {
+  const { angle, rx, ry, beyond } = sweptEllipse(w, drop, sweep);
+  return arc(w, beyond, rx, ry, PI + (HALF_PI - angle), 1.5 * PI);
+}
+
+/** A concave arc of width w from its level end at x up to its steep end at the height `top`. */
+function risingConcave(x: number, top: number, w: number, rise: number, sweep: number): Primitive {
+  const { angle, rx, ry, beyond } = sweptEllipse(w, rise, sweep);
+  return arc(x, top + beyond, rx, ry, -HALF_PI, angle - HALF_PI);
 }
 
 function chordArc(w: number, h: number): Primitive {
@@ -95,15 +131,15 @@ function baseShape(e: ProfileElement, prev: Primitive | undefined): Run {
     case "bevel":
       return [line([0, 0], [w, h])];
     case "ovolo":
-      return [arc(w, 0, w, rise, PI, PI / 2)];
+      return [risingConvex(w, rise, e.sweep)];
     case "cove":
-      return [arc(0, rise, w, rise, -PI / 2, 0)];
+      return [risingConcave(0, rise, w, rise, e.sweep)];
     case "ogee":
       if (e.mod === "lying") return lying(w, h, true);
       return [arc(0, h / 2, w / 2, h / 2, -PI / 2, 0), arc(w, h / 2, w / 2, h / 2, PI, PI / 2)];
     case "reverseOgee":
       if (e.mod === "lying") return lying(w, h, false);
-      return [arc(w / 2, 0, w / 2, h / 2, PI, PI / 2), arc(w / 2, h, w / 2, h / 2, -PI / 2, 0)];
+      return [risingConvex(w / 2, h / 2, e.sweep), risingConcave(w / 2, h, w / 2, h / 2, e.sweep)];
     case "bead":
       return [chordArc(w, tall)];
     case "flute":
@@ -113,7 +149,7 @@ function baseShape(e: ProfileElement, prev: Primitive | undefined): Run {
     case "scotia": {
       const rr = Math.max(e.r, 0);
       const a = (w * tall) / (2 * tall + rr);
-      return [arc(a, 0, a, tall, PI, 1.5 * PI), arc(a, rr, w - a, rr + tall, -PI / 2, 0)];
+      return [fallingConcave(a, tall, e.sweep), risingConcave(a, rr, w - a, rr + tall, e.sweep)];
     }
     case "gothicBead": {
       const c = gothicRadius(w, tall);
