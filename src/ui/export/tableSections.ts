@@ -53,8 +53,8 @@ function sideRows(
  * What the template's table lists, innermost element first. A two-sided profile's sides and center
  * go under their own headings; a mirrored right side is noted, not listed. Every row gives its
  * distances from the same 0,0, at the left board edge: a side's from the inner end, the center's
- * from its left end. The innermost element of
- * a one-sided profile gives its depth below the board face.
+ * from its left end. The innermost element of a one-sided profile gives its depth below the board
+ * face.
  */
 export function tableSections(profile: ProfileSides): ReadonlyArray<TableSection> {
   const { left, right } = profile;
