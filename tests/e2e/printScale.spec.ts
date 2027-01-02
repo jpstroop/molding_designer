@@ -471,6 +471,24 @@ async function placement(page: Page): Promise<Placement> {
   };
 }
 
+/**
+ * How close to its column's width a line of sizes can come and be planned as one line more, in
+ * inches: the planner's allowance for the browser rounding the columns' widths, and that rounding.
+ */
+const WRAP_ALLOWANCE = 0.002;
+
+/** Whether a line of sizes so nearly fills its column that the planner may count one line more. */
+function nearlyWraps(page: Page): Promise<boolean> {
+  return page.getByRole("table").evaluate((table, allowance) => {
+    const cells = Array.from(table.querySelectorAll<HTMLElement>("tbody td:last-child"));
+    const { height } = table.getBoundingClientRect();
+    for (const cell of cells) cell.style.paddingRight = `${String(allowance)}in`;
+    const narrowed = table.getBoundingClientRect().height;
+    for (const cell of cells) cell.style.removeProperty("padding-right");
+    return narrowed > height;
+  }, WRAP_ALLOWANCE);
+}
+
 /** A fillet wide enough for a deep drawing to print sideways, in inches. */
 const START_WIDTH = 5;
 
@@ -521,7 +539,8 @@ for (const { rows, long } of LIMIT_ROWS) {
     for (const offset of AROUND_LIMIT) {
       await print(widest + offset, short);
       const { last, spare } = await placement(page);
-      if (spare < 0 || spare > PLAN_ALLOWANCE) expect(last).toBe(spare > 0);
+      if ((spare < 0 || spare > PLAN_ALLOWANCE) && !(await nearlyWraps(page)))
+        expect(last).toBe(spare > 0);
       if (browserName === "chromium") expect(await sheetCount(page)).toBe(last ? 2 : 3);
       places.add(last);
     }
