@@ -2,19 +2,37 @@ import type { JSX } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
-import { frac } from "../../core/units";
 import { ORIGIN_TEXT } from "../drawing/boardMarks";
 import { boardPaths } from "../drawing/boardPaths";
 import { grid } from "../drawing/grid";
+import { printedSize } from "./printedSize";
 import { boardEnd } from "./printLayout";
 import { figureSize } from "./printLayout";
 import { PRINT_LAYOUT } from "./printLayout";
+import { profileEnd } from "./printLayout";
 import { printRound } from "./printLayout";
 import { TEMPLATE_GRID_WEIGHTS } from "./TemplateGrid";
 import { TemplateGrid } from "./TemplateGrid";
 import { TemplateGridLabels } from "./TemplateGrid";
 
 const P = PRINT_LAYOUT;
+
+/** Gives the width of a full-size drawing's label on one line, in inches. */
+export type LabelWidth = (text: string) => number;
+
+/** The room right of the depth's dimension line for its label. */
+const DEPTH_LABEL_ROOM = P.pad.right - P.dimGap - P.dimLabelGap - P.dimLabelRounding;
+
+/** The depth's label on one line where it fits beside the drawing, else its word under its size. */
+function depthLabel(
+  size: string,
+  word: string,
+  labelWidth: LabelWidth | undefined,
+): ReadonlyArray<string> {
+  const label = `${size} ${word}`;
+  const fits = labelWidth !== undefined && labelWidth(label) <= DEPTH_LABEL_ROOM;
+  return fits ? [label] : [size, word];
+}
 
 /** Where a figure's dimensions sit, in the figure's coordinates. */
 interface Dimensions {
@@ -27,8 +45,6 @@ interface Dimensions {
   /** The depth's dimension line's ends. */
   readonly lowest: number;
   readonly highest: number;
-  /** The overall width, in inches. */
-  readonly width: number;
 }
 
 /** The width's dimension line under the board and the depth's beside it, each with end ticks. */
@@ -64,14 +80,20 @@ function FigureLabels({
   origin,
   M,
   mirrored,
+  labelWidth,
 }: {
   readonly board: BoardLayout;
   readonly d: Dimensions;
   readonly origin: readonly [number, number];
   readonly M: (x: number) => number;
   readonly mirrored: boolean;
+  readonly labelWidth: LabelWidth | undefined;
 }): JSX.Element {
   const twoSided = board.right !== undefined;
+  const size = printedSize(board);
+  const depthLines = depthLabel(size.depth, twoSided ? "deep" : "down", labelWidth);
+  const firstLine =
+    (d.lowest + d.highest) / 2 + P.font / 3 - ((depthLines.length - 1) * P.dimLabelLine) / 2;
   return (
     <>
       <text
@@ -90,17 +112,20 @@ function FigureLabels({
         fontSize={P.font}
         textAnchor="middle"
       >
-        {frac(d.width)} {twoSided ? "wide" : "on"}
+        {size.width} {twoSided ? "wide" : "on"}
       </text>
-      <text
-        className="t-label"
-        x={M(d.x + P.dimLabelGap)}
-        y={(d.lowest + d.highest) / 2 + P.font / 3}
-        fontSize={P.font}
-        textAnchor={mirrored ? "end" : "start"}
-      >
-        {frac(board.depth + board.rise)} {twoSided ? "deep" : "down"}
-      </text>
+      {depthLines.map((line, k) => (
+        <text
+          key={line}
+          className="t-label"
+          x={M(d.x + P.dimLabelGap)}
+          y={firstLine + k * P.dimLabelLine}
+          fontSize={P.font}
+          textAnchor={mirrored ? "end" : "start"}
+        >
+          {line}
+        </text>
+      ))}
     </>
   );
 }
@@ -115,18 +140,21 @@ function figureLabel(mirrored: boolean, scale: number): string {
  * The board, at 1:1 unless `scale` shrinks it, with its edges, face and overall dimensions, and,
  * as on screen, the corner the cut removed with 0,0 marked where the board edge meets the face.
  * Mirrored, it reads as the board seen from the other end; the labels stay readable. The
- * dimensions give the true sizes at any scale.
+ * dimensions give the true sizes at any scale, to the nearest thirty-second. A depth too long for
+ * the room beside the drawing, as `labelWidth` measures it, goes on two lines.
  */
 export function ProfileFigure({
   board,
   name,
   mirrored,
   scale,
+  labelWidth,
 }: {
   readonly board: BoardLayout;
   readonly name: string;
   readonly mirrored: boolean;
   readonly scale: number;
+  readonly labelWidth: LabelWidth | undefined;
 }): JSX.Element {
   const { left, right } = board;
   const x0 = left.start[0];
@@ -145,15 +173,13 @@ export function ProfileFigure({
     { x0: x0 - P.gridMargin, x1: xEnd, y0: base, y1: highest + P.gridMargin },
     TEMPLATE_GRID_WEIGHTS,
   );
-  const dimRight = right === undefined ? left.endX : xEnd;
   const d: Dimensions = {
     x0: X(x0),
-    right: X(dimRight),
+    right: X(profileEnd(board)),
     y: Y(base) + P.gridGap + P.gridFont + P.dimDrop,
     x: X(xEnd) + P.dimGap,
     lowest: Y(lowest),
     highest: Y(highest),
-    width: dimRight - x0,
   };
   return (
     <svg
@@ -179,7 +205,14 @@ export function ProfileFigure({
         <DimensionLines d={d} />
       </g>
       <TemplateGridLabels marks={marks} X={X} Y={Y} M={M} mirrored={mirrored} />
-      <FigureLabels board={board} d={d} origin={[X(x0), Y(board.endY)]} M={M} mirrored={mirrored} />
+      <FigureLabels
+        board={board}
+        d={d}
+        origin={[X(x0), Y(board.endY)]}
+        M={M}
+        mirrored={mirrored}
+        labelWidth={labelWidth}
+      />
     </svg>
   );
 }

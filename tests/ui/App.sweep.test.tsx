@@ -52,7 +52,7 @@ describe("App with the Sweep slider", () => {
     const before = drawn();
     slide("Sweep", "80", "60");
     expect(readout("Sweep")).toBe("60°");
-    expect(readout("Rise")).toBe("1⁄2″");
+    expect(readout("Drop")).toBe("1⁄2″");
     expect(readout("Width")).toBe("≈7⁄8″");
     expect(drawn()).not.toBe(before);
     undo();
@@ -60,7 +60,7 @@ describe("App with the Sweep slider", () => {
     expect(undoable()).toBe(false);
     slide("Sweep", "45", "90");
     expect(readout("Width")).toBe("1″");
-    expect(readout("Rise")).toBe("1″");
+    expect(readout("Drop")).toBe("1″");
     expect(drawn()).toBe(before);
   });
 
@@ -68,7 +68,7 @@ describe("App with the Sweep slider", () => {
     await open({ type: "cove", width: 1, rise: 0.5, sweep: 60 });
     slide("Width", "0.5");
     expect(readout("Width")).toBe("1⁄2″");
-    expect(readout("Rise")).toBe("1⁄2″");
+    expect(readout("Drop")).toBe("1⁄2″");
     expect(readout("Sweep")).toBe("60°");
   });
 
@@ -85,10 +85,10 @@ describe("App with the Sweep slider", () => {
     expect(slider("Sweep").value).toBe("70");
     expect(readout("Sweep")).toBe("70° at the face");
     expect(readout("Width")).not.toMatch(/at the face/);
-    expect(readout("Rise")).not.toMatch(/at the face/);
+    expect(readout("Drop")).not.toMatch(/at the face/);
     undo();
     expect(readout("Sweep")).toBe("60°");
-    expect(readout("Rise")).toBe("3⁄16″");
+    expect(readout("Drop")).toBe("3⁄16″");
     expect(undoable()).toBe(false);
   });
 
@@ -97,7 +97,7 @@ describe("App with the Sweep slider", () => {
     slide("Sweep", "30");
     expect(slider("Sweep").value).toBe("60");
     expect(readout("Sweep")).toBe("60°");
-    expect(readout("Rise")).toBe("1⁄16″");
+    expect(readout("Drop")).toBe("1⁄16″");
   });
 
   it("isn't there for a lying reverse ogee, which goes back to a full sweep", async () => {

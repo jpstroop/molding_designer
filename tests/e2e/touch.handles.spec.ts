@@ -45,7 +45,7 @@ test("resizes the selected element from each of its knobs by finger", async ({ p
   const ogee = selectedSettings(page);
   await expect(ogee).toHaveAttribute("aria-label", "02 REVERSE OGEE R");
   const width = ogee.getByLabel("Width");
-  const height = ogee.getByLabel("Rise");
+  const height = ogee.getByLabel("Drop", { exact: true });
   const drags: ReadonlyArray<readonly [string, Locator, number, number]> = [
     ["right", width, 48, 0],
     ["bottom", height, 0, -24],

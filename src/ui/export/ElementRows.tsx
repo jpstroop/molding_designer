@@ -1,47 +1,30 @@
 import type { JSX } from "react";
-import type { ProfileElement } from "../../core/element";
-import type { NamingResult } from "../../core/naming/whelan";
-import { centerSpecs } from "../params/sliders";
-import { cardBrief } from "../params/cardBrief";
-import { specsBrief } from "../params/cardBrief";
+import { TABLE_HEADER } from "./tableSections";
+import type { TableSection } from "./tableSections";
 
-/** A heading row across the element table, naming the side the rows below it are on. */
-export function SideHeading({ text }: { readonly text: string }): JSX.Element {
-  return (
-    <tr className="side-heading">
-      <th colSpan={4}>{text}</th>
-    </tr>
-  );
-}
+const COLUMNS = Object.keys(TABLE_HEADER).length;
 
 /**
- * A row for each element: its number, or ℄ for the `center` element, its label and code from
- * `naming`, and its sizes. The innermost element of a one-sided profile gives its depth below the
- * board face.
+ * The element table's rows for one section: its heading across the table, if it has one, then each
+ * element's number or ℄, label, code, distances from 0,0 and sizes.
  */
-export function ElementRows({
-  elements,
-  naming,
-  twoSided,
-  center = false,
-}: {
-  readonly elements: ReadonlyArray<ProfileElement>;
-  readonly naming: NamingResult;
-  readonly twoSided: boolean;
-  readonly center?: boolean;
-}): JSX.Element {
+export function ElementRows({ section }: { readonly section: TableSection }): JSX.Element {
+  const { heading, naming, rows } = section;
   return (
     <>
-      {elements.map((e, k) => (
-        <tr key={e.id}>
-          <td>{center ? "℄" : k + 1}</td>
+      {heading !== undefined && (
+        <tr className="side-heading">
+          <th colSpan={COLUMNS}>{heading}</th>
+        </tr>
+      )}
+      {rows.map(({ id, mark, across, down, sizes }, k) => (
+        <tr key={id}>
+          <td>{mark}</td>
           <td>{naming.labels[k]}</td>
           <td>{naming.codes[k]}</td>
-          <td>
-            {center
-              ? specsBrief(e, centerSpecs(e))
-              : cardBrief(e, { innermost: k === 0 && !twoSided })}
-          </td>
+          <td>{across}</td>
+          <td>{down}</td>
+          <td>{sizes}</td>
         </tr>
       ))}
     </>

@@ -8,10 +8,15 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
+import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
+import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
 import { ProfileFigure } from "../../../src/ui/export/ProfileFigure";
 import { START } from "../../../src/ui/state/sample";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
+
+/** A measure by which any label fits on a line. */
+const FITS = (): number => 0;
 
 function figures(
   inputs: ReadonlyArray<ProfileElementInput> | undefined,
@@ -25,8 +30,16 @@ function figures(
   const { board, title } = describeProfile({ left, right });
   render(
     <>
-      <ProfileFigure board={board} name={title.name} mirrored={false} scale={scale} />
-      <ProfileFigure board={board} name={title.name} mirrored scale={scale} />
+      {[false, true].map((mirrored) => (
+        <ProfileFigure
+          key={String(mirrored)}
+          board={board}
+          name={title.name}
+          mirrored={mirrored}
+          scale={scale}
+          labelWidth={FITS}
+        />
+      ))}
     </>,
   );
 }
@@ -61,6 +74,40 @@ describe("ProfileFigure", () => {
       const labels = [...drawn.querySelectorAll(".t-label")];
       expect(labels.map((l) => l.textContent)).toEqual(["1 1⁄8″ on", "11⁄16″ down"]);
     }
+  });
+
+  it("gives the overall width and depth to the nearest thirty-second", () => {
+    figures([{ type: "fillet", w: 3.15625, step: -0.3 }]);
+    const svg = screen.getByRole("img", { name: /^Full-size profile/ });
+    const labels = [...svg.querySelectorAll(".t-label")];
+    expect(labels.map((l) => l.textContent)).toEqual(["3 5⁄32″ on", "≈5⁄16″ down"]);
+  });
+
+  const { pad, dimGap, dimLabelGap } = PRINT_LAYOUT;
+  const room = pad.right - dimGap - dimLabelGap;
+
+  it.each([
+    { when: "it leaves room beside it", width: room - 0.05, lines: 1 },
+    { when: "it only just fits", width: room, lines: 2 },
+    { when: "the browser can't measure it", width: undefined, lines: 2 },
+  ])("puts the depth's label on $lines line(s) when $when", ({ width, lines }) => {
+    const { board, title } = describeProfile({ left: START, right: ONE_SIDED });
+    render(
+      <ProfileFigure
+        board={board}
+        name={title.name}
+        mirrored={false}
+        scale={1}
+        labelWidth={width === undefined ? undefined : (): number => width}
+      />,
+    );
+    const [, ...depth] = [...screen.getByRole("img").querySelectorAll(".t-label")];
+    expect(depth.map((l) => l.textContent)).toEqual(
+      lines === 1 ? ["11⁄16″ down"] : ["11⁄16″", "down"],
+    );
+    expect(new Set(depth.map((l) => l.getAttribute("x"))).size).toBe(1);
+    const middle = depth.reduce((sum, l) => sum + Number(l.getAttribute("y")), 0) / depth.length;
+    expect(middle).toBeCloseTo(0.3 + 0.6875 / 2 + PRINT_LAYOUT.font / 3);
   });
 
   it("draws a 1⁄16″ grid from the board edge and the face, heavier every 1⁄4″ and inch", () => {

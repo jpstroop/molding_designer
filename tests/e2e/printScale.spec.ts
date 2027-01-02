@@ -122,24 +122,33 @@ test("prints the calibration bar's quarter-inch ticks and its labels clear of th
 for (const figure of ["Full-size profile", "Mirror image"]) {
   test(`prints the ${figure.toLowerCase()} at true size`, async ({ page }) => {
     const drawing = page.getByRole("img", { name: new RegExp(`^${figure}: `) });
-    await expect(drawing.locator(".t-label")).toHaveText(["1 1⁄8″ on", "11⁄16″ down"]);
+    const labels = await drawing.locator(".t-label").allTextContents();
+    expect(labels.join(" ")).toBe("1 1⁄8″ on 11⁄16″ down");
     const { width, depth } = await drawnSize(drawing);
     expect(Math.abs(width - PROFILE.width)).toBeLessThan(PATH_ROUNDING);
     expect(Math.abs(depth - PROFILE.depth)).toBeLessThan(PATH_ROUNDING);
   });
 }
 
+/** An element, or a profile's right side, as a profile file holds it. */
+type FileElement = Readonly<Record<string, string | number | boolean>>;
+interface FileSide {
+  readonly elements: ReadonlyArray<FileElement>;
+  readonly center: FileElement;
+}
+
 /** Opens a profile of `elements` and shows it as it prints. */
 async function printProfile(
   page: Page,
-  elements: ReadonlyArray<Readonly<Record<string, string | number>>>,
+  elements: ReadonlyArray<FileElement>,
+  right?: FileSide,
 ): Promise<void> {
   await page.emulateMedia({ media: "screen" });
   await page.setViewportSize(DESKTOP);
   await openFile(
     page,
     "limit.json",
-    JSON.stringify({ format: "molding-profile", version: 3, elements }),
+    JSON.stringify({ format: "molding-profile", version: 3, elements, right }),
   );
   await expect(page.getByRole("button", { name: "Rename limit" })).toBeVisible();
   await page.setViewportSize(SHEET);
@@ -228,28 +237,134 @@ test("wraps a code too long for one line instead of widening the page", async ({
 /** The line spacing of the designer by itself, and of a site it is embedded in. */
 const LINE_SPACINGS = ["normal", "1.55"] as const;
 
+/** How far past its text a browser rounds the box of a small label, in CSS pixels. */
+const LABEL_BOX_ROUNDING = 2;
+
+/** Profiles whose overall sizes and distances take the longest fractions. */
+const THIRTY_SECONDS = [
+  {
+    prints: "an upright profile",
+    elements: [{ type: "fillet", width: 2.72, step: -3.72 }],
+    right: undefined,
+    sizes: ["≈2 23⁄32″ on", "≈3 23⁄32″ down"],
+  },
+  {
+    prints: "a sideways profile",
+    elements: [{ type: "fillet", width: 6.73, step: -3.72 }],
+    right: undefined,
+    sizes: ["≈6 23⁄32″ on", "≈3 23⁄32″ down"],
+  },
+  {
+    prints: "a two-sided profile",
+    elements: [
+      { type: "fillet", width: 1.28125, step: -1.28125 },
+      { type: "fillet", width: 0.25, step: -0.0625 },
+    ],
+    right: {
+      elements: [{ type: "fillet", width: 1.25, step: 0 }],
+      center: { type: "fillet", width: 0.25 },
+    },
+    sizes: ["3 1⁄32″ wide", "1 11⁄32″ deep"],
+  },
+] as const;
+
+for (const { prints, elements, right, sizes } of THIRTY_SECONDS) {
+  test(`gives the sizes of ${prints} to a thirty-second inside its drawings`, async ({ page }) => {
+    await printProfile(page, elements, right);
+    const template = page.getByRole("region", { name: "Printable template" });
+    await expect(template.locator(".codes + p")).toContainText(sizes.join(" × "));
+    const drawings = await template.locator(".template-profile").all();
+    expect(drawings).toHaveLength(2);
+    for (const drawing of drawings) {
+      const labels = drawing.locator(".t-label");
+      expect((await labels.allTextContents()).join(" ")).toBe(sizes.join(" "));
+      const outer = await drawing.boundingBox();
+      if (outer === null) throw new Error("The drawing isn't laid out.");
+      for (const label of await labels.all()) {
+        const box = await label.boundingBox();
+        if (box === null) throw new Error("The label isn't laid out.");
+        expect(box.x).toBeGreaterThanOrEqual(outer.x - LABEL_BOX_ROUNDING);
+        expect(box.y).toBeGreaterThanOrEqual(outer.y);
+        expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width + LABEL_BOX_ROUNDING);
+        expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height);
+      }
+    }
+    expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+  });
+}
+
 /** How many sheets the page prints on. */
 async function sheetCount(page: Page): Promise<number> {
   const pdf = await page.pdf({ preferCSSPageSize: true });
   return pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0;
 }
 
+/** Sheets the page takes with its table moved to the other side of its drawings. */
+async function sheetsOtherwise(page: Page): Promise<number> {
+  await page.evaluate(() => {
+    const part = (selector: string): Element => {
+      const found = document.querySelector(`.print-template ${selector}`);
+      if (found === null) throw new Error(`The template has no ${selector}.`);
+      return found;
+    };
+    const drawings = part(".figures");
+    const table = part(".template-elements");
+    const note = part(".foot");
+    if (drawings.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) {
+      drawings.before(note, table);
+    } else {
+      drawings.after(table, note);
+    }
+  });
+  return sheetCount(page);
+}
+
+/** `count` equal fillets with `cited` of them in the name, which then fits on a line in any font. */
+function equalFillets(
+  count: number,
+  width: number,
+  depth: number,
+  cited: number,
+): ReadonlyArray<FileElement> {
+  const element = { type: "fillet", width: width / count, step: -depth / count };
+  return Array.from({ length: count }, (_, k) =>
+    k < cited ? element : { ...element, cite: false },
+  );
+}
+
 /**
  * Profiles of equal fillets, what shares the first sheet with the heading, and the sheets each
  * takes. Only a profile that takes two with the table first has its drawings side by side.
  */
-const SHEETS = [
+const SHEETS: ReadonlyArray<{
+  readonly prints: string;
+  readonly count: number;
+  readonly cited?: number;
+  readonly width: number;
+  readonly depth: number;
+  readonly under: "drawing" | "table";
+  readonly sheets: number;
+}> = [
   { prints: "a small profile", count: 3, width: 1, depth: 0.5, under: "drawing", sheets: 1 },
+  { prints: "a long, deep profile", count: 24, width: 5, depth: 3, under: "table", sheets: 2 },
   { prints: "a wide profile", count: 3, width: 6, depth: 1, under: "table", sheets: 2 },
   { prints: "a long, wide profile", count: 12, width: 6, depth: 1, under: "table", sheets: 2 },
   { prints: "a shrunk profile", count: 7, width: 10, depth: 1, under: "table", sheets: 2 },
   { prints: "a wide, deep profile", count: 5, width: 6, depth: 3, under: "drawing", sheets: 2 },
-  { prints: "a deep one, long-named", count: 8, width: 5.5, depth: 3, under: "drawing", sheets: 2 },
+  {
+    prints: "a deep one, long-named",
+    count: 8,
+    cited: 8,
+    width: 5.5,
+    depth: 3,
+    under: "drawing",
+    sheets: 2,
+  },
   { prints: "a wider, deep profile", count: 3, width: 6.5, depth: 3, under: "table", sheets: 3 },
   { prints: "a single wide fillet", count: 1, width: 7, depth: 3, under: "table", sheets: 3 },
   { prints: "a long, wide, deep profile", count: 7, width: 6, depth: 3, under: "table", sheets: 3 },
   { prints: "a shrunk, deep profile", count: 7, width: 10, depth: 6, under: "table", sheets: 3 },
-] as const;
+];
 
 /** Where the part of the template under its heading ends, down from the top of the first sheet. */
 async function firstPartEnd(page: Page, under: "drawing" | "table"): Promise<number> {
@@ -264,14 +379,11 @@ async function firstPartEnd(page: Page, under: "drawing" | "table"): Promise<num
   return box.y + box.height - sheet.y;
 }
 
-for (const { prints, count, width, depth, under, sheets } of SHEETS) {
-  const paired = sheets === 2 && under === "table";
+for (const { prints, count, cited = 2, width, depth, under, sheets } of SHEETS) {
+  const fitted = width > 5.45;
+  const paired = fitted && sheets === 2 && under === "table";
   test(`prints ${prints} on as few sheets as it fits`, async ({ page, browserName }) => {
-    const element = { type: "fillet", width: width / count, step: -depth / count };
-    await printProfile(
-      page,
-      Array.from({ length: count }, () => element),
-    );
+    await printProfile(page, equalFillets(count, width, depth, cited));
     const boxes = page.locator(".paired > .figure-box");
     await expect(boxes).toHaveCount(paired ? 2 : 0);
     if (paired) {
@@ -289,3 +401,236 @@ for (const { prints, count, width, depth, under, sheets } of SHEETS) {
     }
   });
 }
+
+/** Elements with the table's longest labels and sizes, each with curves of its own. */
+const LONG_ROWS = [
+  {
+    type: "scotia",
+    modifier: "back",
+    width: 0.9,
+    depth: 0.27,
+    innerRise: 0.3,
+    sweep: 70,
+    step: -0.0625,
+  },
+  { type: "reverseOgee", modifier: "back", width: 0.5, rise: 0.5, step: -0.0625 },
+  { type: "beak", width: 0.5, height: 0.375, step: -0.0625 },
+  { type: "scotia", width: 0.625, depth: 0.1875, innerRise: 0.25, step: -0.0625 },
+] as const;
+
+const RIGHT_SIDE: FileSide = { elements: LONG_ROWS, center: { type: "bead" } };
+
+/** Profiles whose table has the longest rows. */
+const CROWDED = [
+  { prints: "a crowded profile", fillet: 0.0625, repeats: 2, right: undefined, sideways: false },
+  {
+    prints: "a crowded profile off the sixteenths",
+    fillet: 0.03125,
+    repeats: 2,
+    right: undefined,
+    sideways: false,
+  },
+  {
+    prints: "a crowded, sideways profile",
+    fillet: 4,
+    repeats: 1,
+    right: undefined,
+    sideways: true,
+  },
+  {
+    prints: "a crowded, two-sided profile",
+    fillet: 0.0625,
+    repeats: 1,
+    right: RIGHT_SIDE,
+    sideways: false,
+  },
+] as const;
+
+for (const { prints, fillet, repeats, right, sideways } of CROWDED) {
+  const copies = right === undefined ? repeats : 2 * repeats;
+  test(`prints ${prints} with its radii and distances, on as few sheets as it fits`, async ({
+    page,
+    browserName,
+  }) => {
+    await printProfile(
+      page,
+      [
+        { type: "fillet", width: fillet, step: -0.0625 },
+        ...Array.from({ length: repeats }, () => LONG_ROWS).flat(),
+      ],
+      right,
+    );
+    const table = page.getByRole("region", { name: "Printable template" }).getByRole("table");
+    await expect(table.getByText(/ · Radius 1⁄4″ · /)).toHaveCount(copies);
+    await expect(table.getByText(/ · Inner end radius 7⁄16″, other radius 3⁄16″ · /)).toHaveCount(
+      copies,
+    );
+    await expect(table.getByText(/ · Convex radius ≈7⁄16″, concave elliptical · /)).toHaveCount(
+      copies,
+    );
+    await expect(table.getByRole("cell", { name: "5⁄8″ to 0″", exact: true })).toHaveCount(1);
+    await expect(page.locator(".figure-box.sideways")).toHaveCount(sideways ? 2 : 0);
+    for (const spacing of LINE_SPACINGS) {
+      await page.addStyleTag({ content: `body { line-height: ${spacing}; }` });
+      expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+      const bar = await calibrationBar(page).locator(".cal-bar").boundingBox();
+      if (bar === null) throw new Error("The calibration bar isn't laid out.");
+      expect(Math.abs(bar.width / PX_PER_IN - BAR.length)).toBeLessThan(PIXEL_IN);
+    }
+    if (browserName === "chromium") {
+      const sheets = await sheetCount(page);
+      expect(sheets).toBeLessThanOrEqual(await sheetsOtherwise(page));
+    }
+  });
+}
+
+test("breaks a word of the sizes instead of widening the page", async ({ page }) => {
+  await printProfile(
+    page,
+    [{ type: "fillet", width: 12.72, step: -0.07 }, ...LONG_ROWS],
+    RIGHT_SIDE,
+  );
+  await page.addStyleTag({ content: ".template-elements { font-family: monospace; }" });
+  expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+});
+
+test("keeps labels, codes and distances on one line beside sizes that wrap", async ({ page }) => {
+  await printProfile(page, LONG_ROWS);
+  const rows = page.locator(".template-elements tbody tr");
+  const heights = await rows.evaluateAll((all) =>
+    all.map((row) =>
+      Array.from(row.querySelectorAll("td"), (cell) => {
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        return new Set(Array.from(text.getClientRects(), (line) => Math.round(line.top))).size;
+      }),
+    ),
+  );
+  expect(heights.map((cells) => cells.slice(0, 5))).toEqual(LONG_ROWS.map(() => [1, 1, 1, 1, 1]));
+  expect(Math.max(...heights.map((cells) => cells[5] ?? 0))).toBeGreaterThan(1);
+});
+
+/** How far a table can be from filling a sheet and still be planned onto another, in inches. */
+const PLAN_ALLOWANCE = 0.04;
+
+/** The margin over the table under a drawing, and over the closing line, in CSS pixels. */
+const PRINT_MARGIN = (10 / 72) * PX_PER_IN;
+
+/** Where a template's table is, and how much of the second drawing's sheet it would leave there. */
+interface Placement {
+  readonly last: boolean;
+  /** In inches; negative when the table and its closing line don't fit. */
+  readonly spare: number;
+  /** The height the table takes there with its closing line, and its header's, in inches. */
+  readonly room: number;
+  readonly rowHeight: number;
+}
+
+/** Reads a table's place, and works out from the sizes the browser draws whether it fits. */
+async function placement(page: Page): Promise<Placement> {
+  const template = page.getByRole("region", { name: "Printable template" });
+  const drawing = await template.locator(".figure-box").nth(1).boundingBox();
+  const table = await template.getByRole("table").boundingBox();
+  const header = await template.locator("thead tr").boundingBox();
+  const closing = await template.getByText(/Innermost element first in the table/).boundingBox();
+  if (drawing === null || table === null || header === null || closing === null) {
+    throw new Error("The template isn't laid out.");
+  }
+  const room = table.height + closing.height + 2 * PRINT_MARGIN;
+  return {
+    last: table.y > drawing.y,
+    spare: (SHEET.height - drawing.height - room) / PX_PER_IN,
+    room: room / PX_PER_IN,
+    rowHeight: header.height / PX_PER_IN,
+  };
+}
+
+/**
+ * How close to its column's width a line of sizes can come and be planned as one line more, in
+ * inches: the planner's allowance for the browser rounding the columns' widths, and that rounding.
+ */
+const WRAP_ALLOWANCE = 0.002;
+
+/** Whether a line of sizes so nearly fills its column that the planner may count one line more. */
+function nearlyWraps(page: Page): Promise<boolean> {
+  return page.getByRole("table").evaluate((table, allowance) => {
+    const cells = Array.from(table.querySelectorAll<HTMLElement>("tbody td:last-child"));
+    const { height } = table.getBoundingClientRect();
+    for (const cell of cells) cell.style.paddingRight = `${String(allowance)}in`;
+    const narrowed = table.getBoundingClientRect().height;
+    for (const cell of cells) cell.style.removeProperty("padding-right");
+    return narrowed > height;
+  }, WRAP_ALLOWANCE);
+}
+
+/** A fillet wide enough for a deep drawing to print sideways, in inches. */
+const START_WIDTH = 5;
+
+const UNCITED = { type: "fillet", width: 0.0625, step: -0.0625, cite: false } as const;
+
+/**
+ * The least room, in inches, a table needs for its own fit to be what decides its place, since a
+ * shorter one leaves room for a drawing too tall to go under the heading.
+ */
+const DECISIVE_ROOM = 1.87;
+
+/** Long rows that wrap to different numbers of lines, under names that fit on one. */
+const LIMIT_ROWS = [
+  { rows: "long rows", long: [LONG_ROWS[3], LONG_ROWS[2]] },
+  { rows: "a longer row", long: [LONG_ROWS[0]] },
+  { rows: "rows off the sixteenths", long: [{ ...LONG_ROWS[2], width: 0.47 }, LONG_ROWS[1]] },
+  {
+    rows: "shorter rows",
+    long: [
+      { type: "ovolo", width: 0.875, rise: 0.875, step: -0.0625 },
+      { type: "cove", width: 0.4375, rise: 0.25, sweep: 65, step: -0.0625 },
+    ],
+  },
+] as const;
+
+/**
+ * How far from the widest whose table fits the widths tried are, in inches: closer together than a
+ * line of text, and reaching farther below, since a width's own text can make another row wrap.
+ */
+const AROUND_LIMIT = Array.from({ length: 8 }, (_, i) => 0.12 - 0.05 * i);
+
+for (const { rows, long } of LIMIT_ROWS) {
+  test(`prints a table with ${rows} under the second drawing exactly when it fits there`, async ({
+    page,
+    browserName,
+  }) => {
+    const print = (width: number, short: number): Promise<void> =>
+      printProfile(page, [
+        { type: "fillet", width, step: -3 },
+        ...Array.from({ length: short }, () => UNCITED),
+        ...long,
+      ]);
+    await print(START_WIDTH, 1);
+    const { room, rowHeight } = await placement(page);
+    const short = 1 + Math.max(Math.ceil((DECISIVE_ROOM - room) / rowHeight), 0);
+    await print(START_WIDTH, short);
+    const widest = START_WIDTH + (await placement(page)).spare;
+    const places = new Set<boolean>();
+    for (const offset of AROUND_LIMIT) {
+      await print(widest + offset, short);
+      const { last, spare } = await placement(page);
+      const decided = spare < 0 || spare > PLAN_ALLOWANCE;
+      if (decided && !(await nearlyWraps(page))) expect(last).toBe(spare > 0);
+      if (browserName === "chromium") expect(await sheetCount(page)).toBe(last ? 2 : 3);
+      places.add(last);
+    }
+    expect(places).toEqual(new Set([true, false]));
+  });
+}
+
+test("adds no blank sheet when both sheets are full", async ({ page, browserName }) => {
+  await printProfile(page, equalFillets(5, 6.24, 3, 2));
+  for (const spacing of LINE_SPACINGS) {
+    await page.addStyleTag({ content: `body { line-height: ${spacing}; }` });
+    const { last, spare } = await placement(page);
+    expect(last).toBe(true);
+    expect(spare).toBeGreaterThanOrEqual(0);
+    expect(spare).toBeLessThan(0.1);
+    if (browserName === "chromium") expect(await sheetCount(page)).toBe(2);
+  }
+});

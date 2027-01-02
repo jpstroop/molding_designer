@@ -16,11 +16,23 @@ export function cardBrief(e: ProfileElement, place: StepPlace): string {
 
 /** The settings of `e` that the sliders `specs` show, one after another, without a full sweep. */
 export function specsBrief(e: ProfileElement, specs: ReadonlyArray<ParamSpec>): string {
+  return briefLine(specTexts(e, specs));
+}
+
+/** Each setting of `e` that the sliders `specs` show, without a full sweep. */
+export function specTexts(
+  e: ProfileElement,
+  specs: ReadonlyArray<ParamSpec>,
+): ReadonlyArray<string> {
   return specs
     .filter((s) => !isFullSweep(e, s.key))
     .map((s) => {
       const text = sliderText(s, sliderValue(s, e[s.key]));
       return s.signed ? text : `${s.label} ${text}`;
-    })
-    .join(" · ");
+    });
+}
+
+/** Puts an element's settings on one line. */
+export function briefLine(texts: ReadonlyArray<string>): string {
+  return texts.join(" · ");
 }
