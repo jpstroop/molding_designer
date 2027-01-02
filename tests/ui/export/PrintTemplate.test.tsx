@@ -77,6 +77,57 @@ describe("PrintTemplate", () => {
     expect(within(t).getAllByText("1 9⁄32″ wide")).toHaveLength(2);
   });
 
+  /** Every width the sheet gives: under the heading, at each drawing, and the table's largest. */
+  function widths(t: HTMLElement): ReadonlyArray<string | undefined> {
+    const heading = /(?:Cuts )?(\S+) (?:on|wide) ×/.exec(t.textContent)?.[1];
+    const drawn = within(t)
+      .getAllByText(/″ (on|wide)$/)
+      .map((l) => l.textContent.split(" ")[0]);
+    const cells = within(nth(within(t).getAllByRole("row"), 1)).getAllByRole("cell");
+    return [heading, ...drawn, nth(cells, 3).textContent.split(" ")[0]];
+  }
+
+  it.each<{
+    readonly when: string;
+    readonly inputs: ReadonlyArray<ProfileElementInput>;
+    readonly width: string;
+  }>([
+    {
+      when: "a curve bulges past the board edge",
+      inputs: [
+        { type: "bevel", w: 0.6875, h: 0.0625, step: 0 },
+        { type: "flute", w: 0.25, h: 0.3125, step: 0 },
+      ],
+      width: "15⁄16″",
+    },
+    {
+      when: "a beak's width is halfway between two fractions",
+      inputs: [{ type: "beak", mod: "back", w: 0.359375, h: 0.078125, step: 0 }],
+      width: "≈3⁄8″",
+    },
+    {
+      when: "the coves' widths add up to halfway between two fractions",
+      inputs: [
+        { type: "cove", mod: "back", w: 0.359375, h: 0.25, step: -0.046875 },
+        { type: "cove", mod: "back", w: 0.28125, h: 0.296875, sweep: 62, step: -0.046875 },
+      ],
+      width: "≈21⁄32″",
+    },
+  ])("gives one overall width everywhere when $when", ({ inputs, width }) => {
+    expect(widths(template(inputs))).toEqual([width, width, width, width]);
+  });
+
+  it("leaves a bulge past either board edge out of a two-sided board's width", () => {
+    const flute: ReadonlyArray<ProfileElementInput> = [
+      { type: "fillet", w: 0.25, step: 0 },
+      { type: "flute", w: 0.25, h: 0.3125, step: 0 },
+    ];
+    const t = template(flute, flute);
+    expect(t.textContent).toContain("1 1⁄2″ wide × ");
+    expect(within(t).getAllByText("1 1⁄2″ wide")).toHaveLength(2);
+    expect(within(t).getByRole("cell", { name: "1 1⁄4″ to 1 1⁄2″" })).toBeTruthy();
+  });
+
   it("splits a depth label too long for its room, in the font the sheet prints in", () => {
     const t = template([{ type: "fillet", w: 1, step: -1.28125 }]);
     expect(within(t).getAllByText("1 9⁄32″ down")).toHaveLength(2);

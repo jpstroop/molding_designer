@@ -39,6 +39,14 @@ describe("describeProfile", () => {
     expect(measures).toMatch(/^Cuts ≈3 3⁄16″ on × ≈5⁄16″ down · /);
   });
 
+  it("counts a curve's bulge past the board edge in the width shown with the drawing", () => {
+    const left = createElements([
+      { type: "bevel", w: 0.6875, h: 0.0625, step: 0 },
+      { type: "flute", w: 0.25, h: 0.3125, step: 0 },
+    ]);
+    expect(describeProfile({ left, right: ONE_SIDED }).measures).toMatch(/^Cuts ≈1″ on × /);
+  });
+
   it("describes each profile object once", () => {
     const sample = describeProfile(SAMPLE);
     expect(describeProfile(SAMPLE)).toBe(sample);

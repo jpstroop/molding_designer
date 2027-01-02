@@ -81,9 +81,14 @@ export function printRound(v: number): number {
   return Math.round(v * PRINT_LAYOUT.precision) / PRINT_LAYOUT.precision;
 }
 
+/** Where the profile ends on the right: the board edge, or where a one-sided one meets the face. */
+export function profileEnd({ left, right }: BoardLayout): number {
+  return right === undefined ? left.endX : right.start[0];
+}
+
 /** Where the drawn board ends on the right: its right edge, or a little past a one-sided face. */
 export function boardEnd(board: BoardLayout): number {
-  return board.right === undefined ? board.left.endX + PRINT_LAYOUT.pastFace : board.right.start[0];
+  return profileEnd(board) + (board.right === undefined ? PRINT_LAYOUT.pastFace : 0);
 }
 
 /** A width and a height on paper, in inches. */

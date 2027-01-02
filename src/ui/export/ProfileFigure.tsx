@@ -2,13 +2,14 @@ import type { JSX } from "react";
 import type { BoardLayout } from "../../core/geometry/board";
 import type { Frame } from "../../core/geometry/svgPath";
 import { runData } from "../../core/geometry/svgPath";
-import { markedFrac32 } from "../../core/units";
 import { ORIGIN_TEXT } from "../drawing/boardMarks";
 import { boardPaths } from "../drawing/boardPaths";
 import { grid } from "../drawing/grid";
+import { printedSize } from "./printedSize";
 import { boardEnd } from "./printLayout";
 import { figureSize } from "./printLayout";
 import { PRINT_LAYOUT } from "./printLayout";
+import { profileEnd } from "./printLayout";
 import { printRound } from "./printLayout";
 import { TEMPLATE_GRID_WEIGHTS } from "./TemplateGrid";
 import { TemplateGrid } from "./TemplateGrid";
@@ -44,8 +45,6 @@ interface Dimensions {
   /** The depth's dimension line's ends. */
   readonly lowest: number;
   readonly highest: number;
-  /** The overall width, in inches. */
-  readonly width: number;
 }
 
 /** The width's dimension line under the board and the depth's beside it, each with end ticks. */
@@ -91,11 +90,8 @@ function FigureLabels({
   readonly labelWidth: LabelWidth | undefined;
 }): JSX.Element {
   const twoSided = board.right !== undefined;
-  const depthLines = depthLabel(
-    markedFrac32(board.depth + board.rise),
-    twoSided ? "deep" : "down",
-    labelWidth,
-  );
+  const size = printedSize(board);
+  const depthLines = depthLabel(size.depth, twoSided ? "deep" : "down", labelWidth);
   const firstLine =
     (d.lowest + d.highest) / 2 + P.font / 3 - ((depthLines.length - 1) * P.dimLabelLine) / 2;
   return (
@@ -116,7 +112,7 @@ function FigureLabels({
         fontSize={P.font}
         textAnchor="middle"
       >
-        {markedFrac32(d.width)} {twoSided ? "wide" : "on"}
+        {size.width} {twoSided ? "wide" : "on"}
       </text>
       {depthLines.map((line, k) => (
         <text
@@ -177,15 +173,13 @@ export function ProfileFigure({
     { x0: x0 - P.gridMargin, x1: xEnd, y0: base, y1: highest + P.gridMargin },
     TEMPLATE_GRID_WEIGHTS,
   );
-  const dimRight = right === undefined ? left.endX : xEnd;
   const d: Dimensions = {
     x0: X(x0),
-    right: X(dimRight),
+    right: X(profileEnd(board)),
     y: Y(base) + P.gridGap + P.gridFont + P.dimDrop,
     x: X(xEnd) + P.dimGap,
     lowest: Y(lowest),
     highest: Y(highest),
-    width: dimRight - x0,
   };
   return (
     <svg

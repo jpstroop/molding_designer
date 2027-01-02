@@ -86,7 +86,10 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
     cutSpots,
     centerNaming,
     title,
-    measures: measuresText(left, right, analysis, board, frac),
+    measures: measuresText(left, right, analysis, {
+      width: frac(board.width),
+      depth: frac(board.depth + board.rise),
+    }),
     document,
     json: serializeDocument(document),
     defaultName: code === NO_CODE ? UNCODED_NAME : code,

@@ -6,6 +6,7 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { boardEnd } from "../../../src/ui/export/printLayout";
 import { figureSize } from "../../../src/ui/export/printLayout";
 import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
+import { profileEnd } from "../../../src/ui/export/printLayout";
 import { printRound } from "../../../src/ui/export/printLayout";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { START } from "../../../src/ui/state/sample";
@@ -20,6 +21,13 @@ describe("printRound", () => {
   it("rounds to a ten-thousandth of an inch", () => {
     expect(printRound(1.23456)).toBe(1.2346);
     expect(printRound(0.1 + 0.2)).toBe(0.3);
+  });
+});
+
+describe("profileEnd", () => {
+  it("is where a one-sided profile meets the face, and a two-sided board's right edge", () => {
+    expect(profileEnd(oneSided)).toBe(oneSided.left.endX);
+    expect(profileEnd(twoSided)).toBe(twoSided.right?.start[0]);
   });
 });
 

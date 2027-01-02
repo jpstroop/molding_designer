@@ -1,6 +1,5 @@
 import type { JSX } from "react";
 import { memo } from "react";
-import { markedFrac32 } from "../../core/units";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { measuresText } from "../summary/dimensions";
@@ -13,6 +12,7 @@ import { printFit } from "./printFit";
 import { printFlow } from "./printFlow";
 import { codeLine } from "./printHeading";
 import { headingHeight } from "./printHeading";
+import { printedSize } from "./printedSize";
 import { figureSize } from "./printLayout";
 import { tableHeights } from "./tableHeights";
 import { tableSections } from "./tableSections";
@@ -66,7 +66,7 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
         </p>
       )}
       <p className="codes">{codes}</p>
-      <p>{measuresText(profile.left, profile.right, analysis, board, markedFrac32)}</p>
+      <p>{measuresText(profile.left, profile.right, analysis, printedSize(board))}</p>
       {!shrunk && (
         <div className="calibration-row">
           <Calibration />
