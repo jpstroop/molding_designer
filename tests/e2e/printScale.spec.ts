@@ -440,6 +440,12 @@ const NEAR_LIMIT = [
     last: true,
     sheets: 2,
   },
+  {
+    place: "under the second drawing when both sheets are full, adding no blank one",
+    elements: Array.from({ length: 6 }, () => ({ type: "fillet", width: 6.02 / 6, step: -0.5 })),
+    last: true,
+    sheets: 2,
+  },
 ] as const;
 
 for (const { place, elements, last, sheets } of NEAR_LIMIT) {

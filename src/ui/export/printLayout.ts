@@ -24,10 +24,10 @@ export const PRINT_LAYOUT = {
    */
   table: {
     font: 0.125,
-    row: 0.22,
+    row: 0.216,
     line: 0.15,
-    heading: 0.28,
-    margins: 0.45,
+    heading: 0.272,
+    margins: 0.412,
     columnGaps: 30 / 72,
     rounding: 0.002,
   },
