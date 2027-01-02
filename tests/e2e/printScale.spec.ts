@@ -289,3 +289,68 @@ for (const { prints, count, width, depth, under, sheets } of SHEETS) {
     }
   });
 }
+
+/** Elements with the table's longest labels and sizes, each with curves of its own. */
+const LONG_ROWS = [
+  {
+    type: "scotia",
+    modifier: "back",
+    width: 0.9,
+    depth: 0.27,
+    innerRise: 0.3,
+    sweep: 70,
+    step: -0.0625,
+  },
+  { type: "reverseOgee", modifier: "back", width: 0.5, rise: 0.5, step: -0.0625 },
+  { type: "beak", width: 0.5, height: 0.375, step: -0.0625 },
+  { type: "scotia", width: 0.625, depth: 0.1875, innerRise: 0.25, step: -0.0625 },
+] as const;
+
+/** Profiles whose table has radii, with the sheets each takes. */
+const WITH_RADII = [
+  { prints: "a crowded profile", fillet: 0.0625, repeats: 2, sideways: false, sheets: 2 },
+  { prints: "a crowded, sideways profile", fillet: 4, repeats: 1, sideways: true, sheets: 2 },
+] as const;
+
+for (const { prints, fillet, repeats, sideways, sheets } of WITH_RADII) {
+  test(`prints ${prints} with its radii, on as few sheets as it fits`, async ({
+    page,
+    browserName,
+  }) => {
+    await printProfile(page, [
+      { type: "fillet", width: fillet, step: -0.0625 },
+      ...Array.from({ length: repeats }, () => LONG_ROWS).flat(),
+    ]);
+    const table = page.getByRole("region", { name: "Printable template" }).getByRole("table");
+    await expect(table.getByText(/ · Radius 1⁄4″ · /)).toHaveCount(repeats);
+    await expect(table.getByText(/ · Radii 7⁄16″ and 3⁄16″ · /)).toHaveCount(repeats);
+    await expect(table.getByText(/ · Convex radius ≈7⁄16″, concave elliptical · /)).toHaveCount(
+      repeats,
+    );
+    await expect(page.locator(".figure-box.sideways")).toHaveCount(sideways ? 2 : 0);
+    for (const spacing of LINE_SPACINGS) {
+      await page.addStyleTag({ content: `body { line-height: ${spacing}; }` });
+      expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+      const bar = await calibrationBar(page).locator(".cal-bar").boundingBox();
+      if (bar === null) throw new Error("The calibration bar isn't laid out.");
+      expect(Math.abs(bar.width / PX_PER_IN - BAR.length)).toBeLessThan(PIXEL_IN);
+      if (browserName === "chromium") expect(await sheetCount(page)).toBe(sheets);
+    }
+  });
+}
+
+test("keeps labels and codes on one line beside sizes that wrap", async ({ page }) => {
+  await printProfile(page, LONG_ROWS);
+  const rows = page.locator(".template-elements tbody tr");
+  const heights = await rows.evaluateAll((all) =>
+    all.map((row) =>
+      Array.from(row.querySelectorAll("td"), (cell) => {
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        return new Set(Array.from(text.getClientRects(), (line) => Math.round(line.top))).size;
+      }),
+    ),
+  );
+  expect(heights.map((cells) => cells.slice(0, 3))).toEqual(LONG_ROWS.map(() => [1, 1, 1]));
+  expect(Math.max(...heights.map((cells) => cells[3] ?? 0))).toBeGreaterThan(1);
+});

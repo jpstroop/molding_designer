@@ -1,14 +1,14 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { TableRows } from "../../../src/ui/export/ElementTable";
 import type { PrintFit } from "../../../src/ui/export/printFit";
 import { printFlow } from "../../../src/ui/export/printFlow";
 import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
 
-const { page, pairGap, tableRow, tableHeading, tableMargins } = PRINT_LAYOUT;
+const { page, pairGap } = PRINT_LAYOUT;
 
-const FEW: TableRows = { elements: 3, headings: 0 };
+/** A table short enough to go under any drawing these tests fit one with. */
+const FEW = 1;
 
 /** A heading short enough to go above any drawing these tests fit one with. */
 const SHORT = 1;
@@ -20,7 +20,7 @@ function sideways(width: number, height: number): PrintFit {
 describe("printFlow", () => {
   it("leaves the table after full-size upright drawings, however long it is", () => {
     const upright: PrintFit = { sideways: false, scale: 1, box: undefined };
-    expect(printFlow(upright, { elements: 60, headings: 3 }, page.height)).toEqual({
+    expect(printFlow(upright, 2 * page.height, page.height)).toEqual({
       paired: false,
       tableFirst: false,
     });
@@ -41,10 +41,10 @@ describe("printFlow", () => {
   });
 
   it("puts the table under the second drawing only while all of it fits there", () => {
-    const rows: TableRows = { elements: 4, headings: 2 };
-    const longest = page.height - tableMargins - 5 * tableRow - 2 * tableHeading;
-    expect(printFlow(sideways(longest - 0.001, 5), rows, SHORT).tableFirst).toBe(false);
-    expect(printFlow(sideways(longest + 0.001, 5), rows, SHORT).tableFirst).toBe(true);
+    const table = 2.5;
+    const longest = page.height - table;
+    expect(printFlow(sideways(longest - 0.001, 5), table, SHORT).tableFirst).toBe(false);
+    expect(printFlow(sideways(longest + 0.001, 5), table, SHORT).tableFirst).toBe(true);
   });
 
   it("keeps the table last only while the heading fits above the first drawing", () => {

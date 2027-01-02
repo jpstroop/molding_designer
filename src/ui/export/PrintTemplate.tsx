@@ -5,13 +5,14 @@ import { describeProfile } from "../state/profileDescription";
 import { Calibration } from "./Calibration";
 import { CALIBRATION_IN } from "./Calibration";
 import { ElementTable } from "./ElementTable";
-import { tableRows } from "./ElementTable";
 import { PrintFigure } from "./PrintFigure";
 import { printFit } from "./printFit";
 import { printFlow } from "./printFlow";
 import { codeLine } from "./printHeading";
 import { headingHeight } from "./printHeading";
 import { figureSize } from "./printLayout";
+import { tableHeight } from "./tableHeight";
+import { tableSections } from "./tableSections";
 
 function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element {
   const { board, title, measures } = describeProfile(profile);
@@ -20,14 +21,15 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
   const twoSided = board.right !== undefined;
   const fit = printFit(figureSize(board));
   const shrunk = fit.scale < 1;
-  const flow = printFlow(fit, tableRows(profile), headingHeight(name, codes, shrunk));
+  const sections = tableSections(profile);
+  const flow = printFlow(fit, tableHeight(sections), headingHeight(name, codes, shrunk));
   const drawings = (
     <div className={flow.paired ? "figures paired" : "figures"}>
       <PrintFigure board={board} name={name} mirrored={false} fit={fit} />
       <PrintFigure board={board} name={name} mirrored fit={fit} />
     </div>
   );
-  const table = <ElementTable profile={profile} />;
+  const table = <ElementTable sections={sections} />;
   const tableNote = (
     <p className="foot">
       {!shrunk && "Full size. "}Innermost element first in the table
@@ -78,10 +80,10 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
 /**
  * The printable full-size template: the profile at 1:1 with its board edge,
  * face and overall dimensions, its mirror image for the other end of the board, a calibration bar
- * to check the printer's scale, the name and codes, and each element's sizes, one side after the
- * other for a two-sided profile. Drawings wider than the sheet are turned sideways on it; ones
- * that fit neither way are shrunk and marked as not to scale, and the calibration bar is left out.
- * Such drawings go side by side, and the table with its line of notes before them, where that
+ * to check the printer's scale, the name and codes, and each element's sizes and radii, one side
+ * after the other for a two-sided profile. Drawings wider than the sheet are turned sideways on it;
+ * ones that fit neither way are shrunk and marked as not to scale, and the calibration bar is left
+ * out. Such drawings go side by side, and the table with its line of notes before them, where that
  * takes fewer sheets or keeps the heading from taking one by itself.
  * Hidden on screen; the print stylesheet shows only this. It is drawn again only when the profile
  * changes.

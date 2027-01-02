@@ -17,12 +17,21 @@ export const PRINT_LAYOUT = {
   /** The gap between two fitted drawings side by side. */
   pairGap: 1 / 3,
   /**
-   * The element table's row heights when the drawings are fitted: an element's or the header's,
-   * and a side heading's; and the room around the table with the closing line under it.
+   * The element table when the drawings are fitted: the height of an element's row or the header's,
+   * of each further line of sizes that wrap, and of a side heading's row; the room around the table
+   * with the closing line under it; the usual width of a character of each column; and the width of
+   * the numbers and of the gaps between columns.
    */
-  tableRow: 0.22,
-  tableHeading: 0.28,
-  tableMargins: 0.45,
+  table: {
+    row: 0.22,
+    line: 0.15,
+    heading: 0.28,
+    margins: 0.45,
+    labelChar: 0.072,
+    codeChar: 0.078,
+    sizesChar: 0.052,
+    otherColumns: 0.58,
+  },
   /**
    * The heading above fitted drawings: the height of a line of the name and of the codes, a
    * generous width for a character of each, and the height of all the rest, with the calibration
