@@ -56,9 +56,9 @@ describe("PrintTemplate", () => {
     expect(within(nth(rows, 1)).getAllByRole("cell").at(-1)?.textContent).toBe(
       "Width 3⁄16″ · Below board face 1⁄16″",
     );
-    expect(t.querySelector(".paired, .not-to-scale")).toBeNull();
+    expect(t.querySelector(".not-to-scale")).toBeNull();
     expect(t.className).toBe("print-template");
-    expect(partsInOrder(t)).toEqual(["figures", "template-elements", "foot"]);
+    expect(partsInOrder(t)).toEqual(["figures paired", "template-elements", "foot"]);
   });
 
   it("draws the profile and its mirror image for the other end of the board", () => {

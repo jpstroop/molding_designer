@@ -5,6 +5,12 @@ import { boxOnSheet } from "./printFit";
 import type { PaperSize } from "./printLayout";
 import { ProfileFigure } from "./ProfileFigure";
 
+/** The captions of the template's two drawings: this end of the board, and its mirror image. */
+export const FIGURE_CAPTIONS = {
+  own: "This end: viewed from the rear of the plane, board edge on the left.",
+  mirrored: "Mirror image, for the other end of the board.",
+} as const;
+
 function inches({ width, height }: PaperSize): { readonly width: string; readonly height: string } {
   return { width: `${width}in`, height: `${height}in` };
 }
@@ -30,11 +36,7 @@ export function PrintFigure({
     <figure style={box && inches(box)}>
       {scale < 1 && <p className="not-to-scale">Not to scale: shrunk to fit the page.</p>}
       <ProfileFigure board={board} name={name} mirrored={mirrored} scale={scale} />
-      <figcaption>
-        {mirrored
-          ? "Mirror image, for the other end of the board."
-          : "This end: viewed from the rear of the plane, board edge on the left."}
-      </figcaption>
+      <figcaption>{mirrored ? FIGURE_CAPTIONS.mirrored : FIGURE_CAPTIONS.own}</figcaption>
     </figure>
   );
   if (box === undefined) return figure;

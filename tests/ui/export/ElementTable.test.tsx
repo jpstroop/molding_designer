@@ -14,13 +14,22 @@ describe("ElementTable", () => {
     const right = { elements: START, mirror: false, center: NO_CENTER };
     render(<ElementTable sections={tableSections({ left: START, right })} />);
     const headings = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headings).toEqual(["#", "Element", "Code", "Sizes", "Left side", "Right side"]);
+    expect(headings).toEqual([
+      "#",
+      "Element",
+      "Code",
+      "Across",
+      "Down",
+      "Sizes",
+      "Left side",
+      "Right side",
+    ]);
     expect(screen.getAllByRole("row")).toHaveLength(1 + 2 * (1 + START.length));
   });
 
   it("has no side headings for a one-sided profile", () => {
     render(<ElementTable sections={tableSections({ left: START, right: ONE_SIDED })} />);
-    expect(screen.getAllByRole("columnheader")).toHaveLength(4);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
     expect(screen.getAllByRole("row")).toHaveLength(1 + START.length);
   });
 });

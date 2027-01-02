@@ -11,14 +11,19 @@ export function codeLine({ withSteps, withoutSteps }: CodeVariants): string {
 const { page, heading } = PRINT_LAYOUT;
 
 /**
- * Estimates the height of a template's heading above fitted drawings, in inches: everything from
- * the top of the sheet through the calibration bar, or through the measures line when the drawings
- * are `shrunk`. Allows for a `name` or `codes` line that wraps.
+ * Works out the height of a template's heading, in inches: everything from the top of the sheet
+ * through the calibration bar, or through the measures line when the drawings are `shrunk`. Allows
+ * for a `name` that wraps, as `nameWidth` gives its width, or a `codes` line that does.
  */
-export function headingHeight(name: string, codes: string, shrunk: boolean): number {
+export function headingHeight(
+  name: string,
+  codes: string,
+  shrunk: boolean,
+  nameWidth: (text: string) => number,
+): number {
   return (
     (shrunk ? heading.shrunk : heading.fullSize) +
-    lineCount(name, page.width, (text) => text.length * heading.nameChar) * heading.nameLine +
+    lineCount(name, page.width, nameWidth) * heading.nameLine +
     lineCount(codes, page.width, (text) => text.length * heading.codeChar) * heading.codeLine
   );
 }

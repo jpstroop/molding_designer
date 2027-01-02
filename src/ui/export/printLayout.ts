@@ -14,35 +14,44 @@ export const PRINT_LAYOUT = {
   /** The room a fitted drawing's caption takes below it, and its not-to-scale note above it. */
   captionHeight: 0.2,
   noteHeight: 0.25,
-  /** The gap between two fitted drawings side by side. */
+  /** The gap between two drawings side by side. */
   pairGap: 1 / 3,
   /**
-   * The element table when the drawings are fitted: its text's size; the height of an element's row
-   * or the header's, of each further line of sizes that wrap, and of a side heading's row; the room
-   * around the table with the closing line under it; the gaps between its columns; and the room
-   * allowed for the browser rounding the columns' widths.
+   * The element table: its text's size; the height of an element's row or the header's, of each
+   * further line of sizes that wrap, and of a side heading's row; the gap between two columns; and
+   * the room allowed for the browser rounding the columns' widths.
    */
   table: {
     font: 0.125,
     row: 0.216,
     line: 0.15,
     heading: 0.272,
-    margins: 0.412,
-    columnGaps: 30 / 72,
-    rounding: 0.002,
+    columnGap: 10 / 72,
+    rounding: 0.001,
+  },
+  /** The size of a drawing's caption and of the table's line of notes, and a line's height. */
+  noteFont: 1 / 9,
+  noteLine: 0.134,
+  /** The margins between the template's parts. */
+  margins: {
+    text: 6 / 72,
+    belowHeading: 8 / 72,
+    aboveFigure: 6 / 72,
+    belowFigure: 10 / 72,
+    aroundTable: 10 / 72,
   },
   /**
-   * The heading above fitted drawings: the height of a line of the name and of the codes, a
-   * generous width for a character of each, and the height of all the rest, with the calibration
-   * bar at full size or the not-to-scale note when shrunk.
+   * The heading: the size of the name, the height of a line of it and of the codes, the width of a
+   * character of the codes, and the height of all the rest, with the calibration bar at full size
+   * or the not-to-scale note when shrunk.
    */
   heading: {
+    nameFont: 16 / 72,
     nameLine: 0.267,
-    nameChar: 0.135,
     codeLine: 0.167,
     codeChar: 0.084,
-    fullSize: 1.228,
-    shrunk: 1.056,
+    fullSize: 1.117,
+    shrunk: 0.973,
   },
   /** Coordinates are rounded to this many parts of an inch. */
   precision: 10000,

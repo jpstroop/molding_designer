@@ -11,8 +11,8 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 
 const { naming } = describeProfile({ left: START, right: ONE_SIDED }).analysis;
 const ROWS = [
-  { id: 1, mark: "1", sizes: "Width 3⁄16″" },
-  { id: 2, mark: "2", sizes: "Width 3⁄4″" },
+  { id: 1, mark: "1", across: "1⁄2″ to 1⁄4″", down: "1⁄8″", sizes: "Width 3⁄16″" },
+  { id: 2, mark: "2", across: "1⁄4″ to 0″", down: "0″", sizes: "Width 3⁄4″" },
 ];
 
 function renderRows(heading: string | undefined): void {
@@ -26,7 +26,7 @@ function renderRows(heading: string | undefined): void {
 }
 
 describe("ElementRows", () => {
-  it("gives each element its number, label, code and sizes", () => {
+  it("gives each element its number, label, code, distances and sizes", () => {
     renderRows(undefined);
     const rows = screen.getAllByRole("row").map((r) =>
       within(r)
@@ -34,15 +34,15 @@ describe("ElementRows", () => {
         .map((c) => c.textContent),
     );
     expect(rows).toEqual([
-      ["1", "FILLET", "F", "Width 3⁄16″"],
-      ["2", "REVERSE OGEE", "R", "Width 3⁄4″"],
+      ["1", "FILLET", "F", "1⁄2″ to 1⁄4″", "1⁄8″", "Width 3⁄16″"],
+      ["2", "REVERSE OGEE", "R", "1⁄4″ to 0″", "0″", "Width 3⁄4″"],
     ]);
   });
 
   it("heads a side's rows across the table", () => {
     renderRows("Left side");
     const heading = screen.getByRole("columnheader", { name: "Left side" });
-    expect(heading.getAttribute("colspan")).toBe("4");
+    expect(heading.getAttribute("colspan")).toBe("6");
     expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 });

@@ -1,10 +1,12 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { createElements } from "../../../src/core/element";
 import type { RightSide } from "../../../src/core/sides";
 import { NO_CENTER } from "../../../src/core/sides";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { patchCenter } from "../../../src/core/sides";
+import type { TableSection } from "../../../src/ui/export/tableSections";
 import { tableSections } from "../../../src/ui/export/tableSections";
 import { START } from "../../../src/ui/state/sample";
 
@@ -65,6 +67,39 @@ describe("tableSections", () => {
     for (const { rows } of twoSided) {
       for (const { sizes } of rows) expect(sizes).not.toMatch(/Below board face/);
     }
+  });
+
+  it("gives each element's distances from its inner end", () => {
+    const [only] = tableSections({ left: START, right: ONE_SIDED });
+    expect(only?.rows.map(({ across, down }) => [across, down])).toEqual([
+      ["1 1⁄8″ to 15⁄16″", "1⁄16″"],
+      ["15⁄16″ to 3⁄16″", "1⁄8″ to 5⁄8″"],
+      ["3⁄16″ to 0″", "11⁄16″"],
+    ]);
+  });
+
+  it("measures the center and right side from the left edge, saying what is above the face", () => {
+    const elements = createElements(
+      [
+        { type: "fillet", w: 0.25, step: 0.125 },
+        { type: "bevel", w: 0.5, h: 0.25 },
+      ],
+      10,
+    );
+    const right = { elements, mirror: false, center: CENTER };
+    const [left, center, other] = tableSections({ left: START, right });
+    const distances = (section: TableSection | undefined): unknown =>
+      section?.rows.map(({ across, down }) => [across, down]);
+    expect(distances(left)).toEqual([
+      ["1 1⁄8″ to 15⁄16″", "1⁄16″"],
+      ["15⁄16″ to 3⁄16″", "1⁄8″ to 5⁄8″"],
+      ["3⁄16″ to 0″", "11⁄16″"],
+    ]);
+    expect(distances(center)).toEqual([["1 1⁄8″ to 1 3⁄8″", "0″"]]);
+    expect(distances(other)).toEqual([
+      ["1 3⁄8″ to 1 5⁄8″", "1⁄8″ above"],
+      ["1 5⁄8″ to 2 1⁄8″", "1⁄8″ above to 1⁄8″"],
+    ]);
   });
 
   it("gives radii on both sides and for the center", () => {

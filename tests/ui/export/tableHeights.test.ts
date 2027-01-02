@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { describeProfile } from "../../../src/ui/state/profileDescription";
 import { ONE_SIDED } from "../../../src/core/sides";
 import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
-import { tableHeight } from "../../../src/ui/export/tableHeight";
+import { tableHeights } from "../../../src/ui/export/tableHeights";
 import type { TableSection } from "../../../src/ui/export/tableSections";
 import type { TextMeasure } from "../../../src/ui/export/textMeasure";
 import { START } from "../../../src/ui/state/sample";
@@ -17,38 +17,47 @@ function textWidth(text: string): number {
   return Array.from(text).reduce((sum, char) => sum + (/[i ]/.test(char) ? 0.02 : 0.07), 0);
 }
 
-const MEASURE: TextMeasure = { cell: textWidth, header: (text) => 1.1 * textWidth(text) };
+const MEASURE: TextMeasure = {
+  name: textWidth,
+  cell: textWidth,
+  header: (text) => 1.1 * textWidth(text),
+  caption: textWidth,
+};
 
 /** What stands beside the sizes in each row of a section. */
 interface Naming {
   readonly label: string;
   readonly code: string;
   readonly mark: string;
+  readonly across: string;
+  readonly down: string;
 }
 
-const SHORT: Naming = { label: "COVE", code: "F", mark: "1" };
+const SHORT: Naming = { label: "COVE", code: "F", mark: "1", across: "0″", down: "0″" };
 
 /** A section of one row for each of `sizes`, all with the same label, code and mark. */
 function section(
-  { label, code, mark }: Naming,
+  { label, code, ...beside }: Naming,
   sizes: ReadonlyArray<string>,
   heading?: string,
 ): TableSection {
   return {
     heading,
     naming: { ...NAMING, labels: sizes.map(() => label), codes: sizes.map(() => code) },
-    rows: sizes.map((text, id) => ({ id, mark, sizes: text })),
+    rows: sizes.map((text, id) => ({ id, ...beside, sizes: text })),
   };
 }
 
 /** The room for sizes beside the header and a short label and code. */
 const ROOM =
   page.width -
-  table.columnGaps -
+  5 * table.columnGap -
   table.rounding -
   MEASURE.header("#") -
   MEASURE.header("Element") -
-  MEASURE.header("Code");
+  MEASURE.header("Code") -
+  MEASURE.header("Across") -
+  MEASURE.header("Down");
 
 /** The most one-letter words of sizes that fit on a line in {@link ROOM}. */
 const FULL = Array.from(
@@ -56,39 +65,45 @@ const FULL = Array.from(
   () => "b",
 ).join(" ");
 
-/** The height of a table of this many rows under no heading, this many of them on two lines. */
-function height(rows: number, wrapped: number): number {
-  return table.margins + (rows + 1) * table.row + wrapped * table.line;
+const ONE_LINE = table.row;
+const TWO_LINES = table.row + table.line;
+
+function rowHeights(sections: ReadonlyArray<TableSection>): ReadonlyArray<number> {
+  return tableHeights(sections, MEASURE).rows;
 }
 
-describe("tableHeight", () => {
-  it("counts the header, every element's row and the side headings", () => {
+describe("tableHeights", () => {
+  it("gives the header, every element's row and the side headings, in order", () => {
     const sections = [section(SHORT, ["a", "b"], "Left side"), section(SHORT, ["c"], "Right side")];
-    expect(tableHeight(sections, MEASURE)).toBeCloseTo(height(3, 0) + 2 * table.heading);
-    expect(tableHeight([section(SHORT, ["a"])], MEASURE)).toBeCloseTo(height(1, 0));
+    expect(tableHeights(sections, MEASURE)).toEqual({
+      header: table.row,
+      rows: [table.heading, ONE_LINE, ONE_LINE, table.heading, ONE_LINE],
+    });
+    expect(rowHeights([section(SHORT, ["a"])])).toEqual([ONE_LINE]);
   });
 
   it("allows for another line in each row whose sizes wrap", () => {
-    expect(tableHeight([section(SHORT, [FULL, FULL])], MEASURE)).toBeCloseTo(height(2, 0));
-    expect(tableHeight([section(SHORT, [`${FULL} b b`, FULL])], MEASURE)).toBeCloseTo(height(2, 1));
-    expect(tableHeight([section(SHORT, [`${FULL} b b`, `${FULL} b b`])], MEASURE)).toBeCloseTo(
-      height(2, 2),
-    );
+    expect(rowHeights([section(SHORT, [FULL, FULL])])).toEqual([ONE_LINE, ONE_LINE]);
+    expect(rowHeights([section(SHORT, [`${FULL} b b`, FULL])])).toEqual([TWO_LINES, ONE_LINE]);
+    expect(rowHeights([section(SHORT, [`${FULL} ${FULL} b b`])])).toEqual([
+      table.row + 2 * table.line,
+    ]);
   });
 
   it.each([
     { column: "label", naming: { ...SHORT, label: "raised BACK SCOTIA" } },
     { column: "code", naming: { ...SHORT, code: "rsSb-dF" } },
     { column: "number", naming: { ...SHORT, mark: "1000" } },
+    { column: "distance across", naming: { ...SHORT, across: "1 1⁄8″ to 15⁄16″" } },
+    { column: "distance down", naming: { ...SHORT, down: "1⁄8″ above to 5⁄8″" } },
   ])("leaves the sizes less room beside the widest $column in any section", ({ naming }) => {
     const sections = [section(SHORT, [FULL]), section(naming, ["c"])];
-    expect(tableHeight(sections, MEASURE)).toBeCloseTo(height(2, 1));
+    expect(rowHeights(sections)).toEqual([TWO_LINES, ONE_LINE]);
   });
 
   it("goes by the width of the sizes' characters, not how many there are", () => {
     const narrow = FULL.replaceAll("b", "i");
-    expect(
-      tableHeight([section(SHORT, [`${narrow} ${narrow.slice(0, narrow.length / 2)}`])], MEASURE),
-    ).toBeCloseTo(height(1, 0));
+    const longer = `${narrow} ${narrow.slice(0, narrow.length / 2)}`;
+    expect(rowHeights([section(SHORT, [longer])])).toEqual([ONE_LINE]);
   });
 });
