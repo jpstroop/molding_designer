@@ -354,3 +354,63 @@ test("keeps labels and codes on one line beside sizes that wrap", async ({ page 
   expect(heights.map((cells) => cells.slice(0, 3))).toEqual(LONG_ROWS.map(() => [1, 1, 1]));
   expect(Math.max(...heights.map((cells) => cells[3] ?? 0))).toBeGreaterThan(1);
 });
+
+/** Elements whose sizes are only just too long for a line, three of them wrapping. */
+const JUST_WRAPPING = [
+  { type: "reverseOgee", modifier: "back", width: 0.5, rise: 0.5, step: -0.0625 },
+  {
+    type: "scotia",
+    width: 0.646038676790312,
+    depth: 0.12337122312643709,
+    innerRise: 0.20561870521072848,
+    sweep: 70,
+    step: 0,
+  },
+  {
+    type: "scotia",
+    width: 0.6230866035876969,
+    depth: 0.14434543456482513,
+    innerRise: 0.10825907592361884,
+    sweep: 65,
+    step: 0,
+  },
+  {
+    type: "scotia",
+    modifier: "back",
+    width: 0.7930193136570687,
+    depth: 0.14434543456482513,
+    innerRise: 0.2165181518472377,
+    sweep: 65,
+    step: -0.0625,
+  },
+] as const;
+
+/** Fillets beside {@link JUST_WRAPPING}, and whether the table then fits under the second drawing. */
+const NEAR_LIMIT = [
+  { place: "under the second drawing when it just fits", fillet: 3.125, last: true, sheets: 2 },
+  { place: "first when its wrapped rows don't fit there", fillet: 3.25, last: false, sheets: 3 },
+] as const;
+
+for (const { place, fillet, last, sheets } of NEAR_LIMIT) {
+  test(`prints the table ${place}`, async ({ page, browserName }) => {
+    await printProfile(page, [{ type: "fillet", width: fillet, step: -3 }, ...JUST_WRAPPING]);
+    const template = page.getByRole("region", { name: "Printable template" });
+    const closing = template.getByText(/Innermost element first in the table/);
+    const mirrorBox = template.locator(".figure-box").nth(1);
+    for (const spacing of LINE_SPACINGS) {
+      await page.addStyleTag({ content: `body { line-height: ${spacing}; }` });
+      const sheet = await mirrorBox.boundingBox();
+      const table = await template.getByRole("table").boundingBox();
+      const line = await closing.boundingBox();
+      if (sheet === null || table === null || line === null) {
+        throw new Error("The template isn't laid out.");
+      }
+      expect(table.y > sheet.y).toBe(last);
+      if (last) {
+        const end = Math.max(table.y + table.height, line.y + line.height);
+        expect(end - sheet.y).toBeLessThanOrEqual(SHEET.height);
+      }
+      if (browserName === "chromium") expect(await sheetCount(page)).toBe(sheets);
+    }
+  });
+}

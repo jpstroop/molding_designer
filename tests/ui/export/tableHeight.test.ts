@@ -6,46 +6,72 @@ import { ONE_SIDED } from "../../../src/core/sides";
 import { PRINT_LAYOUT } from "../../../src/ui/export/printLayout";
 import { tableHeight } from "../../../src/ui/export/tableHeight";
 import type { TableSection } from "../../../src/ui/export/tableSections";
+import { textWidth } from "../../../src/ui/export/textWidth";
 import { START } from "../../../src/ui/state/sample";
 
 const { page, table } = PRINT_LAYOUT;
 const { naming: NAMING } = describeProfile({ left: START, right: ONE_SIDED }).analysis;
 
-/** A section of one row for each of `sizes`, its longest label `label` letters, its codes one. */
-function section(label: number, sizes: ReadonlyArray<string>, heading?: string): TableSection {
+/** What stands beside the sizes in each row of a section. */
+interface Naming {
+  readonly label: string;
+  readonly code: string;
+  readonly mark: string;
+}
+
+const SHORT: Naming = { label: "COVE", code: "F", mark: "1" };
+
+/** A section of one row for each of `sizes`, all with the same label, code and mark. */
+function section(
+  { label, code, mark }: Naming,
+  sizes: ReadonlyArray<string>,
+  heading?: string,
+): TableSection {
   return {
     heading,
-    naming: { ...NAMING, labels: sizes.map(() => "A".repeat(label)), codes: sizes.map(() => "A") },
-    rows: sizes.map((text, id) => ({ id, mark: "1", sizes: text })),
+    naming: { ...NAMING, labels: sizes.map(() => label), codes: sizes.map(() => code) },
+    rows: sizes.map((text, id) => ({ id, mark, sizes: text })),
   };
 }
 
-/** The most characters of sizes that fit on a line beside labels of `label` letters. */
-function room(label: number): number {
-  const width = page.width - table.otherColumns - label * table.labelChar - table.codeChar;
-  return Math.floor(width / table.sizesChar);
+/** The most one-letter words of sizes that fit on a line beside a short label and code. */
+const FULL = ((): string => {
+  const beside = textWidth("#") + textWidth("Element") + textWidth("Code");
+  const room = page.width - table.columnGaps - beside;
+  return Array.from({ length: Math.floor(room / textWidth("b ")) }, () => "b").join(" ");
+})();
+
+/** The height of a table of this many rows under no heading, this many of them on two lines. */
+function height(rows: number, wrapped: number): number {
+  return table.margins + (rows + 1) * table.row + wrapped * table.line;
 }
 
 describe("tableHeight", () => {
   it("counts the header, every element's row and the side headings", () => {
-    const sections = [section(6, ["a", "b"], "Left side"), section(6, ["c"], "Right side")];
-    expect(tableHeight(sections)).toBeCloseTo(table.margins + 4 * table.row + 2 * table.heading);
-    expect(tableHeight([section(6, ["a"])])).toBeCloseTo(table.margins + 2 * table.row);
+    const sections = [section(SHORT, ["a", "b"], "Left side"), section(SHORT, ["c"], "Right side")];
+    expect(tableHeight(sections)).toBeCloseTo(height(3, 0) + 2 * table.heading);
+    expect(tableHeight([section(SHORT, ["a"])])).toBeCloseTo(height(1, 0));
   });
 
   it("allows for another line in each row whose sizes wrap", () => {
-    const full = `${"b".repeat(40)} ${"b".repeat(room(6) - 41)}`;
-    const oneLine = tableHeight([section(6, [full, full])]);
-    expect(oneLine).toBeCloseTo(table.margins + 3 * table.row);
-    expect(tableHeight([section(6, [`${full}b`, full])])).toBeCloseTo(oneLine + table.line);
-    expect(tableHeight([section(6, [`${full}b`, `${full}b`])])).toBeCloseTo(
-      oneLine + 2 * table.line,
-    );
+    expect(tableHeight([section(SHORT, [FULL, FULL])])).toBeCloseTo(height(2, 0));
+    expect(tableHeight([section(SHORT, [`${FULL} b b`, FULL])])).toBeCloseTo(height(2, 1));
+    expect(tableHeight([section(SHORT, [`${FULL} b b`, `${FULL} b b`])])).toBeCloseTo(height(2, 2));
   });
 
-  it("leaves the sizes less room beside the longest label in any section", () => {
-    const full = `${"b".repeat(40)} ${"b".repeat(room(6) - 41)}`;
-    const sections = [section(6, [full]), section(26, ["c"])];
-    expect(tableHeight(sections)).toBeCloseTo(table.margins + 3 * table.row + table.line);
+  it.each([
+    { column: "label", naming: { ...SHORT, label: "raised BACK SCOTIA" } },
+    { column: "code", naming: { ...SHORT, code: "rsSb-dF" } },
+    { column: "number", naming: { ...SHORT, mark: "1000" } },
+  ])("leaves the sizes less room beside the widest $column in any section", ({ naming }) => {
+    const sections = [section(SHORT, [FULL]), section(naming, ["c"])];
+    expect(tableHeight(sections)).toBeCloseTo(height(2, 1));
+  });
+
+  it("goes by the width of the sizes' characters, not how many there are", () => {
+    const narrow = FULL.replaceAll("b", "i");
+    expect(
+      tableHeight([section(SHORT, [`${narrow} ${narrow.slice(0, narrow.length / 2)}`])]),
+    ).toBeCloseTo(height(1, 0));
   });
 });

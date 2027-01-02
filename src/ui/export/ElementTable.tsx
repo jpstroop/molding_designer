@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { ElementRows } from "./ElementRows";
+import { TABLE_HEADER } from "./tableSections";
 import type { TableSection } from "./tableSections";
 
 /** The template's table of the elements, with their codes and sizes, section by section. */
@@ -12,10 +13,10 @@ export function ElementTable({
     <table className="template-elements">
       <thead>
         <tr>
-          <th>#</th>
-          <th>Element</th>
-          <th>Code</th>
-          <th>Sizes</th>
+          <th>{TABLE_HEADER.mark}</th>
+          <th>{TABLE_HEADER.label}</th>
+          <th>{TABLE_HEADER.code}</th>
+          <th>{TABLE_HEADER.sizes}</th>
         </tr>
       </thead>
       <tbody>

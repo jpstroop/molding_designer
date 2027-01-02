@@ -4,6 +4,14 @@ import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
 import { elementSizes } from "./elementSizes";
 
+/** The header of each of the template's table's columns. */
+export const TABLE_HEADER = {
+  mark: "#",
+  label: "Element",
+  code: "Code",
+  sizes: "Sizes",
+} as const;
+
 /** An element's row in the template's table, beside its label and code. */
 export interface ElementRow {
   readonly id: number;

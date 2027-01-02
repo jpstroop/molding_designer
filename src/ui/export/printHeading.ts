@@ -18,7 +18,7 @@ const { page, heading } = PRINT_LAYOUT;
 export function headingHeight(name: string, codes: string, shrunk: boolean): number {
   return (
     (shrunk ? heading.shrunk : heading.fullSize) +
-    lineCount(name, heading.nameChar, page.width) * heading.nameLine +
-    lineCount(codes, heading.codeChar, page.width) * heading.codeLine
+    lineCount(name, page.width, () => heading.nameChar) * heading.nameLine +
+    lineCount(codes, page.width, () => heading.codeChar) * heading.codeLine
   );
 }
