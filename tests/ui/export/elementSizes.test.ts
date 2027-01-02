@@ -11,16 +11,16 @@ function sizes(input: ProfileElementInput): string {
 
 describe("elementSizes", () => {
   it("puts the radius after the element's own sizes and before its step", () => {
-    expect(sizes({ type: "ovolo" })).toBe("Width 3⁄8″ · Rise 3⁄8″ · Radius 3⁄8″ · level");
+    expect(sizes({ type: "ovolo" })).toBe("Width 3⁄8″ · Drop 3⁄8″ · Radius 3⁄8″ · level");
   });
 
   it("puts the radius after the sweep", () => {
     expect(sizes({ type: "cove", w: 0.4375, h: 0.25, sweep: 60, step: -0.0625 })).toBe(
-      "Width 7⁄16″ · Rise 1⁄4″ · Sweep 60° · Elliptical · ↓ 1⁄16″",
+      "Width 7⁄16″ · Drop 1⁄4″ · Sweep 60° · Elliptical · ↓ 1⁄16″",
     );
     const w = 0.5 * Math.sin(Math.PI / 3);
     expect(sizes({ type: "cove", w, h: 0.25, sweep: 60 })).toBe(
-      "Width ≈7⁄16″ · Rise 1⁄4″ · Sweep 60° · Radius 1⁄2″ · level",
+      "Width ≈7⁄16″ · Drop 1⁄4″ · Sweep 60° · Radius 1⁄2″ · level",
     );
   });
 

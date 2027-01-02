@@ -71,12 +71,28 @@ describe("paramSpecs", () => {
     }
   });
 
+  it.each([
+    { type: "bevel", label: "Drop" },
+    { type: "ovolo", label: "Drop" },
+    { type: "cove", label: "Drop" },
+    { type: "ogee", label: "Drop" },
+    { type: "reverseOgee", label: "Drop" },
+    { type: "bead", label: "Height" },
+    { type: "beak", label: "Height" },
+    { type: "gothicBead", label: "Height" },
+    { type: "flute", label: "Depth" },
+    { type: "scotia", label: "Depth" },
+    { type: "quirk", label: "Depth" },
+  ] as const)("calls the vertical size of a $type its $label", ({ type, label }) => {
+    expect(sizeSliders({ type, mod: undefined }, { center: false }).h?.label).toBe(label);
+  });
+
   it("labels a lying ogee's height crest to trough", () => {
     expect(paramSpecs({ type: "ogee", mod: "lying" }, { innermost: false })[1]?.label).toBe(
       "Crest to trough",
     );
     expect(paramSpecs({ type: "ogee", mod: undefined }, { innermost: false })[1]?.label).toBe(
-      "Rise",
+      "Drop",
     );
   });
 

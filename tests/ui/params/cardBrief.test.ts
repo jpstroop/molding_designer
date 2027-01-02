@@ -13,11 +13,16 @@ describe("cardBrief", () => {
   it("gives a sweep only below 90°", () => {
     const cove = createElement({ type: "cove", w: 0.5, h: 0.25, sweep: 60 }, 1);
     expect(cardBrief(cove, { innermost: false })).toBe(
-      "Width 1⁄2″ · Rise 1⁄4″ · Sweep 60° · level",
+      "Width 1⁄2″ · Drop 1⁄4″ · Sweep 60° · level",
     );
     expect(cardBrief({ ...cove, sweep: 90 }, { innermost: false })).toBe(
-      "Width 1⁄2″ · Rise 1⁄4″ · level",
+      "Width 1⁄2″ · Drop 1⁄4″ · level",
     );
+  });
+
+  it("keeps the sign of a bevel's drop", () => {
+    const bevel = createElement({ type: "bevel", w: 0.25, h: -0.125 }, 1);
+    expect(cardBrief(bevel, { innermost: false })).toBe("Width 1⁄4″ · Drop −1⁄8″ · level");
   });
 
   it("shows the innermost step as the depth below the face", () => {

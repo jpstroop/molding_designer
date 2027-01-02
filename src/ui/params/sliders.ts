@@ -55,7 +55,7 @@ function sizeSpecs(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
     case "fillet":
       return sized(WIDTH);
     case "bevel":
-      return sized(WIDTH, spec("h", "Rise", -2, 2));
+      return sized(WIDTH, spec("h", "Drop", -2, 2));
     case "quirk": {
       const h = spec("h", "Depth", SIXTEENTH, 1);
       const w = spec("w", "Bottom width", 0, 0.25, THIRTY_SECOND);
@@ -63,11 +63,11 @@ function sizeSpecs(e: Pick<ProfileElement, "type" | "mod">): ShapeSliders {
     }
     case "ovolo":
     case "cove":
-      return sized(WIDTH, spec("h", "Rise", SIXTEENTH, 2));
+      return sized(WIDTH, spec("h", "Drop", SIXTEENTH, 2));
     case "ogee":
     case "reverseOgee": {
       const lying = e.mod === "lying";
-      return sized(WIDTH, spec("h", lying ? "Crest to trough" : "Rise", SIXTEENTH, 2));
+      return sized(WIDTH, spec("h", lying ? "Crest to trough" : "Drop", SIXTEENTH, 2));
     }
     case "bead":
     case "beak":
