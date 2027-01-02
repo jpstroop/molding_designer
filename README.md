@@ -26,7 +26,7 @@ Measurements are in inches.
 
 **File formats.** Both kinds of file are JSON, described by JSON Schemas that list each field, what it means and its default: [`molding-profile.schema.json`](https://jopast.io/dtaw/schemas/molding-profile.schema.json) for one profile and [`molding-profiles.schema.json`](https://jopast.io/dtaw/schemas/molding-profiles.schema.json) for a backup. Files the designer saves name their schema in a `$schema` key, so editors that support JSON Schema check them and suggest fields as you type. The schemas are in `schema/`, and in the package as `molding-designer/schema/molding-profile.schema.json` and `molding-designer/schema/molding-profiles.schema.json`.
 
-**Print template.** In the table, Across and Down give both ends of each element, inner end first, measured from 0,0, the corner where the left board edge meets the board face. On a two-sided profile, both sides are measured from that corner, and the center element's left end comes first.
+**Print template.** In the table, Across and Down give both ends of each element, inner end first, measured from 0,0, the corner where the left board edge meets the board face. On a two-sided profile, both sides are measured from that corner, and the center element's left end comes first. Across, Down and the overall width and depth on the sheet are to the nearest 1⁄32″, with ≈ when they aren't exact; on screen, the overall width and depth are to the nearest 1⁄16″.
 
 ## Running Locally
 
