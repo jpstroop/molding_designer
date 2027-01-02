@@ -13,8 +13,10 @@ import { headingHeight } from "./printHeading";
 import { figureSize } from "./printLayout";
 import { tableHeight } from "./tableHeight";
 import { tableSections } from "./tableSections";
+import { useTextMeasure } from "./useTextMeasure";
 
 function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element {
+  const { measure, templateRef } = useTextMeasure();
   const { board, title, measures } = describeProfile(profile);
   const { name } = title;
   const codes = codeLine(title.codes);
@@ -22,7 +24,8 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
   const fit = printFit(figureSize(board));
   const shrunk = fit.scale < 1;
   const sections = tableSections(profile);
-  const flow = printFlow(fit, tableHeight(sections), headingHeight(name, codes, shrunk));
+  const tableRoom = measure === undefined ? Infinity : tableHeight(sections, measure);
+  const flow = printFlow(fit, tableRoom, headingHeight(name, codes, shrunk));
   const drawings = (
     <div className={flow.paired ? "figures paired" : "figures"}>
       <PrintFigure board={board} name={name} mirrored={false} fit={fit} />
@@ -39,6 +42,7 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
 
   return (
     <section
+      ref={templateRef}
       className={fit.box === undefined ? "print-template" : "print-template fitted"}
       aria-label="Printable template"
     >
@@ -84,8 +88,9 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
  * after the other for a two-sided profile. Drawings wider than the sheet are turned sideways on it;
  * ones that fit neither way are shrunk and marked as not to scale, and the calibration bar is left
  * out. Such drawings go side by side, and the table with its line of notes before them, where that
- * takes fewer sheets or keeps the heading from taking one by itself.
+ * takes fewer sheets or keeps the heading from taking one by itself, and where the browser can't
+ * measure the table's text.
  * Hidden on screen; the print stylesheet shows only this. It is drawn again only when the profile
- * changes.
+ * changes, and just before printing.
  */
 export const PrintTemplate = memo(Template);

@@ -4,8 +4,8 @@ import { it } from "vitest";
 import { lineCount } from "../../../src/ui/export/lineCount";
 
 /** Every character half an inch wide, so ten fit in five inches. */
-function half(): number {
-  return 0.5;
+function half(text: string): number {
+  return text.length / 2;
 }
 
 describe("lineCount", () => {
@@ -22,10 +22,11 @@ describe("lineCount", () => {
     expect(lineCount("123456789012345678901 2", 5, half)).toBe(3);
   });
 
-  it("goes by the width of each character", () => {
-    const widthOf = (char: string): number => (char === "i" ? 0.25 : 1);
-    expect(lineCount("mm iiii", 4, widthOf)).toBe(1);
-    expect(lineCount("mm mmmm", 4, widthOf)).toBe(2);
-    expect(lineCount("iiiimmmmi", 4, widthOf)).toBe(2);
+  it("goes by the width of the text as a whole, not character by character", () => {
+    const fractionsNarrow = (text: string): number =>
+      text.length - (text.match(/\d⁄\d/g)?.length ?? 0);
+    expect(lineCount("mm 1⁄2", 5, fractionsNarrow)).toBe(1);
+    expect(lineCount("mm 142", 5, fractionsNarrow)).toBe(2);
+    expect(lineCount("mm 1⁄21⁄21⁄2", 4, fractionsNarrow)).toBe(3);
   });
 });

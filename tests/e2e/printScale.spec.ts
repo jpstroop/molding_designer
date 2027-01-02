@@ -385,15 +385,66 @@ const JUST_WRAPPING = [
   },
 ] as const;
 
-/** Fillets beside {@link JUST_WRAPPING}, and whether the table then fits under the second drawing. */
-const NEAR_LIMIT = [
-  { place: "under the second drawing when it just fits", fillet: 3.125, last: true, sheets: 2 },
-  { place: "first when its wrapped rows don't fit there", fillet: 3.25, last: false, sheets: 3 },
+/** Elements whose longest sizes only just fit on a line, where a fraction's digits are narrow. */
+const JUST_FITTING = [
+  { type: "fillet", width: 0.75, step: -0.3125 },
+  { type: "bevel", width: 1.125, rise: 0.5625, step: -0.5 },
+  {
+    type: "scotia",
+    modifier: "back",
+    width: 0.5,
+    depth: 0.375,
+    innerRise: 0.1875,
+    sweep: 65,
+    step: -0.1875,
+  },
+  {
+    type: "scotia",
+    modifier: "back",
+    width: 0.8125,
+    depth: 0.3125,
+    innerRise: 0.3125,
+    sweep: 65,
+    step: 0.0625,
+  },
+  {
+    type: "scotia",
+    modifier: "back",
+    width: 0.75,
+    depth: 0.125,
+    innerRise: 0.3125,
+    sweep: 70,
+    step: -0.1875,
+  },
+  { type: "reverseOgee", modifier: "back", width: 0.8125, rise: 0.5, step: -0.1875 },
+  { type: "ovolo", modifier: "back", width: 0.875, rise: 0.875, step: 0 },
 ] as const;
 
-for (const { place, fillet, last, sheets } of NEAR_LIMIT) {
+/** Profiles near the limit of the second sheet, and whether the table fits under its drawing. */
+const NEAR_LIMIT = [
+  {
+    place: "under the second drawing when it just fits",
+    elements: [{ type: "fillet", width: 3.125, step: -3 }, ...JUST_WRAPPING],
+    last: true,
+    sheets: 2,
+  },
+  {
+    place: "first when its wrapped rows don't fit there",
+    elements: [{ type: "fillet", width: 3.25, step: -3 }, ...JUST_WRAPPING],
+    last: false,
+    sheets: 3,
+  },
+  {
+    place: "under the second drawing when its longest rows just fit on a line",
+    elements: JUST_FITTING,
+    last: true,
+    sheets: 2,
+  },
+] as const;
+
+for (const { place, elements, last, sheets } of NEAR_LIMIT) {
   test(`prints the table ${place}`, async ({ page, browserName }) => {
-    await printProfile(page, [{ type: "fillet", width: fillet, step: -3 }, ...JUST_WRAPPING]);
+    await printProfile(page, elements);
     const template = page.getByRole("region", { name: "Printable template" });
     const closing = template.getByText(/Innermost element first in the table/);
     const mirrorBox = template.locator(".figure-box").nth(1);

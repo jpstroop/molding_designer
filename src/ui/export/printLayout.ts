@@ -17,46 +17,19 @@ export const PRINT_LAYOUT = {
   /** The gap between two fitted drawings side by side. */
   pairGap: 1 / 3,
   /**
-   * The element table when the drawings are fitted: the height of an element's row or the header's,
-   * of each further line of sizes that wrap, and of a side heading's row; the room around the table
-   * with the closing line under it; the gaps between its columns, with a little to spare for the
-   * bold header; and the widths of its characters in the system font, each group's that of its
-   * widest. A digit counts at its full width, as Safari draws it in a fraction; Chrome and Firefox
-   * draw it narrower there.
+   * The element table when the drawings are fitted: its text's size; the height of an element's row
+   * or the header's, of each further line of sizes that wrap, and of a side heading's row; the room
+   * around the table with the closing line under it; the gaps between its columns; and the room
+   * allowed for the browser rounding the columns' widths.
    */
   table: {
+    font: 0.125,
     row: 0.22,
     line: 0.15,
     heading: 0.28,
     margins: 0.45,
-    columnGaps: 0.45,
-    charWidths: [
-      { chars: "⁄", width: 0.0285 },
-      { chars: "ijl", width: 0.032 },
-      { chars: "I", width: 0.0335 },
-      { chars: " ", width: 0.0355 },
-      { chars: ",·", width: 0.0375 },
-      { chars: "ft", width: 0.0455 },
-      { chars: "()r", width: 0.049 },
-      { chars: "″", width: 0.0575 },
-      { chars: "-1°", width: 0.059 },
-      { chars: "sx", width: 0.066 },
-      { chars: "Jz", width: 0.0675 },
-      { chars: "akvy", width: 0.069 },
-      { chars: "FLce", width: 0.0715 },
-      { chars: "7Ehnou", width: 0.0745 },
-      { chars: "2bdgpq", width: 0.077 },
-      { chars: "035℄−≈", width: 0.079 },
-      { chars: "4689PST", width: 0.0805 },
-      { chars: "BKRYZ", width: 0.083 },
-      { chars: "#AVX", width: 0.085 },
-      { chars: "CD", width: 0.091 },
-      { chars: "GHNU", width: 0.0935 },
-      { chars: "OQw↑↓", width: 0.098 },
-      { chars: "Mm", width: 0.1095 },
-    ],
-    /** The width of any other character: the widest letter's. */
-    otherCharWidth: 0.121,
+    columnGaps: 30 / 72,
+    rounding: 0.002,
   },
   /**
    * The heading above fitted drawings: the height of a line of the name and of the codes, a

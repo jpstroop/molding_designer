@@ -12,6 +12,8 @@ import type { ProfileElementInput } from "../../../src/core/element";
 import { createElements } from "../../../src/core/element";
 import { PrintTemplate } from "../../../src/ui/export/PrintTemplate";
 import { START } from "../../../src/ui/state/sample";
+import { WIDE_FONT } from "../../support/canvas";
+import { withoutCanvas } from "../../support/canvas";
 import { nth } from "../../support/queries";
 
 function template(
@@ -130,13 +132,35 @@ describe("PrintTemplate", () => {
 
   it("moves a table too long to go under deep wide drawings to the heading", () => {
     const t = template(
-      Array.from({ length: 6 }, (): ProfileElementInput => ({ type: "fillet", w: 1, step: -0.5 })),
+      Array.from({ length: 7 }, (): ProfileElementInput => ({
+        type: "fillet",
+        w: 6 / 7,
+        step: -0.5,
+      })),
     );
     expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
   });
 
   it("moves a short table to the heading when the heading can't share the first drawing's sheet", () => {
     const t = template([{ type: "fillet", w: 6.5, step: -3 }]);
+    expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
+  });
+
+  it("puts the table first when it can't tell whether it fits under the drawings", () => {
+    withoutCanvas();
+    const t = template([{ type: "fillet", w: 6, step: -3 }]);
+    expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
+  });
+
+  it("plans the sheets again before printing, for the font the table then has", () => {
+    const t = template([
+      { type: "fillet", w: 4.25, step: -3 },
+      { type: "scotia", mod: "back", w: 0.9, h: 0.27, r: 0.3, sweep: 70, step: -0.0625 },
+      { type: "scotia", mod: "back", w: 0.9, h: 0.27, r: 0.3, sweep: 70, step: -0.0625 },
+    ]);
+    expect(partsInOrder(t)).toEqual(["figures", "template-elements", "foot"]);
+    t.style.fontFamily = WIDE_FONT;
+    window.dispatchEvent(new Event("beforeprint"));
     expect(partsInOrder(t)).toEqual(["foot", "template-elements", "figures"]);
   });
 });

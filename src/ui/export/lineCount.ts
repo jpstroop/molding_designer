@@ -1,27 +1,31 @@
 /**
- * Estimates the lines `text` wraps to in a `width`, from the width `widthOf` gives each character,
+ * Counts the lines `text` wraps to in a `width`, from the width `widthOf` gives a text on one line,
  * breaking only the words longer than a line.
  */
-export function lineCount(text: string, width: number, widthOf: (char: string) => number): number {
-  const space = widthOf(" ");
+export function lineCount(text: string, width: number, widthOf: (text: string) => number): number {
+  if (widthOf(text) <= width) return 1;
   let lines = 1;
-  let used = 0;
+  let line = "";
   for (const word of text.split(" ")) {
-    let joined = used === 0 ? 0 : used + space;
-    for (const char of word) joined += widthOf(char);
-    if (joined <= width) {
-      used = joined;
+    const joined = line === "" ? word : `${line} ${word}`;
+    if (widthOf(joined) <= width) {
+      line = joined;
       continue;
     }
-    if (used > 0) lines += 1;
-    used = 0;
+    if (line !== "") lines += 1;
+    line = "";
+    if (widthOf(word) <= width) {
+      line = word;
+      continue;
+    }
     for (const char of word) {
-      const next = widthOf(char);
-      if (used + next > width) {
+      const longer = line + char;
+      if (line !== "" && widthOf(longer) > width) {
         lines += 1;
-        used = 0;
+        line = char;
+      } else {
+        line = longer;
       }
-      used += next;
     }
   }
   return lines;
