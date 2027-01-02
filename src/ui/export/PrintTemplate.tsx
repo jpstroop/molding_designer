@@ -1,7 +1,9 @@
 import type { JSX } from "react";
 import { memo } from "react";
+import { markedFrac32 } from "../../core/units";
 import type { ProfileSides } from "../state/profileDescription";
 import { describeProfile } from "../state/profileDescription";
+import { measuresText } from "../summary/dimensions";
 import { Calibration } from "./Calibration";
 import { CALIBRATION_IN } from "./Calibration";
 import { ElementTable } from "./ElementTable";
@@ -18,7 +20,7 @@ import { useTextMeasure } from "./useTextMeasure";
 
 function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element {
   const { measure, templateRef } = useTextMeasure();
-  const { board, title, measures } = describeProfile(profile);
+  const { analysis, board, title } = describeProfile(profile);
   const { name } = title;
   const codes = codeLine(title.codes);
   const twoSided = board.right !== undefined;
@@ -35,10 +37,11 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
       captions: [measure.caption(FIGURE_CAPTIONS.own), measure.caption(FIGURE_CAPTIONS.mirrored)],
     },
   });
+  const labelWidth = measure?.label;
   const drawings = (
     <div className={flow.paired ? "figures paired" : "figures"}>
-      <PrintFigure board={board} name={name} mirrored={false} fit={fit} />
-      <PrintFigure board={board} name={name} mirrored fit={fit} />
+      <PrintFigure board={board} name={name} mirrored={false} fit={fit} labelWidth={labelWidth} />
+      <PrintFigure board={board} name={name} mirrored fit={fit} labelWidth={labelWidth} />
     </div>
   );
   const table = <ElementTable sections={sections} />;
@@ -63,7 +66,7 @@ function Template({ profile }: { readonly profile: ProfileSides }): JSX.Element 
         </p>
       )}
       <p className="codes">{codes}</p>
-      <p>{measures}</p>
+      <p>{measuresText(profile.left, profile.right, analysis, board, markedFrac32)}</p>
       {!shrunk && (
         <div className="calibration-row">
           <Calibration />

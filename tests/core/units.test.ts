@@ -5,6 +5,7 @@ import { degreesText } from "../../src/core/units";
 import { frac } from "../../src/core/units";
 import { fracAboveZero } from "../../src/core/units";
 import { frac32 } from "../../src/core/units";
+import { markedFrac32 } from "../../src/core/units";
 import { snapTo } from "../../src/core/units";
 
 describe("frac", () => {
@@ -23,11 +24,36 @@ describe("frac", () => {
   });
 });
 
+describe("markedFrac32", () => {
+  it("formats thirty-seconds in lowest terms, reading as frac does at a sixteenth", () => {
+    expect(markedFrac32(3.15625)).toBe("3 5⁄32″");
+    expect(markedFrac32(0.03125)).toBe("1⁄32″");
+    for (const v of [0, 0.0625, 0.5, 1.25, 2]) expect(markedFrac32(v)).toBe(frac(v));
+  });
+
+  it("marks values that aren't exact thirty-seconds and keeps the sign", () => {
+    expect(markedFrac32(0.3)).toBe("≈5⁄16″");
+    expect(markedFrac32(0.279)).toBe("≈9⁄32″");
+    expect(markedFrac32(1.99)).toBe("≈2″");
+    expect(markedFrac32(-0.15625)).toBe("−5⁄32″");
+    expect(markedFrac32(-0.01)).toBe("≈0″");
+  });
+
+  it("marks a value as far from its fraction as frac does", () => {
+    for (const off of [0.0012, 0.0013]) {
+      expect(markedFrac32(0.5 + off)).toBe(frac(0.5 + off));
+      expect(markedFrac32(0.53125 + off).startsWith("≈")).toBe(off > 0.00125);
+    }
+  });
+});
+
 describe("frac32", () => {
   it("uses thirty-seconds only when needed", () => {
     expect(frac32(0.03125)).toBe("1⁄32″");
     expect(frac32(1.09375)).toBe("1 3⁄32″");
     expect(frac32(0.0625)).toBe("1⁄16″");
+    expect(frac32(0.06)).toBe("≈1⁄16″");
+    expect(frac32(0.03)).toBe("1⁄32″");
   });
 });
 

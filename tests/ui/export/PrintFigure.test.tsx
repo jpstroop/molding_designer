@@ -11,7 +11,9 @@ import { describeProfile } from "../../../src/ui/state/profileDescription";
 
 function figure(fit: PrintFit, mirrored = false): HTMLElement {
   const { board } = describeProfile({ left: START, right: ONE_SIDED });
-  render(<PrintFigure board={board} name="Test" mirrored={mirrored} fit={fit} />);
+  render(
+    <PrintFigure board={board} name="Test" mirrored={mirrored} fit={fit} labelWidth={undefined} />,
+  );
   return screen.getByRole("figure");
 }
 

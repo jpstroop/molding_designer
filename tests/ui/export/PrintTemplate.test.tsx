@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
@@ -59,6 +60,30 @@ describe("PrintTemplate", () => {
     expect(t.querySelector(".not-to-scale")).toBeNull();
     expect(t.className).toBe("print-template");
     expect(partsInOrder(t)).toEqual(["figures paired", "template-elements", "foot"]);
+  });
+
+  it("gives the overall sizes and distances alike, to the nearest thirty-second", () => {
+    const t = template([{ type: "fillet", w: 3.15625, step: -0.28125 }]);
+    expect(t.textContent).toContain("Cuts 3 5⁄32″ on × 9⁄32″ down · chord ≈3 3⁄16″ at 5°");
+    expect(within(t).getAllByText("3 5⁄32″ on")).toHaveLength(2);
+    expect(within(t).getAllByText("9⁄32″ down")).toHaveLength(2);
+    expect(within(t).getByRole("cell", { name: "3 5⁄32″ to 0″" })).toBeTruthy();
+    expect(within(t).getByRole("cell", { name: "9⁄32″" })).toBeTruthy();
+  });
+
+  it("gives a two-sided board's width and depth to the nearest thirty-second", () => {
+    const t = template([{ type: "fillet", w: 0.28125, step: -0.25 }], [{ type: "fillet", w: 0.5 }]);
+    expect(t.textContent).toContain("1 9⁄32″ wide × ");
+    expect(within(t).getAllByText("1 9⁄32″ wide")).toHaveLength(2);
+  });
+
+  it("splits a depth label too long for its room, in the font the sheet prints in", () => {
+    const t = template([{ type: "fillet", w: 1, step: -1.28125 }]);
+    expect(within(t).getAllByText("1 9⁄32″ down")).toHaveLength(2);
+    t.style.fontFamily = WIDE_FONT;
+    fireEvent(window, new Event("beforeprint"));
+    expect(within(t).getAllByText("down")).toHaveLength(2);
+    expect(within(t).queryByText("1 9⁄32″ down")).toBeNull();
   });
 
   it("draws the profile and its mirror image for the other end of the board", () => {

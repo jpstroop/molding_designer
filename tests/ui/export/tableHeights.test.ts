@@ -22,6 +22,7 @@ const MEASURE: TextMeasure = {
   cell: textWidth,
   header: (text) => 1.1 * textWidth(text),
   caption: textWidth,
+  label: textWidth,
 };
 
 /** What stands beside the sizes in each row of a section. */

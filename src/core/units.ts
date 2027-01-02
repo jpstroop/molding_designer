@@ -6,25 +6,39 @@ export const SIXTEENTH = 0.0625;
 /** One thirty-second of an inch, the resolution of a quirk's bottom width. */
 export const THIRTY_SECOND = 0.03125;
 
+function lowestTerms(count: number, parts: number): string {
+  const whole = Math.floor(count / parts);
+  let r = count % parts;
+  let d = parts;
+  while (r !== 0 && r % 2 === 0) {
+    r /= 2;
+    d /= 2;
+  }
+  if (r === 0) return `${whole}″`;
+  return `${whole !== 0 ? `${whole} ` : ""}${r}⁄${d}″`;
+}
+
+function marked(v: number, parts: 16 | 32): string {
+  const a = Math.abs(v);
+  const n = Math.round(a * parts);
+  const exact = Math.abs(a - n / parts) * 16 < CONFIG.exactSixteenth;
+  return (exact ? "" : "≈") + (v < 0 && n !== 0 ? "−" : "") + lowestTerms(n, parts);
+}
+
 /**
  * Formats inches as a fraction to the nearest sixteenth, using Unicode ⁄ and ″,
  * with ≈ when the value isn't an exact sixteenth.
  */
 export function frac(v: number): string {
-  const a = Math.abs(v);
-  const n = Math.round(a * 16);
-  const exact = Math.abs(a * 16 - n) < CONFIG.exactSixteenth;
-  const whole = Math.floor(n / 16);
-  let r = n % 16;
-  let d = 16;
-  while (r !== 0 && r % 2 === 0) {
-    r /= 2;
-    d /= 2;
-  }
-  let s = whole !== 0 ? String(whole) : "";
-  if (r !== 0) s += (whole !== 0 ? " " : "") + `${r}⁄${d}`;
-  if (s === "") s = "0";
-  return (exact ? "" : "≈") + (v < 0 && n !== 0 ? "−" : "") + s + "″";
+  return marked(v, 16);
+}
+
+/**
+ * Formats inches as {@link frac} does, but to the nearest thirty-second, with ≈ when the value
+ * isn't an exact thirty-second.
+ */
+export function markedFrac32(v: number): string {
+  return marked(v, 32);
 }
 
 /**
@@ -35,12 +49,13 @@ export function fracAboveZero(v: number): string {
   return v * 16 >= 0.5 ? frac(v) : `≈1⁄${2 ** Math.round(-Math.log2(v))}″`;
 }
 
-/** Formats inches to the nearest thirty-second, for a quirk's bottom width. */
+/**
+ * Formats a quirk's bottom width to the nearest thirty-second, with ≈ only when it reads as a
+ * sixteenth and isn't one.
+ */
 export function frac32(v: number): string {
   const n = Math.round(Math.abs(v) * 32);
-  if (n % 2 === 0) return frac(v);
-  const whole = Math.floor(n / 32);
-  return (whole !== 0 ? `${whole} ` : "") + `${n % 32}⁄32″`;
+  return n % 2 === 0 ? frac(v) : lowestTerms(n, 32);
 }
 
 /** Formats an angle in degrees to the nearest tenth, with ≈ when it isn't exact. */

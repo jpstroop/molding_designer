@@ -33,6 +33,12 @@ describe("describeProfile", () => {
     expect(sample.json).toContain('"withSteps": "FRF"');
   });
 
+  it("keeps the measures shown with the drawing to the nearest sixteenth", () => {
+    const left = createElements([{ type: "fillet", w: 3.15625, step: -0.28125 }]);
+    const { measures } = describeProfile({ left, right: ONE_SIDED });
+    expect(measures).toMatch(/^Cuts ≈3 3⁄16″ on × ≈5⁄16″ down · /);
+  });
+
   it("describes each profile object once", () => {
     const sample = describeProfile(SAMPLE);
     expect(describeProfile(SAMPLE)).toBe(sample);

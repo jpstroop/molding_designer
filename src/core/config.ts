@@ -51,7 +51,7 @@ export const CONFIG = {
   softRhoRoom: 0.95,
   /** The shortest turn, in radians, of a neighbor's arc that a quirk carries on. */
   minContinuationRad: 1e-6,
-  /** How far from a whole sixteenth, in sixteenths, a size still shows as exact. */
+  /** How far from the fraction it reads as, in sixteenths, a size still shows as exact. */
   exactSixteenth: 0.02,
   /** Two element ends closer than this are drawn as one. */
   sameEnd: 1e-6,

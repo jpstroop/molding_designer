@@ -66,6 +66,9 @@ export const PRINT_LAYOUT = {
   /** How far the depth's dimension line sits right of the board, and its label right of it. */
   dimGap: 0.25,
   dimLabelGap: 0.1,
+  /** The height of a line of a depth label on two, and the room left beside it for rounding. */
+  dimLabelLine: 0.13,
+  dimLabelRounding: 0.03,
   /** Half the length of the ticks that end a dimension line. */
   dimTick: 0.06,
   /** The 0,0 dot's radius, and its label's offset up and left. */

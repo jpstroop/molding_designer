@@ -122,7 +122,8 @@ test("prints the calibration bar's quarter-inch ticks and its labels clear of th
 for (const figure of ["Full-size profile", "Mirror image"]) {
   test(`prints the ${figure.toLowerCase()} at true size`, async ({ page }) => {
     const drawing = page.getByRole("img", { name: new RegExp(`^${figure}: `) });
-    await expect(drawing.locator(".t-label")).toHaveText(["1 1⁄8″ on", "11⁄16″ down"]);
+    const labels = await drawing.locator(".t-label").allTextContents();
+    expect(labels.join(" ")).toBe("1 1⁄8″ on 11⁄16″ down");
     const { width, depth } = await drawnSize(drawing);
     expect(Math.abs(width - PROFILE.width)).toBeLessThan(PATH_ROUNDING);
     expect(Math.abs(depth - PROFILE.depth)).toBeLessThan(PATH_ROUNDING);
@@ -235,6 +236,62 @@ test("wraps a code too long for one line instead of widening the page", async ({
 
 /** The line spacing of the designer by itself, and of a site it is embedded in. */
 const LINE_SPACINGS = ["normal", "1.55"] as const;
+
+/** How far past its text a browser rounds the box of a small label, in CSS pixels. */
+const LABEL_BOX_ROUNDING = 2;
+
+/** Profiles whose overall sizes and distances take the longest fractions. */
+const THIRTY_SECONDS = [
+  {
+    prints: "an upright profile",
+    elements: [{ type: "fillet", width: 2.72, step: -3.72 }],
+    right: undefined,
+    sizes: ["≈2 23⁄32″ on", "≈3 23⁄32″ down"],
+  },
+  {
+    prints: "a sideways profile",
+    elements: [{ type: "fillet", width: 6.73, step: -3.72 }],
+    right: undefined,
+    sizes: ["≈6 23⁄32″ on", "≈3 23⁄32″ down"],
+  },
+  {
+    prints: "a two-sided profile",
+    elements: [
+      { type: "fillet", width: 1.28125, step: -1.28125 },
+      { type: "fillet", width: 0.25, step: -0.0625 },
+    ],
+    right: {
+      elements: [{ type: "fillet", width: 1.25, step: 0 }],
+      center: { type: "fillet", width: 0.25 },
+    },
+    sizes: ["3 1⁄32″ wide", "1 11⁄32″ deep"],
+  },
+] as const;
+
+for (const { prints, elements, right, sizes } of THIRTY_SECONDS) {
+  test(`gives the sizes of ${prints} to a thirty-second inside its drawings`, async ({ page }) => {
+    await printProfile(page, elements, right);
+    const template = page.getByRole("region", { name: "Printable template" });
+    await expect(template.locator(".codes + p")).toContainText(sizes.join(" × "));
+    const drawings = await template.locator(".template-profile").all();
+    expect(drawings).toHaveLength(2);
+    for (const drawing of drawings) {
+      const labels = drawing.locator(".t-label");
+      expect((await labels.allTextContents()).join(" ")).toBe(sizes.join(" "));
+      const outer = await drawing.boundingBox();
+      if (outer === null) throw new Error("The drawing isn't laid out.");
+      for (const label of await labels.all()) {
+        const box = await label.boundingBox();
+        if (box === null) throw new Error("The label isn't laid out.");
+        expect(box.x).toBeGreaterThanOrEqual(outer.x - LABEL_BOX_ROUNDING);
+        expect(box.y).toBeGreaterThanOrEqual(outer.y);
+        expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width + LABEL_BOX_ROUNDING);
+        expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height);
+      }
+    }
+    expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+  });
+}
 
 /** How many sheets the page prints on. */
 async function sheetCount(page: Page): Promise<number> {
@@ -367,6 +424,13 @@ const RIGHT_SIDE: FileSide = { elements: LONG_ROWS, center: { type: "bead" } };
 const CROWDED = [
   { prints: "a crowded profile", fillet: 0.0625, repeats: 2, right: undefined, sideways: false },
   {
+    prints: "a crowded profile off the sixteenths",
+    fillet: 0.03125,
+    repeats: 2,
+    right: undefined,
+    sideways: false,
+  },
+  {
     prints: "a crowded, sideways profile",
     fillet: 4,
     repeats: 1,
@@ -419,6 +483,16 @@ for (const { prints, fillet, repeats, right, sideways } of CROWDED) {
     }
   });
 }
+
+test("breaks a word of the sizes instead of widening the page", async ({ page }) => {
+  await printProfile(
+    page,
+    [{ type: "fillet", width: 12.72, step: -0.07 }, ...LONG_ROWS],
+    RIGHT_SIDE,
+  );
+  await page.addStyleTag({ content: ".template-elements { font-family: monospace; }" });
+  expect(await contentWidth(page)).toBeLessThanOrEqual(SHEET.width);
+});
 
 test("keeps labels, codes and distances on one line beside sizes that wrap", async ({ page }) => {
   await printProfile(page, LONG_ROWS);
@@ -504,6 +578,7 @@ const DECISIVE_ROOM = 1.87;
 const LIMIT_ROWS = [
   { rows: "long rows", long: [LONG_ROWS[3], LONG_ROWS[2]] },
   { rows: "a longer row", long: [LONG_ROWS[0]] },
+  { rows: "rows off the sixteenths", long: [{ ...LONG_ROWS[2], width: 0.47 }, LONG_ROWS[1]] },
   {
     rows: "shorter rows",
     long: [
@@ -539,8 +614,8 @@ for (const { rows, long } of LIMIT_ROWS) {
     for (const offset of AROUND_LIMIT) {
       await print(widest + offset, short);
       const { last, spare } = await placement(page);
-      if ((spare < 0 || spare > PLAN_ALLOWANCE) && !(await nearlyWraps(page)))
-        expect(last).toBe(spare > 0);
+      const decided = spare < 0 || spare > PLAN_ALLOWANCE;
+      if (decided && !(await nearlyWraps(page))) expect(last).toBe(spare > 0);
       if (browserName === "chromium") expect(await sheetCount(page)).toBe(last ? 2 : 3);
       places.add(last);
     }

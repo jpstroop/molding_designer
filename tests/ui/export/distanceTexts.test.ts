@@ -22,13 +22,22 @@ describe("distanceTexts", () => {
     ).toEqual({ across: "3⁄16″ to 0″", down: "11⁄16″" });
   });
 
-  it("marks distances that aren't exact sixteenths", () => {
+  it("gives distances to the nearest thirty-second, marking those that aren't exact", () => {
     expect(
       distanceTexts([
+        { across: 3.15625, down: 0.28125 },
         { across: 0.52, down: 0.3 },
-        { across: 0.25, down: 0.25 },
       ]),
-    ).toEqual({ across: "≈1⁄2″ to 1⁄4″", down: "≈5⁄16″ to 1⁄4″" });
+    ).toEqual({ across: "3 5⁄32″ to ≈17⁄32″", down: "9⁄32″ to ≈5⁄16″" });
+  });
+
+  it("gives ends a thirty-second apart as two distances", () => {
+    expect(
+      distanceTexts([
+        { across: 0.28125, down: -0.03125 },
+        { across: 0.25, down: -0.0625 },
+      ]),
+    ).toEqual({ across: "9⁄32″ to 1⁄4″", down: "1⁄32″ above to 1⁄16″ above" });
   });
 
   it("says which ends are above the face, and never that the face itself is", () => {

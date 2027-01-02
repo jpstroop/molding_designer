@@ -20,6 +20,7 @@ import type { RightSide } from "../../core/sides";
 import { builtRight } from "../../core/sides";
 import { hasCenter } from "../../core/sides";
 import { isTwoSided } from "../../core/sides";
+import { frac } from "../../core/units";
 import type { ProfileTitle } from "../../core/naming/title";
 import { profileTitle } from "../../core/naming/title";
 import { measuresText } from "../summary/dimensions";
@@ -85,7 +86,7 @@ function describe({ left, right }: ProfileSides): ProfileDescription {
     cutSpots,
     centerNaming,
     title,
-    measures: measuresText(left, right, analysis, board),
+    measures: measuresText(left, right, analysis, board, frac),
     document,
     json: serializeDocument(document),
     defaultName: code === NO_CODE ? UNCODED_NAME : code,

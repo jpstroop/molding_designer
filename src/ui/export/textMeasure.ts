@@ -10,6 +10,8 @@ export interface TextMeasure {
   readonly header: (text: string) => number;
   /** The width of a drawing's caption. */
   readonly caption: (text: string) => number;
+  /** The width of a full-size drawing's label. */
+  readonly label: (text: string) => number;
 }
 
 const CSS_PX_PER_IN = 96;
@@ -33,5 +35,6 @@ export function textMeasure(template: Element): TextMeasure | undefined {
     cell: widthIn(fontWeight, PRINT_LAYOUT.table.font),
     header: widthIn("bold", PRINT_LAYOUT.table.font),
     caption: widthIn(fontWeight, PRINT_LAYOUT.noteFont),
+    label: widthIn(fontWeight, PRINT_LAYOUT.font),
   };
 }

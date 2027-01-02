@@ -78,6 +78,20 @@ describe("tableSections", () => {
     ]);
   });
 
+  it("keeps the rows inward of a thirty-second of an inch right", () => {
+    const left = createElements([
+      { type: "fillet", w: 0.125, step: -0.0625 },
+      { type: "fillet", w: 0.03125, step: 0.0625 },
+      { type: "fillet", w: 0.25, step: -0.0625 },
+    ]);
+    const [only] = tableSections({ left, right: ONE_SIDED });
+    expect(only?.rows.map(({ across }) => across)).toEqual([
+      "13⁄32″ to 9⁄32″",
+      "9⁄32″ to 1⁄4″",
+      "1⁄4″ to 0″",
+    ]);
+  });
+
   it("measures the center and right side from the left edge, saying what is above the face", () => {
     const elements = createElements(
       [

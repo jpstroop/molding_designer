@@ -183,6 +183,7 @@
     }
     .template-elements td:last-child {
       padding-right: 0;
+      overflow-wrap: anywhere;
     }
     .print-template .foot {
       margin-top: 10pt;
