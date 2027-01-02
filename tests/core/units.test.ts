@@ -47,6 +47,36 @@ describe("markedFrac32", () => {
   });
 });
 
+describe("floating-point error", () => {
+  const TIE = 0.359375;
+
+  it("rounds a tie between two fractions up, whichever side of it a sum lands on", () => {
+    const sum = 0.1 + 0.2 + (TIE - 0.3);
+    const under = 1.359375 - 1e-15 - 1;
+    expect(under).toBeLessThan(TIE);
+    expect(sum).toBeGreaterThan(TIE);
+    for (const v of [TIE, TIE - 1e-16, TIE + 1e-16, sum, under]) {
+      expect(markedFrac32(v)).toBe("≈3⁄8″");
+      expect(markedFrac32(-v)).toBe("≈−3⁄8″");
+    }
+    for (const v of [0.34375 - 1e-15, 0.34375, 0.34375 + 1e-15]) expect(frac(v)).toBe("≈3⁄8″");
+    for (const v of [0.046875 - 1e-15, 0.046875]) expect(frac32(v)).toBe("≈1⁄16″");
+    for (const v of [0.03125 - 1e-15, 0.03125]) expect(fracAboveZero(v)).toBe("≈1⁄16″");
+  });
+
+  it("still rounds a size truly under a tie down", () => {
+    expect(markedFrac32(TIE - 1e-6)).toBe("≈11⁄32″");
+    expect(frac(0.34375 - 1e-6)).toBe("≈5⁄16″");
+  });
+
+  it("marks a size at the limit of exact, whichever side of it a sum lands on", () => {
+    for (const v of [0.72, 0.72 - 1e-15, 0.72 + 1e-15, 0.71875 - 0.00125 + 1e-15]) {
+      expect(markedFrac32(v)).toBe("≈23⁄32″");
+    }
+    expect(markedFrac32(0.72 - 1e-6)).toBe("23⁄32″");
+  });
+});
+
 describe("frac32", () => {
   it("uses thirty-seconds only when needed", () => {
     expect(frac32(0.03125)).toBe("1⁄32″");

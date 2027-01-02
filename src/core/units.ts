@@ -18,10 +18,18 @@ function lowestTerms(count: number, parts: number): string {
   return `${whole !== 0 ? `${whole} ` : ""}${r}⁄${d}″`;
 }
 
+/**
+ * How many `parts` of an inch `a` is nearest to. A tie rounds up, even one that floating-point
+ * error puts just under.
+ */
+function nearestCount(a: number, parts: 16 | 32): number {
+  return Math.round(a * parts + CONFIG.eps);
+}
+
 function marked(v: number, parts: 16 | 32): string {
   const a = Math.abs(v);
-  const n = Math.round(a * parts);
-  const exact = Math.abs(a - n / parts) * 16 < CONFIG.exactSixteenth;
+  const n = nearestCount(a, parts);
+  const exact = Math.abs(a - n / parts) * 16 < CONFIG.exactSixteenth - CONFIG.eps;
   return (exact ? "" : "≈") + (v < 0 && n !== 0 ? "−" : "") + lowestTerms(n, parts);
 }
 
@@ -46,7 +54,7 @@ export function markedFrac32(v: number): string {
  * half, quarter and so on of a sixteenth when it would read as 0″.
  */
 export function fracAboveZero(v: number): string {
-  return v * 16 >= 0.5 ? frac(v) : `≈1⁄${2 ** Math.round(-Math.log2(v))}″`;
+  return nearestCount(v, 16) > 0 ? frac(v) : `≈1⁄${2 ** Math.round(-Math.log2(v))}″`;
 }
 
 /**
@@ -54,7 +62,7 @@ export function fracAboveZero(v: number): string {
  * sixteenth and isn't one.
  */
 export function frac32(v: number): string {
-  const n = Math.round(Math.abs(v) * 32);
+  const n = nearestCount(Math.abs(v), 32);
   return n % 2 === 0 ? frac(v) : lowestTerms(n, 32);
 }
 
