@@ -5,8 +5,13 @@ import { toRadians } from "./geometry/angles";
  * sizes in inches unless a name says otherwise.
  */
 export const CONFIG = {
-  /** Matching radii, and deciding whether an arc is circular. */
+  /** Sizes this close count as the same. */
   tol: 1 / 64,
+  /**
+   * How far an arc's two half axes can differ, as a fraction of the longer, and still be a circle's:
+   * enough for sizes rounded to a few decimals, and too little to measure.
+   */
+  circularRatio: 0.001,
   /** Floating-point slack for "is this zero". */
   eps: 1e-9,
   /** Two curved ends join smoothly when their tangents agree within this. */

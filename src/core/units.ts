@@ -27,6 +27,14 @@ export function frac(v: number): string {
   return (exact ? "" : "≈") + (v < 0 && n !== 0 ? "−" : "") + s + "″";
 }
 
+/**
+ * Formats a length that is never zero, such as a radius, as {@link frac} does, but to the nearest
+ * half, quarter and so on of a sixteenth when it would read as 0″.
+ */
+export function fracAboveZero(v: number): string {
+  return v * 16 >= 0.5 ? frac(v) : `≈1⁄${2 ** Math.round(-Math.log2(v))}″`;
+}
+
 /** Formats inches to the nearest thirty-second, for a quirk's bottom width. */
 export function frac32(v: number): string {
   const n = Math.round(Math.abs(v) * 32);
