@@ -10,7 +10,7 @@ A browser tool for designing molding profiles. Build a profile from thirteen ele
 
 - Designs a profile on one edge of a board, or on both edges, mirrored or different, with an element on the center line between them.
 - Names and codes every profile, and starts a design from a code such as `QOB`.
-- Prints a full-size template on letter paper, with a mirror image for the other end of the board and a table giving each element's sizes and the radius of any circular curve, for picking a hollow or round. Drawings too wide to fit upright print sideways on the same upright sheet; ones that fit neither way are shrunk to fit and marked "Not to scale".
+- Prints a full-size template on letter paper, with a mirror image for the other end of the board and a table giving each element's sizes, where it starts and stops, and the radius of any circular curve, for picking a hollow or round. Drawings too wide to fit upright print sideways on the same upright sheet; ones that fit neither way are shrunk to fit and marked "Not to scale".
 - Saves profiles in the browser with New, Open, Save, Save as, Rename and Delete, and opens and downloads them as JSON files.
 - Undo and redo.
 
@@ -26,7 +26,7 @@ Measurements are in inches.
 
 **File formats.** Both kinds of file are JSON, described by JSON Schemas that list each field, what it means and its default: [`molding-profile.schema.json`](https://jopast.io/dtaw/schemas/molding-profile.schema.json) for one profile and [`molding-profiles.schema.json`](https://jopast.io/dtaw/schemas/molding-profiles.schema.json) for a backup. Files the designer saves name their schema in a `$schema` key, so editors that support JSON Schema check them and suggest fields as you type. The schemas are in `schema/`, and in the package as `molding-designer/schema/molding-profile.schema.json` and `molding-designer/schema/molding-profiles.schema.json`.
 
-**Print template.** Where the table gives two radii for an element, a scotia's start from its inner end, and a beak's convex curve comes before its concave one.
+**Print template.** In the table, Across and Down give both ends of each element, inner end first, measured from 0,0, the corner where the left board edge meets the board face. On a two-sided profile, both sides are measured from that corner, and the center element's left end comes first.
 
 ## Running Locally
 
