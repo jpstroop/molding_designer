@@ -323,7 +323,9 @@ for (const { prints, fillet, repeats, sideways, sheets } of WITH_RADII) {
     ]);
     const table = page.getByRole("region", { name: "Printable template" }).getByRole("table");
     await expect(table.getByText(/ · Radius 1⁄4″ · /)).toHaveCount(repeats);
-    await expect(table.getByText(/ · Radii 7⁄16″ and 3⁄16″ · /)).toHaveCount(repeats);
+    await expect(table.getByText(/ · Inner end radius 7⁄16″, other radius 3⁄16″ · /)).toHaveCount(
+      repeats,
+    );
     await expect(table.getByText(/ · Convex radius ≈7⁄16″, concave elliptical · /)).toHaveCount(
       repeats,
     );

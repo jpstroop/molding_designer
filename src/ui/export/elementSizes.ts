@@ -9,23 +9,29 @@ import { centerSpecs } from "../params/sliders";
 import { shapeSpecs } from "../params/sliders";
 import { stepSpec } from "../params/sliders";
 
-function sideText({ convex, radius }: ElementCurve): string {
-  const side = convex ? "convex" : "concave";
-  return radius === undefined ? `${side} elliptical` : `${side} radius ${fracAboveZero(radius)}`;
+/** Which of an element's two curves one is, listed `k`th: a scotia's by its end, a beak's by its side. */
+function curveName({ type }: ProfileElement, { convex }: ElementCurve, k: number): string {
+  if (type === "scotia") return k === 0 ? "inner end" : "other";
+  return convex ? "convex" : "concave";
+}
+
+function curveText({ radius }: ElementCurve): string {
+  return radius === undefined ? "elliptical" : `radius ${fracAboveZero(radius)}`;
 }
 
 function capitalized(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The radius of each of an element's curves, or that it is elliptical; empty with no curve. */
+/**
+ * The radius of each of an element's curves, or that it is elliptical; empty with no curve. Two
+ * curves that read the same are given once, and two that differ say which is which.
+ */
 function curveTexts(e: ProfileElement): ReadonlyArray<string> {
   const curves = elementCurves(e);
-  const radii = curves.flatMap(({ radius }) => (radius === undefined ? [] : [radius]));
-  if (curves.length === 0) return [];
-  if (radii.length === 0) return ["Elliptical"];
-  if (radii.length < curves.length) return [capitalized(curves.map(sideText).join(", "))];
-  return [`${radii.length === 1 ? "Radius" : "Radii"} ${radii.map(fracAboveZero).join(" and ")}`];
+  const texts = curves.map(curveText);
+  if (new Set(texts).size < 2) return texts.slice(0, 1).map(capitalized);
+  return [capitalized(curves.map((c, k) => `${curveName(e, c, k)} ${curveText(c)}`).join(", "))];
 }
 
 /**

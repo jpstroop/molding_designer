@@ -29,21 +29,31 @@ describe("elementSizes", () => {
     expect(sizes({ type: "quirk" })).toBe("Depth 1⁄8″ · Bottom width 1⁄32″ · level");
   });
 
-  it("gives both radii of a scotia, or says once that it is elliptical", () => {
+  it("says which of a scotia's two radii is at its inner end, whichever way it faces", () => {
     expect(sizes({ type: "scotia", w: 0.625 })).toBe(
-      "Width 5⁄8″ · Depth 3⁄16″ · Inner end higher 1⁄4″ · Radii 7⁄16″ and 3⁄16″ · level",
+      "Width 5⁄8″ · Depth 3⁄16″ · Inner end higher 1⁄4″ · " +
+        "Inner end radius 7⁄16″, other radius 3⁄16″ · level",
+    );
+    expect(sizes({ type: "scotia", mod: "back", w: 0.625 })).toMatch(
+      / · Inner end radius 3⁄16″, other radius 7⁄16″ · /,
+    );
+  });
+
+  it("says once that a scotia's curves share a radius, or are elliptical", () => {
+    expect(sizes({ type: "scotia", w: 0.375, r: 0 })).toBe(
+      "Width 3⁄8″ · Depth 3⁄16″ · Inner end higher 0″ · Radius 3⁄16″ · level",
     );
     expect(sizes({ type: "scotia" })).toBe(
       "Width 1⁄2″ · Depth 3⁄16″ · Inner end higher 1⁄4″ · Elliptical · level",
     );
   });
 
-  it("says which of a beak's curves is which when only one is circular", () => {
+  it("says which of a beak's curves is which, circular or not", () => {
     expect(sizes({ type: "beak" })).toBe(
       "Width 1⁄2″ · Height 3⁄8″ · Convex radius ≈7⁄16″, concave elliptical · level",
     );
     expect(sizes({ type: "beak", w: 1.25, h: 0.6875 })).toBe(
-      "Width 1 1⁄4″ · Height 11⁄16″ · Radii ≈11⁄16″ and 11⁄16″ · level",
+      "Width 1 1⁄4″ · Height 11⁄16″ · Convex radius ≈11⁄16″, concave radius 11⁄16″ · level",
     );
   });
 
